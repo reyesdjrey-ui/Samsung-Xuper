@@ -1,0 +1,10 @@
+{
+  "rev": 106,
+  "version": "3.1.0",
+  "minBaseRev": 105,
+  "bundle": "bundle-106.json",
+  "sha256": "dad1285e26eb24a1d177add664ec309eec418b38597a611e07c24e13522bc6cf",
+  "sig": "53707bc6bfbc40c2477da279fd281615",
+  "notes": "Xuper Eclectic 3.1.0 - Actualización completa con canales Epic+",
+  "updatedAt": "2026-11-28T23:31:31.028Z"
+}
