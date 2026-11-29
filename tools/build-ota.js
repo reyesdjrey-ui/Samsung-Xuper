@@ -37,6 +37,7 @@ const notes = getArg('--notes') || ('Actualizacion OTA rev ' + rev);
 const includeStores = args.includes('--include-stores');
 
 const orderedScripts = [
+  'core/media/xe-polyfill.js',
   'core/net/xe-env.js',
   'core/net/xe-cipher.js',
   'core/net/xe-relay.js',
@@ -74,6 +75,7 @@ const coreNet = [
   'core/net/xe-cipher.js',
   'core/net/xe-crypto-worker.js',
   'core/net/xe-relay.js',
+  'core/net/xe-tg-auth.js',
   'core/net/xe-net.js',
   'core/net/xe-identity.js',
   'core/net/xe-auth.js',
@@ -83,6 +85,7 @@ const coreNet = [
   'core/net/xe-manifest.js'
 ];
 const coreMedia = [
+  'core/media/xe-polyfill.js',
   'core/media/xe-system-scanner.js',
   'core/media/xe-gateway.js',
   'core/media/xe-byte-buffer.js',
@@ -99,6 +102,7 @@ const coreMedia = [
 const shellFiles = [
   'core/shell/xe-bridge.js',
   'core/shell/xe-controller.js',
+  'store/xe-live-index.js',
   'store/xe-runtime-cfg.js'
 ];
 const storeFiles = includeStores ? [
@@ -133,7 +137,7 @@ const bundleObj = {
   rev: rev,
   version: version,
   createdAt: new Date().toISOString(),
-  scripts: orderedScripts,
+  scripts: orderedScripts.filter(function (p) { return !!filesMap[p]; }),
   files: filesMap
 };
 const bundleText = JSON.stringify(bundleObj);
