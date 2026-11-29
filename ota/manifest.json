@@ -1,10 +1,10 @@
 {
-  "rev": 46,
-  "version": "3.1.3-exp2x",
+  "rev": 47,
+  "version": "3.0.0-ota47",
   "minBaseRev": 1,
-  "bundle": "bundle-46.json",
-  "sha256": "641263f1f1a287953f493fbf6d82f76f76a19b33247dc624a7ab3780acc17cd0",
-  "sig": "8a8f780d1c7b50340e6b8aca1f7fbb87",
-  "notes": "exp-tizen2x rev 46: limpieza de residuos viejos de pulsera/pages.dev",
-  "updatedAt": "2026-11-29T09:06:44.658Z"
+  "bundle": "bundle-47.json",
+  "sha256": "5bda520cc1f8ed05ffd4a52ac7040a57d6ea696c2b87f7e7a5849026bd9d7a36",
+  "sig": "fc88f6af558570e1c7c0a7a9859d2322",
+  "notes": "Actualizacion OTA rev 47",
+  "updatedAt": "2026-11-29T10:04:49.499Z"
 }
