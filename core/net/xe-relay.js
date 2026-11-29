@@ -1,4 +1,4 @@
-/* Xuper Eclectic - Centralized Cloudflare Relay Helper (Tizen 3.0 - 10.0 ES5) */
+/* Xuper Eclectic - Centralized Cloudflare Relay Helper (Tizen 2.3 - 3.0 Legacy HTTP ES5) */
 (function (root) {
   "use strict";
   var isNode = typeof require === "function";
@@ -7,14 +7,36 @@
   var _portalBlocked = false;
   var _blockedImgHosts = Object.create(null);
   var _blockedStreamHosts = Object.create(null);
+  var _fallbackUntil = 0;
+  var _cachedOsTag = "";
+  var _cachedDuid = "";
 
   function extractHost(rawUrl) {
     var m = /^https?:\/\/([^\/:?#]+)/i.exec(String(rawUrl || ""));
     return m ? m[1].toLowerCase() : "";
   }
 
-  function isPortalBlocked() { return _portalBlocked; }
-  function markPortalBlocked() { _portalBlocked = true; }
+  function isPortalBlocked() {
+    if (_portalBlocked) return true;
+    try {
+      if (typeof localStorage !== "undefined") {
+        var ts = Number(localStorage.getItem("xuper.portal_blocked_ts") || "0");
+        if (ts > 0 && (Date.now() - ts) < 21600000) {
+          _portalBlocked = true;
+          return true;
+        }
+      }
+    } catch (_) {}
+    return false;
+  }
+  function markPortalBlocked() {
+    _portalBlocked = true;
+    try {
+      if (typeof localStorage !== "undefined") {
+        localStorage.setItem("xuper.portal_blocked_ts", String(Date.now()));
+      }
+    } catch (_) {}
+  }
 
   function isImgHostBlocked(rawUrl) {
     var h = extractHost(rawUrl);
@@ -50,23 +72,64 @@
 
   function isTizen3Browser() {
     var ua = root.__xeOrigUserAgent || (typeof navigator !== "undefined" ? (navigator.userAgent || "") : "");
-    return /Tizen\s*3\.|AppleWebKit\/538/i.test(ua);
+    return /Tizen\s*[23]\.|AppleWebKit\/53[78]/i.test(ua);
   }
 
-  var TIZEN3_RELAY_URL = "http://tizen3-stream-relay.eclecticempire03.workers.dev";
-  var TIZEN3_RELAY_SALT = "Xup3r_T3_R3l4y_#2026_Pr1v";
+  function detectOsTag() {
+    if (_cachedOsTag) return _cachedOsTag;
+    var pv = "";
+    try {
+      if (root.tizen && root.tizen.systeminfo && typeof root.tizen.systeminfo.getCapability === "function") {
+        pv = String(root.tizen.systeminfo.getCapability("http://tizen.org/feature/platform.version") || "");
+      }
+    } catch (_) {}
+    var ua = root.__xeOrigUserAgent || (typeof navigator !== "undefined" ? (navigator.userAgent || "") : "");
+    if (/^2\./.test(pv) || /Tizen\s*2\./i.test(ua)) _cachedOsTag = "tizen2";
+    else if (/^3\./.test(pv) || /Tizen\s*3\.|AppleWebKit\/538/i.test(ua)) _cachedOsTag = "tizen3";
+    else if (/^([4-9]|1\d)\./.test(pv) || /Tizen/i.test(ua)) _cachedOsTag = "tizen4";
+    else _cachedOsTag = "web";
+    return _cachedOsTag;
+  }
 
-  function relayBase() {
-    if (!cfg || cfg.RELAY_ENABLED === false) return "";
-    if (isTizen3Browser()) {
-      return TIZEN3_RELAY_URL;
+  function _normalizeRelayUrl(raw) {
+    var base = trimSlash(raw || "");
+    if (base) {
+      base = base.replace(/^https:\/\//i, "http://");
     }
-    var base = trimSlash(cfg.RELAY_URL || "");
     return base;
   }
 
+  function isUsingFallbackRelay() {
+    return _fallbackUntil > Date.now();
+  }
+
+  function switchToFallbackRelay() {
+    if (!cfg || cfg.RELAY_ENABLED === false) return false;
+    var fb = _normalizeRelayUrl(cfg.RELAY_FALLBACK_URL || "");
+    if (!fb || isUsingFallbackRelay()) return false;
+    _fallbackUntil = Date.now() + 1800000;
+    return true;
+  }
+
+  function relayBase() {
+    if (!cfg || cfg.RELAY_ENABLED === false) return "";
+    if (isUsingFallbackRelay() && cfg.RELAY_FALLBACK_URL) {
+      return _normalizeRelayUrl(cfg.RELAY_FALLBACK_URL);
+    }
+    return _normalizeRelayUrl(cfg.RELAY_URL || cfg.LEGACY_RELAY_URL || "");
+  }
+
+  function epicLegacyBase() {
+    if (!cfg || cfg.RELAY_ENABLED === false) return "";
+    return _normalizeRelayUrl(cfg.EPIC_LEGACY_URL || "http://eclex-epic-legacy.eclecticempire03.workers.dev");
+  }
+
+  function isEpicLegacyUrl(rawUrl) {
+    var s = String(rawUrl || "");
+    return /(?:eclex-epic-legacy\.eclecticempire03\.workers\.dev|epic-legacy\.xupereclectic\.xyz)\/epic\//i.test(s);
+  }
+
   function relaySalt() {
-    if (isTizen3Browser()) return TIZEN3_RELAY_SALT;
     return (cfg && cfg.RELAY_SALT) || "";
   }
 
@@ -75,19 +138,42 @@
     if (!/^https?:\/\//i.test(s)) return true;
     var base = relayBase();
     if (base && s.replace(/^https?:\/\//i, "").indexOf(base.replace(/^https?:\/\//i, "")) === 0) return true;
+    var eBase = epicLegacyBase();
+    if (eBase && s.replace(/^https?:\/\//i, "").indexOf(eBase.replace(/^https?:\/\//i, "")) === 0) return true;
     return /^https?:\/\/(localhost|127\.0\.0\.1|10\.0\.2\.2)(:|\/|$)/i.test(s);
   }
 
   function getDuid(device) {
-    if (device && device.sn) return String(device.sn);
+    if (_cachedDuid) return _cachedDuid;
+    var p = "cactus.samsung.v101.device.";
     try {
       if (typeof localStorage !== "undefined") {
-        var p = "cactus.samsung.v101.device.";
-        var v = localStorage.getItem(p + "xuper.sn") || localStorage.getItem(p + "xuper.installationId") || localStorage.getItem("xuper.sn") || localStorage.getItem("xuper.installationId");
-        if (v) return String(v);
+        var saved = localStorage.getItem("xuper_relay_duid");
+        if (saved) {
+          _cachedDuid = String(saved);
+          return _cachedDuid;
+        }
+        var v = localStorage.getItem(p + "xuper.installationId") || localStorage.getItem("xuper.installationId") || localStorage.getItem("xuper.sec.installationId") || localStorage.getItem(p + "xuper.sn") || localStorage.getItem("xuper.sn");
+        if (v) {
+          _cachedDuid = String(v);
+          localStorage.setItem("xuper_relay_duid", _cachedDuid);
+          return _cachedDuid;
+        }
       }
     } catch (_) {}
-    return "tizen-tv-guest";
+    if (device && device._synth && device._synth.serial) {
+      _cachedDuid = String(device._synth.serial);
+    } else if (device && device.sn) {
+      _cachedDuid = String(device.sn);
+    } else {
+      var rnd = "tv-";
+      for (var i = 0; i < 12; i++) rnd += Math.floor(Math.random() * 16).toString(16);
+      _cachedDuid = rnd;
+    }
+    try {
+      if (typeof localStorage !== "undefined") localStorage.setItem("xuper_relay_duid", _cachedDuid);
+    } catch (_) {}
+    return _cachedDuid;
   }
 
   function parseHostAndPath(rawUrl) {
@@ -152,10 +238,10 @@
     }).catch(function () { return false; });
   }
 
-  function buildSigHeaders(host, device) {
+  function buildSigHeaders(scope, device) {
     var ts = String(nowSynced());
     var duid = getDuid(device);
-    var sig = md5Hex("eclex:" + ts + ":" + host + ":" + duid + ":" + relaySalt());
+    var sig = md5Hex("eclex:" + ts + ":" + scope + ":" + duid + ":" + relaySalt());
     var hdrs = {
       "X-Eclex-Time": ts,
       "X-Eclex-Duid": duid,
@@ -184,7 +270,7 @@
 
   function signQueryUrl(rawUrl, scopeKey, device, saltOverride) {
     if (!rawUrl || !scopeKey) return rawUrl;
-    var salt = saltOverride !== undefined ? String(saltOverride || "") : ((cfg && cfg.RELAY_SALT) || "");
+    var salt = saltOverride !== undefined ? String(saltOverride || "") : relaySalt();
     var ts = String(nowSynced());
     var duid = getDuid(device);
     var sig = md5Hex("eclex:" + ts + ":" + String(scopeKey) + ":" + duid + ":" + salt);
@@ -193,56 +279,68 @@
     return cleaned + sep + "t=" + encodeURIComponent(ts) + "&d=" + encodeURIComponent(duid) + "&s=" + encodeURIComponent(sig);
   }
 
-  function wrapT3StreamUrl(innerUrl, device) {
-    if (!innerUrl) return innerUrl;
-    var host = extractHost(innerUrl);
-    if (!host) return innerUrl;
-    var ts = String(nowSynced());
-    var duid = getDuid(device);
-    var sig = md5Hex("eclex:" + ts + ":" + host + ":" + duid + ":" + TIZEN3_RELAY_SALT);
-    return (
-      TIZEN3_RELAY_URL + "/stream?url=" + encodeURIComponent(String(innerUrl)) +
-      "&t=" + encodeURIComponent(ts) +
-      "&d=" + encodeURIComponent(duid) +
-      "&s=" + encodeURIComponent(sig)
-    );
+  // Enruta llamadas Epic+ v186 (/registrar, /menu, /canales, /perelman/*) al worker HTTP dedicado eclex-epic-legacy
+  function wrapEpicLegacyRequest(targetUrl, opts, device) {
+    opts = opts || {};
+    var eBase = epicLegacyBase();
+    var p = parseHostAndPath(targetUrl);
+    if (!eBase || !p) {
+      return { url: targetUrl, options: opts, relayed: false };
+    }
+    var subPath = p.path;
+    if (subPath.indexOf("/epic/") === 0) {
+      subPath = subPath.slice(5);
+    }
+    if (!/^\/(?:registrar|menu|canales|perelman\/[a-zA-Z0-9._-]+)$/i.test(subPath)) {
+      return { url: targetUrl, options: opts, relayed: false };
+    }
+    var scope = subPath.toLowerCase().indexOf("/perelman/") === 0
+      ? ("epic:" + subPath.toLowerCase())
+      : ("epic:" + subPath);
+    var sigH = buildSigHeaders(scope, device);
+    var merged = cleanClientHeaders(opts.headers);
+    merged["X-Eclex-Time"] = sigH["X-Eclex-Time"];
+    merged["X-Eclex-Duid"] = sigH["X-Eclex-Duid"];
+    merged["X-Eclex-Sig"] = sigH["X-Eclex-Sig"];
+    if (sigH["X-Eclex-Tg"]) merged["X-Eclex-Tg"] = sigH["X-Eclex-Tg"];
+
+    var nextOpts = {};
+    for (var k in opts) {
+      if (Object.prototype.hasOwnProperty.call(opts, k)) nextOpts[k] = opts[k];
+    }
+    nextOpts.headers = merged;
+    return {
+      url: eBase + "/epic" + subPath + p.search,
+      options: nextOpts,
+      relayed: true
+    };
   }
 
-  function refreshT3PlaylatamUrl(rawUrl, device) {
-    var s = String(rawUrl || "");
+  function buildEpicLegacyStreamUrl(rawUrl, device) {
+    var s = String(rawUrl || "").trim();
     if (!s) return s;
-    if (/tizen3-stream-relay\.eclecticempire03\.workers\.dev\/stream\?/i.test(s)) {
-      var mOuter = /[?&]url=([^&]+)/i.exec(s);
-      if (mOuter && mOuter[1]) {
-        var inner = "";
-        try { inner = decodeURIComponent(mOuter[1]); } catch (_) { inner = mOuter[1]; }
-        if (/(?:api\.xupereclectic\.xyz|eclex-playlatam\.eclecticempire03\.workers\.dev)\/stream-proxy/i.test(inner)) {
-          var mIn = /[?&]url=([^&]+)/i.exec(inner);
-          var decT = "";
-          if (mIn && mIn[1]) { try { decT = decodeURIComponent(mIn[1]); } catch (_) { decT = mIn[1]; } }
-          var sm = /\/perelman\/([a-zA-Z0-9_-]+?)(?:\.m3u8)?(?:[/?#]|$)/i.exec(decT);
-          if (sm && sm[1]) {
-            inner = signQueryUrl(inner, "playlatam:" + sm[1].toLowerCase(), device);
-          }
-        }
-        return wrapT3StreamUrl(inner, device);
-      }
-      return s;
-    }
-    if (/(?:api\.xupereclectic\.xyz|eclex-playlatam\.eclecticempire03\.workers\.dev)\/stream-proxy/i.test(s)) {
-      var mDir = /[?&]url=([^&]+)/i.exec(s);
-      var decDir = "";
-      if (mDir && mDir[1]) { try { decDir = decodeURIComponent(mDir[1]); } catch (_) { decDir = mDir[1]; } }
-      var smDir = /\/perelman\/([a-zA-Z0-9_-]+?)(?:\.m3u8)?(?:[/?#]|$)/i.exec(decDir);
-      if (smDir && smDir[1]) {
-        return signQueryUrl(s, "playlatam:" + smDir[1].toLowerCase(), device);
-      }
+    var eBase = epicLegacyBase();
+    if (!eBase) return s;
+    var m = /\/perelman\/([a-zA-Z0-9_-]+?)(?:\.m3u8)?(?:[/?#]|$)/i.exec(s);
+    if (!m || !m[1]) return s;
+    var subPath = "/perelman/" + m[1].toLowerCase() + ".m3u8";
+    var baseU = eBase + "/epic" + subPath + "?http=1";
+    return signQueryUrl(baseU, "epic:" + subPath, device);
+  }
+
+  function refreshEpicLegacyUrl(rawUrl, device) {
+    var s = String(rawUrl || "").trim();
+    if (!s) return s;
+    var m = /\/epic(\/perelman\/[a-zA-Z0-9._-]+)/i.exec(s);
+    if (m && m[1]) {
+      return signQueryUrl(s, "epic:" + m[1].toLowerCase(), device);
     }
     return s;
   }
 
   function wrapPortalRequest(targetUrl, opts, device) {
     opts = opts || {};
+    var cacheKey = opts._cacheKey ? String(opts._cacheKey) : "";
     var base = relayBase();
     var p = parseHostAndPath(targetUrl);
     if (!base || !p) {
@@ -254,11 +352,13 @@
     merged["X-Eclex-Time"] = sigH["X-Eclex-Time"];
     merged["X-Eclex-Duid"] = sigH["X-Eclex-Duid"];
     merged["X-Eclex-Sig"] = sigH["X-Eclex-Sig"];
+    merged["X-Eclex-Os"] = detectOsTag();
     if (sigH["X-Eclex-Tg"]) merged["X-Eclex-Tg"] = sigH["X-Eclex-Tg"];
+    if (cacheKey) merged["X-Eclex-Cache"] = cacheKey;
 
     var nextOpts = {};
     for (var k in opts) {
-      if (Object.prototype.hasOwnProperty.call(opts, k)) nextOpts[k] = opts[k];
+      if (Object.prototype.hasOwnProperty.call(opts, k) && k !== "_cacheKey") nextOpts[k] = opts[k];
     }
     nextOpts.headers = merged;
     return {
@@ -445,7 +545,13 @@
   }
 
   var api = {
+    isTizen3Browser: isTizen3Browser,
+    detectOsTag: detectOsTag,
     relayBase: relayBase,
+    epicLegacyBase: epicLegacyBase,
+    isEpicLegacyUrl: isEpicLegacyUrl,
+    isUsingFallbackRelay: isUsingFallbackRelay,
+    switchToFallbackRelay: switchToFallbackRelay,
     isPortalBlocked: isPortalBlocked,
     markPortalBlocked: markPortalBlocked,
     isImgHostBlocked: isImgHostBlocked,
@@ -453,14 +559,17 @@
     isStreamHostBlocked: isStreamHostBlocked,
     markStreamHostBlocked: markStreamHostBlocked,
     wrapPortalRequest: wrapPortalRequest,
+    wrapEpicLegacyRequest: wrapEpicLegacyRequest,
+    buildEpicLegacyStreamUrl: buildEpicLegacyStreamUrl,
+    refreshEpicLegacyUrl: refreshEpicLegacyUrl,
+    refreshT3PlaylatamUrl: refreshEpicLegacyUrl,
     buildSigHeaders: buildSigHeaders,
     buildSigHeadersForUrl: buildSigHeadersForUrl,
     signQueryUrl: signQueryUrl,
-    wrapT3StreamUrl: wrapT3StreamUrl,
-    refreshT3PlaylatamUrl: refreshT3PlaylatamUrl,
     wrapMediaRequest: wrapMediaRequest,
     fetchMedia: fetchMedia,
     wrapSubtitleUrl: wrapSubtitleUrl,
+    wrapUrl: wrapSubtitleUrl,
     imageUrl: imageUrl,
     syncClockFromHeaders: syncClockFromHeaders,
     syncClock: syncClock,

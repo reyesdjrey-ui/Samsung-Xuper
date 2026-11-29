@@ -630,9 +630,9 @@
     PngStripLoader.prototype.constructor = PngStripLoader;
     var origLoad = BaseLoader.prototype.load;
     PngStripLoader.prototype.load = function(context, config, callbacks) {
-      if (context && context.url && _g.XuperRelay && typeof _g.XuperRelay.refreshT3PlaylatamUrl === 'function' &&
-          /(?:tizen3-stream-relay\.eclecticempire03\.workers\.dev\/stream\?|(?:api\.xupereclectic\.xyz|eclex-playlatam\.eclecticempire03\.workers\.dev)\/stream-proxy)/i.test(String(context.url))) {
-        context.url = _g.XuperRelay.refreshT3PlaylatamUrl(String(context.url));
+      if (context && context.url && _g.XuperRelay && typeof _g.XuperRelay.refreshEpicLegacyUrl === 'function' &&
+          /\/epic\/perelman\//i.test(String(context.url))) {
+        context.url = _g.XuperRelay.refreshEpicLegacyUrl(String(context.url));
       }
       if (config && config._xeRelayPortal && context && context.url &&
           /^https:\/\/[^\/:]+(\/|$)/i.test(String(context.url)) &&
@@ -788,9 +788,9 @@
 
     function fetchPlaylist(url) {
       var target = url;
-      if (_g.XuperRelay && typeof _g.XuperRelay.refreshT3PlaylatamUrl === 'function' &&
-          /(?:tizen3-stream-relay\.eclecticempire03\.workers\.dev\/stream\?|(?:api\.xupereclectic\.xyz|eclex-playlatam\.eclecticempire03\.workers\.dev)\/stream-proxy)/i.test(String(target || ''))) {
-        target = _g.XuperRelay.refreshT3PlaylatamUrl(String(target));
+      if (_g.XuperRelay && typeof _g.XuperRelay.refreshEpicLegacyUrl === 'function' &&
+          /\/epic\/perelman\//i.test(String(target || ''))) {
+        target = _g.XuperRelay.refreshEpicLegacyUrl(String(target));
       }
       var callHdrs = null;
       var rBase = (_g.XuperRelay && typeof _g.XuperRelay.relayBase === 'function') ? _g.XuperRelay.relayBase() : '';
