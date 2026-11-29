@@ -1,10 +1,10 @@
 {
-  "rev": 21,
-  "version": "3.1.2-exp3",
+  "rev": 22,
+  "version": "3.1.3-exp3",
   "minBaseRev": 1,
-  "bundle": "bundle-21.json",
-  "sha256": "c726ee2fbfe4f01ec07b83af8a2a6135d422ab070b34e12b4377a54956c420db",
-  "sig": "080c5e7fbb3ab33e618ab75b1065db06",
-  "notes": "exp-tizen3 rev 21: fachada completa Tizen 4.0+ (Mi Espacio, filtros, buscador integrado) sin previsualizacion en inicio",
-  "updatedAt": "2026-11-29T07:34:51.926Z"
+  "bundle": "bundle-22.json",
+  "sha256": "e91079278e6c11e1807b19c2995c3b3ca161ea894f0161e95fcb68d00d3588e9",
+  "sig": "ebbafc2c661acc94f73939c9cec9e435",
+  "notes": "exp-tizen3 rev 22: limpieza de residuos viejos de stream-proxy/pulsera/playlatam worker",
+  "updatedAt": "2026-11-29T09:06:43.703Z"
 }

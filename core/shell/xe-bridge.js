@@ -512,11 +512,11 @@
     var FALLBACK_PULSERA = '14940f62.gente.1794265432.09cc2c3cae6f0ee370aa074bd28b68644471ce22fb58eb9866061b30ec6ae953';
     var EPIC_TOKEN_KEY = 'xuper_epic_pulsera_v2';
     var EPIC_LLAVE = '7hA4oMy1vmGSFJjbrAWx-xneFQEY_PAq';
-    var EPIC_CHANNELS_JSON = 'https://api.xupereclectic.xyz/data/epic-channels.json';
-    var EPIC_CHANNELS_JSON_FALLBACK = 'https://tizenxuper-tv.pages.dev/data/epic-channels.json';
+    var EPIC_CHANNELS_JSON = '';
+    var EPIC_CHANNELS_JSON_FALLBACK = '';
     var EPIC_CANALES_URL = 'https://playlatam.site/canales';
-    var EPIC_PULSERA_URL = 'https://playlatam.site/iphone/pulsera';
-    var EPIC_STREAM_PROXY = 'https://api.xupereclectic.xyz/stream-proxy';
+    var EPIC_PULSERA_URL = '';
+    var EPIC_STREAM_PROXY = '';
     var EPIC_TTL_MS = 20 * 60 * 60 * 1000;
     var EPIC_JSON_TTL_MS = 10 * 60 * 1000;
     var M3U_MEM_CACHE = w.__xeM3uMemCache || (w.__xeM3uMemCache = {});
