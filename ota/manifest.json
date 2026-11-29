@@ -1,10 +1,10 @@
 {
-  "rev": 51,
-  "version": "3.0.0-ota51",
+  "rev": 52,
+  "version": "3.0.0-ota52",
   "minBaseRev": 1,
-  "bundle": "bundle-51.json",
-  "sha256": "c32da5fea01a73182422f7cfed203909b3d8558a6748fdb4308b52d1e171a54e",
-  "sig": "82d5bab4b5d790622ec2e397a3232206",
-  "notes": "Actualizacion OTA rev 51",
-  "updatedAt": "2026-11-29T11:48:54.543Z"
+  "bundle": "bundle-52.json",
+  "sha256": "b53937e2f9281595b593865a4599d07e3fa17d05cdbf93b105cabf551b92d949",
+  "sig": "8cd80b811f1d14020aaba649bf07d284",
+  "notes": "Actualizacion OTA rev 52",
+  "updatedAt": "2026-11-29T14:10:58.771Z"
 }
