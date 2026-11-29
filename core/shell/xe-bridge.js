@@ -73,17 +73,27 @@
     });
   } catch (e) {}
 
-  // Memoria RAM exclusivamente para caché temporal con control de expiración (TTL)
-  var CHANNEL_CACHE_TTL = 20 * 60 * 1000;
+  // Memoria RAM exclusivamente para caché sin bloquear flash/CPU al arranque:
+  // - Canales en vivo: 7 días (1 semana)
+  // - Películas, series y categorías: hasta las 00:00 (medianoche local del país de la TV)
+  var CHANNEL_CACHE_TTL = 7 * 24 * 60 * 60 * 1000;
   var channelCacheTs = 0;
   var masterRefreshInflight = null;
   var homeCache = {};
+  var homeCacheDay = "";
   var itemAudioCache = {};
   var itemAudioKeys = [];
   var itemSubtitleCache = {};
   var liveChannelsCache = {};
   var liveChannelsCacheTs = {};
   var lastActiveTs = Date.now();
+
+  function getLocalDayStamp() {
+    var d = new Date();
+    var m = d.getMonth() + 1;
+    var day = d.getDate();
+    return d.getFullYear() + "-" + (m < 10 ? "0" + m : m) + "-" + (day < 10 ? "0" + day : day);
+  }
 
   function isLicenseValid(list) {
     if (!Array.isArray(list) || !list.length || !list[0] || !list[0].license) return false;
@@ -3682,6 +3692,9 @@
 
         function normImgUrl(u) {
           var s = String(u || '');
+          if (/^https?:\/\/[^\/]+\.xyz\/public\/images\//i.test(s)) {
+            s = s.replace(/^https?:\/\/[^\/]+/i, 'http://joqotx.p27i1en9.com');
+          }
           if (s && isTizen3Device()) s = s.replace(/^https:\/\//i, 'http://');
           return s;
         }
@@ -3715,6 +3728,11 @@
 
         if (method === 'home') {
           var rootName = params.root || 'movies';
+          var curDayStamp = getLocalDayStamp();
+          if (homeCacheDay !== curDayStamp) {
+            homeCache = {};
+            homeCacheDay = curDayStamp;
+          }
           var fetchShelf = function(colId, pgSize) {
             if (!client || !client.api || !client.catalog || !w.XuperConfig) return Promise.resolve([]);
             return client.api.call(w.XuperConfig.EP.getShelveData, client.catalog._base({
