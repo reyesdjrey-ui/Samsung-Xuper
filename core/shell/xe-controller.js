@@ -1,7 +1,7 @@
-!function(){"use strict";var t=!1;function i(){return false;}function a(){}function n(e,t,i){var a=document.createElement(e);if("img"===e){a.decoding="async";}return t&&(a.className=t),null!=i&&(a.textContent=i),a}function r(e){return document.getElementById(e)}function o(e){for(;e.firstChild;)e.removeChild(e.firstChild)}function l(e,t,i,a,n){return e.style.position="absolute",e.style.left=t+"px",e.style.top=i+"px",void 0!==a&&(e.style.width=a+"px"),void 0!==n&&(e.style.height=n+"px"),e}function s(e,t){for(;e&&e!==document;){if(1===e.nodeType&&e.matches&&e.matches(t))return e;e=e.parentNode}return null}function d(e){return e<10?"0"+e:""+e}function c(e){return(e=String(e).toLowerCase()).normalize&&(e=e.normalize("NFD").replace(/[\u0300-\u036f]/g,"")),e}var p=["Acción","Drama","Comedia","Suspenso","Aventura","Animación","Familiar","Ciencia ficción"],u=[],f={Destacado:"destacado","Película":"pelicula",Serie:"serie",Gratis:"gratis",Infantil:"infantil",UHD:"uhd",Extra:"extra"};function v(e,t,i){for(var a=1;a<=t;a++){var n=p[(i+a)%p.length],r=p[(i+a+3)%p.length];u.push({id:u.length+1,title:e+" demo "+d(a),category:f[e]||"",score:(7.9+(i+a)%16/10).toFixed(1),year:2018+(i+a)%9,duration:1+(i+a)%2+" h "+(10+(7*i+5*a)%45)+" min",genres:n===r?[n]:[n,r],director:"Director demo "+d(a),actors:"Actor demo "+d(a)+", Actriz demo "+d(a+1),synopsis:"Sinopsis de demostración para "+e.toLowerCase()+" demo "+d(a)+'. Este texto sólo existe para comprobar el recorte a dos líneas, el interlineado y la sangría de la etiqueta "Sinopsis :" definidos en activity_voddetails.',kind:e.toLowerCase()})}}v("Destacado",5,1),v("Película",7,2),v("Serie",7,3),v("Gratis",5,4),v("Infantil",8,5),v("UHD",4,6),v("Extra",4,7);var h=window.XUPERTV_API||{},m=/[?&]service=([^&]+)/.exec(window.location.search||"");m&&(h.devServiceUrl=decodeURIComponent(m[1]));var g={loading:!1,source:"demo",error:null},y={refreshing:!1,lastSync:0,roots:0,error:null},b=["featured","movies","series","anime","kids","free"];function C(e){if("[object Array]"===Object.prototype.toString.call(e))return e;if(!e)return[];for(var t=["items","movies","results","recommendList","movieList","totalMovieList","programList","data"],i=0;i<t.length;i++){if("[object Array]"===Object.prototype.toString.call(e[t[i]]))return e[t[i]];if(e[t[i]]&&"object"==typeof e[t[i]]){var a=C(e[t[i]]);if(a.length)return a}}return[]}function w(e){var t=h[e+"Url"];if(t)return String(t);var i=String(h.baseUrl||"").replace(/\/$/,""),a=String(h[e+"Path"]||"");return i&&a?i+("/"===a.charAt(0)?a:"/"+a):""}function S(){var e=h.session||{};return{userId:String(e.userId||""),userToken:String(e.userToken||""),portalCode:String(e.portalCode||""),homePageCode:String(e.homePageCode||""),version:String(e.version||"4.34.4")}}function x(){var e=S();return!!(e.userId&&e.userToken&&e.portalCode)}function _(e,t){var i=S();return"catalog"===e?{userId:i.userId,userToken:i.userToken,portalCode:i.portalCode,homePageCode:i.homePageCode,version:i.version}:"search"===e?{userToken:i.userToken,userId:i.userId,portalCode:i.portalCode,columnId:"",value:t||"",type:"",pageSize:20,pageNum:1,filter:""}:{userToken:i.userToken,userId:i.userId,portalCode:i.portalCode,programId:t}}function L(e){if(!e)return"";e=String(e);var u=/^https?:\/\//i.test(e)||0===e.indexOf("data:")?e:h.imageBaseUrl?String(h.imageBaseUrl).replace(/\/$/,"")+"/"+e.replace(/^\//,""):e;if(u&&/^https:\/\//i.test(u)&&/Tizen\s*[23]\.|AppleWebKit\/53[78]/i.test(window.__xeOrigUserAgent||navigator.userAgent||""))u=u.replace(/^https:\/\//i,"http://");return u}function k(e,t){return null==e||""===e?t:String(e)}function I(e){if(!e)return false;if("movie"===e.type||"pelicula"===e.type||"película"===e.type||"movie"===e.kind||"película"===e.kind)return false;if("teleplay"===e.type||"series"===e.type||"serie"===e.kind)return true;if(e.category&&-1!==e.category.toLowerCase().indexOf("serie"))return true;if(e.seasons&&e.seasons.length>1)return true;if(e.episodes&&e.episodes.length>1)return true;if(e.volumeCount&&parseInt(e.volumeCount,10)>1)return true;if(e.volumnCount&&parseInt(e.volumnCount,10)>1)return true;return false;}function T(e,t){var rawG=(e=e||{}).genres||e.genre||e.tags||e.tag||[];"string"==typeof rawG&&(rawG=rawG.split(","));"[object Array]"!==Object.prototype.toString.call(rawG)&&(rawG=[]);for(var a=[],n=0;n<rawG.length;n++){var gItem=String("string"==typeof rawG[n]?rawG[n]:rawG[n].name||"").trim();gItem&&a.push(gItem);}var r=e.duration||e.runtime||e.runtimeMinutes||"";"number"==typeof r&&(r=Math.floor(r/60)+" h "+r%60+" min");var o=k(e.type||e.programType,""),l="teleplay"===o||"series"===o||"serie"===c(k(e.kind||"",""))||-1!==c(k(e.category||"","")).indexOf("serie")||e.episodes&&e.episodes.length>0||e.seasons&&e.seasons.length>0||e.volumeCount&&parseInt(e.volumeCount,10)>1||e.volumnCount&&parseInt(e.volumnCount,10)>1;var tagsStr=e.tags?(typeof e.tags==="string"?e.tags:(Array.isArray(e.tags)?e.tags.join(", "):"")):(e.tag||"");var audioVal=e.audio||e.audioInfo||e.language||e.languages||e.dubLanguage||e.voiceLanguage||"";if(!audioVal&&/bra[sz]il|portug/i.test((e.country||e.originalCountry||"")+" "+(e.title||e.name||""))){audioVal="Portugués";}return{id:k(e.id||e.contentId||e.vodId||e.programId||e.program_id||e.tmdb_id,"api-"+t),contentId:k(e.contentId||e.id||"",""),rawType:k(e.rawType||(l?"0":"1"),l?"0":"1"),title:k(e.title||e.name||e.programName||e.programTitle||e.original_title,"Sin título"),category:c(k(e.category||e.section||e.collection||e.homeSection,"")),score:k(e.score||e.vote_average||e.rating||e.movieRate||e.programScore,"—"),year:k((e.year&&e.year!=="—")?e.year:(e.release_year||e.programYear||(e.releaseDate||e.releaseTime||e.release_date||"").slice(0,4)||(String(e.row||"").match(/\b(19\d\d|20\d\d)\b/)||[0,"—"])[1]),"—"),duration:k(r,"—"),genres:a.length?a:["Sin clasificar"],tags:tagsStr,audio:audioVal||"Latino",director:k(e.director,"—"),actors:k(e.actors||e.actorDisplay||e.cast,"—"),synopsis:k(e.synopsis||e.overview||e.description||e.programUpdateContent,"Sin sinopsis disponible."),kind:l?"serie":k(e.kind||e.media_type,"película"),poster:L(e.poster||e.posterUrl||e.poster_url||e.poster_path||e.image||e.imageUrl||e.cover||e.coverUrl||e.programPoster||e.programImage||(e.posterList&&e.posterList[0]&&(e.posterList[0].fileUrl||e.posterList[0].url))||""),landscape:L(e.landscape||e.landscapeUrl||e.landscape_url||e.wideImage||e.bannerImage||e.backdrop||e.poster),backdrop:L(e.backdrop||e.backdropUrl||e.backdrop_url||e.backdrop_path||e.landscape||e.poster),streamUrl:e.streamUrl||e.stream_url||"",type:o||(l?"teleplay":"movie"),row:k(e.row,""),alias:k(e.alias,""),country:k(e.country||e.originalCountry,""),releaseDate:k(e.releaseDate||e.releaseTime,""),tagline:k(e.tagline||e.viewPoint,""),volumeCount:parseInt(e.volumeCount||e.volumnCount,10)||0,updateCount:parseInt(e.updateCount,10)||0,episodes:e.episodes||[],seasons:e.seasons||[],moreAudio:void 0!==e.moreAudio?e.moreAudio:0,moreSubtitle:void 0!==e.moreSubtitle?e.moreSubtitle:0,_catOrder:e._catOrder||null,_portal:!0===e.portal||!0===e._portal||h&&"portal"===h.mode&&String(e.id||"").length>10}}function E(e,t,i){i=i||{};var a=new XMLHttpRequest,n=!1,r=parseInt(h.timeoutMs,10)||1e4;function o(e,i){n||(n=!0,t(e,i))}a.open(i.method||"GET",e,!0),a.timeout=r;var l=h.headers||{};for(var s in l)Object.prototype.hasOwnProperty.call(l,s)&&a.setRequestHeader(s,l[s]);void 0===i.body||l["Content-Type"]||l["content-type"]||a.setRequestHeader("Content-Type","application/json;charset=utf-8"),a.onreadystatechange=function(){if(4===a.readyState)if(a.status<200||a.status>=300)o("HTTP "+a.status);else try{o(null,JSON.parse(a.responseText))}catch(e){o("La API no devolvió JSON válido")}},a.onerror=function(){o("Error de red o CORS")},a.ontimeout=function(){o("Tiempo de espera agotado")};try{a.send(void 0===i.body?null:JSON.stringify(i.body))}catch(e){o(e.message||"No se pudo iniciar la petición")}}function saveCachedCatalog(items){try{if(!items||!items.length)return;var toSave=[],maxSave=Math.min(items.length,220);for(var i=0;i<maxSave;i++){var it=items[i];if(it&&it.id){toSave.push({id:it.id,title:it.title||it.name||"",poster:it.poster||it.cover||"",landscape:it.landscape||it.backdrop||"",backdrop:it.backdrop||it.landscape||"",category:it.category||"",kind:it.kind||"",type:it.type||"",score:it.score||"",year:it.year||"",duration:it.duration||"",genres:it.genres||[],synopsis:it.synopsis||"",_catOrder:it._catOrder||null,_portal:!!it._portal});}}localStorage.setItem("xuper_live_catalog_v3",JSON.stringify(toSave));}catch(e){}}
-function loadCachedCatalog(){try{var raw=localStorage.getItem("xuper_live_catalog_v3");if(raw){var parsed=JSON.parse(raw);if(Array.isArray(parsed)&&parsed.length)return parsed;}}catch(e){}return null;}
+!function(){"use strict";var t=!1;function i(){return false;}function a(){}function n(e,t,i){var a=document.createElement(e);if("img"===e){a.decoding="async";}return t&&(a.className=t),null!=i&&(a.textContent=i),a}function r(e){return document.getElementById(e)}function o(e){for(;e.firstChild;)e.removeChild(e.firstChild)}function l(e,t,i,a,n){return e.style.position="absolute",e.style.left=t+"px",e.style.top=i+"px",void 0!==a&&(e.style.width=a+"px"),void 0!==n&&(e.style.height=n+"px"),e}function s(e,t){for(;e&&e!==document;){if(1===e.nodeType&&e.matches&&e.matches(t))return e;e=e.parentNode}return null}function d(e){return e<10?"0"+e:""+e}function c(e){return(e=String(e).toLowerCase()).normalize&&(e=e.normalize("NFD").replace(/[\u0300-\u036f]/g,"")),e}var p=["Acción","Drama","Comedia","Suspenso","Aventura","Animación","Familiar","Ciencia ficción"],u=[],f={Destacado:"destacado","Película":"pelicula",Serie:"serie",Gratis:"gratis",Infantil:"infantil",UHD:"uhd",Extra:"extra"};function v(e,t,i){for(var a=1;a<=t;a++){var n=p[(i+a)%p.length],r=p[(i+a+3)%p.length];u.push({id:u.length+1,title:e+" demo "+d(a),category:f[e]||"",score:(7.9+(i+a)%16/10).toFixed(1),year:2018+(i+a)%9,duration:1+(i+a)%2+" h "+(10+(7*i+5*a)%45)+" min",genres:n===r?[n]:[n,r],director:"Director demo "+d(a),actors:"Actor demo "+d(a)+", Actriz demo "+d(a+1),synopsis:"Sinopsis de demostración para "+e.toLowerCase()+" demo "+d(a)+'. Este texto sólo existe para comprobar el recorte a dos líneas, el interlineado y la sangría de la etiqueta "Sinopsis :" definidos en activity_voddetails.',kind:e.toLowerCase()})}}v("Destacado",5,1),v("Película",7,2),v("Serie",7,3),v("Gratis",5,4),v("Infantil",8,5),v("UHD",4,6),v("Extra",4,7);var h=window.XUPERTV_API||{},m=/[?&]service=([^&]+)/.exec(window.location.search||"");m&&(h.devServiceUrl=decodeURIComponent(m[1]));var g={loading:!1,source:"demo",error:null},y={refreshing:!1,lastSync:0,roots:0,error:null},b=["featured","movies","series","anime","kids","free"];function C(e){if("[object Array]"===Object.prototype.toString.call(e))return e;if(!e)return[];for(var t=["items","movies","results","recommendList","movieList","totalMovieList","programList","data"],i=0;i<t.length;i++){if("[object Array]"===Object.prototype.toString.call(e[t[i]]))return e[t[i]];if(e[t[i]]&&"object"==typeof e[t[i]]){var a=C(e[t[i]]);if(a.length)return a}}return[]}function w(e){var t=h[e+"Url"];if(t)return String(t);var i=String(h.baseUrl||"").replace(/\/$/,""),a=String(h[e+"Path"]||"");return i&&a?i+("/"===a.charAt(0)?a:"/"+a):""}function S(){var e=h.session||{};return{userId:String(e.userId||""),userToken:String(e.userToken||""),portalCode:String(e.portalCode||""),homePageCode:String(e.homePageCode||""),version:String(e.version||"4.34.4")}}function x(){var e=S();return!!(e.userId&&e.userToken&&e.portalCode)}function _(e,t){var i=S();return"catalog"===e?{userId:i.userId,userToken:i.userToken,portalCode:i.portalCode,homePageCode:i.homePageCode,version:i.version}:"search"===e?{userToken:i.userToken,userId:i.userId,portalCode:i.portalCode,columnId:"",value:t||"",type:"",pageSize:20,pageNum:1,filter:""}:{userToken:i.userToken,userId:i.userId,portalCode:i.portalCode,programId:t}}function L(e){return e?(e=String(e),/^https?:\/\//i.test(e)||0===e.indexOf("data:")?e:h.imageBaseUrl?String(h.imageBaseUrl).replace(/\/$/,"")+"/"+e.replace(/^\//,""):e):""}function k(e,t){return null==e||""===e?t:String(e)}function I(e){if(!e)return false;if("movie"===e.type||"pelicula"===e.type||"película"===e.type||"movie"===e.kind||"película"===e.kind)return false;if("teleplay"===e.type||"series"===e.type||"serie"===e.kind)return true;if(e.category&&-1!==e.category.toLowerCase().indexOf("serie"))return true;if(e.seasons&&e.seasons.length>1)return true;if(e.episodes&&e.episodes.length>1)return true;if(e.volumeCount&&parseInt(e.volumeCount,10)>1)return true;if(e.volumnCount&&parseInt(e.volumnCount,10)>1)return true;return false;}function T(e,t){var rawG=(e=e||{}).genres||e.genre||e.tags||e.tag||[];"string"==typeof rawG&&(rawG=rawG.split(","));"[object Array]"!==Object.prototype.toString.call(rawG)&&(rawG=[]);for(var a=[],n=0;n<rawG.length;n++){var gItem=String("string"==typeof rawG[n]?rawG[n]:rawG[n].name||"").trim();gItem&&a.push(gItem);}var r=e.duration||e.runtime||e.runtimeMinutes||"";"number"==typeof r&&(r=Math.floor(r/60)+" h "+r%60+" min");var o=k(e.type||e.programType,""),l="teleplay"===o||"series"===o||"serie"===c(k(e.kind||"",""))||-1!==c(k(e.category||"","")).indexOf("serie")||e.episodes&&e.episodes.length>0||e.seasons&&e.seasons.length>0||e.volumeCount&&parseInt(e.volumeCount,10)>1||e.volumnCount&&parseInt(e.volumnCount,10)>1;var tagsStr=e.tags?(typeof e.tags==="string"?e.tags:(Array.isArray(e.tags)?e.tags.join(", "):"")):(e.tag||"");var audioVal=e.audio||e.audioInfo||e.language||e.languages||e.dubLanguage||e.voiceLanguage||"";if(!audioVal&&/bra[sz]il|portug/i.test((e.country||e.originalCountry||"")+" "+(e.title||e.name||""))){audioVal="Portugués";}return{id:k(e.id||e.contentId||e.vodId||e.programId||e.program_id||e.tmdb_id,"api-"+t),contentId:k(e.contentId||e.id||"",""),rawType:k(e.rawType||(l?"0":"1"),l?"0":"1"),title:k(e.title||e.name||e.programName||e.programTitle||e.original_title,"Sin título"),category:c(k(e.category||e.section||e.collection||e.homeSection,"")),score:k(e.score||e.vote_average||e.rating||e.movieRate||e.programScore,"—"),year:k((e.year&&e.year!=="—")?e.year:(e.release_year||e.programYear||(e.releaseDate||e.releaseTime||e.release_date||"").slice(0,4)||(String(e.row||"").match(/\b(19\d\d|20\d\d)\b/)||[0,"—"])[1]),"—"),duration:k(r,"—"),genres:a.length?a:["Sin clasificar"],tags:tagsStr,audio:audioVal||"Latino",director:k(e.director,"—"),actors:k(e.actors||e.actorDisplay||e.cast,"—"),synopsis:k(e.synopsis||e.overview||e.description||e.programUpdateContent,"Sin sinopsis disponible."),kind:l?"serie":k(e.kind||e.media_type,"película"),poster:L(e.poster||e.posterUrl||e.poster_url||e.poster_path||e.image||e.imageUrl||e.cover||e.coverUrl||e.programPoster||e.programImage||(e.posterList&&e.posterList[0]&&(e.posterList[0].fileUrl||e.posterList[0].url))||""),landscape:L(e.landscape||e.landscapeUrl||e.landscape_url||e.wideImage||e.bannerImage||e.backdrop||e.poster),backdrop:L(e.backdrop||e.backdropUrl||e.backdrop_url||e.backdrop_path||e.landscape||e.poster),streamUrl:e.streamUrl||e.stream_url||"",type:o||(l?"teleplay":"movie"),row:k(e.row,""),alias:k(e.alias,""),country:k(e.country||e.originalCountry,""),releaseDate:k(e.releaseDate||e.releaseTime,""),tagline:k(e.tagline||e.viewPoint,""),volumeCount:parseInt(e.volumeCount||e.volumnCount,10)||0,updateCount:parseInt(e.updateCount,10)||0,episodes:e.episodes||[],seasons:e.seasons||[],moreAudio:void 0!==e.moreAudio?e.moreAudio:0,moreSubtitle:void 0!==e.moreSubtitle?e.moreSubtitle:0,shelveTime:k(e.shelveTime||e.updateTime,""),_isTrending:!!e._isTrending,_trendRank:null!=e._trendRank?Number(e._trendRank):null,_catOrder:e._catOrder||null,_portal:!0===e.portal||!0===e._portal||h&&"portal"===h.mode&&String(e.id||"").length>10}}function E(e,t,i){i=i||{};var a=new XMLHttpRequest,n=!1,r=parseInt(h.timeoutMs,10)||1e4;function o(e,i){n||(n=!0,t(e,i))}a.open(i.method||"GET",e,!0),a.timeout=r;var l=h.headers||{};for(var s in l)Object.prototype.hasOwnProperty.call(l,s)&&a.setRequestHeader(s,l[s]);void 0===i.body||l["Content-Type"]||l["content-type"]||a.setRequestHeader("Content-Type","application/json;charset=utf-8"),a.onreadystatechange=function(){if(4===a.readyState)if(a.status<200||a.status>=300)o("HTTP "+a.status);else try{o(null,JSON.parse(a.responseText))}catch(e){o("La API no devolvió JSON válido")}},a.onerror=function(){o("Error de red o CORS")},a.ontimeout=function(){o("Tiempo de espera agotado")};try{a.send(void 0===i.body?null:JSON.stringify(i.body))}catch(e){o(e.message||"No se pudo iniciar la petición")}}function _getCatalogDayStamp(){var d=new Date(),m=d.getMonth()+1,day=d.getDate();return d.getFullYear()+"-"+(m<10?"0"+m:m)+"-"+(day<10?"0"+day:day)}function saveCachedCatalog(items){try{if(!items||!items.length)return;var toSave=[],maxSave=Math.min(items.length,420);for(var i=0;i<maxSave;i++){var it=items[i];if(it&&it.id){toSave.push({id:it.id,title:it.title||it.name||"",poster:it.poster||it.cover||"",landscape:it.landscape||it.backdrop||"",backdrop:it.backdrop||it.landscape||"",category:it.category||"",kind:it.kind||"",type:it.type||"",score:it.score||"",year:it.year||"",releaseDate:it.releaseDate||"",shelveTime:it.shelveTime||"",tags:it.tags||"",duration:it.duration||"",genres:it.genres||[],synopsis:String(it.synopsis||"").slice(0,180),_isTrending:!!it._isTrending,_trendRank:it._trendRank!=null?it._trendRank:null,_catOrder:it._catOrder||null,_portal:!!it._portal});}}localStorage.setItem("xuper_live_catalog_v4",JSON.stringify(toSave));localStorage.setItem("xuper_live_catalog_day_v4",_getCatalogDayStamp());}catch(e){}}
+function loadCachedCatalog(){try{var savedDay=localStorage.getItem("xuper_live_catalog_day_v4");if(savedDay&&savedDay!==_getCatalogDayStamp())return null;var raw=localStorage.getItem("xuper_live_catalog_v4");if(raw){var parsed=JSON.parse(raw);if(Array.isArray(parsed)&&parsed.length)return parsed;}}catch(e){}return null;}
 function preloadCatalogPosters(){}
-function M(e,t,i){if(!e.length)return!1;for(var a={},n=0;n<u.length;n++)a[String(u[n].id)]=u[n];u.splice(0,u.length);for(var o=0;o<e.length;o++){var l=T(e[o],o+1);i&&!1!==e[o].portal&&(l._portal=!0);var d=a[String(l.id)];d&&(d.episodes&&(l.episodes=d.episodes),d.seasons&&(l.seasons=d.seasons),d._detailsLoaded&&(l._detailsLoaded=!0),!l.streamUrl&&d.streamUrl&&(l.streamUrl=d.streamUrl)),u.push(l)}if(ke.detail){for(var c=!1,p=0;p<u.length;p++)if(String(u[p].id)===String(ke.detail.id)){ke.detail=u[p],c=!0;break}c||(ke.detail=u[0])}return g.source=t,g.error=null,("portal"===t||"api"===t)&&saveCachedCatalog(u),function(){if(Ie&&"portal"!==t){var e=r("home-tabs"),tExp=!(!e||!e.classList.contains("is-expanded")||e.classList.contains("is-collapsed")),iTab=!(!ke.focus||void 0===ke.focus._tab),aNot=!(!ke.focus||!s(ke.focus,"#home-notify")),nPg=!(!ke.focus||!s(ke.focus,".home-page"));if(Te=[],Ee=[],Ke(),Ze(ke.tab,!1),"home"===ke.screen){if(iTab&&Ee[ke.tab])Fe(Ee[ke.tab],!0);else if(aNot){var o=Be(r("home-notify"));o&&Fe(o,!0)}else if(nPg){var l=Te[_e[ke.tab].page],d=l?Be(l):null;d&&Fe(d,!0)}if(tExp&&e){e.classList.add("is-expanded"),e.classList.remove("is-collapsed");var c=document.querySelector(".home-sidebar-bg");c&&c.classList.add("is-on")}}}}(),!0}function q(e,t,i){var a,n=[];if(e)for(a=0;a<u.length;a++){-1!==c(u[a].category||"").split(",").indexOf(e)&&n.push(u[a])}if(n.length||(n=u.slice(i,i+t)),n.length||(n=u.slice(0,t)),n.length<t&&u.length){var r={};for(a=0;a<n.length;a++)r[String(n[a].id)]=!0;for(var o=0;n.length<t&&o<2*u.length;){var l=u[o%u.length];o++,r[String(l.id)]||(n.push(l),r[String(l.id)]=!0)}}return n}function O(){var e=window.XUPERTV_CATALOG;return e?C(e):[]}function A(){return!window.PalmServiceBridge||window.webOS&&window.webOS.service||(window.webOS=window.webOS||{},window.webOS.service={request:function(e,t){t=t||{};var i=new window.PalmServiceBridge;i.onservicecallback=function(e){var i;try{i=JSON.parse(e)}catch(t){i={returnValue:!1,errorText:e}}!1===i.returnValue?t.onFailure&&t.onFailure(i):t.onSuccess&&t.onSuccess(i)};var a=t.method?e.replace(/\/$/,"")+"/"+t.method:e;return i.call(a,JSON.stringify(t.parameters||{})),i}}),!!(window.webOS&&window.webOS.service&&window.webOS.service.request)}function D(e,t,n){if(window.XuperTizenBridge&&window.XuperTizenBridge.call){return window.XuperTizenBridge.call(e,t,function(err,res){if(n)n(err,res);}),!0;}if(n)n("Servicio no disponible",null);return!1;}function P(e){var t={},i=[],a={},ord={};var rootMap={featured:"destacado",movies:"pelicula",series:"serie",anime:"anime",kids:"infantil",free:"gratis"};function n(e,catKey,idx){if(e&&e.id){var n=String(e.id);if(t[n]){var r=t[n];for(var o in e)Object.prototype.hasOwnProperty.call(e,o)&&""!==e[o]&&"—"!==e[o]&&null!==e[o]&&void 0!==e[o]&&(r[o]=e[o])}else t[n]=e,i.push(n);ord[n]=ord[n]||{};if(catKey&&void 0===ord[n][catKey])ord[n][catKey]=idx;var l=String(e.category||"").split(",");a[n]=a[n]||{};for(var s=0;s<l.length;s++)l[s]&&(a[n][l[s]]=!0);catKey&&(a[n][catKey]=!0)}}for(var r=0;r<b.length;r++){var rk=b[r],ck=rootMap[rk]||rk;for(var o=e[rk]||[],l=0;l<o.length;l++)o[l].portal=!0,n(o[l],ck,l)}if(i.length){for(var s=[],d=0;d<i.length;d++){var c=t[i[d]];c.category=Object.keys(a[i[d]]).join(","),c._catOrder=ord[i[d]]||{},s.push(c)}for(var p=function(){for(var e=O(),t=[],i=0;i<e.length;i++)if(e[i]&&e[i].streamUrl){var a={};for(var n in e[i])Object.prototype.hasOwnProperty.call(e[i],n)&&(a[n]=e[i][n]);a.category="demo",a.portal=!1,t.push(a)}return t}(),u=0;u<p.length;u++)s.push(p[u]);s.length&&M(s,"portal",!0)}}function N(){if(!y.refreshing){y.refreshing=!0,y.error=null;var e={},t=0;!function i(){if(t>=b.length)return y.refreshing=!1,y.lastSync=Date.now(),void P(e);var a=b[t++];D("home",{root:a},function(t,n){!t&&n&&!1!==n.returnValue&&n.items&&n.items.length?(e[a]=n.items,y.roots++):t&&(y.error=t),setTimeout(i,250)})}()}}function R(){var e,t=(e=window.XUPERTV_PORTAL)?C(e):[],cached=loadCachedCatalog();if(cached&&cached.length){var seen={},merged=[];for(var ci=0;ci<cached.length;ci++){var cid=String(cached[ci].id);if(cid&&!seen[cid]){seen[cid]=!0;merged.push(cached[ci]);}}for(var bi=0;bi<t.length;bi++){var bid=String(t[bi].id);if(bid&&!seen[bid]){seen[bid]=!0;merged.push(t[bi]);}}t=merged;}t.length&&M(t,"portal-snapshot",!0);setTimeout(function(){if(!y.rootsLoaded){y.rootsLoaded=!0;N();}},18000);}function U(e,t){return M(O(),e||"bundled")?(t&&(g.error=t),!0):(g.error=t||"No hay catálogo local ni remoto",!1)}function F(){if(h.enabled)if("portal"!==h.mode)if("static"!==h.mode){var e=w("catalog");"xuper"!==h.mode||x()?e?(g.loading=!0,E(e,function(e,t){g.loading=!1;var i=function(e){if(!e||"object"!=typeof e)return"";var t=e.returnCode||e.code||e.errorCode||"",i=e.errorMessage||e.message||e.msg||"";return t||i?(t?String(t)+": ":"")+(i?String(i):"La API rechazó la petición"):""}(t);if(e||i||!M(C(t),"api")){var a=e||i||"La API no devolvió películas";U("bundled-fallback",a)||(g.error=a)}},"xuper"===h.mode?{method:"POST",body:_("catalog")}:null)):h.useBundledCatalog?U("bundled",null):g.error="Falta baseUrl/catalogUrl del catálogo autorizado":g.error="Falta la sesión XuperTV (userId, userToken y portalCode)"}else U("bundled",null);else R()}function B(e,t){var i=T(t,e.id);for(var a in i)Object.prototype.hasOwnProperty.call(i,a)&&"—"!==i[a]&&""!==i[a]&&"Sin sinopsis disponible."!==i[a]&&(e[a]=i[a])}function H(e,t){if(t=t||function(){},!e)return t(null);if(e._detailsLoaded)return t(e);if(e._detailLoading)return e._detailWait=e._detailWait||[],void e._detailWait.push(t);if("portal"===h.mode&&e._portal)return e._detailLoading=!0,e._detailWait=[t],void D("detail",{contentId:e.id,type:I(e)?"0":"1"},function(t,i){e._detailLoading=!1;e._detailsLoaded=!0;if(!t&&i&&!1!==i.returnValue&&i.item){B(e,i.item),e.episodes=i.episodes||[],e.seasons=i.seasons||[],e.seasonId||(e.seasonId=e.id);e.seasons&&e.seasons.length&&e.seasons.sort(function(e,t){return(parseInt(e.number,10)||0)-(parseInt(t.number,10)||0)});if((!e.seasons||!e.seasons.length)&&I(e)){var a=1,n=/S(\d+)/i.exec(e.alias||"")||/T(\d+)/i.exec(e.title||"");n&&(a=parseInt(n[1],10)||1),e.seasons=[{id:e.id,number:a}]}if(e.seasons&&e.seasons.length){for(var r=0,o=0;o<e.seasons.length;o++)if(e.seasons[o].id===e.id){r=o;break}ke.detailSeason=r}e.episodes&&e.episodes.length&&!ke.detailEpisode&&(ke.detailEpisode=e.episodes[0])}var l=e._detailWait||[];e._detailWait=[];var zBefore=Za;for(var s=0;s<l.length;s++)l[s](e);if(ke.detail===e&&"detail"===ke.screen){var curKind=ke.focus&&void 0!==ke.focus._kind?ke.focus._kind:null;var curSeason=ke.focus&&ke.focus.classList&&ke.focus.classList.contains("detail-season");Pt(e);if(curKind!==null&&K&&K.children[curKind]){Fe(K.children[curKind]);}else if(curSeason&&Y){var sBtn=Y.querySelector(".detail-season");sBtn&&Fe(sBtn);}Za===zBefore&&((pe&&pe.src&&!pe.paused)||fn(e,ke.detailEpisode));}});var i=w("detail");return h.enabled&&i&&("xuper"!==h.mode||x())?(e._detailLoading=!0,void E(i.replace("{id}",encodeURIComponent(e.id)),function(i,a){if(e._detailLoading=!1,!i){var n=C(a),r=n.length?n[0]:a&&(a.item||a.movie||a);r&&"object"==typeof r&&(B(e,r),e._detailsLoaded=!0,ke.detail===e&&"detail"===ke.screen&&(Pt(e),pe&&pe.src&&!pe.paused||fn(e,ke.detailEpisode)))}t(e)},"xuper"===h.mode?{method:"POST",body:_("detail",e.id)}:null)):t(e)}var z=[];!function(){if(window.__BUNDLED_CHANNELS&&window.__BUNDLED_CHANNELS.length>0){z=window.__BUNDLED_CHANNELS.slice();return;}for(var e=["Canal demo 01","Canal demo 02","Canal demo 03","Canal demo 04","Canal demo 05","Canal demo 06","Canal demo 07","Canal demo 08","Canal demo 09","Canal demo 10","Canal demo 11","Canal demo 12"],t=0;t<e.length;t++)z.push({index:t+1,name:e[t],now:"Programa demo "+d(t+1),next:"Programa demo "+d(t+2),time:"20:00 - 21:30",fav:t%3==0,uhd:2===t||6===t})}();var V,j,W,$,X,Q,G,J,K,Y,Z,ee,te,ie,ae,ne,re,oe,le,se,de,ce,pe,ue,fe,ve,he,me,ge,ye,be,Ce,we,Se,xe={tv:'<svg viewBox="0 0 33 33"><rect x="3.5" y="7" width="26" height="17" rx="2.5" fill="none" stroke="currentColor" stroke-width="2.4"/><path d="M11 24.5v3h11v-3" fill="none" stroke="currentColor" stroke-width="2.4"/></svg>',thumb:'<svg viewBox="0 0 33 33"><path d="M12 15.5V28H7.6A2.6 2.6 0 0 1 5 25.4v-7.3a2.6 2.6 0 0 1 2.6-2.6H12z" fill="currentColor"/><path d="M14 15.6l4.3-9.2a2.2 2.2 0 0 1 4 1.6V13h5.6a2.9 2.9 0 0 1 2.8 3.6l-2 9A3.4 3.4 0 0 1 25.4 28H14z" fill="currentColor"/></svg>',film:'<svg viewBox="0 0 33 33"><circle cx="16.5" cy="16.5" r="11.5" fill="none" stroke="currentColor" stroke-width="2.4"/><circle cx="16.5" cy="16.5" r="2.4" fill="currentColor"/><circle cx="16.5" cy="9.5" r="2.1" fill="currentColor"/><circle cx="16.5" cy="23.5" r="2.1" fill="currentColor"/><circle cx="9.5" cy="16.5" r="2.1" fill="currentColor"/><circle cx="23.5" cy="16.5" r="2.1" fill="currentColor"/></svg>',strip:'<svg viewBox="0 0 33 33"><rect x="4" y="7" width="25" height="19" rx="2" fill="none" stroke="currentColor" stroke-width="2.2"/><path d="M9 7v19M24 7v19" stroke="currentColor" stroke-width="1.8"/><rect x="5.6" y="9" width="2.4" height="2.6" fill="currentColor"/><rect x="5.6" y="15.2" width="2.4" height="2.6" fill="currentColor"/><rect x="5.6" y="21.4" width="2.4" height="2.6" fill="currentColor"/><rect x="25" y="9" width="2.4" height="2.6" fill="currentColor"/><rect x="25" y="15.2" width="2.4" height="2.6" fill="currentColor"/><rect x="25" y="21.4" width="2.4" height="2.6" fill="currentColor"/></svg>',kids:'<svg viewBox="0 0 33 33"><circle cx="8.6" cy="8.6" r="4" fill="none" stroke="currentColor" stroke-width="2.2"/><circle cx="24.4" cy="8.6" r="4" fill="none" stroke="currentColor" stroke-width="2.2"/><circle cx="16.5" cy="18" r="9.6" fill="none" stroke="currentColor" stroke-width="2.2"/><circle cx="13" cy="17" r="1.5" fill="currentColor"/><circle cx="20" cy="17" r="1.5" fill="currentColor"/><ellipse cx="16.5" cy="21.6" rx="2.4" ry="1.7" fill="currentColor"/></svg>',anime:'<svg viewBox="0 0 33 33"><circle cx="8.5" cy="9" r="4.5" fill="currentColor"/><circle cx="24.5" cy="9" r="4.5" fill="currentColor"/><path d="M16.5 9c5.8 0 10.5 4.6 10.5 10.3 0 5.7-4.7 9.7-10.5 9.7S6 25 6 19.3C6 13.6 10.7 9 16.5 9z" fill="currentColor"/><circle cx="12.5" cy="18" r="1.6" fill="#0b0b0b"/><circle cx="20.5" cy="18" r="1.6" fill="#0b0b0b"/><ellipse cx="16.5" cy="23" rx="3" ry="2" fill="#0b0b0b"/></svg>',compass:'<svg viewBox="0 0 33 33"><circle cx="16.5" cy="16.5" r="11.5" fill="none" stroke="currentColor" stroke-width="2.4"/><path d="M22 11l-3.2 7.8L11 22l3.2-7.8z" fill="currentColor"/></svg>',novel:'<svg viewBox="0 0 33 33"><path d="M5 6.5h9.5c2.2 0 3.7 1 4.5 2.3.8-1.3 2.3-2.3 4.5-2.3H28v20h-5.5c-2.1 0-3.4.6-4.5 1.8-1.1-1.2-2.4-1.8-4.5-1.8H5z" fill="none" stroke="currentColor" stroke-width="2.2"/><path d="M18 9v19" stroke="currentColor" stroke-width="2.2"/></svg>',history:'<svg viewBox="0 0 33 33"><circle cx="16.5" cy="17" r="10.5" fill="none" stroke="currentColor" stroke-width="2.4"/><path d="M16.5 10.5V17l5 3" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/><path d="M8 7v6h6" fill="none" stroke="currentColor" stroke-width="2.4"/></svg>'},_e=[{label:"TV",page:0,icon:"tv"},{label:"DESTACADOS",page:1,icon:"thumb"},{label:"PELICULA",page:2,icon:"film"},{label:"SERIES",page:3,icon:"strip"},{label:"KIDS",page:4,icon:"kids"},{label:"ANIME",page:5,icon:"anime"},{label:"EXPLORAR",page:6,icon:"compass"}],Le=[{id:"history",label:"Mi lista (Historial y Favoritos)"},{id:"playback",label:"Configuración global de reproducción"},{id:"cr",label:"Contenido adulto"},{id:"parent",label:"Configuraciones del Control Parental"},{id:"feedback",label:"Ayuda y Feedback"},{id:"about",label:"Sobre nosotros"}],ke={screen:"welcome",tab:0,channel:0,focus:null,detail:null,detailReturn:null,detailRange:0,detailSeason:0,detailNeedsRebuild:!1,playerReturn:null,playerMode:"live",playerItem:null,playerEpisode:null,playerSeasonIndex:0,episodeBrowserOpen:!1,browserSeason:0,streamError:"",streamMode:"normal",trackIndex:0,channelsOpen:!1,infobar:!0,infoTimer:null,searchQuery:"",searchNumeric:!1,searchSeq:0,searchFocus:null,playback:{screen:0,audio:0,subLang:0,size:0,style:0,subtitle:!0},crOn:!1,favs:{}};
+function M(e,t,i){if(!e.length)return!1;for(var a={},n=0;n<u.length;n++)a[String(u[n].id)]=u[n];u.splice(0,u.length);for(var o=0;o<e.length;o++){var l=T(e[o],o+1);i&&!1!==e[o].portal&&(l._portal=!0);var d=a[String(l.id)];d&&(d.episodes&&(l.episodes=d.episodes),d.seasons&&(l.seasons=d.seasons),d._detailsLoaded&&(l._detailsLoaded=!0),!l.streamUrl&&d.streamUrl&&(l.streamUrl=d.streamUrl)),u.push(l)}if(ke.detail){for(var c=!1,p=0;p<u.length;p++)if(String(u[p].id)===String(ke.detail.id)){ke.detail=u[p],c=!0;break}c||(ke.detail=u[0])}return g.source=t,g.error=null,("portal"===t||"api"===t)&&saveCachedCatalog(u),function(){if(Ie&&"portal"!==t){var e=r("home-tabs"),tExp=!(!e||!e.classList.contains("is-expanded")||e.classList.contains("is-collapsed")),iTab=!(!ke.focus||void 0===ke.focus._tab),aNot=!(!ke.focus||!s(ke.focus,"#home-notify")),nPg=!(!ke.focus||!s(ke.focus,".home-page"));if(Te=[],Ee=[],Ke(),Ze(ke.tab,!1),"home"===ke.screen){if(iTab&&Ee[ke.tab])Fe(Ee[ke.tab],!0);else if(aNot){var o=Be(r("home-notify"));o&&Fe(o,!0)}else if(nPg){var l=Te[_e[ke.tab].page],d=l?Be(l):null;d&&Fe(d,!0)}if(tExp&&e){e.classList.add("is-expanded"),e.classList.remove("is-collapsed");var c=document.querySelector(".home-sidebar-bg");c&&c.classList.add("is-on")}}}}(),!0}function q(e,t,i){var a,n=[];if(e)for(a=0;a<u.length;a++){-1!==c(u[a].category||"").split(",").indexOf(e)&&n.push(u[a])}if(n.length||(n=u.slice(i,i+t)),n.length||(n=u.slice(0,t)),n.length<t&&u.length){var r={};for(a=0;a<n.length;a++)r[String(n[a].id)]=!0;for(var o=0;n.length<t&&o<2*u.length;){var l=u[o%u.length];o++,r[String(l.id)]||(n.push(l),r[String(l.id)]=!0)}}return n}function O(){var e=window.XUPERTV_CATALOG;return e?C(e):[]}function A(){return!window.PalmServiceBridge||window.webOS&&window.webOS.service||(window.webOS=window.webOS||{},window.webOS.service={request:function(e,t){t=t||{};var i=new window.PalmServiceBridge;i.onservicecallback=function(e){var i;try{i=JSON.parse(e)}catch(t){i={returnValue:!1,errorText:e}}!1===i.returnValue?t.onFailure&&t.onFailure(i):t.onSuccess&&t.onSuccess(i)};var a=t.method?e.replace(/\/$/,"")+"/"+t.method:e;return i.call(a,JSON.stringify(t.parameters||{})),i}}),!!(window.webOS&&window.webOS.service&&window.webOS.service.request)}function D(e,t,n){if(window.XuperTizenBridge&&window.XuperTizenBridge.call){return window.XuperTizenBridge.call(e,t,function(err,res){if(n)n(err,res);}),!0;}if(n)n("Servicio no disponible",null);return!1;}function P(e){var t={},i=[],a={},ord={};var rootMap={featured:"destacado",movies:"pelicula",series:"serie",anime:"anime",kids:"infantil",free:"gratis"};function n(e,catKey,idx){if(e&&e.id){var n=String(e.id);if(t[n]){var r=t[n];for(var o in e)Object.prototype.hasOwnProperty.call(e,o)&&""!==e[o]&&"—"!==e[o]&&null!==e[o]&&void 0!==e[o]&&(r[o]=e[o])}else t[n]=e,i.push(n);ord[n]=ord[n]||{};if(catKey&&void 0===ord[n][catKey])ord[n][catKey]=idx;var l=String(e.category||"").split(",");a[n]=a[n]||{};for(var s=0;s<l.length;s++)l[s]&&(a[n][l[s]]=!0);catKey&&(a[n][catKey]=!0)}}for(var r=0;r<b.length;r++){var rk=b[r],ck=rootMap[rk]||rk;for(var o=e[rk]||[],l=0;l<o.length;l++)o[l].portal=!0,n(o[l],ck,l)}if(i.length){for(var s=[],d=0;d<i.length;d++){var c=t[i[d]];c.category=Object.keys(a[i[d]]).join(","),c._catOrder=ord[i[d]]||{},s.push(c)}for(var p=function(){for(var e=O(),t=[],i=0;i<e.length;i++)if(e[i]&&e[i].streamUrl){var a={};for(var n in e[i])Object.prototype.hasOwnProperty.call(e[i],n)&&(a[n]=e[i][n]);a.category="demo",a.portal=!1,t.push(a)}return t}(),u=0;u<p.length;u++)s.push(p[u]);s.length&&M(s,"portal",!0)}}function N(){if(!y.refreshing){y.refreshing=!0,y.error=null;var e={},t=0;!function i(){if(t>=b.length)return y.refreshing=!1,y.lastSync=Date.now(),void P(e);var a=b[t++];D("home",{root:a},function(t,n){!t&&n&&!1!==n.returnValue&&n.items&&n.items.length?(e[a]=n.items,y.roots++):t&&(y.error=t),setTimeout(i,250)})}()}}function R(){var e,t=(e=window.XUPERTV_PORTAL)?C(e):[],cached=loadCachedCatalog(),hasTodayCache=!!(cached&&cached.length>=80&&localStorage.getItem("xuper_live_catalog_day_v4")===_getCatalogDayStamp());if(cached&&cached.length){if("cache"!==g.source||u.length<cached.length){var seen={},merged=[];for(var ci=0;ci<cached.length;ci++){var cid=String(cached[ci].id);if(cid&&!seen[cid]){seen[cid]=!0;merged.push(cached[ci]);}}for(var bi=0;bi<t.length;bi++){var bid=String(t[bi].id);if(bid&&!seen[bid]){seen[bid]=!0;merged.push(t[bi]);}}t=merged;t.length&&M(t,"portal-snapshot",!0);}}else if(t.length){M(t,"portal-snapshot",!0);}if(hasTodayCache){y.rootsLoaded=!0;return;}setTimeout(function(){if(!y.rootsLoaded){y.rootsLoaded=!0;N();}},4500);}function U(e,t){return M(O(),e||"bundled")?(t&&(g.error=t),!0):(g.error=t||"No hay catálogo local ni remoto",!1)}function F(){if(h.enabled)if("portal"!==h.mode)if("static"!==h.mode){var e=w("catalog");"xuper"!==h.mode||x()?e?(g.loading=!0,E(e,function(e,t){g.loading=!1;var i=function(e){if(!e||"object"!=typeof e)return"";var t=e.returnCode||e.code||e.errorCode||"",i=e.errorMessage||e.message||e.msg||"";return t||i?(t?String(t)+": ":"")+(i?String(i):"La API rechazó la petición"):""}(t);if(e||i||!M(C(t),"api")){var a=e||i||"La API no devolvió películas";U("bundled-fallback",a)||(g.error=a)}},"xuper"===h.mode?{method:"POST",body:_("catalog")}:null)):h.useBundledCatalog?U("bundled",null):g.error="Falta baseUrl/catalogUrl del catálogo autorizado":g.error="Falta la sesión XuperTV (userId, userToken y portalCode)"}else U("bundled",null);else R()}function B(e,t){var i=T(t,e.id);for(var a in i)Object.prototype.hasOwnProperty.call(i,a)&&"—"!==i[a]&&""!==i[a]&&"Sin sinopsis disponible."!==i[a]&&(e[a]=i[a])}function H(e,t){if(t=t||function(){},!e)return t(null);if(e._detailsLoaded)return t(e);if(e._detailLoading)return e._detailWait=e._detailWait||[],void e._detailWait.push(t);if("portal"===h.mode&&e._portal)return e._detailLoading=!0,e._detailWait=[t],void D("detail",{contentId:e.id,type:I(e)?"0":"1"},function(t,i){e._detailLoading=!1;e._detailsLoaded=!0;if(!t&&i&&!1!==i.returnValue&&i.item){B(e,i.item),e.episodes=i.episodes||[],e.seasons=i.seasons||[],e.seasonId||(e.seasonId=e.id);e.seasons&&e.seasons.length&&e.seasons.sort(function(e,t){return(parseInt(e.number,10)||0)-(parseInt(t.number,10)||0)});if((!e.seasons||!e.seasons.length)&&I(e)){var a=1,n=/S(\d+)/i.exec(e.alias||"")||/T(\d+)/i.exec(e.title||"");n&&(a=parseInt(n[1],10)||1),e.seasons=[{id:e.id,number:a}]}if(e.seasons&&e.seasons.length){for(var r=0,o=0;o<e.seasons.length;o++)if(e.seasons[o].id===e.id){r=o;break}ke.detailSeason=r}e.episodes&&e.episodes.length&&(!resolveDetailHistoryEpisode(e)&&!ke.detailEpisode&&(ke.detailEpisode=e.episodes[0]))}var l=e._detailWait||[];e._detailWait=[];var zBefore=Za;for(var s=0;s<l.length;s++)l[s](e);if(ke.detail===e&&"detail"===ke.screen){var curKind=ke.focus&&void 0!==ke.focus._kind?ke.focus._kind:null;var curSeason=ke.focus&&ke.focus.classList&&ke.focus.classList.contains("detail-season");Pt(e);if(curKind!==null&&K&&K.children[curKind]){Fe(K.children[curKind]);}else if(curSeason&&Y){var sBtn=Y.querySelector(".detail-season");sBtn&&Fe(sBtn);}Za===zBefore&&((pe&&pe.src&&!pe.paused)||fn(e,ke.detailEpisode));}});var i=w("detail");return h.enabled&&i&&("xuper"!==h.mode||x())?(e._detailLoading=!0,void E(i.replace("{id}",encodeURIComponent(e.id)),function(i,a){if(e._detailLoading=!1,!i){var n=C(a),r=n.length?n[0]:a&&(a.item||a.movie||a);r&&"object"==typeof r&&(B(e,r),e._detailsLoaded=!0,ke.detail===e&&"detail"===ke.screen&&(Pt(e),pe&&pe.src&&!pe.paused||fn(e,ke.detailEpisode)))}t(e)},"xuper"===h.mode?{method:"POST",body:_("detail",e.id)}:null)):t(e)}var z=[];!function(){if(window.__BUNDLED_CHANNELS&&window.__BUNDLED_CHANNELS.length>0){z=window.__BUNDLED_CHANNELS.slice();return;}for(var e=["Canal demo 01","Canal demo 02","Canal demo 03","Canal demo 04","Canal demo 05","Canal demo 06","Canal demo 07","Canal demo 08","Canal demo 09","Canal demo 10","Canal demo 11","Canal demo 12"],t=0;t<e.length;t++)z.push({index:t+1,name:e[t],now:"Programa demo "+d(t+1),next:"Programa demo "+d(t+2),time:"20:00 - 21:30",fav:t%3==0,uhd:2===t||6===t})}();var V,j,W,$,X,Q,G,J,K,Y,Z,ee,te,ie,ae,ne,re,oe,le,se,de,ce,pe,ue,fe,ve,he,me,ge,ye,be,Ce,we,Se,xe={tv:'<svg viewBox="0 0 33 33"><rect x="3.5" y="7" width="26" height="17" rx="2.5" fill="none" stroke="currentColor" stroke-width="2.4"/><path d="M11 24.5v3h11v-3" fill="none" stroke="currentColor" stroke-width="2.4"/></svg>',thumb:'<svg viewBox="0 0 33 33"><path d="M12 15.5V28H7.6A2.6 2.6 0 0 1 5 25.4v-7.3a2.6 2.6 0 0 1 2.6-2.6H12z" fill="currentColor"/><path d="M14 15.6l4.3-9.2a2.2 2.2 0 0 1 4 1.6V13h5.6a2.9 2.9 0 0 1 2.8 3.6l-2 9A3.4 3.4 0 0 1 25.4 28H14z" fill="currentColor"/></svg>',film:'<svg viewBox="0 0 33 33"><circle cx="16.5" cy="16.5" r="11.5" fill="none" stroke="currentColor" stroke-width="2.4"/><circle cx="16.5" cy="16.5" r="2.4" fill="currentColor"/><circle cx="16.5" cy="9.5" r="2.1" fill="currentColor"/><circle cx="16.5" cy="23.5" r="2.1" fill="currentColor"/><circle cx="9.5" cy="16.5" r="2.1" fill="currentColor"/><circle cx="23.5" cy="16.5" r="2.1" fill="currentColor"/></svg>',strip:'<svg viewBox="0 0 33 33"><rect x="4" y="7" width="25" height="19" rx="2" fill="none" stroke="currentColor" stroke-width="2.2"/><path d="M9 7v19M24 7v19" stroke="currentColor" stroke-width="1.8"/><rect x="5.6" y="9" width="2.4" height="2.6" fill="currentColor"/><rect x="5.6" y="15.2" width="2.4" height="2.6" fill="currentColor"/><rect x="5.6" y="21.4" width="2.4" height="2.6" fill="currentColor"/><rect x="25" y="9" width="2.4" height="2.6" fill="currentColor"/><rect x="25" y="15.2" width="2.4" height="2.6" fill="currentColor"/><rect x="25" y="21.4" width="2.4" height="2.6" fill="currentColor"/></svg>',kids:'<svg viewBox="0 0 33 33"><circle cx="8.6" cy="8.6" r="4" fill="none" stroke="currentColor" stroke-width="2.2"/><circle cx="24.4" cy="8.6" r="4" fill="none" stroke="currentColor" stroke-width="2.2"/><circle cx="16.5" cy="18" r="9.6" fill="none" stroke="currentColor" stroke-width="2.2"/><circle cx="13" cy="17" r="1.5" fill="currentColor"/><circle cx="20" cy="17" r="1.5" fill="currentColor"/><ellipse cx="16.5" cy="21.6" rx="2.4" ry="1.7" fill="currentColor"/></svg>',anime:'<svg viewBox="0 0 33 33"><g transform="translate(-2.4, -1.4) scale(1.18)"><path d="M6.8 14.5L3.6 10.6l4.6.3L7.8 5.4l4.4 2.7L15.6 3l2.6 4.6 4.8-2.9-.4 5.1 4.7-.5-2.3 4.8c.5 4.8-2.4 13.8-8.6 14.2-6.2.4-9.8-8.2-9.6-13.8z" fill="currentColor"/><path d="M6.6 13.8c5.6-1.8 13.4-1.5 19 .8l-.8 5.2c-5.2-1.7-12.2-1.8-17.4-.2l-.8-5.8z" fill="#0b0b0b"/><path d="M13 16.4c1-.7 2-.7 2.8.1M19.5 16.7c.9-.7 1.9-.7 2.6.1M8.8 15.6l2.4-.5M8.5 17.3l2-.3" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/><path d="M12.5 21.8c3-.5 6-.2 8.4.6-.5 2.8-2.2 4.3-4.3 4.3-2.1 0-3.7-1.7-4.1-4.9z" fill="#0b0b0b"/><path d="M14.2 25.2c1.2-.8 3-.8 4.2 0" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/></g></svg>',compass:'<svg viewBox="0 0 33 33"><circle cx="16.5" cy="16.5" r="11.5" fill="none" stroke="currentColor" stroke-width="2.4"/><path d="M22 11l-3.2 7.8L11 22l3.2-7.8z" fill="currentColor"/></svg>',novel:'<svg viewBox="0 0 33 33"><path d="M5 6.5h9.5c2.2 0 3.7 1 4.5 2.3.8-1.3 2.3-2.3 4.5-2.3H28v20h-5.5c-2.1 0-3.4.6-4.5 1.8-1.1-1.2-2.4-1.8-4.5-1.8H5z" fill="none" stroke="currentColor" stroke-width="2.2"/><path d="M18 9v19" stroke="currentColor" stroke-width="2.2"/></svg>',history:'<svg viewBox="0 0 33 33"><circle cx="16.5" cy="17" r="10.5" fill="none" stroke="currentColor" stroke-width="2.4"/><path d="M16.5 10.5V17l5 3" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/><path d="M8 7v6h6" fill="none" stroke="currentColor" stroke-width="2.4"/></svg>'},_e=[{label:"TV",page:0,icon:"tv"},{label:"DESTACADOS",page:1,icon:"thumb"},{label:"PELICULA",page:2,icon:"film"},{label:"SERIES",page:3,icon:"strip"},{label:"KIDS",page:4,icon:"kids"},{label:"ANIME",page:5,icon:"anime"},{label:"EXPLORAR",page:6,icon:"compass"}],Le=[{id:"history",label:"Mi lista (Historial y Favoritos)"},{id:"playback",label:"Configuración global de reproducción"},{id:"cr",label:"Contenido adulto"},{id:"parent",label:"Configuraciones del Control Parental"},{id:"feedback",label:"Ayuda y Feedback"},{id:"about",label:"Sobre nosotros"}],ke={screen:"welcome",tab:0,channel:0,focus:null,detail:null,detailReturn:null,detailRange:0,detailSeason:0,detailNeedsRebuild:!1,playerReturn:null,playerMode:"live",playerItem:null,playerEpisode:null,playerSeasonIndex:0,episodeBrowserOpen:!1,browserSeason:0,streamError:"",streamMode:"normal",trackIndex:0,channelsOpen:!1,infobar:!0,infoTimer:null,searchQuery:"",searchNumeric:!1,searchSeq:0,searchFocus:null,playback:{screen:0,audio:0,subLang:0,size:0,style:0,subtitle:!0},crOn:!1,favs:{}};
 var xuperLocalKey="xuper_local_profile_v1",xuperProfile=null,lastHistorySaveTime=0,playerTickerInterval=null,historyCurrentSubTab="history";
 function loadXuperProfile(){try{var raw=localStorage.getItem(xuperLocalKey);if(raw)xuperProfile=JSON.parse(raw);}catch(e){}if(!xuperProfile||!xuperProfile.id){xuperProfile={id:"TV-"+String(Date.now()).slice(-8),createdAt:Date.now(),history:[],favs:{}};saveXuperProfile();}if(!xuperProfile.history)xuperProfile.history=[];if(xuperProfile.history.length>40)xuperProfile.history=xuperProfile.history.slice(0,40);if(!xuperProfile.favs)xuperProfile.favs={};ke.favs=xuperProfile.favs;return xuperProfile;}
 function saveXuperProfile(){try{if(xuperProfile)localStorage.setItem(xuperLocalKey,JSON.stringify(xuperProfile));}catch(e){}}
@@ -28,58 +28,226 @@ function openHistoryManager(tab) {
   var targetTab = r("hm-tab-" + (hmCurrentTab || "history"));
   if (targetTab) Fe(targetTab);
 }
+var hmTabListCache = [], hmRenderedCount = 0;
+function getHmTabItems(tabKey) {
+  if (!xuperProfile) loadXuperProfile();
+  var list = [];
+  if ("history" === tabKey) {
+    return getXuperHistory();
+  }
+  if ("fav-channels" === tabKey) {
+    var curFavChannels = getStoredFavorites();
+    for (var fch = 0; fch < curFavChannels.length; fch++) {
+      var chObj = curFavChannels[fch];
+      list.push({
+        id: "ch_" + (chObj.channelCode || chObj.id || chObj.name),
+        title: chObj.name || "Canal TV",
+        poster: chObj.logo || "media/ui/common/bg_placehoder_vertical.png",
+        isLiveChannel: true,
+        series: false,
+        isAnime: false,
+        position: 0,
+        rawChannel: chObj
+      });
+    }
+    return list;
+  }
+  var seen = {};
+  var hList = getXuperHistory();
+  function matchesKind(src, isFallbackHist) {
+    var isAn = isAnimeItem(src);
+    var isSer = isFallbackHist ? !!src.series : isSeriesItem(src);
+    if ("fav-movies" === tabKey) return !isSer && !isAn;
+    if ("fav-series" === tabKey) return isSer && !isAn;
+    if ("fav-anime" === tabKey) return isAn;
+    if ("list" === tabKey) return true; // Solo Peliculas, Series y Anime (sin Canales TV)
+    return false;
+  }
+  for (var f = 0; f < u.length; f++) {
+    var fid = String(u[f].id);
+    if (ke.favs && ke.favs[fid] && !seen[fid] && matchesKind(u[f], false)) {
+      seen[fid] = true;
+      var cardObj = buildSyncedFavoriteCard(u[f], isSeriesItem(u[f]));
+      cardObj.isAnime = isAnimeItem(u[f]);
+      list.push(cardObj);
+    }
+  }
+  for (var hf = 0; hf < hList.length; hf++) {
+    var hfid = String(hList[hf].id);
+    if (ke.favs && ke.favs[hfid] && !seen[hfid] && !hList[hf].isLiveChannel && matchesKind(hList[hf], true)) {
+      seen[hfid] = true;
+      var hCardObj = buildSyncedFavoriteCard(hList[hf], !!hList[hf].series);
+      hCardObj.isAnime = isAnimeItem(hList[hf]);
+      list.push(hCardObj);
+    }
+  }
+  if ("list" === tabKey) {
+    var wl = xuperProfile.watchlist || [];
+    for (var w = 0; w < wl.length; w++) {
+      var wItem = wl[w];
+      if (wItem && !wItem.isLiveChannel && !seen[String(wItem.id)]) {
+        seen[String(wItem.id)] = true;
+        list.push(wItem);
+      }
+    }
+  }
+  return list;
+}
+
+function renderHmWave(grid, btnEdit) {
+  if (!grid || !hmTabListCache.length || hmRenderedCount >= hmTabListCache.length) return;
+  var batchEnd = Math.min(hmRenderedCount + 35, hmTabListCache.length);
+  for (var i = hmRenderedCount; i < batchEnd; i++) {
+    (function(cardItem, idx) {
+      var isAn = !!(cardItem.isAnime || isAnimeItem(cardItem));
+      var isSer = !!(cardItem.series || isSeriesItem(cardItem));
+      var card = n("div", "hm-card focusable" + (cardItem.isLiveChannel ? " is-live-card" : "") + (hmSelectedItems[String(cardItem.id)] ? " is-checked" : ""));
+      card._item = cardItem;
+      card._index = idx;
+      var img = document.createElement("img");
+      img.className = "hm-card-img";
+      img.src = cardItem.poster || "media/ui/common/bg_placehoder_vertical.png";
+      img.onerror = function() { this.src = "media/ui/common/bg_placehoder_vertical.png"; };
+      card.appendChild(img);
+
+      var badgeTxt = cardItem.isLiveChannel ? "CANAL TV" : (isAn ? "ANIME" : (isSer ? "SERIE" : "PELÍCULA"));
+      card.appendChild(n("div", "hm-card-badge", badgeTxt));
+
+      var foot = n("div", "hm-card-foot");
+      foot.appendChild(n("div", "hm-card-title", cardItem.title || "Contenido"));
+      var progText = "";
+      var isIdle = false;
+      if (cardItem.isLiveChannel) {
+        progText = "TV en vivo";
+      } else if (isAn || isSer) {
+        if (cardItem.episodeNumber) {
+          progText = "Episodio " + cardItem.episodeNumber;
+        } else {
+          progText = "Sin iniciar";
+          isIdle = true;
+        }
+      } else {
+        if (cardItem.position && cardItem.position > 0) {
+          var mins = Math.max(1, Math.floor(cardItem.position / 60));
+          progText = "Minuto " + mins;
+        } else {
+          progText = "Sin iniciar";
+          isIdle = true;
+        }
+      }
+      foot.appendChild(n("div", "hm-card-prog" + (isIdle ? " is-idle" : ""), progText));
+      card.appendChild(foot);
+
+      var chk = n("div", "hm-card-check");
+      chk.innerHTML = '<svg viewBox="0 0 24 24"><path fill="currentColor" d="M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z"/></svg>';
+      card.appendChild(chk);
+
+      card._activate = function() {
+        if (hmEditMode) {
+          var idStr = String(cardItem.id);
+          hmSelectedItems[idStr] = !hmSelectedItems[idStr];
+          card.classList.toggle("is-checked", !!hmSelectedItems[idStr]);
+        } else {
+          if (cardItem.isLiveChannel && cardItem.rawChannel) {
+            playLiveSearchChannel(cardItem.rawChannel);
+            return;
+          }
+          openHistoryEntry(cardItem);
+        }
+      };
+      card._onMove = function(dir) {
+        if ("left" === dir && (idx % 5 === 0)) {
+          var activeTab = r("hm-tab-" + (hmCurrentTab || "history"));
+          if (activeTab) Fe(activeTab);
+          return true;
+        }
+        if ("up" === dir && idx < 5) {
+          if (btnEdit && Ne(btnEdit)) { Fe(btnEdit); return true; }
+        }
+        if ("down" === dir && idx + 5 >= hmRenderedCount && hmRenderedCount < hmTabListCache.length) {
+          renderHmWave(grid, btnEdit);
+        }
+        return false;
+      };
+      grid.appendChild(card);
+    })(hmTabListCache[i], i);
+  }
+  hmRenderedCount = batchEnd;
+}
+
 function renderHistoryManager() {
   var scr = r("screen-history-manager");
   if (!scr) return;
   scr.classList.toggle("is-editing", !!hmEditMode);
-  var tabKeys = ["history", "fav-channels", "fav-movies", "fav-series", "list"];
+  var tabKeys = ["history", "list", "fav-movies", "fav-series", "fav-anime", "fav-channels"];
+  var tabTitles = {
+    "history": "Historia",
+    "list": "★ Favoritos · Mi Lista",
+    "fav-movies": "★ Favoritos · Películas",
+    "fav-series": "★ Favoritos · Series",
+    "fav-anime": "★ Favoritos · Anime",
+    "fav-channels": "★ Favoritos · Canales TV"
+  };
+  var countsMap = {};
+  for (var ck = 0; ck < tabKeys.length; ck++) {
+    var kKey = tabKeys[ck];
+    var itemsForKey = getHmTabItems(kKey);
+    countsMap[kKey] = itemsForKey;
+    var cntEl = r("hm-cnt-" + kKey);
+    if (cntEl) cntEl.textContent = String(itemsForKey.length);
+  }
+
   for (var k = 0; k < tabKeys.length; k++) {
     var tKey = tabKeys[k];
     var tEl = r("hm-tab-" + tKey);
     if (tEl) {
       tEl.classList.toggle("is-selected", tKey === hmCurrentTab);
-      (function(key, el) {
+      (function(key, kIdx, el) {
         el._activate = function() {
           hmCurrentTab = key;
           renderHistoryManager();
         };
         el._onMove = function(dir) {
           if ("down" === dir) {
-            var next = el.nextElementSibling;
-            if (next && next.classList.contains("hm-tab-item")) {
-              Fe(next);
-              next._activate && next._activate();
+            if (kIdx < tabKeys.length - 1) {
+              var nextEl = r("hm-tab-" + tabKeys[kIdx + 1]);
+              if (nextEl) {
+                Fe(nextEl);
+                nextEl._activate && nextEl._activate();
+              }
             }
             return true;
           }
           if ("up" === dir) {
-            var prev = el.previousElementSibling;
-            if (prev && prev.classList.contains("hm-tab-item")) {
-              Fe(prev);
-              prev._activate && prev._activate();
+            if (kIdx > 0) {
+              var prevEl = r("hm-tab-" + tabKeys[kIdx - 1]);
+              if (prevEl) {
+                Fe(prevEl);
+                prevEl._activate && prevEl._activate();
+              }
             }
             return true;
           }
           if ("right" === dir) {
-            var editBtn = r("hm-btn-edit");
-            if (editBtn && Ne(editBtn)) Fe(editBtn);
+            var firstCard = r("hm-grid") ? r("hm-grid").querySelector(".hm-card.focusable") : null;
+            if (firstCard) Fe(firstCard);
             else {
-              var firstCard = r("hm-grid") ? r("hm-grid").querySelector(".hm-card.focusable") : null;
-              if (firstCard) Fe(firstCard);
+              var editBtn = r("hm-btn-edit");
+              if (editBtn && Ne(editBtn)) Fe(editBtn);
             }
             return true;
           }
           if ("left" === dir) return true;
           return false;
         };
-      })(tKey, tEl);
+      })(tKey, k, tEl);
     }
   }
   var btnEdit = r("hm-btn-edit");
   if (btnEdit) {
     btnEdit.classList.toggle("is-active", !!hmEditMode);
     var editSpan = btnEdit.querySelector("span");
-    if (editSpan) editSpan.textContent = hmEditMode ? "Listo" : "Editar";
+    if (editSpan) editSpan.textContent = hmEditMode ? "Listo" : "Seleccionar";
     btnEdit._activate = function() {
       hmEditMode = !hmEditMode;
       if (!hmEditMode) hmSelectedItems = {};
@@ -109,7 +277,6 @@ function renderHistoryManager() {
   if (btnDel) {
     btnDel._activate = function() {
       if (!xuperProfile) loadXuperProfile();
-      var countDel = 0;
       var curFavChannels = getStoredFavorites();
       if (hmEditMode && Object.keys(hmSelectedItems).length > 0) {
         if ("history" === hmCurrentTab) {
@@ -120,41 +287,31 @@ function renderHistoryManager() {
             return !hmSelectedItems[chKey] && !hmSelectedItems[String(ch.id || ch.channelCode || ch.name)];
           });
           saveStoredFavorites(curFavChannels);
-        } else if ("fav-movies" === hmCurrentTab || "fav-series" === hmCurrentTab) {
+        } else {
           for (var id in hmSelectedItems) {
-            delete ke.favs[id];
+            if (hmSelectedItems[id]) delete ke.favs[id];
           }
           xuperProfile.favs = ke.favs;
-        } else {
-          xuperProfile.watchlist = (xuperProfile.watchlist || []).filter(function(x) { return !hmSelectedItems[String(x.id)]; });
-          curFavChannels = curFavChannels.filter(function(ch){
-            var chKey = "ch_" + (ch.channelCode || ch.id || ch.name);
-            return !hmSelectedItems[chKey] && !hmSelectedItems[String(ch.id || ch.channelCode || ch.name)];
-          });
-          saveStoredFavorites(curFavChannels);
+          if ("list" === hmCurrentTab) {
+            xuperProfile.watchlist = (xuperProfile.watchlist || []).filter(function(x) { return !hmSelectedItems[String(x.id)]; });
+          }
         }
         hmSelectedItems = {};
-        countDel = 1;
       } else {
         if ("history" === hmCurrentTab) {
-          countDel = (xuperProfile.history || []).length;
           xuperProfile.history = [];
         } else if ("fav-channels" === hmCurrentTab) {
-          countDel = curFavChannels.length;
           saveStoredFavorites([]);
-        } else if ("fav-movies" === hmCurrentTab) {
-          for (var fm = 0; fm < u.length; fm++) {
-            if (!isSeriesItem(u[fm])) delete ke.favs[String(u[fm].id)];
-          }
+        } else if ("list" === hmCurrentTab) {
+          ke.favs = {};
           xuperProfile.favs = ke.favs;
-        } else if ("fav-series" === hmCurrentTab) {
-          for (var fs = 0; fs < u.length; fs++) {
-            if (isSeriesItem(u[fs])) delete ke.favs[String(u[fs].id)];
-          }
-          xuperProfile.favs = ke.favs;
-        } else {
-          countDel = (xuperProfile.watchlist || []).length;
           xuperProfile.watchlist = [];
+        } else {
+          var curList = countsMap[hmCurrentTab] || [];
+          for (var ci = 0; ci < curList.length; ci++) {
+            delete ke.favs[String(curList[ci].id)];
+          }
+          xuperProfile.favs = ke.favs;
         }
       }
       saveXuperProfile();
@@ -177,124 +334,83 @@ function renderHistoryManager() {
       return false;
     };
   }
-  if (!xuperProfile) loadXuperProfile();
-  var list = [];
-  var curFavChannels = getStoredFavorites();
-  var sectionLabel = "títulos";
-  if ("history" === hmCurrentTab) {
-    list = getXuperHistory();
-    sectionLabel = "en historial";
-  } else if ("fav-channels" === hmCurrentTab) {
-    for (var fch = 0; fch < curFavChannels.length; fch++) {
-      var chObj = curFavChannels[fch];
-      list.push({
-        id: "ch_" + (chObj.channelCode || chObj.id || chObj.name),
-        title: chObj.name || "Canal TV",
-        poster: chObj.logo || "media/ui/common/bg_placehoder_vertical.png",
-        isLiveChannel: true,
-        series: false,
-        position: 0,
-        rawChannel: chObj
-      });
-    }
-    sectionLabel = "canales favoritos";
-  } else if ("fav-movies" === hmCurrentTab) {
-    for (var f = 0; f < u.length; f++) {
-      if (ke.favs && ke.favs[String(u[f].id)] && !isSeriesItem(u[f])) {
-        list.push({ id: u[f].id, title: u[f].title || u[f].name, poster: u[f].poster || u[f].cover, series: false, position: 0, _rawItem: u[f] });
-      }
-    }
-    sectionLabel = "películas favoritas";
-  } else if ("fav-series" === hmCurrentTab) {
-    for (var f2 = 0; f2 < u.length; f2++) {
-      if (ke.favs && ke.favs[String(u[f2].id)] && isSeriesItem(u[f2])) {
-        list.push({ id: u[f2].id, title: u[f2].title || u[f2].name, poster: u[f2].poster || u[f2].cover, series: true, position: 0, _rawItem: u[f2] });
-      }
-    }
-    sectionLabel = "series y anime favoritos";
-  } else {
-    var wl = xuperProfile.watchlist || [];
-    for (var w = 0; w < wl.length; w++) list.push(wl[w]);
-    sectionLabel = "en mi lista";
-  }
+
+  var list = countsMap[hmCurrentTab] || getHmTabItems(hmCurrentTab);
+  var secTitleEl = r("hm-section-title");
+  if (secTitleEl) secTitleEl.textContent = tabTitles[hmCurrentTab] || "Mi Espacio";
   var totalCountEl = r("hm-total-count");
-  if (totalCountEl) totalCountEl.textContent = "Total " + list.length + " " + sectionLabel;
+  if (totalCountEl) totalCountEl.textContent = list.length + (list.length === 1 ? " título" : " títulos");
+
+  var gridWrap = r("hm-grid-wrap");
   var grid = r("hm-grid");
   if (!grid) return;
   o(grid);
+  if (gridWrap) {
+    gridWrap.scrollTop = 0;
+    gridWrap.onscroll = function() {
+      if (gridWrap.scrollTop + gridWrap.clientHeight >= gridWrap.scrollHeight - 260) {
+        renderHmWave(grid, btnEdit);
+      }
+    };
+  }
   if (!list.length) {
-    var emp = n("div", "hm-empty", "No hay títulos en esta sección todavía.");
-    grid.appendChild(emp);
+    hmTabListCache = [];
+    hmRenderedCount = 0;
+    grid.appendChild(n("div", "hm-empty", "No hay títulos en esta sección todavía."));
     return;
   }
-  for (var i = 0; i < list.length && i < 60; i++) {
-    (function(cardItem, idx) {
-      var card = n("div", "hm-card focusable" + (cardItem.isLiveChannel ? " is-live-card" : "") + (hmSelectedItems[String(cardItem.id)] ? " is-checked" : ""));
-      card._item = cardItem;
-      card._index = idx;
-      var img = document.createElement("img");
-      img.className = "hm-card-img";
-      img.src = cardItem.poster || "media/ui/common/bg_placehoder_vertical.png";
-      img.onerror = function() { this.src = "media/ui/common/bg_placehoder_vertical.png"; };
-      card.appendChild(img);
-      card.appendChild(n("div", "hm-card-shade"));
-      card.appendChild(n("div", "hm-card-title", cardItem.title || "Contenido"));
-      var progText = "";
-      if (cardItem.isLiveChannel) {
-        progText = "Canal en vivo";
-      } else if (cardItem.series) {
-        progText = cardItem.episodeNumber ? ("Capítulo " + cardItem.episodeNumber) : "Serie / Anime";
-      } else if ("fav-movies" === hmCurrentTab) {
-        progText = "Película";
-      } else if ("history" === hmCurrentTab) {
-        progText = cardItem.position > 0 ? ("Ya miró " + formatTimeProgress(cardItem.position)) : "Iniciado";
-      } else {
-        progText = "En mi lista";
-      }
-      card.appendChild(n("div", "hm-card-prog", progText));
-      var chk = n("div", "hm-card-check");
-      chk.innerHTML = '<svg viewBox="0 0 24 24"><path fill="currentColor" d="M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z"/></svg>';
-      card.appendChild(chk);
-      card._activate = function() {
-        if (hmEditMode) {
-          var idStr = String(cardItem.id);
-          hmSelectedItems[idStr] = !hmSelectedItems[idStr];
-          card.classList.toggle("is-checked", !!hmSelectedItems[idStr]);
-        } else {
-          if (cardItem.isLiveChannel && cardItem.rawChannel) {
-            playLiveSearchChannel(cardItem.rawChannel);
-            return;
-          }
-          var found = cardItem._rawItem;
-          if (!found) {
-            for (var k = 0; k < u.length; k++) {
-              if (String(u[k].id) === String(cardItem.id)) { found = u[k]; break; }
-            }
-          }
-          if (!found) found = cardItem;
-          At(found);
-        }
-      };
-      card._onMove = function(dir) {
-        if ("left" === dir && (idx % 6 === 0)) {
-          var activeTab = r("hm-tab-" + (hmCurrentTab || "history"));
-          if (activeTab) Fe(activeTab);
-          return true;
-        }
-        if ("up" === dir && idx < 6) {
-          if (btnEdit && Ne(btnEdit)) { Fe(btnEdit); return true; }
-        }
-        return false;
-      };
-      grid.appendChild(card);
-    })(list[i], i);
-  }
+  hmTabListCache = list;
+  hmRenderedCount = 0;
+  renderHmWave(grid, btnEdit);
 }
 
 function getXuperHistory(){if(!xuperProfile)loadXuperProfile();return xuperProfile.history||[];}
+function resolveDetailHistoryEpisode(e){
+  if(!e||!e.episodes||!e.episodes.length)return false;
+  var histList=getXuperHistory(),histItem=null,target=window.__pendingHistoryTarget;
+  if(target&&String(target.id)===String(e.id)){histItem=target;}
+  else{for(var i=0;i<histList.length;i++){if(String(histList[i].id)===String(e.id)){histItem=histList[i];break;}}}
+  var epIdx=-1;
+  if(histItem){
+    if(histItem.episodeId){
+      for(var a=0;a<e.episodes.length;a++){if(String(e.episodes[a].id)===String(histItem.episodeId)){epIdx=a;break;}}
+    }
+    if(epIdx<0&&histItem.episodeNumber){
+      var tNum=String(histItem.episodeNumber).trim();
+      for(var b=0;b<e.episodes.length;b++){
+        var epN=void 0!==e.episodes[b].number&&null!==e.episodes[b].number?String(e.episodes[b].number):(void 0!==e.episodes[b].seriesNumber&&null!==e.episodes[b].seriesNumber?String(e.episodes[b].seriesNumber):String(b+1));
+        if(epN===tNum){epIdx=b;break;}
+      }
+    }
+  }
+  if(epIdx>=0){
+    ke.detailEpisode=e.episodes[epIdx];
+    ke.detailRange=Math.floor(epIdx/20);
+    if(histItem&&histItem.position>15&&!window.__resumeStartTime){window.__resumeStartTime=histItem.position;}
+    window.__pendingHistoryTarget=null;
+    return true;
+  }
+  return false;
+}
+function openHistoryEntry(cardItem){
+  if(!cardItem)return;
+  var found=cardItem._rawItem;
+  if(!found){
+    for(var k=0;k<u.length;k++){if(String(u[k].id)===String(cardItem.id)){found=u[k];break;}}
+  }
+  if(!found){
+    found=typeof T==="function"?T({id:cardItem.id,title:cardItem.title||"Contenido",name:cardItem.title||"Contenido",poster:cardItem.poster||"",type:cardItem.series?"teleplay":"movie",genres:[],director:"—",actors:"—",synopsis:""},0):{id:cardItem.id,title:cardItem.title||"Contenido",poster:cardItem.poster||"",type:cardItem.series?"teleplay":"movie",genres:[],director:"—",actors:"—",synopsis:""};
+    found._portal=true;
+  }
+  window.__pendingHistoryTarget={id:cardItem.id,episodeId:cardItem.episodeId||"",episodeNumber:cardItem.episodeNumber||"",position:cardItem.position||0};
+  if(cardItem.position>0){window.__resumeStartTime=cardItem.position;}
+  At(found);
+}
+function findHistoryEntry(itemId){if(!itemId)return null;var list=getXuperHistory();for(var i=0;i<list.length;i++){if(String(list[i].id)===String(itemId))return list[i];}return null;}
+function buildSyncedFavoriteCard(srcItem,isSer){var h=findHistoryEntry(srcItem.id);return{id:srcItem.id,title:srcItem.title||srcItem.name||(h&&h.title)||"Contenido",poster:srcItem.poster||srcItem.cover||(h&&h.poster)||"",series:void 0!==isSer?!!isSer:!!(srcItem.series||I(srcItem)),episodeId:h&&h.episodeId?String(h.episodeId):"",episodeNumber:h&&h.episodeNumber?String(h.episodeNumber):"",position:h&&h.position?h.position:0,_rawItem:srcItem._portal||srcItem.category?srcItem:null};}
 function formatTimeProgress(sec){sec=Math.max(0,Math.floor(sec||0));var h=Math.floor(sec/3600),m=Math.floor((sec%3600)/60),s=sec%60;return(h>0?(h<10?"0"+h:h)+":":"")+(m<10?"0"+m:m)+":"+(s<10?"0"+s:s);}
-function saveXuperHistory(curSec,durSec,force){var item=ke.playerItem||ke.detail;if(!item||!item.id||curSec<3)return;var now=Date.now();if(!force&&(now-lastHistorySaveTime<4000))return;lastHistorySaveTime=now;if(!xuperProfile)loadXuperProfile();var ep=ke.playerEpisode,itemId=String(item.id),isSeries=!!I(item);var histEntry={id:itemId,title:item.title||item.name||"Contenido",poster:item.poster||item.cover||"",series:isSeries,episodeId:ep&&ep.id?String(ep.id):"",episodeNumber:ep&&(ep.number||ep.seriesNumber)?String(ep.number||ep.seriesNumber):"",position:Math.floor(curSec),duration:Math.floor(durSec||item.duration||0),updatedAt:now};var list=xuperProfile.history||[],newList=[histEntry];for(var i=0;i<list.length&&newList.length<40;i++){if(String(list[i].id)!==itemId)newList.push(list[i]);}xuperProfile.history=newList;saveXuperProfile();}
-function toggleXuperFavorite(item){if(!item||!item.id)return false;if(!xuperProfile)loadXuperProfile();var id=String(item.id),isFav=!ke.favs[id];if(isFav){ke.favs[id]=true;}else{delete ke.favs[id];}xuperProfile.favs=ke.favs;saveXuperProfile();return isFav;}
+function saveXuperHistory(curSec,durSec,force){if(!force&&"detail"===ke.screen)return;var item=ke.playerItem||ke.detail;if(!item||!item.id||curSec<3)return;var now=Date.now();if(!force&&(now-lastHistorySaveTime<4000))return;lastHistorySaveTime=now;if(!xuperProfile)loadXuperProfile();var ep=ke.playerEpisode||ke.detailEpisode,itemId=String(item.id),isSeries=!!I(item);var histEntry={id:itemId,title:item.title||item.name||"Contenido",poster:item.poster||item.cover||"",series:isSeries,episodeId:ep&&ep.id?String(ep.id):"",episodeNumber:ep&&(ep.number||ep.seriesNumber)?String(ep.number||ep.seriesNumber):"",position:Math.floor(curSec),duration:Math.floor(durSec||item.duration||0),updatedAt:now};var list=xuperProfile.history||[],newList=[histEntry];for(var i=0;i<list.length&&newList.length<40;i++){if(String(list[i].id)!==itemId)newList.push(list[i]);}xuperProfile.history=newList;saveXuperProfile();}
+function toggleXuperFavorite(item){if(!item||!item.id)return false;if(!xuperProfile)loadXuperProfile();var id=String(item.id),isFav=!ke.favs[id];if(isFav){ke.favs[id]=true;if(!findHistoryEntry(id)){var ep=ke.detailEpisode||ke.playerEpisode;if(ep||(window.__simulatedCurrentTime&&window.__simulatedCurrentTime>=3)){saveXuperHistory(Math.max(3,window.__simulatedCurrentTime||0),0,true);}}}else{delete ke.favs[id];}xuperProfile.favs=ke.favs;saveXuperProfile();return isFav;}
 function isXuperFavorite(id){if(!id)return false;if(!xuperProfile)loadXuperProfile();return!!(ke.favs&&ke.favs[String(id)]);}
 var nextEpAutoTimer=null,episodeCompletionFired=!1;
 function getNextEpisode(item,currentEp){
@@ -366,10 +482,10 @@ function startSubtitleTicker(){stopSubtitleTicker();subtitleTickerInterval=setIn
 function stopSubtitleTicker(){if(subtitleTickerInterval){clearInterval(subtitleTickerInterval);subtitleTickerInterval=null;}}
 function startPlayerTicker(){stopPlayerTicker();startSubtitleTicker();playerTickerInterval=setInterval(function(){if("player"===ke.screen&&"vod"===ke.playerMode){var isPaused=pe?pe.paused:false;if(!isPaused){var dur=(pe&&isFinite(pe.duration)&&pe.duration>0)?pe.duration:(ke.playerEpisode&&ke.playerEpisode.duration?ai(ke.playerEpisode.duration):(ke.playerItem&&ke.playerItem.duration?ai(ke.playerItem.duration):7200));if(pe&&pe.currentTime>0){window.__simulatedCurrentTime=pe.currentTime;}else if(window.CactusAVPlay&&window.CactusAVPlay.isActive&&window.CactusAVPlay.isActive()){window.__simulatedCurrentTime=window.CactusAVPlay.getCurrentPosition();}else{window.__simulatedCurrentTime=(window.__simulatedCurrentTime||0)+1;}var cur=window.__simulatedCurrentTime;oi(cur,dur);sa(cur);saveXuperHistory(cur,dur,false);if(dur>30&&cur>=dur-1.5&&!episodeCompletionFired){handleEpisodeCompletion();}}}},1000);}
 function stopPlayerTicker(){if(playerTickerInterval){clearInterval(playerTickerInterval);playerTickerInterval=null;}stopSubtitleTicker();}
-function buildHistoryPanel(){var panel=n("div","settings-panel history-panel is-active"),tabsRow=n("div","history-tabs"),subTabs=[{id:"history",label:"Historia"},{id:"favs",label:"Mis favoritos"}];for(var i=0;i<subTabs.length;i++)(function(st){var tabBtn=n("div","history-tab focusable"+(historyCurrentSubTab===st.id?" is-selected":""),st.label);tabBtn._activate=function(){historyCurrentSubTab=st.id;refreshHistoryPanel();};tabsRow.appendChild(tabBtn);})(subTabs[i]);panel.appendChild(tabsRow);panel.appendChild(n("div","history-rule"));var list=[];if("history"===historyCurrentSubTab){list=getXuperHistory();}else if("favs"===historyCurrentSubTab){if(!xuperProfile)loadXuperProfile();for(var o=0;o<u.length;o++){if(ke.favs&&ke.favs[String(u[o].id)]){list.push({id:u[o].id,title:u[o].title||u[o].name,poster:u[o].poster||u[o].cover,series:!!I(u[o]),position:0,_rawItem:u[o]});}}}var countRow=n("div","history-total","Total ");countRow.appendChild(n("span",null,String(list.length)));panel.appendChild(countRow);var grid=n("div","history-grid scrollable");if(list.length){for(var c=0;c<list.length&&c<40;c++)(function(cardItem){var card=n("div","history-card focusable"),img=document.createElement("img");img.className="history-poster";img.src=cardItem.poster||"media/ui/common/bg_placehoder_vertical.png";img.onerror=function(){this.src="media/ui/common/bg_placehoder_vertical.png";};card.appendChild(img);var progText=cardItem.series?("Ya miró hasta "+(cardItem.episodeNumber?("epis. "+cardItem.episodeNumber):"un episodio")):("Ya miró hasta "+(cardItem.position>0?formatTimeProgress(cardItem.position):"el inicio"));if("favs"===historyCurrentSubTab)progText="En favoritos";card.appendChild(n("div","history-progress",progText));card.appendChild(n("div","history-card-title",cardItem.title||"Contenido"));card._activate=function(){var foundItem=cardItem._rawItem;if(!foundItem){for(var k=0;k<u.length;k++){if(String(u[k].id)===String(cardItem.id)){foundItem=u[k];break;}}}if(!foundItem){foundItem={id:cardItem.id,title:cardItem.title,poster:cardItem.poster,_portal:true,type:cardItem.series?"teleplay":"movie"};}if(cardItem.position>0){window.__resumeStartTime=cardItem.position;}At(foundItem);};grid.appendChild(card);})(list[c]);}else{grid.appendChild(n("div","history-grid-empty","No hay títulos para mostrar todavía."));}panel.appendChild(grid);return panel;}
+function buildHistoryPanel(){var panel=n("div","settings-panel history-panel is-active"),tabsRow=n("div","history-tabs"),subTabs=[{id:"history",label:"Historia"},{id:"favs",label:"Mis favoritos"}];for(var i=0;i<subTabs.length;i++)(function(st){var tabBtn=n("div","history-tab focusable"+(historyCurrentSubTab===st.id?" is-selected":""),st.label);tabBtn._activate=function(){historyCurrentSubTab=st.id;refreshHistoryPanel();};tabsRow.appendChild(tabBtn);})(subTabs[i]);panel.appendChild(tabsRow);panel.appendChild(n("div","history-rule"));var list=[];if("history"===historyCurrentSubTab){list=getXuperHistory();}else if("favs"===historyCurrentSubTab){if(!xuperProfile)loadXuperProfile();var seenF={};for(var o=0;o<u.length;o++){var fid=String(u[o].id);if(ke.favs&&ke.favs[fid]){seenF[fid]=true;list.push(buildSyncedFavoriteCard(u[o],!!I(u[o])));}}var hListF=getXuperHistory();for(var hf=0;hf<hListF.length;hf++){var hfid=String(hListF[hf].id);if(ke.favs&&ke.favs[hfid]&&!seenF[hfid]){seenF[hfid]=true;list.push(buildSyncedFavoriteCard(hListF[hf],!!hListF[hf].series));}}}var countRow=n("div","history-total","Total ");countRow.appendChild(n("span",null,String(list.length)));panel.appendChild(countRow);var grid=n("div","history-grid scrollable");if(list.length){for(var c=0;c<list.length&&c<40;c++)(function(cardItem){var card=n("div","history-card focusable"),img=document.createElement("img");img.className="history-poster";img.src=cardItem.poster||"media/ui/common/bg_placehoder_vertical.png";img.onerror=function(){this.src="media/ui/common/bg_placehoder_vertical.png";};card.appendChild(img);var progText=cardItem.series?("Ya miró hasta "+(cardItem.episodeNumber?("epis. "+cardItem.episodeNumber):"un episodio")):("Ya miró hasta "+(cardItem.position>0?formatTimeProgress(cardItem.position):"el inicio"));if("favs"===historyCurrentSubTab){if(cardItem.series&&cardItem.episodeNumber)progText="Ya miró hasta epis. "+cardItem.episodeNumber;else if(!cardItem.series&&cardItem.position>0)progText="Ya miró hasta "+formatTimeProgress(cardItem.position);else progText="En favoritos";}card.appendChild(n("div","history-progress",progText));card.appendChild(n("div","history-card-title",cardItem.title||"Contenido"));card._activate=function(){openHistoryEntry(cardItem);};grid.appendChild(card);})(list[c]);}else{grid.appendChild(n("div","history-grid-empty","No hay títulos para mostrar todavía."));}panel.appendChild(grid);return panel;}
 function refreshHistoryPanel(){if(Oe&&Oe.history&&le){var newP=buildHistoryPanel();le.replaceChild(newP,Oe.history);Oe.history=newP;var f=Be(newP);if(f)Fe(f);}}
 try{loadXuperProfile();}catch(e){}
-var Ie=!1,Te=[],Ee=[],Me=[],qe=[],Oe={},Ae=[],De=[],Pe=null;function Ne(e){if(!e||!e.getBoundingClientRect)return!1;if(typeof isLiveSearchOpen!=="undefined"&&isLiveSearchOpen)return!!s(e,"#live-channel-search-overlay")&&null!==e.offsetParent;if(ke.episodeBrowserOpen)return!!s(e,"#player-episodes")&&null!==e.offsetParent;if(ji)return!!s(e,"#dialog-playsettings")&&null!==e.offsetParent;if(Vi)return!!s(e,"#player-playsetting-view")&&null!==e.offsetParent;var i=s(e,".home-page");if(i&&!i.classList.contains("is-current"))return!1;var a=s(e,".settings-panel");if(a&&!a.classList.contains("is-active"))return!1;var n=s(e,".search-hot");if(n&&n.classList.contains("is-hidden"))return!1;var r=s(e,".search-results");if(r&&!r.classList.contains("is-active"))return!1;var o=s(e,".player-channels");if(o&&!o.classList.contains("is-active"))return!1;var l=s(e,".player-infobar");if(l&&!l.classList.contains("is-active"))return!1;if(null===e.offsetParent)return!1;var t=e.getBoundingClientRect();return!(t.width<1||t.height<1)}function Re(){var scr,sel=".focusable";if(typeof isLiveSearchOpen!=="undefined"&&isLiveSearchOpen)scr=r("live-channel-search-overlay")||document;else if(ji)scr=r("dialog-playsettings");else if(Vi)scr=r("player-playsetting-view");else if("home"===ke.screen){scr=r("screen-home")||document;sel="#home-tabs .focusable, #home-notify .focusable, .home-page.is-current .focusable";}else scr=r("screen-"+ke.screen)||document;if(!scr)scr=document;for(var e=scr.querySelectorAll(sel),t=[],i=0;i<e.length;i++)Ne(e[i])&&t.push(e[i]);return t}function Ue(e){if(e&&e._isBento&&e._pageEl){if(e._pageEl.scrollTop!==0)e._pageEl.scrollTop=0;return;}if(e&&void 0!==e._colIdx&&e._trackEl&&e._pageEl){var cLeft=10+256*e._colIdx,cRight=cLeft+230,tScr=e._trackEl.scrollLeft;if(cLeft<tScr+20)e._trackEl.scrollLeft=Math.max(0,cLeft-30);else if(cRight>tScr+1660)e._trackEl.scrollLeft=cRight-1650;var rTop=e._rowTop||860,pScr=e._pageEl.scrollTop;if(rTop<pScr+40)e._pageEl.scrollTop=Math.max(0,rTop-40);else if(rTop+415>pScr+940)e._pageEl.scrollTop=rTop+415-940;return;}var app=document.getElementById("app"),scale=1;if(app&&app.style.transform){var sm=/scale\(([\d\.]+)\)/.exec(app.style.transform);if(sm)scale=parseFloat(sm[1])||1;}for(var t=s(e,".scrollable");t;){var cell=(e.parentNode&&e.parentNode.classList&&e.parentNode.classList.contains("search-cell"))?e.parentNode:null;var target=cell||e;var i=target.getBoundingClientRect(),a=t.getBoundingClientRect();if(i.top<a.top){t.scrollTop=Math.max(0,t.scrollTop-(a.top-i.top+40)/scale);}else if(i.bottom>a.bottom){t.scrollTop+=(i.bottom-a.bottom+40)/scale;}if(t.scrollWidth>t.clientWidth+1&&!t.classList.contains("home-page")){if(i.left<a.left){t.scrollLeft-=(a.left-i.left+40)/scale;}else if(i.right>a.right){t.scrollLeft+=(i.right-a.right+40)/scale;}}t=s(t.parentNode,".scrollable");}}var __lastHomeTabsExp=null;function Fe(e,t){__lastNavInputTs=Date.now();if(e)if(ke.focus!==e){ke.focus&&ke.focus.classList.remove("is-focused"),ke.focus=e,e.classList.add("is-focused"),e._onFocus&&e._onFocus(),La();if("home"===ke.screen){var a=!!s(e,".home-tabs");if(a!==__lastHomeTabsExp){__lastHomeTabsExp=a;var i=r("home-tabs");i&&(i.classList.toggle("is-expanded",a),i.classList.toggle("is-collapsed",!a));var n=document.querySelector(".home-sidebar-bg");n&&n.classList.toggle("is-on",a);}}else{__lastHomeTabsExp=null;}t||Ue(e)}else t||Ue(e)}function Be(e){for(var t=e.querySelectorAll(".focusable"),i=0;i<t.length;i++)if(Ne(t[i]))return t[i];return null}function He(e){if(ke.focus){if(!ke.focus._onMove||!ke.focus._onMove(e)){for(var t="home"===ke.screen&&s(ke.focus,".home-page"),i="home"===ke.screen&&s(ke.focus,".home-tabs"),sp="settings"===ke.screen&&s(ke.focus,".settings-panel"),sm="settings"===ke.screen&&s(ke.focus,".settings-menu"),a=Re(),n=ke.focus.getBoundingClientRect(),r=n.left+n.width/2,o=n.top+n.height/2,l=null,d=1e9,c=0;c<a.length;c++){var p=a[c];if(p!==ke.focus&&((!t||!s(p,".home-tabs"))&&(!i||s(p,".home-tabs"))&&(!sp||!s(p,".settings-menu"))&&(!sm||s(p,".settings-menu")))){var u,f,v,h=p.getBoundingClientRect(),m=h.left+h.width/2-r,g=h.top+h.height/2-o;if("left"===e){if(m>-4)continue;u=Math.max(0,n.left-h.right),f=Math.abs(g),v=h.bottom>n.top+2&&h.top<n.bottom-2;if(t&&!v&&Math.abs(g)>120)continue;}else if("right"===e){if(m<4)continue;u=Math.max(0,h.left-n.right),f=Math.abs(g),v=h.bottom>n.top+2&&h.top<n.bottom-2;if(t&&!v&&Math.abs(g)>120)continue;}else if("up"===e){if(g>-4)continue;u=Math.max(0,n.top-h.bottom),f=Math.abs(m),v=h.right>n.left+2&&h.left<n.right-2}else{if(g<4)continue;u=Math.max(0,h.top-n.bottom),f=Math.abs(m),v=h.right>n.left+2&&h.left<n.right-2}var y=u+2*f+(v?0:320);y<d&&(d=y,l=p)}}l?Fe(l):"left"===e&&t&&Ee[ke.tab]?Fe(Ee[ke.tab]):"left"===e&&sp&&oe&&(Fe(oe.querySelector(".settings-item.is-selected")||Ae[0]))}}else{var b=Re();b.length&&Fe(b[0])}}function ze(e){for(var t=document.querySelectorAll(".screen"),i=0;i<t.length;i++)t[i].classList.remove("is-active");var a=r("screen-"+e);if(a&&a.classList.add("is-active"),ke.screen=e,r("screen-home")&&(r("screen-home").style.display="player"===e?"none":""),r("screen-detail")&&(r("screen-detail").style.display="player"===e?"none":""),"player"!==e&&ke.episodeBrowserOpen&&qa(!0),"player"!==e&&"detail"!==e){ji&&Ha(),Vi&&xa();var n=r("screen-player");n&&(n.classList.remove("is-mini"),n.classList.remove("is-active")),dn(),Ki++,ta=[],zi&&(zi.innerHTML="")}}var Ve=0,exitArm=0;function exitApp(){try{if(window.tizen&&window.tizen.application&&window.tizen.application.getCurrentApplication){window.tizen.application.getCurrentApplication().exit();return;}}catch(e){}try{if(window.webOSTV&&window.webOSTV.platformBack){window.webOSTV.platformBack();return;}if(window.PalmSystem&&window.PalmSystem.platformBack){window.PalmSystem.platformBack();}}catch(e){}}window.__xuperExitPlayer=je;function je(){var e=Date.now();if(!(e-Ve<250))if(Ve=e,ji)Ha();else{if("player"===ke.screen){if(ke.episodeBrowserOpen)return void qa();if(Vi)return void xa();if(ke.channelsOpen)return void Sn();var ret=ke.playerReturn;if(ret&&"detail"===ret.screen){ui(),vi();var t=r("screen-player"),i=r("screen-detail");t&&(t.classList.add("is-mini"),t.classList.add("is-active")),i&&(i.style.display="",i.classList.add("is-active")),ke.screen="detail",syncVodStageLayout(!0);var a=!1;if(ke.detailNeedsRebuild&&ke.detail){ke.detailNeedsRebuild=!1,Pt(ke.detail),a=!0;var n=Y?Y.querySelector(".detail-season"):null;n&&Fe(n)}else ke.detail&&Na(ke.detail);if(!a)if(ret.focus&&Ne(ret.focus))Fe(ret.focus);else{var o=K?K.querySelector(".focusable"):null;o&&Fe(o)}return;}if(ke.infobar)return void ui();if(ke.vodInfobarVisible)return void vi();dn();var l=r("screen-player");l&&(l.classList.remove("is-mini"),l.classList.remove("is-active")),ret&&"search"===ret.screen?(ze("search"),Fe(ret.focus)):(ze("home"),Ze(ke.tab,!1),ret&&ret.focus&&Ne(ret.focus)?Fe(ret.focus):Ee[ke.tab]&&Fe(Ee[ke.tab]));return;}if("detail"!==ke.screen){if("filter"===ke.screen)return void closeFilterScreen();if("history-manager"===ke.screen){if(hmEditMode){hmEditMode=false;renderHistoryManager();return;}ze("home");Ze(ke.tab,false);var recBtn=document.querySelector(".notify-item.rec");if(recBtn&&Ne(recBtn))Fe(recBtn);else if(Ee[ke.tab])Fe(Ee[ke.tab]);return;}if("search"===ke.screen)return Wt(),ze("home"),Ze(ke.tab,!1),void(Ee[ke.tab]&&Fe(Ee[ke.tab]));if("settings"===ke.screen)return ze("home"),Ze(ke.tab,!1),void(Ee[ke.tab]&&Fe(Ee[ke.tab]));if("home"===ke.screen){if(0!==ke.tab||(Ee[0]&&ke.focus!==Ee[0])){if(0!==ke.tab)Ze(0,!0);if(Ee[0])Fe(Ee[0]);return;}var _now=Date.now();if(exitArm&&_now-exitArm<3e3){exitArm=0;exitApp();return;}exitArm=_now;showPlayerToast("Pulsa de nuevo para salir");setTimeout(function(){if(exitArm&&Date.now()-exitArm>=3e3)exitArm=0;},3e3)}}else{if(Ut){Ft();var t=Y?Y.querySelector(".detail-season"):null;return void(t&&Fe(t))}var i=r("screen-detail");if(i&&i.classList.contains("is-synopsis-open"))return void Dt();dn();var a=r("screen-player");a&&(a.classList.remove("is-mini"),a.classList.remove("is-active"));var n=ke.detailReturn;n&&"search"===n.screen?(ze("search"),Fe(n.focus)):(ze("home"),Ze(ke.tab,!1),n&&n.focus&&Ne(n.focus)?Fe(n.focus):Ee[ke.tab]&&Fe(Ee[ke.tab]))}}}function We(){ke.focus&&ke.focus._activate&&ke.focus._activate()}var __lastNavRepeatTs=0;function $e(e){if(window.XuperTgAuth&&window.XuperTgAuth.isActive&&window.XuperTgAuth.isActive()){window.XuperTgAuth.handleKey(e);return;}if(window.__splashScreenVisible){e&&e.preventDefault&&e.preventDefault();e&&e.stopPropagation&&e.stopPropagation();return;}if(i())return a(),void(e&&e.preventDefault&&e.preventDefault());var t=e.keyCode||e.which,n=e.key||"",r=!0;if(e&&e.repeat&&(37===t||38===t||39===t||40===t)){var navTier=(window.XuperEngineConfig&&window.XuperEngineConfig.tier)||"mid";var navMinGap=("legacy"===navTier)?65:("mid"===navTier?38:18);var navNow=Date.now();if(navNow-__lastNavRepeatTs<navMinGap){e.preventDefault&&e.preventDefault();return;}__lastNavRepeatTs=navNow;}else if(37===t||38===t||39===t||40===t){__lastNavRepeatTs=Date.now();}
+var Ie=!1,Te=[],Ee=[],Me=[],qe=[],Oe={},Ae=[],De=[],Pe=null;function Ne(e){if(!e||!e.getBoundingClientRect)return!1;if(typeof isLiveSearchOpen!=="undefined"&&isLiveSearchOpen)return!!s(e,"#player-channels")&&null!==e.offsetParent;if(ke.episodeBrowserOpen)return!!s(e,"#player-episodes")&&null!==e.offsetParent;if(ji)return!!s(e,"#dialog-playsettings")&&null!==e.offsetParent;if(Vi)return!!s(e,"#player-playsetting-view")&&null!==e.offsetParent;var i=s(e,".home-page");if(i&&!i.classList.contains("is-current"))return!1;var a=s(e,".settings-panel");if(a&&!a.classList.contains("is-active"))return!1;var n=s(e,".search-hot");if(n&&n.classList.contains("is-hidden"))return!1;var r=s(e,".search-results");if(r&&!r.classList.contains("is-active"))return!1;var o=s(e,".player-channels");if(o&&!o.classList.contains("is-active"))return!1;var l=s(e,".player-infobar");if(l&&!l.classList.contains("is-active"))return!1;if(null===e.offsetParent)return!1;var t=e.getBoundingClientRect();return!(t.width<1||t.height<1)}function Re(){var scr,sel=".focusable";if(typeof isLiveSearchOpen!=="undefined"&&isLiveSearchOpen)scr=r("live-channel-search-overlay")||document;else if(ji)scr=r("dialog-playsettings");else if(Vi)scr=r("player-playsetting-view");else if("home"===ke.screen){scr=r("screen-home")||document;sel="#home-tabs .focusable, #home-notify .focusable, .home-page.is-current .focusable";}else scr=r("screen-"+ke.screen)||document;if(!scr)scr=document;for(var e=scr.querySelectorAll(sel),t=[],i=0;i<e.length;i++)Ne(e[i])&&t.push(e[i]);return t}function Ue(e){if(e&&e._isBento&&e._pageEl){if(e._pageEl.scrollTop!==0)e._pageEl.scrollTop=0;return;}if(e&&void 0!==e._colIdx&&e._trackEl&&e._pageEl){var cLeft=24+256*e._colIdx,cRight=cLeft+230,tScr=e._trackEl.scrollLeft,trackW=e._trackEl.clientWidth||1696;if(cLeft<tScr+24)e._trackEl.scrollLeft=Math.max(0,cLeft-24);else if(cRight>tScr+trackW-28)e._trackEl.scrollLeft=cRight-(trackW-28);var rTop=e._rowTop||860,pScr=e._pageEl.scrollTop;if(rTop<pScr+40)e._pageEl.scrollTop=Math.max(0,rTop-40);else if(rTop+545>pScr+940)e._pageEl.scrollTop=rTop+545-940;return;}var app=document.getElementById("app"),scale=1;if(app&&app.style.transform){var sm=/scale\(([\d\.]+)\)/.exec(app.style.transform);if(sm)scale=parseFloat(sm[1])||1;}for(var t=s(e,".scrollable");t;){if(t.classList&&(t.classList.contains("pc-categories")||t.classList.contains("pc-list"))){t=s(t.parentNode,".scrollable");continue;}var cell=(e.parentNode&&e.parentNode.classList&&e.parentNode.classList.contains("search-cell"))?e.parentNode:null;var target=cell||e;var i=target.getBoundingClientRect(),a=t.getBoundingClientRect();if(i.top<a.top){t.scrollTop=Math.max(0,t.scrollTop-(a.top-i.top+40)/scale);}else if(i.bottom>a.bottom){t.scrollTop+=(i.bottom-a.bottom+40)/scale;}if(t.scrollWidth>t.clientWidth+1&&!t.classList.contains("home-page")){if(i.left<a.left){t.scrollLeft-=(a.left-i.left+40)/scale;}else if(i.right>a.right){t.scrollLeft+=(i.right-a.right+40)/scale;}}t=s(t.parentNode,".scrollable");}}var __lastHomeTabsExp=null;function Fe(e,t){__lastNavInputTs=Date.now();if(e)if(ke.focus!==e){ke.focus&&ke.focus.classList.remove("is-focused"),ke.focus=e,e.classList.add("is-focused"),e._onFocus&&e._onFocus(),La();if("home"===ke.screen){var a=!!s(e,".home-tabs");if(a!==__lastHomeTabsExp){__lastHomeTabsExp=a;var i=r("home-tabs");i&&(i.classList.toggle("is-expanded",a),i.classList.toggle("is-collapsed",!a));var n=document.querySelector(".home-sidebar-bg");n&&n.classList.toggle("is-on",a);}if(0===ke.tab&&typeof syncPreviewChrome==="function")syncPreviewChrome();}else{__lastHomeTabsExp=null;}t||Ue(e)}else t||Ue(e)}function Be(e){for(var t=e.querySelectorAll(".focusable"),i=0;i<t.length;i++)if(Ne(t[i]))return t[i];return null}function He(e){if(ke.focus){if(!ke.focus._onMove||!ke.focus._onMove(e)){for(var t="home"===ke.screen&&s(ke.focus,".home-page"),i="home"===ke.screen&&s(ke.focus,".home-tabs"),sp="settings"===ke.screen&&s(ke.focus,".settings-panel"),sm="settings"===ke.screen&&s(ke.focus,".settings-menu"),a=Re(),n=ke.focus.getBoundingClientRect(),r=n.left+n.width/2,o=n.top+n.height/2,l=null,d=1e9,c=0;c<a.length;c++){var p=a[c];if(p!==ke.focus&&((!t||!s(p,".home-tabs"))&&(!i||s(p,".home-tabs"))&&(!sp||!s(p,".settings-menu"))&&(!sm||s(p,".settings-menu")))){var u,f,v,h=p.getBoundingClientRect(),m=h.left+h.width/2-r,g=h.top+h.height/2-o;if("left"===e){if(m>-4)continue;u=Math.max(0,n.left-h.right),f=Math.abs(g),v=h.bottom>n.top+2&&h.top<n.bottom-2;if(t&&!v&&Math.abs(g)>120)continue;}else if("right"===e){if(m<4)continue;u=Math.max(0,h.left-n.right),f=Math.abs(g),v=h.bottom>n.top+2&&h.top<n.bottom-2;if(t&&!v&&Math.abs(g)>120)continue;}else if("up"===e){if(g>-4)continue;u=Math.max(0,n.top-h.bottom),f=Math.abs(m),v=h.right>n.left+2&&h.left<n.right-2}else{if(g<4)continue;u=Math.max(0,h.top-n.bottom),f=Math.abs(m),v=h.right>n.left+2&&h.left<n.right-2}var y=u+2*f+(v?0:320);y<d&&(d=y,l=p)}}l?Fe(l):"left"===e&&t&&Ee[ke.tab]?Fe(Ee[ke.tab]):"left"===e&&sp&&oe&&(Fe(oe.querySelector(".settings-item.is-selected")||Ae[0]))}}else{var b=Re();b.length&&Fe(b[0])}}function ze(e){for(var t=document.querySelectorAll(".screen"),i=0;i<t.length;i++)t[i].classList.remove("is-active");var a=r("screen-"+e);if(a&&a.classList.add("is-active"),ke.screen=e,r("screen-home")&&(r("screen-home").style.display="player"===e?"none":""),r("screen-detail")&&(r("screen-detail").style.display="player"===e?"none":""),"player"!==e&&ke.episodeBrowserOpen&&qa(!0),"detail"===e&&"live"===ke.playerMode&&typeof ht==="function"&&ht(!1),"player"!==e&&"detail"!==e){ji&&Ha(),Vi&&xa();if(!("home"===e&&window.__keepLivePreviewOnHome)){var n=r("screen-player");n&&(n.classList.remove("is-mini"),n.classList.remove("is-live-preview"),n.classList.remove("is-active"),n.classList.remove("is-preview-focused")),document.body&&document.body.classList.remove("xe-live-preview-active"),dn()}Ki++,ta=[],zi&&(zi.innerHTML="")}}var Ve=0,exitArm=0;function exitApp(){try{if(window.tizen&&window.tizen.application&&window.tizen.application.getCurrentApplication){window.tizen.application.getCurrentApplication().exit();return;}}catch(e){}try{if(window.webOSTV&&window.webOSTV.platformBack){window.webOSTV.platformBack();return;}if(window.PalmSystem&&window.PalmSystem.platformBack){window.PalmSystem.platformBack();}}catch(e){}}window.__xuperExitPlayer=je;function je(){var e=Date.now();if(!(e-Ve<250))if(Ve=e,ji)Ha();else{if("player"===ke.screen){if(ke.episodeBrowserOpen)return void qa();if(Vi)return void xa();if(ke.channelsOpen)return void Sn();var ret=ke.playerReturn;if(ret&&"detail"===ret.screen){ui(),vi();var t=r("screen-player"),i=r("screen-detail");t&&(t.classList.add("is-mini"),t.classList.add("is-active")),i&&(i.style.display="",i.classList.add("is-active")),ke.screen="detail",syncVodStageLayout(!0);var a=!1;if(ke.detailNeedsRebuild&&ke.detail){ke.detailNeedsRebuild=!1,Pt(ke.detail),a=!0;var n=Y?Y.querySelector(".detail-season"):null;n&&Fe(n)}else ke.detail&&Na(ke.detail);if(!a)if(ret.focus&&Ne(ret.focus))Fe(ret.focus);else{var o=K?K.querySelector(".focusable"):null;o&&Fe(o)}return;}if(ke.infobar)return void ui();if(ke.vodInfobarVisible)return void vi();if("live"===ke.playerMode&&(!ret||"search"!==ret.screen)){saveLastLiveChannel(z[ke.channel]);dn();var lp=r("screen-player");lp&&(lp.classList.remove("is-mini"),lp.classList.remove("is-live-preview"),lp.classList.remove("is-active"));document.body&&document.body.classList.remove("xe-live-preview-active");ke.tab=0;ze("home");Ze(0,!1);syncPreviewChrome();ret&&ret.focus&&Ne(ret.focus)?Fe(ret.focus):Ee[0]&&Fe(Ee[0]);return;}dn();var l=r("screen-player");l&&(l.classList.remove("is-mini"),l.classList.remove("is-live-preview"),l.classList.remove("is-active"));document.body&&document.body.classList.remove("xe-live-preview-active");ret&&"search"===ret.screen?(ze("search"),Fe(ret.focus)):(ze("home"),Ze(ke.tab,!1),ret&&ret.focus&&Ne(ret.focus)?Fe(ret.focus):Ee[ke.tab]&&Fe(Ee[ke.tab]));return;}if("detail"!==ke.screen){if("filter"===ke.screen)return void closeFilterScreen();if("history-manager"===ke.screen){if(hmEditMode){hmEditMode=false;renderHistoryManager();return;}ze("home");Ze(ke.tab,false);var recBtn=document.querySelector(".notify-item.rec");if(recBtn&&Ne(recBtn))Fe(recBtn);else if(Ee[ke.tab])Fe(Ee[ke.tab]);return;}if("search"===ke.screen)return Wt(),ze("home"),Ze(ke.tab,!1),void(Ee[ke.tab]&&Fe(Ee[ke.tab]));if("settings"===ke.screen)return ze("home"),Ze(ke.tab,!1),void(Ee[ke.tab]&&Fe(Ee[ke.tab]));if("home"===ke.screen){if(0!==ke.tab||(Ee[0]&&ke.focus!==Ee[0])){if(0!==ke.tab)Ze(0,!0);if(Ee[0])Fe(Ee[0]);return;}var _now=Date.now();if(exitArm&&_now-exitArm<3e3){exitArm=0;exitApp();return;}exitArm=_now;showPlayerToast("Pulsa de nuevo para salir");setTimeout(function(){if(exitArm&&Date.now()-exitArm>=3e3)exitArm=0;},3e3)}}else{if(Ut){Ft();var t=Y?Y.querySelector(".detail-season"):null;return void(t&&Fe(t))}var i=r("screen-detail");if(i&&i.classList.contains("is-synopsis-open"))return void Dt();dn();var a=r("screen-player");a&&(a.classList.remove("is-mini"),a.classList.remove("is-active"));var n=ke.detailReturn;n&&"search"===n.screen?(ze("search"),Fe(n.focus)):(ze("home"),Ze(ke.tab,!1),n&&n.focus&&Ne(n.focus)?Fe(n.focus):Ee[ke.tab]&&Fe(Ee[ke.tab]))}}}function We(){ke.focus&&ke.focus._activate&&ke.focus._activate()}var __lastNavRepeatTs=0;function $e(e){if(window.XuperTgAuth&&window.XuperTgAuth.isActive&&window.XuperTgAuth.isActive()){window.XuperTgAuth.handleKey(e);return;}if(window.__splashScreenVisible){e&&e.preventDefault&&e.preventDefault();e&&e.stopPropagation&&e.stopPropagation();return;}if(i())return a(),void(e&&e.preventDefault&&e.preventDefault());var t=e.keyCode||e.which,n=e.key||"",r=!0;if(!t&&n){if("ArrowLeft"===n)t=37;else if("ArrowUp"===n)t=38;else if("ArrowRight"===n)t=39;else if("ArrowDown"===n)t=40;else if("Enter"===n)t=13;}if(e&&e.repeat&&(37===t||38===t||39===t||40===t)){var navTier=(window.XuperEngineConfig&&window.XuperEngineConfig.tier)||"mid";var navMinGap=("legacy"===navTier)?65:("mid"===navTier?38:18);var navNow=Date.now();if(navNow-__lastNavRepeatTs<navMinGap){e.preventDefault&&e.preventDefault();return;}__lastNavRepeatTs=navNow;}else if(37===t||38===t||39===t||40===t){__lastNavRepeatTs=Date.now();}
   if(typeof isLiveSearchOpen!=="undefined"&&isLiveSearchOpen){
     if(461===t||10009===t||27===t||"Back"===n||"GoBack"===n||"Escape"===n){
       closeLiveChannelSearch();
@@ -439,7 +555,7 @@ if(typeof isLiveCatsOpen!=="undefined"&&isLiveCatsOpen&&(461===t||10009===t||27=
     e.preventDefault&&e.preventDefault();
     e.stopPropagation&&e.stopPropagation();
     return;
-  }if("search"===ke.screen&&8===t&&(ke.searchQuery||"").length>0){var _sq=(ke.searchQuery||"").slice(0,-1);ke.searchQuery=_sq;Vt();if(!_sq)Wt();e.preventDefault&&e.preventDefault();e.stopPropagation&&e.stopPropagation();return;}if("player"===ke.screen&&(427===t||"ChannelUp"===n||"PageUp"===n)){if("live"===ke.playerMode&&z.length){St(ke.channel>0?ke.channel-1:z.length-1,!0);pi();}e.preventDefault&&e.preventDefault();e.stopPropagation&&e.stopPropagation();return;}if("player"===ke.screen&&(428===t||"ChannelDown"===n||"PageDown"===n)){if("live"===ke.playerMode&&z.length){St(ke.channel<z.length-1?ke.channel+1:0,!0);pi();}e.preventDefault&&e.preventDefault();e.stopPropagation&&e.stopPropagation();return;}if("player"===ke.screen&&"live"===ke.playerMode&&!ke.channelsOpen&&!ji&&!Vi){var _numDigit=null;if(t>=48&&t<=57)_numDigit=String(t-48);else if(t>=96&&t<=105)_numDigit=String(t-96);else if(/^[0-9]$/.test(n))_numDigit=n;if(null!==_numDigit){window.__xeChDigits=(window.__xeChDigits||"")+_numDigit;if(window.__xeChDigits.length>4)window.__xeChDigits=window.__xeChDigits.slice(-4);showPlayerToast("Canal: "+window.__xeChDigits);if(window.__xeChTimer)clearTimeout(window.__xeChTimer);window.__xeChTimer=setTimeout(function(){var num=parseInt(window.__xeChDigits,10);window.__xeChDigits="";window.__xeChTimer=null;if(num>0&&z.length){var found=-1;for(var zi=0;zi<z.length;zi++){if(Number(z[zi].index)===num){found=zi;break;}}if(found<0&&num<=z.length)found=num-1;if(found>=0&&found<z.length){St(found,!0);pi();}else{showPlayerToast("Canal "+num+" no encontrado");}}},1100);e.preventDefault&&e.preventDefault();e.stopPropagation&&e.stopPropagation();return;}}if(461===t||10009===t||27===t||8===t||"Back"===n||"GoBack"===n||"Escape"===n)return ("player"===ke.screen&&"live"===ke.playerMode&&ke.focus&&ke.focus.classList&&ke.focus.classList.contains("pi-star"))?(Fe(se),ci(),e.preventDefault&&e.preventDefault(),void(e.stopPropagation&&e.stopPropagation())):("player"===ke.screen&&"live"===ke.playerMode&&ke.infobar)?(ui(),e.preventDefault&&e.preventDefault(),void(e.stopPropagation&&e.stopPropagation())):ke.episodeBrowserOpen?(qa(),e.preventDefault&&e.preventDefault(),void(e.stopPropagation&&e.stopPropagation())):vt?(_t(),e.preventDefault&&e.preventDefault(),void(e.stopPropagation&&e.stopPropagation())):ji?(Ha(),e.preventDefault&&e.preventDefault(),void(e.stopPropagation&&e.stopPropagation())):Vi?(xa(),e.preventDefault&&e.preventDefault(),void(e.stopPropagation&&e.stopPropagation())):ke.channelsOpen?(Sn(),e.preventDefault&&e.preventDefault(),void(e.stopPropagation&&e.stopPropagation())):"filter"===ke.screen?(closeFilterScreen(),e.preventDefault&&e.preventDefault(),void(e.stopPropagation&&e.stopPropagation())):(je(),e.preventDefault&&e.preventDefault(),void(e.stopPropagation&&e.stopPropagation()));if(ke.episodeBrowserOpen){var o=s(ke.focus,"#pe-seasons"),l=s(ke.focus,"#pe-episodes");if(37===t){if(l&&Mi&&"none"!==Mi.style.display){var d=Ei?Ei.children[ke.browserSeason]||Be(Ei):null;d&&Fe(d)}}else if(39===t){if(o){var c=qi?qi.querySelector(".pe-ep.is-current")||Be(qi):null;c&&Fe(c)}}else 38===t?He("up"):40===t?He("down"):13===t||32===t?We():r=!1;r&&e.preventDefault&&e.preventDefault()}else{var p=415===t||"MediaPlay"===n||"Play"===n,u=19===t||"MediaPause"===n||"Pause"===n,f=10252===t||"MediaPlayPause"===n,v=417===t||"MediaFastForward"===n||"FastForward"===n,h=412===t||"MediaRewind"===n||"Rewind"===n,m=413===t||"MediaStop"===n||"Stop"===n;if("player"===ke.screen){if(p){if(pe&&pe.paused){try{pe.play()}catch(e){}li("none"),pi()}return void(e.preventDefault&&e.preventDefault())}if(u){if(pe&&!pe.paused){try{pe.pause()}catch(e){}li("pause"),pi()}return void(e.preventDefault&&e.preventDefault())}if(f)return di(),void(e.preventDefault&&e.preventDefault());if(v)return si(15),void(e.preventDefault&&e.preventDefault());if(h)return si(-15),void(e.preventDefault&&e.preventDefault());if(m)return je(),void(e.preventDefault&&e.preventDefault())}var g=457===t||93===t||467===t||"Menu"===n||"ContextMenu"===n||"Info"===n;if("player"===ke.screen&&"vod"===ke.playerMode&&g)return ji?Ha():Vi?xa():Sa(),void(e.preventDefault&&e.preventDefault());if("player"===ke.screen&&"live"===ke.playerMode&&(457===t||"Info"===n))return (ke.infobar?ui():pi()),void(e.preventDefault&&e.preventDefault());if("player"===ke.screen&&(37===t||38===t||39===t||40===t)){if(ji)return 37===t?He("left"):38===t?He("up"):39===t?He("right"):40===t&&He("down"),void(e.preventDefault&&e.preventDefault());if(Vi)return wa(),37===t?He("left"):38===t?He("up"):39===t?He("right"):40===t&&He("down"),void(e.preventDefault&&e.preventDefault());if("vod"===ke.playerMode){if(37===t)return si(-10),void(e.preventDefault&&e.preventDefault());if(39===t)return si(10),void(e.preventDefault&&e.preventDefault());if(40===t)return Sa(),void(e.preventDefault&&e.preventDefault());if(38===t)return ke.infobar?ui():pi(),void(e.preventDefault&&e.preventDefault())}else if(ke.channelsOpen){var dir=37===t?"left":38===t?"up":39===t?"right":40===t?"down":null;if(dir&&ke.focus&&ke.focus._onMove&&ke.focus._onMove(dir))return void(e.preventDefault&&e.preventDefault());if(39===t)return Sn(),void(e.preventDefault&&e.preventDefault());if(38===t){var curIdx=De.indexOf(ke.focus);if(curIdx<0&&ke.focus&&void 0!==ke.focus._channel){for(var cj=0;cj<De.length;cj++)if(De[cj]._channel===ke.focus._channel){curIdx=cj;break;}}if(curIdx>0&&De[curIdx-1]){Fe(De[curIdx-1]);scrollChannelIntoView(De[curIdx-1]);}else{var C=ce?(ce.querySelector(".pc-cat-pill.is-selected")||ce.querySelector(".pc-cat-pill")):null;if(C)Fe(C);}return void(e.preventDefault&&e.preventDefault());}if(40===t){var curIdx=De.indexOf(ke.focus);if(curIdx<0&&ke.focus&&void 0!==ke.focus._channel){for(var cj=0;cj<De.length;cj++)if(De[cj]._channel===ke.focus._channel){curIdx=cj;break;}}if(curIdx>=0&&curIdx<De.length-1&&De[curIdx+1]){Fe(De[curIdx+1]);scrollChannelIntoView(De[curIdx+1]);}else if(s(ke.focus,".pc-categories")||s(ke.focus,".pc-header")){var curRow=De.filter(function(x){return x._channel===ke.channel;})[0]||De[0];if(curRow){Fe(curRow);scrollChannelIntoView(curRow);}}return void(e.preventDefault&&e.preventDefault());}if(37===t){var C=ce?(ce.querySelector(".pc-cat-pill.is-selected")||ce.querySelector(".pc-cat-pill")):null;if(C)Fe(C);return void(e.preventDefault&&e.preventDefault());}}else{if(38===t)return ke.channel>0?St(ke.channel-1,!1):z.length&&St(z.length-1,!1),pi(),void(e.preventDefault&&e.preventDefault());if(40===t)return ke.channel<z.length-1?St(ke.channel+1,!1):z.length&&St(0,!1),pi(),void(e.preventDefault&&e.preventDefault());if(37===t||39===t){var star=de?de.querySelector(".pi-star"):null;if(star&&star.style.display!=="none"){if(ke.focus===star){Fe(se);}else{Fe(star);}pi();}else if(ke.focus&&ke.focus.classList&&ke.focus.classList.contains("pi-star")){Fe(se);pi();}return void(e.preventDefault&&e.preventDefault());}ke.infobar?ci():pi()}}if(37===t)He("left");else if(38===t)He("up");else if(39===t)He("right");else if(40===t)He("down");else if(13===t||32===t){if(ke.episodeBrowserOpen)return void We();if(ji)We();else if(Vi)wa(),We();else if("player"===ke.screen&&ke.channelsOpen){var ch=ke.focus&&void 0!==ke.focus._channel?ke.focus._channel:ke.channel;if(ke.focus&&s(ke.focus,".pc-list")){St(ch,!0);Sn();Fe(se);return void(e.preventDefault&&e.preventDefault());}else{We();return void(e.preventDefault&&e.preventDefault());}}else if("player"===ke.screen&&ke.streamError&&pe&&pe.src){var S=pe.play();S&&S.catch&&S.catch(function(){}),ke.streamError="",cn("")}else if("player"===ke.screen&&"live"===ke.playerMode){if(ke.focus&&ke.focus.classList&&ke.focus.classList.contains("pi-star")){We();return void(e.preventDefault&&e.preventDefault());}wn(!1);return void(e.preventDefault&&e.preventDefault());}else"player"===ke.screen&&"vod"===ke.playerMode?di():We()}else if("search"===ke.screen&&!e.ctrlKey&&!e.altKey&&!e.metaKey&&n&&1===n.length&&/^[a-zA-Z0-9 ]$/.test(n)&&32!==t&&13!==t){jt((ke.searchQuery||"")+n.toUpperCase());}else r=!1;r&&e.preventDefault&&e.preventDefault()}}function Xe(){try{Pe&&(clearInterval(Pe),Pe=null);Ie||Ke();ze("home");Ze(0,!1);if(Ee.length&&Ee[0]){Fe(Ee[0]);}else if(Me.length&&Me[0]){Fe(Me[0]);}else if(X){Fe(X);}var e=r("home-tabs");e&&(e.classList.add("is-expanded"),e.classList.remove("is-collapsed"));var t=document.querySelector(".home-sidebar-bg");t&&t.classList.add("is-on");}catch(err){console.error("[Xe crash]",err);try{ze("home");}catch(e){for(var s=document.querySelectorAll(".screen"),k=0;k<s.length;k++)s[k].classList.remove("is-active");var home=r("screen-home");home&&home.classList.add("is-active");}}}var Qe=[function(e){$=n("div","live-main"),(dt=document.createElement("video")).className="live-preview-video",dt.preload="auto",dt.muted=!0,dt.volume=0,dt.setAttribute("muted","muted"),dt.setAttribute("playsinline",""),dt.setAttribute("webkit-playsinline",""),$.appendChild(dt),$.appendChild(n("div","live-frame")),$.appendChild(n("div","live-logo")),ct=n("div","live-preview-status"),$.appendChild(ct),$.appendChild(n("div","live-prompt-select","SELECCIONE UN CANAL PARA CONTINUAR")),e.appendChild($);var t=n("div","live-info");(W=n("div","live-channel")).style.right="112.5px",t.appendChild(W);var i=n("div","live-fullscreen");i._activate=function(){hn("live")},t.appendChild(i),$.appendChild(t);var a=n("div","live-arrow-up"),r=n("div","live-arrow-down");e.appendChild(a),e.appendChild(r),Q=n("div","live-list scrollable"),e.appendChild(Q),Ct(!1),bt(),(X=n("div","live-focus focusable"))._onMove=function(dir){
+  }if("search"===ke.screen&&8===t&&(ke.searchQuery||"").length>0){var _sq=(ke.searchQuery||"").slice(0,-1);ke.searchQuery=_sq;Vt();if(!_sq)Wt();e.preventDefault&&e.preventDefault();e.stopPropagation&&e.stopPropagation();return;}if("player"===ke.screen&&(427===t||"ChannelUp"===n||"PageUp"===n)){if("live"===ke.playerMode&&z.length){St(ke.channel>0?ke.channel-1:z.length-1,!0);pi();}e.preventDefault&&e.preventDefault();e.stopPropagation&&e.stopPropagation();return;}if("player"===ke.screen&&(428===t||"ChannelDown"===n||"PageDown"===n)){if("live"===ke.playerMode&&z.length){St(ke.channel<z.length-1?ke.channel+1:0,!0);pi();}e.preventDefault&&e.preventDefault();e.stopPropagation&&e.stopPropagation();return;}if("player"===ke.screen&&"live"===ke.playerMode&&!ke.channelsOpen&&!ji&&!Vi){var _numDigit=null;if(t>=48&&t<=57)_numDigit=String(t-48);else if(t>=96&&t<=105)_numDigit=String(t-96);else if(/^[0-9]$/.test(n))_numDigit=n;if(null!==_numDigit){window.__xeChDigits=(window.__xeChDigits||"")+_numDigit;if(window.__xeChDigits.length>4)window.__xeChDigits=window.__xeChDigits.slice(-4);showPlayerToast("Canal: "+window.__xeChDigits);if(window.__xeChTimer)clearTimeout(window.__xeChTimer);window.__xeChTimer=setTimeout(function(){var num=parseInt(window.__xeChDigits,10);window.__xeChDigits="";window.__xeChTimer=null;if(num>0&&z.length){var found=-1;for(var zi=0;zi<z.length;zi++){if(Number(z[zi].index)===num){found=zi;break;}}if(found<0&&num<=z.length)found=num-1;if(found>=0&&found<z.length){St(found,!0);pi();}else{showPlayerToast("Canal "+num+" no encontrado");}}},1100);e.preventDefault&&e.preventDefault();e.stopPropagation&&e.stopPropagation();return;}}if(461===t||10009===t||27===t||8===t||"Back"===n||"GoBack"===n||"Escape"===n)return ("player"===ke.screen&&"live"===ke.playerMode&&ke.focus&&ke.focus.classList&&ke.focus.classList.contains("pi-star"))?(Fe(se),ci(),e.preventDefault&&e.preventDefault(),void(e.stopPropagation&&e.stopPropagation())):("player"===ke.screen&&"live"===ke.playerMode&&ke.infobar)?(ui(),e.preventDefault&&e.preventDefault(),void(e.stopPropagation&&e.stopPropagation())):ke.episodeBrowserOpen?(qa(),e.preventDefault&&e.preventDefault(),void(e.stopPropagation&&e.stopPropagation())):vt?(_t(),e.preventDefault&&e.preventDefault(),void(e.stopPropagation&&e.stopPropagation())):ji?(Ha(),e.preventDefault&&e.preventDefault(),void(e.stopPropagation&&e.stopPropagation())):Vi?(xa(),e.preventDefault&&e.preventDefault(),void(e.stopPropagation&&e.stopPropagation())):ke.channelsOpen?(Sn(),e.preventDefault&&e.preventDefault(),void(e.stopPropagation&&e.stopPropagation())):"filter"===ke.screen?(closeFilterScreen(),e.preventDefault&&e.preventDefault(),void(e.stopPropagation&&e.stopPropagation())):(je(),e.preventDefault&&e.preventDefault(),void(e.stopPropagation&&e.stopPropagation()));if(ke.episodeBrowserOpen){var o=s(ke.focus,"#pe-seasons"),l=s(ke.focus,"#pe-episodes");if(37===t){if(l&&Mi&&"none"!==Mi.style.display){var d=Ei?Ei.children[ke.browserSeason]||Be(Ei):null;d&&Fe(d)}}else if(39===t){if(o){var c=qi?qi.querySelector(".pe-ep.is-current")||Be(qi):null;c&&Fe(c)}}else 38===t?He("up"):40===t?He("down"):13===t||32===t?We():r=!1;r&&e.preventDefault&&e.preventDefault()}else{var p=415===t||"MediaPlay"===n||"Play"===n,u=19===t||"MediaPause"===n||"Pause"===n,f=10252===t||"MediaPlayPause"===n,v=417===t||"MediaFastForward"===n||"FastForward"===n,h=412===t||"MediaRewind"===n||"Rewind"===n,m=413===t||"MediaStop"===n||"Stop"===n;if("player"===ke.screen){if(p){if(pe&&pe.paused){try{pe.play()}catch(e){}li("none"),pi()}return void(e.preventDefault&&e.preventDefault())}if(u){if(pe&&!pe.paused){try{pe.pause()}catch(e){}li("pause"),pi()}return void(e.preventDefault&&e.preventDefault())}if(f)return di(),void(e.preventDefault&&e.preventDefault());if(v)return si(15),void(e.preventDefault&&e.preventDefault());if(h)return si(-15),void(e.preventDefault&&e.preventDefault());if(m)return je(),void(e.preventDefault&&e.preventDefault())}var g=457===t||93===t||467===t||"Menu"===n||"ContextMenu"===n||"Info"===n;if("player"===ke.screen&&"vod"===ke.playerMode&&g)return ji?Ha():Vi?xa():Sa(),void(e.preventDefault&&e.preventDefault());if("player"===ke.screen&&"live"===ke.playerMode&&(457===t||"Info"===n))return (ke.infobar?ui():pi()),void(e.preventDefault&&e.preventDefault());if("player"===ke.screen&&(37===t||38===t||39===t||40===t)){if(ji)return 37===t?He("left"):38===t?He("up"):39===t?He("right"):40===t&&He("down"),void(e.preventDefault&&e.preventDefault());if(Vi)return wa(),37===t?He("left"):38===t?He("up"):39===t?He("right"):40===t&&He("down"),void(e.preventDefault&&e.preventDefault());if("vod"===ke.playerMode){if(37===t)return si(-10),void(e.preventDefault&&e.preventDefault());if(39===t)return si(10),void(e.preventDefault&&e.preventDefault());if(40===t)return Sa(),void(e.preventDefault&&e.preventDefault());if(38===t)return ke.infobar?ui():pi(),void(e.preventDefault&&e.preventDefault())}else if(ke.channelsOpen){var dir=37===t?"left":38===t?"up":39===t?"right":40===t?"down":null;if(dir&&ke.focus&&ke.focus._onMove&&ke.focus._onMove(dir))return void(e.preventDefault&&e.preventDefault());if(39===t)return Sn(),void(e.preventDefault&&e.preventDefault());if(38===t){var curIdx=De.indexOf(ke.focus);if(curIdx<0&&ke.focus&&void 0!==ke.focus._channel){for(var cj=0;cj<De.length;cj++)if(De[cj]._channel===ke.focus._channel){curIdx=cj;break;}}if(curIdx>0&&De[curIdx-1]){Fe(De[curIdx-1]);scrollChannelIntoView(De[curIdx-1]);}else{var catsEl=ce?ce.querySelector(".pc-categories"):null;var C=ce?(ce.querySelector(".pc-cat-pill.is-selected")||ce.querySelector(".pc-cat-pill")):null;if(C){Fe(C);Ga(catsEl,C);}}return void(e.preventDefault&&e.preventDefault());}if(40===t){var curIdx=De.indexOf(ke.focus);if(curIdx<0&&ke.focus&&void 0!==ke.focus._channel){for(var cj=0;cj<De.length;cj++)if(De[cj]._channel===ke.focus._channel){curIdx=cj;break;}}if(curIdx>=0&&curIdx<De.length-1&&De[curIdx+1]){Fe(De[curIdx+1]);scrollChannelIntoView(De[curIdx+1]);}else if(s(ke.focus,".pc-categories")||s(ke.focus,".pc-header")){var curRow=De.filter(function(x){return x._channel===ke.channel;})[0]||De[0];if(curRow){Fe(curRow);scrollChannelIntoView(curRow);}}return void(e.preventDefault&&e.preventDefault());}if(37===t){var catsEl=ce?ce.querySelector(".pc-categories"):null;var C=ce?(ce.querySelector(".pc-cat-pill.is-selected")||ce.querySelector(".pc-cat-pill")):null;if(C){Fe(C);Ga(catsEl,C);}return void(e.preventDefault&&e.preventDefault());}}else{if(38===t)return ke.channel>0?St(ke.channel-1,!1):z.length&&St(z.length-1,!1),pi(),void(e.preventDefault&&e.preventDefault());if(40===t)return ke.channel<z.length-1?St(ke.channel+1,!1):z.length&&St(0,!1),pi(),void(e.preventDefault&&e.preventDefault());if(37===t||39===t){var star=de?de.querySelector(".pi-star"):null;if(star&&star.style.display!=="none"){if(ke.focus===star){Fe(se);}else{Fe(star);}pi();}else if(ke.focus&&ke.focus.classList&&ke.focus.classList.contains("pi-star")){Fe(se);pi();}return void(e.preventDefault&&e.preventDefault());}ke.infobar?ci():pi()}}if(37===t)He("left");else if(38===t)He("up");else if(39===t)He("right");else if(40===t)He("down");else if(13===t||32===t){if(ke.episodeBrowserOpen)return void We();if(ji)We();else if(Vi)wa(),We();else if("player"===ke.screen&&ke.channelsOpen){var ch=ke.focus&&void 0!==ke.focus._channel?ke.focus._channel:ke.channel;if(ke.focus&&s(ke.focus,".pc-list")){St(ch,!0);Sn();Fe(se);return void(e.preventDefault&&e.preventDefault());}else{We();return void(e.preventDefault&&e.preventDefault());}}else if("player"===ke.screen&&ke.streamError&&pe&&pe.src){var S=pe.play();S&&S.catch&&S.catch(function(){}),ke.streamError="",cn("")}else if("player"===ke.screen&&"live"===ke.playerMode){if(ke.focus&&ke.focus.classList&&ke.focus.classList.contains("pi-star")){We();return void(e.preventDefault&&e.preventDefault());}wn(!1);return void(e.preventDefault&&e.preventDefault());}else"player"===ke.screen&&"vod"===ke.playerMode?di():We()}else if("search"===ke.screen&&!e.ctrlKey&&!e.altKey&&!e.metaKey&&n&&1===n.length&&/^[a-zA-Z0-9 ]$/.test(n)&&32!==t&&13!==t){jt((ke.searchQuery||"")+n.toUpperCase());}else r=!1;r&&e.preventDefault&&e.preventDefault()}}function Xe(){try{Pe&&(clearInterval(Pe),Pe=null);Ie||Ke();ze("home");Ze(0,!1);if(Ee.length&&Ee[0]){Fe(Ee[0]);}else if(Me.length&&Me[0]){Fe(Me[0]);}else if(X){Fe(X);}var e=r("home-tabs");e&&(e.classList.add("is-expanded"),e.classList.remove("is-collapsed"));var t=document.querySelector(".home-sidebar-bg");t&&t.classList.add("is-on");}catch(err){console.error("[Xe crash]",err);try{ze("home");}catch(e){for(var s=document.querySelectorAll(".screen"),k=0;k<s.length;k++)s[k].classList.remove("is-active");var home=r("screen-home");home&&home.classList.add("is-active");}}}var Qe=[function(e){$=n("div","live-main"),(dt=document.createElement("video")).className="live-preview-video",dt.preload="auto",dt.muted=!0,dt.volume=0,dt.setAttribute("muted","muted"),dt.setAttribute("playsinline",""),dt.setAttribute("webkit-playsinline",""),$.appendChild(dt),$.appendChild(n("div","live-frame")),$.appendChild(n("div","live-logo")),ct=n("div","live-preview-status"),$.appendChild(ct),$.appendChild(n("div","live-prompt-select","SELECCIONE UN CANAL PARA CONTINUAR")),e.appendChild($);var t=n("div","live-info");(W=n("div","live-channel")).style.right="112.5px",t.appendChild(W);var i=n("div","live-fullscreen");i._activate=function(){hn("live")},t.appendChild(i),$.appendChild(t);var a=n("div","live-arrow-up"),r=n("div","live-arrow-down");e.appendChild(a),e.appendChild(r),Q=n("div","live-list scrollable"),e.appendChild(Q),Ct(!1),bt(),(X=n("div","live-focus focusable"))._onMove=function(dir){
   if("down"===dir){
     if(typeof liveBtnFavs!=="undefined"&&liveBtnFavs)return Fe(liveBtnFavs),!0;
   }
@@ -456,12 +572,12 @@ if(typeof isLiveCatsOpen!=="undefined"&&isLiveCatsOpen&&(461===t||10009===t||27=
   return"left"===dir&&(Ee[0]&&Fe(Ee[0]),!0);
 },X._activate=function(){hn("live")},e.appendChild(X);
 setupLiveTvExternalBottomBar(e);
-},function(e){var t=qt("destacado"),i=t.slice(0,6),a=!(!i[0]||!i[0]._portal);Mt(e,i,{titles:a,dots:a?4:0,shade:a});var n=t.slice(6);n.length&&Ot(e,n,860,"Destacados de hoy")},function(e){var t=qt("pelicula"),i=t.slice(0,6),a=!(!i[0]||!i[0]._portal);Mt(e,i,{titles:a,dots:a?4:0,shade:a});var n=t.slice(6);n.length&&Ot(e,n,860,"Películas recomendadas hoy")},function(e){var t=qt("serie"),i=t.slice(0,6),a=!(!i[0]||!i[0]._portal);Mt(e,i,{titles:a,dots:a?3:2,shade:a});var n=t.slice(6);n.length&&Ot(e,n,860,"Series recomendadas hoy")},function(e){var t=qt("infantil"),i=t.slice(0,6),a=!(!i[0]||!i[0]._portal);Mt(e,i,{titles:a,dots:a?3:2,shade:a});var n=t.slice(6);n.length&&Ot(e,n,860,"Recomendaciones para niños hoy")},function(e){var t=qt("anime"),i=t.slice(0,6),a=!(!i[0]||!i[0]._portal);Mt(e,i,{titles:a,dots:a?3:2,shade:a});var n=t.slice(6);n.length&&Ot(e,n,860,"Anime recomendado hoy")},function(e) {
+},function(e){var t=qt("destacado"),i=t.slice(0,6),a=!(!i[0]||!i[0]._portal);Mt(e,i,{titles:a,dots:a?4:0,shade:a});var n=t.slice(6);n.length&&Ot(e,n,772,"Destacados de hoy")},function(e){var t=qt("pelicula"),i=t.slice(0,6),a=!(!i[0]||!i[0]._portal);Mt(e,i,{titles:a,dots:a?4:0,shade:a});var n=t.slice(6);n.length&&Ot(e,n,772,"Películas recomendadas hoy")},function(e){var t=qt("serie"),i=t.slice(0,6),a=!(!i[0]||!i[0]._portal);Mt(e,i,{titles:a,dots:a?3:2,shade:a});var n=t.slice(6);n.length&&Ot(e,n,772,"Series recomendadas hoy")},function(e){var t=qt("infantil"),i=t.slice(0,6),a=!(!i[0]||!i[0]._portal);Mt(e,i,{titles:a,dots:a?3:2,shade:a});var n=t.slice(6);n.length&&Ot(e,n,772,"Recomendaciones para niños hoy")},function(e){var t=qt("anime"),i=t.slice(0,6),a=!(!i[0]||!i[0]._portal);Mt(e,i,{titles:a,dots:a?3:2,shade:a});var n=t.slice(6);n.length&&Ot(e,n,772,"Anime recomendado hoy")},function(e) {
   var t = u.length ? dailyRotatePool(u, "explorar_hero") : [];
-  var bigExp = Tt(t[0], 192, 38.5, 1249, 703, {shade: true, pageEl: e, highRes: true});
+  var bigExp = Tt(t[0], 192, 38.5, 1249, 703, {shade: true, noTitle: true, pageEl: e, highRes: true});
   var expSmalls = [];
   for (var i = 0; i < 3; i++) {
-    var sc = Tt(t[(i + 1) % t.length], 1446, 38.5 + 231 * i, 413, 226, {badge: "", pageEl: e, preferPoster: true});
+    var sc = Tt(t[(i + 1) % t.length], 1446, 38.5 + 231 * i, 413, 226, {badge: "", noTitle: true, pageEl: e, highRes: true});
     e.appendChild(sc);
     expSmalls.push(sc);
   }
@@ -576,7 +692,7 @@ setupLiveTvExternalBottomBar(e);
     }
     secEl.appendChild(track);
     e.appendChild(secEl);
-    startY += 430;
+    startY += 468;
   }
   var spacer = n("div", "explore-spacer");
   spacer.style.position = "absolute";
@@ -643,7 +759,32 @@ setupLiveTvExternalBottomBar(e);
     Ee.push(i);
   }
 }(),function(){o(j);var notifyElements=[];for(var e=[{cls:"search",icon:"media/ui/home/icon_notify_search.png",small:!0},{cls:"filter",icon:"media/ui/search/icon_category_filter_n.png",small:!0},{cls:"rec",icon:"media/ui/home/icon_notify_records.png",small:!1},{cls:"personal",icon:"media/ui/home/icon_notify_personal.png",small:!0},{cls:"msg",icon:"media/ui/home/icon_notify_message.png",small:!1}],t=0;t<e.length;t++){var i=e[t],a=n("div","notify-item focusable "+i.cls+(i.small?" is-small":"")),r=n("div","n-normal");r.style.backgroundImage="url("+i.icon+")",a.appendChild(r),"filter"===i.cls?a._activate=function(){openFilterScreen()}:"rec"===i.cls?a._activate=function(){openHistoryManager()}:"personal"===i.cls?a._activate=function(){Jt()}:"search"===i.cls?a._activate=function(){zt()}:"msg"===i.cls?a._activate=function(){__dailyRotationOffset++;resetCatalogImgQueue();for(var pIdx=1;pIdx<Te.length;pIdx++){if(Te[pIdx]){o(Te[pIdx]);Ge[pIdx]=!1;}}if(_e[ke.tab]&&_e[ke.tab].page>0)Je(_e[ke.tab].page);cn("✨ Nuevas recomendaciones cargadas");setTimeout(function(){cn("");},2200);}:a._activate=function(){};notifyElements.push(a);j.appendChild(a)}for(var k=0;k<notifyElements.length;k++){(function(idx){notifyElements[idx]._onMove=function(dir){if("left"===dir){if(idx>0){Fe(notifyElements[idx-1]);return true;}if(Ee[ke.tab]){Fe(Ee[ke.tab]);return true;}return true;}if("right"===dir){if(idx<notifyElements.length-1){Fe(notifyElements[idx+1]);return true;}return true;}if("down"===dir){if(0===ke.tab){var ch=Me.filter(function(x){return x._channel===ke.channel;})[0]||Me[0]||X;if(ch){Fe(ch);return true;}}if(Ee[ke.tab])Fe(Ee[ke.tab]);else if(Ee[0])Fe(Ee[0]);return true;}if("up"===dir)return true;return false;};})(k)}var l=n("div","notify-divider");j.appendChild(l);var s=n("div","notify-wifi");s.innerHTML='<svg viewBox="0 0 30 22"><path d="M15 19.5a2.1 2.1 0 1 1 0-4.2 2.1 2.1 0 0 1 0 4.2z" fill="currentColor"/><path d="M8.4 12.2a9.6 9.6 0 0 1 13.2 0" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><path d="M4.2 7.6a15.6 15.6 0 0 1 21.6 0" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>',j.appendChild(s);var d=n("div","notify-time");d.id="notify-time",j.appendChild(d),Ye(),setInterval(Ye,3e4)}()}function Ye(){var e=r("notify-time");if(e){var t=new Date,i=t.getHours(),a=i>=12?"PM":"AM";0===(i%=12)&&(i=12);var n=t.getMinutes();e.textContent=i+":"+d(n)+" "+a}}
-var sectionLoaded = {}, __lastNavInputTs = 0, __imgQueueGen = 0, __imgHeroQueue = [], __imgPriorityQueue = [], __imgNormalQueue = [], __imgHeroActive = 0, __imgActiveCount = 0, __imgPumpTimer = null;
+var __imgCdnHosts = ["https://joqotx.p27i1en9.com", "https://cftpbe.39114gi1.com"];
+function normalizeImgCdn(src) {
+  if (!src) return "";
+  var s = String(src);
+  if (/^https?:\/\/[^\/]+\.xyz\/public\/images\//i.test(s)) {
+    return s.replace(/^https?:\/\/[^\/]+/i, __imgCdnHosts[0]);
+  }
+  return s;
+}
+function tryImgCdnFallback(img, currentSrc) {
+  if (!img || !currentSrc) return null;
+  var s = String(currentSrc);
+  if (s.indexOf("/public/images/") === -1) return null;
+  if (!img._triedCdn) img._triedCdn = {};
+  var hostMatch = s.match(/^(https?:\/\/[^\/]+)/i);
+  if (hostMatch) img._triedCdn[hostMatch[1].toLowerCase()] = true;
+  for (var i = 0; i < __imgCdnHosts.length; i++) {
+    var h = __imgCdnHosts[i];
+    if (!img._triedCdn[h.toLowerCase()]) {
+      img._triedCdn[h.toLowerCase()] = true;
+      return s.replace(/^https?:\/\/[^\/]+/i, h);
+    }
+  }
+  return null;
+}
+var sectionLoaded = {}, __lastNavInputTs = 0, __imgQueueGen = 0, __imgHeroQueue = [], __imgPriorityQueue = [], __imgNormalQueue = [], __imgInFlight = [], __imgHeroActive = 0, __imgActiveCount = 0, __imgPumpTimer = null;
 function resetCatalogImgQueue() {
   __imgQueueGen++;
   __imgHeroActive = 0;
@@ -657,9 +798,13 @@ function resetCatalogImgQueue() {
   for (var j = 0; j < __imgNormalQueue.length; j++) {
     if (__imgNormalQueue[j] && !__imgNormalQueue[j]._loaded) __imgNormalQueue[j]._queued = false;
   }
+  for (var f = 0; f < __imgInFlight.length; f++) {
+    if (__imgInFlight[f] && !__imgInFlight[f]._loaded) __imgInFlight[f]._queued = false;
+  }
   __imgHeroQueue = [];
   __imgPriorityQueue = [];
   __imgNormalQueue = [];
+  __imgInFlight = [];
 }
 function __pumpCatalogImgQueue() {
   if (__imgPumpTimer) { clearTimeout(__imgPumpTimer); __imgPumpTimer = null; }
@@ -670,85 +815,85 @@ function __pumpCatalogImgQueue() {
     return;
   }
   var curGen = __imgQueueGen;
-  while (__imgHeroActive < 2 && __imgHeroQueue.length > 0) {
+  while (__imgHeroActive < 3 && __imgHeroQueue.length > 0) {
     var hImg = __imgHeroQueue.shift();
     if (!hImg || hImg._loaded || !hImg._realSrc) continue;
     if (document.body && !document.body.contains(hImg)) { hImg._queued = false; continue; }
+    hImg._doneFired = false;
     __imgHeroActive++;
     (function(targetHero, gen) {
       var hGuard = null;
-      var doneH = function() {
+      var doneH = function(fromTimer) {
         if (targetHero._doneFired) return;
         targetHero._doneFired = true;
-        targetHero._loaded = true;
+        if (!fromTimer && targetHero.complete && targetHero.naturalWidth > 0) targetHero._loaded = true;
+        else targetHero._queued = false;
         if (hGuard) { clearTimeout(hGuard); hGuard = null; }
         if (gen === __imgQueueGen) __imgHeroActive = Math.max(0, __imgHeroActive - 1);
         if (!__imgPumpTimer) __imgPumpTimer = setTimeout(__pumpCatalogImgQueue, 8);
       };
-      hGuard = setTimeout(doneH, 3000);
-      targetHero.onload = doneH;
+      hGuard = setTimeout(function() { doneH(true); }, 5000);
+      targetHero.onload = function() { doneH(false); };
       targetHero.onerror = function() {
-        if (targetHero._fallbackSrc && targetHero.src !== targetHero._fallbackSrc) {
-          targetHero.src = targetHero._fallbackSrc;
+        var mirror = tryImgCdnFallback(targetHero, targetHero.src);
+        if (mirror) { targetHero.src = mirror; return; }
+        var fb = targetHero._fallbackSrc ? normalizeImgCdn(targetHero._fallbackSrc) : "";
+        if (fb && targetHero.src !== fb && !targetHero._triedFallbackSrc) {
+          targetHero._triedFallbackSrc = true;
+          targetHero._triedCdn = {};
+          targetHero.src = fb;
           return;
         }
-        var origHeroSrc = String(targetHero._realSrc || targetHero.src || "");
-        if (!targetHero.getAttribute("data-relay-retried") && /^https?:\/\//i.test(origHeroSrc) && origHeroSrc.indexOf("tizen3-stream-relay") === -1 && window.XuperRelay && typeof window.XuperRelay.wrapUrl === "function") {
-          var relHeroSrc = window.XuperRelay.wrapUrl(origHeroSrc);
-          if (relHeroSrc && relHeroSrc !== origHeroSrc) {
-            targetHero.setAttribute("data-relay-retried", "1");
-            targetHero.src = relHeroSrc;
-            return;
-          }
-        }
         this.style.display = "none";
-        doneH();
+        doneH(false);
       };
-      targetHero.src = targetHero._realSrc;
+      targetHero.src = normalizeImgCdn(targetHero._realSrc);
     })(hImg, curGen);
   }
-  var maxConc = __imgPriorityQueue.length > 0 ? 4 : 4;
+  var maxConc = __imgPriorityQueue.length > 0 ? 4 : 3;
   while (__imgActiveCount < maxConc && (__imgPriorityQueue.length > 0 || __imgNormalQueue.length > 0)) {
     if (__imgPriorityQueue.length === 0 && (Date.now() - __lastNavInputTs) < 160) {
       if (!__imgPumpTimer) __imgPumpTimer = setTimeout(__pumpCatalogImgQueue, 165 - (Date.now() - __lastNavInputTs));
       break;
     }
     var img = __imgPriorityQueue.length > 0 ? __imgPriorityQueue.shift() : __imgNormalQueue.shift();
-    if (!img || img._loaded || !img._realSrc) continue;
+    if (!img || img._loaded || img._failed || !img._realSrc) continue;
+    if (img.complete && img.naturalWidth > 0) { img._loaded = true; img._queued = false; continue; }
     if (document.body && !document.body.contains(img)) { img._queued = false; continue; }
+    img._doneFired = false;
+    img.style.display = "";
     __imgActiveCount++;
+    __imgInFlight.push(img);
     (function(targetImg, gen) {
       var imgGuard = null;
-      var done = function() {
+      var done = function(fromTimer) {
         if (targetImg._doneFired) return;
         targetImg._doneFired = true;
-        targetImg._loaded = true;
+        var idxF = __imgInFlight.indexOf(targetImg);
+        if (idxF !== -1) __imgInFlight.splice(idxF, 1);
+        if (!fromTimer && targetImg.complete && targetImg.naturalWidth > 0) targetImg._loaded = true;
+        else targetImg._queued = false;
         if (imgGuard) { clearTimeout(imgGuard); imgGuard = null; }
         if (gen === __imgQueueGen) __imgActiveCount = Math.max(0, __imgActiveCount - 1);
         if (!__imgPumpTimer) __imgPumpTimer = setTimeout(__pumpCatalogImgQueue, 8);
       };
-      imgGuard = setTimeout(done, 2500);
-      targetImg.onload = done;
+      imgGuard = setTimeout(function() { done(true); }, 8000);
+      targetImg.onload = function() { done(false); };
       targetImg.onerror = function() {
-        var origSrc = String(targetImg._realSrc || targetImg.src || "");
-        if (!targetImg.getAttribute("data-relay-retried") && /^https?:\/\//i.test(origSrc) && origSrc.indexOf("tizen3-stream-relay") === -1 && window.XuperRelay && typeof window.XuperRelay.wrapUrl === "function") {
-          var relSrc = window.XuperRelay.wrapUrl(origSrc);
-          if (relSrc && relSrc !== origSrc) {
-            targetImg.setAttribute("data-relay-retried", "1");
-            targetImg.src = relSrc;
-            return;
-          }
-        }
+        var mirror = tryImgCdnFallback(targetImg, targetImg.src);
+        if (mirror) { targetImg.src = mirror; return; }
+        targetImg._failed = true;
         this.style.display = "none";
-        done();
+        done(false);
       };
-      targetImg.src = targetImg._realSrc;
+      targetImg.src = normalizeImgCdn(targetImg._realSrc);
     })(img, curGen);
   }
 }
 function enqueueCatalogImg(img, src, isPriority, isHero) {
-  if (!img || !src || img._loaded) return;
-  img._realSrc = src;
+  if (!img || !src || img._loaded || img._failed) return;
+  if (img.complete && img.naturalWidth > 0) { img._loaded = true; return; }
+  img._realSrc = normalizeImgCdn(src);
   if (img._queued) return;
   img._queued = true;
   if (isHero) __imgHeroQueue.push(img);
@@ -758,24 +903,35 @@ function enqueueCatalogImg(img, src, isPriority, isHero) {
 }
 function revealRowWindow(rowCards, rIdx, cIdx) {
   if (!rowCards || !rowCards[rIdx]) return;
-  var row = rowCards[rIdx];
-  var startC = Math.max(0, cIdx - 1);
-  var endC = Math.min(row.length - 1, cIdx + 6);
-  for (var c = startC; c <= endC; c++) {
-    var card = row[c];
-    if (card && card._imgEl && card._imgEl._realSrc && !card._imgEl._loaded) {
-      enqueueCatalogImg(card._imgEl, card._imgEl._realSrc, false);
-    }
-  }
-  if (rowCards[rIdx + 1]) {
-    var nextRow = rowCards[rIdx + 1];
-    var maxNext = Math.min(nextRow.length - 1, 7);
-    for (var nc = 0; nc <= maxNext; nc++) {
-      var nCard = nextRow[nc];
-      if (nCard && nCard._imgEl && nCard._imgEl._realSrc && !nCard._imgEl._loaded) {
-        enqueueCatalogImg(nCard._imgEl, nCard._imgEl._realSrc, false);
+  var queueRowSpan = function(row, centerCol, isPriority) {
+    if (!row || !row.length) return;
+    var scr = (row[0] && row[0]._trackEl) ? (row[0]._trackEl.scrollLeft || 0) : 0;
+    var visStart = Math.max(0, Math.floor((scr - 24) / 256) - 1);
+    var visEnd = visStart + 9;
+    var cStart = Math.max(0, (centerCol || 0) - 2);
+    var cEnd = (centerCol || 0) + 7;
+    var fromC = Math.max(0, Math.min(visStart, cStart));
+    var toC = Math.min(row.length - 1, Math.max(visEnd, cEnd));
+    for (var c = fromC; c <= toC; c++) {
+      var card = row[c];
+      if (card && card._imgEl && card._imgEl._realSrc && !card._imgEl._loaded && !card._imgEl._failed) {
+        if (card._imgEl.complete && card._imgEl.naturalWidth > 0) {
+          card._imgEl._loaded = true;
+        } else {
+          enqueueCatalogImg(card._imgEl, card._imgEl._realSrc, isPriority);
+        }
       }
     }
+  };
+  queueRowSpan(rowCards[rIdx], cIdx, true);
+  if (rIdx > 0 && rowCards[rIdx - 1]) {
+    queueRowSpan(rowCards[rIdx - 1], cIdx, true);
+  }
+  if (rowCards[rIdx + 1]) {
+    queueRowSpan(rowCards[rIdx + 1], cIdx, true);
+  }
+  if (rowCards[rIdx + 2]) {
+    queueRowSpan(rowCards[rIdx + 2], 0, false);
   }
 }
 function Ze(e, t) {
@@ -826,7 +982,12 @@ function Ze(e, t) {
       }
     }
   }
-}function et(e,t,i,a,r,o){o=o||{};var s=n("div","poster focusable"+(o.gold?" gold":"")+(o.type3?" type3":""));l(s,t,i,a,r);if(e&&e.poster){var d=n("img","p-img");d._realSrc=e.poster;if(o.deferImg){s._imgEl=d;}else{s._imgEl=d;enqueueCatalogImg(d,e.poster,!!o.priorityImg);}s.appendChild(d);}if(!o.noTitle){s.appendChild(n("div","p-shade"));s.appendChild(n("div","p-title",e?e.title||e.name||"":""));}s._item=e;s._activate=function(){At(e)};return s;}var tt=[{id:"es_tdt",name:"España - Canales Nacionales y TDT",url:"https://iptv-org.github.io/iptv/countries/es.m3u",desc:"320+ canales: La 1, La 2, Antena 3, Telecinco, laSexta, autonómicas"},{id:"latam_spa",name:"Latinoamérica y Deportes (Hispano)",url:"https://iptv-org.github.io/iptv/languages/spa.m3u",desc:"Canales en español de Latinoamérica y España"},{id:"co_tv",name:"Colombia TV",url:"https://iptv-org.github.io/iptv/countries/co.m3u",desc:"Canales abiertos y regionales de Colombia"},{id:"mx_tv",name:"México TV",url:"https://iptv-org.github.io/iptv/countries/mx.m3u",desc:"Canales nacionales y regionales de México"},{id:"ar_tv",name:"Argentina TV",url:"https://iptv-org.github.io/iptv/countries/ar.m3u",desc:"Televisión abierta, noticias y señales de Argentina"},{id:"pe_tv",name:"Perú TV",url:"https://iptv-org.github.io/iptv/countries/pe.m3u",desc:"Canales nacionales y regionales de Perú"},{id:"cl_tv",name:"Chile TV",url:"https://iptv-org.github.io/iptv/countries/cl.m3u",desc:"Televisión nacional y cultural de Chile"},{id:"ec_tv",name:"Ecuador TV",url:"https://iptv-org.github.io/iptv/countries/ec.m3u",desc:"Señales abiertas y canales locales de Ecuador"},{id:"bo_tv",name:"Bolivia TV",url:"https://iptv-org.github.io/iptv/countries/bo.m3u",desc:"Televisión boliviana abierta y departamental"},{id:"sports_iptv",name:"Deportes Internacionales",url:"https://iptv-org.github.io/iptv/categories/sports.m3u",desc:"Transmisiones deportivas y canales de competiciones"},{id:"movies_iptv",name:"Cine y Series 24/7",url:"https://iptv-org.github.io/iptv/categories/movies.m3u",desc:"Cine clásico, cine de acción y canales continuos de series"}];function it(){try{var e=localStorage.getItem("xuper_m3u_addons");if(e){var t=JSON.parse(e);if(Array.isArray(t)&&t.length)return t}}catch(e){}var i=[tt[0]];try{localStorage.setItem("xuper_m3u_addons",JSON.stringify(i))}catch(e){}return i}function at(e){try{localStorage.setItem("xuper_m3u_addons",JSON.stringify(e||[]))}catch(e){}}var nt=[],rt=null,ot=!1,lt=!1,st=!1,dt=null,ct=null,pt=0,ut=null,ft="",vt=!1;function ht(){if($)$.classList.remove("is-preview-playing","is-preview-loading");if(ct)ct.textContent="";}function mt(e){ht();}
+}function et(e,t,i,a,r,o){o=o||{};var s=n("div","poster focusable"+(o.gold?" gold":"")+(o.type3?" type3":""));l(s,t,i,a,r);if(e&&e.poster){var d=n("img","p-img");d._realSrc=e.poster;if(o.deferImg){s._imgEl=d;}else{s._imgEl=d;enqueueCatalogImg(d,e.poster,!!o.priorityImg);}s.appendChild(d);}if(!o.noTitle){s.appendChild(n("div","p-shade"));s.appendChild(n("div","p-title",e?e.title||e.name||"":""));}s._item=e;s._activate=function(){At(e)};return s;}var tt=[{id:"es_tdt",name:"España - Canales Nacionales y TDT",url:"https://iptv-org.github.io/iptv/countries/es.m3u",desc:"320+ canales: La 1, La 2, Antena 3, Telecinco, laSexta, autonómicas"},{id:"latam_spa",name:"Latinoamérica y Deportes (Hispano)",url:"https://iptv-org.github.io/iptv/languages/spa.m3u",desc:"Canales en español de Latinoamérica y España"},{id:"co_tv",name:"Colombia TV",url:"https://iptv-org.github.io/iptv/countries/co.m3u",desc:"Canales abiertos y regionales de Colombia"},{id:"mx_tv",name:"México TV",url:"https://iptv-org.github.io/iptv/countries/mx.m3u",desc:"Canales nacionales y regionales de México"},{id:"ar_tv",name:"Argentina TV",url:"https://iptv-org.github.io/iptv/countries/ar.m3u",desc:"Televisión abierta, noticias y señales de Argentina"},{id:"pe_tv",name:"Perú TV",url:"https://iptv-org.github.io/iptv/countries/pe.m3u",desc:"Canales nacionales y regionales de Perú"},{id:"cl_tv",name:"Chile TV",url:"https://iptv-org.github.io/iptv/countries/cl.m3u",desc:"Televisión nacional y cultural de Chile"},{id:"ec_tv",name:"Ecuador TV",url:"https://iptv-org.github.io/iptv/countries/ec.m3u",desc:"Señales abiertas y canales locales de Ecuador"},{id:"bo_tv",name:"Bolivia TV",url:"https://iptv-org.github.io/iptv/countries/bo.m3u",desc:"Televisión boliviana abierta y departamental"},{id:"sports_iptv",name:"Deportes Internacionales",url:"https://iptv-org.github.io/iptv/categories/sports.m3u",desc:"Transmisiones deportivas y canales de competiciones"},{id:"movies_iptv",name:"Cine y Series 24/7",url:"https://iptv-org.github.io/iptv/categories/movies.m3u",desc:"Cine clásico, cine de acción y canales continuos de series"}];function it(){try{var e=localStorage.getItem("xuper_m3u_addons");if(e){var t=JSON.parse(e);if(Array.isArray(t)&&t.length)return t}}catch(e){}var i=[tt[0]];try{localStorage.setItem("xuper_m3u_addons",JSON.stringify(i))}catch(e){}return i}function at(e){try{localStorage.setItem("xuper_m3u_addons",JSON.stringify(e||[]))}catch(e){}}var nt=[],rt=null,ot=!1,lt=!1,st=!1,dt=null,ct=null,pt=0,ut=null,ft="",vt=!1;function syncPreviewChrome(){var chObj=z[ke.channel]||{};var nmEl=r("live-preview-chrome-name");if(nmEl)nmEl.textContent=chObj.name||"";var sp=r("screen-player");if(sp)sp.classList.toggle("is-preview-focused",!!(X&&ke.focus===X));}function ht(keepStream){if($)$.classList.remove("is-preview-playing","is-preview-loading");if(ct)ct.textContent="";document.body&&document.body.classList.remove("xe-live-preview-active");var sp=r("screen-player");if(sp){sp.classList.remove("is-live-preview");sp.classList.remove("is-preview-focused");}if(!keepStream&&"player"!==ke.screen&&"detail"!==ke.screen){if(sp){sp.classList.remove("is-mini");sp.classList.remove("is-active");}dn();}}
+function mt(e){ht(!1);syncPreviewChrome();return;if(!e||!(e.channelCode||e.streamUrl||e.url))return ht(!1);if(window.__splashScreenVisible)return;if(window.XuperTgAuth&&window.XuperTgAuth.isActive&&window.XuperTgAuth.isActive())return;if("home"!==ke.screen||0!==ke.tab)return;se||Xa();ke.playerMode="live";var sp=r("screen-player");if(sp){sp.classList.add("is-mini");sp.classList.add("is-live-preview");sp.classList.add("is-active");}document.body&&document.body.classList.add("xe-live-preview-active");if($)$.classList.add("is-preview-playing");syncPreviewChrome();syncVodStageLayout(!0);yn(e,!1);}
+function saveLastLiveChannel(ch){try{if(!ch||!(ch.channelCode||ch.streamUrl||ch.url||(ch.liveAddressList&&ch.liveAddressList.length)))return;var rec={channelCode:ch.channelCode||"",id:ch.id||"",name:ch.name||"",logo:ch.logo||"",url:ch.url||ch.streamUrl||"",streamUrl:ch.streamUrl||ch.url||"",backupUrls:Array.isArray(ch.backupUrls)?ch.backupUrls.slice(0,4):[],liveAddressList:Array.isArray(ch.liveAddressList)?ch.liveAddressList.slice(0,4):[],index:ch.index||0};localStorage.setItem("xuper_last_live_channel",JSON.stringify(rec));}catch(e){}}
+function getSavedLastLiveChannel(){try{var raw=localStorage.getItem("xuper_last_live_channel");if(!raw)return null;var saved=JSON.parse(raw);return(saved&&typeof saved==="object")?saved:null;}catch(e){return null;}}
+function findLastLiveChannelIdx(){try{var saved=getSavedLastLiveChannel();if(!saved)return -1;for(var i=0;i<z.length;i++){if(saved.channelCode&&z[i].channelCode&&String(z[i].channelCode)===String(saved.channelCode))return i;}for(var k=0;k<z.length;k++){if(saved.id&&z[k].id&&String(z[k].id)===String(saved.id))return k;}for(var j=0;j<z.length;j++){if(saved.name&&z[j].name&&String(z[j].name)===String(saved.name))return j;}}catch(e){}return -1;}
+function restoreSavedLiveChannel(){var savedIdx=findLastLiveChannelIdx();if(savedIdx>=0){ke.channel=savedIdx;window.__xeLastChRestored=!0;return savedIdx;}var saved=getSavedLastLiveChannel();if(saved&&(saved.channelCode||saved.streamUrl||saved.url||(saved.liveAddressList&&saved.liveAddressList.length))){var clone=Object.assign({},saved,{fav:isChannelFavorite(saved)});z.unshift(clone);for(var o=0;o<z.length;o++)z[o].index=o+1;ke.channel=0;window.__xeLastChRestored=!0;return 0;}return -1;}
 var playerToastTimer=null;
 function showPlayerToast(msg){
   var toast=document.querySelector(".player-toast");
@@ -996,7 +1157,7 @@ function bt(e,t,retryCount){
   var reqParams=(e&&"object"==typeof e)?{columnId:e.id,m3uUrl:e.m3uUrl||"",m3uUrls:e.m3uUrls||null,countryFolder:e.countryFolder||"",isEpicSports:!!e.isEpicSports,isEpicEvents:!!e.isEpicEvents,isEpic247:!!e.isEpic247,isEspn:!!e.isEspn,isPortalCanales:!!e.isPortalCanales}:(e?{columnId:e}:{});
   var cacheKey=(e&&"object"==typeof e)?(e.id||76182):(e||76182);
   D("liveChannels",reqParams,function(i,a){
-    if(thisReq!==catLiveReqId){window.__categoryLoading=!1;return;}
+    if(thisReq!==catLiveReqId)return;
     st=!1;
     var isFb=!!(a&&a.isFallback);
     if(a&&a.channels&&a.channels.length){
@@ -1017,31 +1178,31 @@ function bt(e,t,retryCount){
         }
         sortChannelsAlphaNumFirst(z);
         for(var o=0;o<z.length;o++)z[o].index=o+1;
-        lt=!0,Ct(!1),ke.channelsOpen&&Ja(),ke.channel>=z.length&&(ke.channel=0),z[ke.channel]&&W&&(W.textContent=z[ke.channel].name),"player"===ke.screen&&"live"===ke.playerMode?bn():mt(z[ke.channel]);
+        lt=!0;if(!window.__xeLastChRestored){restoreSavedLiveChannel();}else if(!window.__xeUserPickedChannel){var matchedSavedIdx=findLastLiveChannelIdx();if(matchedSavedIdx>=0&&!isFb){ke.channel=matchedSavedIdx;}}ke.channel>=z.length&&(ke.channel=0),Ct(!1),ke.channelsOpen&&Ja(),z[ke.channel]&&W&&(W.textContent=z[ke.channel].name),syncPreviewChrome(),"home"===ke.screen&&0===ke.tab&&(!ke.focus||s(ke.focus,".live-list"))&&(function(){var rc=Me.filter(function(x){return x._channel===ke.channel;})[0];rc&&Fe(rc);})(),"player"===ke.screen&&"live"===ke.playerMode?bn():mt(z[ke.channel]);
       }
-      if(isFb&&tries<2){setTimeout(function(){if(thisReq===catLiveReqId&&!window.__categoryChannelsCache[cacheKey])bt(e,null,tries+1);},6000);}
+      if(isFb&&tries<5){setTimeout(function(){if(thisReq===catLiveReqId&&!window.__categoryChannelsCache[cacheKey])bt(e,null,tries+1);},2500);}
     }else{
       if(ke.channelsOpen){z.splice(0,z.length);Ja();}
-      else if(!lt&&tries<2){setTimeout(function(){bt(e,null,tries+1)},6000);}
-    }ot||setTimeout(function(e){ot&&nt.length?e&&e(null,nt):D("liveCategories",{},function(t,i){var a=[];if(i&&i.categories&&i.categories.length){for(var n=0;n<i.categories.length;n++){var r=i.categories[n],o=r.name;if(r.id===76208||/18\+|adult/i.test(o))continue;"ChannelList"!==o&&76182!==r.id||(o="Todos"),a.push({id:r.id,name:o,code:r.code,isAddon:!!r.isM3u,isEpicSports:!!r.isEpicSports,isEpicEvents:!!r.isEpicEvents,isEpic247:!!r.isEpic247,isEspn:!!r.isEspn,isPortalCanales:!!r.isPortalCanales,isFavorite:!!r.isFavorite,m3uUrl:r.m3uUrl||"",countryFolder:r.countryFolder||""})}}else a=[{id:76182,name:"Todos"},{id:"favorites",name:"⭐ Favoritos",isFavorite:!0},{id:"epic_events",name:"Deportes En Vivo",isEpicEvents:!0},{id:"espn",name:"ESPN",isEspn:!0},{id:76206,name:"Deportes"},{id:76188,name:"Colombia",countryFolder:"Colombia",m3uUrl:"https://cdn.jsdelivr.net/gh/iptv-org/iptv@gh-pages/countries/co.m3u"},{id:76191,name:"España",countryFolder:"España",m3uUrl:"https://cdn.jsdelivr.net/gh/iptv-org/iptv@gh-pages/countries/es.m3u"},{id:76197,name:"México",countryFolder:"México",m3uUrl:"https://cdn.jsdelivr.net/gh/iptv-org/iptv@gh-pages/countries/mx.m3u"},{id:76190,name:"Ecuador",countryFolder:"Ecuador",m3uUrl:"https://cdn.jsdelivr.net/gh/iptv-org/iptv@gh-pages/countries/ec.m3u"},{id:76207,name:"Chile",countryFolder:"Chile",m3uUrl:"https://cdn.jsdelivr.net/gh/iptv-org/iptv@gh-pages/countries/cl.m3u"},{id:76187,name:"Perú",countryFolder:"Perú",m3uUrl:"https://cdn.jsdelivr.net/gh/iptv-org/iptv@gh-pages/countries/pe.m3u"},{id:"m3u_ar",name:"Argentina",countryFolder:"Argentina",m3uUrl:"https://cdn.jsdelivr.net/gh/iptv-org/iptv@gh-pages/countries/ar.m3u",isAddon:!1},{id:76205,name:"Cine y Series"},{id:79146,name:"Infantil"},{id:"addons",name:"➕ Addons M3U",isAddon:!0}];var todosIdx=-1;for(var ti=0;ti<a.length;ti++){if(a[ti].id===76182||a[ti].name==="Todos"){todosIdx=ti;break;}}var hasFav=!1;for(var fi=0;fi<a.length;fi++){if(a[fi].id==="favorites"||a[fi].isFavorite){hasFav=!0;break;}}if(!hasFav){var favCat={id:"favorites",name:"⭐ Favoritos",isFavorite:!0,isAddon:!1};if(todosIdx>=0){a.splice(todosIdx+1,0,favCat);}else{a.unshift(favCat);}}nt=a,ot=!0,rt||(rt=nt[0]),Qa(),e&&e(null,nt)})},100),t&&t(i,a)})}var __ctLogoTimer=null;function flushHomeTvLogos(immediate){if(__ctLogoTimer){clearTimeout(__ctLogoTimer);__ctLogoTimer=null;}var elapsed=Date.now()-__lastNavInputTs;if(!immediate&&elapsed<150){__ctLogoTimer=setTimeout(function(){__ctLogoTimer=null;flushHomeTvLogos(!1);},155-elapsed);return;}for(var m=0;m<Me.length;m++){var rowEl=Me[m];if(rowEl&&rowEl._logoImg&&rowEl._logoImg._src&&!rowEl._logoImg._loaded){(function(im){im._loaded=!0;im.onerror=function(){this.onerror=null;this.style.display="none";};im.src=im._src;})(rowEl._logoImg);}}}function Ct(e){if(Q){var hadRows=Me.length>0;o(Q),Me=[];var list=[];if(e){for(var j=0;j<z.length;j++)if(z[j].fav)list.push(j);}else{for(var j=0;j<z.length;j++)list.push(j);}var total=list.length,start=0,end=total;if(total>20){var curPos=list.indexOf(ke.channel);curPos<0&&(curPos=0),start=Math.max(0,curPos-8),end=Math.min(total,start+20),end-start<20&&(start=Math.max(0,end-20));}for(var k=start;k<end;k++){var t=list[k],i=n("div","live-row focusable");i._channel=t;var a=n("div","row-icon");if(z[t].logo){var img=n("img","row-logo");img.alt="";if(0===String(z[t].logo).indexOf("media/")){img.src=z[t].logo;img._loaded=!0;}else{img._src=z[t].logo;i._logoImg=img;}a.appendChild(img);}var r=n("div","row-play"),l=n("div","row-name",z[t].name);i.appendChild(a),i.appendChild(r),i.appendChild(l),t===ke.channel&&i.classList.add("is-current"),i._activate=function(e){return function(){St(e,!0),hn("live")}}(t),i._onMove=function(chIdx,pos){return function(dir){if("left"===dir)return(X?Fe(X):Ee[0]&&Fe(Ee[0]),!0);if("up"===dir){if(pos>0){var prevCh=list[pos-1];St(prevCh);var prevEl=Me.filter(function(x){return x._channel===prevCh;})[0];if(prevEl){Fe(prevEl);flushHomeTvLogos(!1);}else{Ct(e);var re=Me.filter(function(x){return x._channel===prevCh;})[0];re&&Fe(re);}}else{var topSearch=document.querySelector("#home-notify .notify-item.search")||document.querySelector("#home-notify .focusable");if(topSearch){Fe(topSearch);return!0;}}return!0;}if("down"===dir){if(pos<list.length-1){var nextCh=list[pos+1];St(nextCh);var nextEl=Me.filter(function(x){return x._channel===nextCh;})[0];if(nextEl){Fe(nextEl);flushHomeTvLogos(!1);}else{Ct(e);var rn=Me.filter(function(x){return x._channel===nextCh;})[0];rn&&Fe(rn);}}return!0;}}}(t,k),Q.appendChild(i),Me.push(i);}z[ke.channel]&&W&&(W.textContent=z[ke.channel].name),wt(),flushHomeTvLogos(!hadRows||(Date.now()-__lastNavInputTs)>=150);}}function wt(){if(Me.length){var e=Me.filter(function(e){return e._channel===ke.channel})[0];if(e){var t=120*Me.indexOf(e),i=Math.max(0,Q.scrollHeight-Q.clientHeight),a=Q.scrollTop;t<a&&(a=t),t+100.5>a+Q.clientHeight&&(a=t+100.5-Q.clientHeight),Q.scrollTop=Math.max(0,Math.min(i,a))}}}function St(e,t){e<0&&(e=0),e>z.length-1&&(e=z.length-1),ke.channel=e;for(var i=0;i<Me.length;i++)Me[i].classList.toggle("is-current",Me[i]._channel===e);z[e]&&W&&(W.textContent=z[e].name),wt(),"player"===ke.screen?(!function(){if(!se)return;bn()}(),"live"===ke.playerMode&&yn(z[e],!!t)):"home"===ke.screen&&0===ke.tab&&mt(z[e])}function xt(){vt=!1;}function _t(){vt=!1;}function Lt(){for(var e=r("da-presets-list"),t=r("da-installed-list"),i=it(),a={},l=0;l<i.length;l++)a[i[l].url]=!0;if(e){o(e);for(var s=0;s<tt.length;s++)(function(t){var i=n("div","da-preset-item"),r=n("div","da-preset-info");r.appendChild(n("div","da-preset-name",t.name)),r.appendChild(n("div","da-preset-desc",t.desc)),i.appendChild(r);var o=!!a[t.url],l=n("button","da-preset-btn focusable"+(o?" is-installed":""),o?"✔ Instalado":"+ Instalar");l._activate=function(){o||(l.textContent="Instalando…",kt(t,function(e,t){e?(l.textContent="Error",setTimeout(function(){l.textContent="+ Instalar"},2e3)):(Lt(),rt&&rt.isAddon&&yt())}))},i.appendChild(l),e.appendChild(i)})(tt[s])}if(t)if(o(t),i.length)for(var d=0;d<i.length;d++)(function(e,a){var r=n("div","da-installed-item"),o=n("div","da-installed-info"),l=n("div","da-preset-name",e.name),s=n("div","da-preset-desc",(e.count?e.count+" canales • ":"")+e.url);o.appendChild(l),o.appendChild(s),r.appendChild(o);var d=n("button","da-del-btn focusable","Eliminar");d._activate=function(){i.splice(a,1),at(i),Lt(),rt&&rt.isAddon&&yt()},r.appendChild(d),t.appendChild(r)})(i[d],d);else t.appendChild(n("div","da-installed-empty","No hay addons personalizados instalados aún. Instala una lista recomendada arriba o escribe una URL."));var c=r("da-btn-add-custom");c&&(c._activate=function(){var e=r("da-custom-url"),t=e?(e.value||"").trim():"";t&&/^https?:\/\//i.test(t)?(c.textContent="Descargando…",kt({id:"custom_"+Date.now(),name:"Lista Personalizada",url:t},function(t,i){c.textContent="Agregar",t?alert("No se pudo cargar la lista M3U: "+t):(e&&(e.value=""),Lt(),rt&&rt.isAddon&&yt())})):alert("Por favor introduce una URL válida (http:// o https://)")});var p=r("da-btn-exit");p&&(p._activate=function(){_t()})}function kt(e,t){D("fetchM3u",{url:e.url},function(i,a){if(!i&&a&&a.channels&&a.channels.length){for(var n=it(),r=!1,o=0;o<n.length;o++)if(n[o].url===e.url){n[o].count=a.channels.length,r=!0;break}r||n.push({id:e.id||"addon_"+Date.now(),name:e.name||"Lista M3U",url:e.url,count:a.channels.length}),at(n),t&&t(null,a.channels.length)}else t&&t(i||"No se encontraron canales en la lista")})}var It={bigW:831,bigH:534,bigY:38.5,smallW:413,smallH:222,smallY:578.5,bigX:[192,1029],smallX:[192,609,1028,1446]};function Tt(e,t,i,a,r,o){o=o||{};var s=n("div","bento focusable");s._isBento=!0;if(o.pageEl)s._pageEl=o.pageEl;l(s,t,i,a,r);var d=e?(o.highRes?(e.landscape||e.backdrop||e.poster):(e.poster||e.landscape)):"";if(d){var c=n("img","bento-img");c._realSrc=d;if(o.highRes&&e&&e.poster&&e.poster!==d)c._fallbackSrc=e.poster;s._imgEl=c;enqueueCatalogImg(c,d,!0,!!o.highRes);s.appendChild(c);}s.appendChild(n("div","bento-shade"));s.appendChild(n("div","bento-title",e?e.title||e.name||"":""));if(o.badge)s.appendChild(n("div","bento-badge",o.badge));s._item=e;if(e){s._activate=function(){At(e)}};return s;}function Et(e,t,i,a){var r=n("div","bento-dots");l(r,e,t,21+40*Math.max(0,i-1),11);for(var o=0;o<i;o++)r.appendChild(n("span","bento-dot"+(o===a?" is-active":"")));return r}function Mt(e, t, i) {
+      else if(!lt&&tries<5){setTimeout(function(){bt(e,null,tries+1)},2500);}
+    }ot||setTimeout(function(e){ot&&nt.length?e&&e(null,nt):D("liveCategories",{},function(t,i){var a=[];if(i&&i.categories&&i.categories.length){for(var n=0;n<i.categories.length;n++){var r=i.categories[n],o=r.name;if(r.id===76208||/18\+|adult/i.test(o))continue;"ChannelList"!==o&&76182!==r.id||(o="Todos"),a.push({id:r.id,name:o,code:r.code,isAddon:!!r.isM3u,isEpicSports:!!r.isEpicSports,isEpicEvents:!!r.isEpicEvents,isEpic247:!!r.isEpic247,isEspn:!!r.isEspn,isPortalCanales:!!r.isPortalCanales,isFavorite:!!r.isFavorite,m3uUrl:r.m3uUrl||"",countryFolder:r.countryFolder||""})}}else a=[{id:76182,name:"Todos"},{id:"favorites",name:"⭐ Favoritos",isFavorite:!0},{id:"epic_events",name:"Deportes En Vivo",isEpicEvents:!0},{id:"espn",name:"ESPN",isEspn:!0},{id:76206,name:"Deportes"},{id:76188,name:"Colombia",countryFolder:"Colombia",m3uUrl:"https://cdn.jsdelivr.net/gh/iptv-org/iptv@gh-pages/countries/co.m3u"},{id:76191,name:"España",countryFolder:"España",m3uUrl:"https://cdn.jsdelivr.net/gh/iptv-org/iptv@gh-pages/countries/es.m3u"},{id:76197,name:"México",countryFolder:"México",m3uUrl:"https://cdn.jsdelivr.net/gh/iptv-org/iptv@gh-pages/countries/mx.m3u"},{id:76190,name:"Ecuador",countryFolder:"Ecuador",m3uUrl:"https://cdn.jsdelivr.net/gh/iptv-org/iptv@gh-pages/countries/ec.m3u"},{id:76207,name:"Chile",countryFolder:"Chile",m3uUrl:"https://cdn.jsdelivr.net/gh/iptv-org/iptv@gh-pages/countries/cl.m3u"},{id:76187,name:"Perú",countryFolder:"Perú",m3uUrl:"https://cdn.jsdelivr.net/gh/iptv-org/iptv@gh-pages/countries/pe.m3u"},{id:"m3u_ar",name:"Argentina",countryFolder:"Argentina",m3uUrl:"https://cdn.jsdelivr.net/gh/iptv-org/iptv@gh-pages/countries/ar.m3u",isAddon:!1},{id:76205,name:"Cine y Series"},{id:79146,name:"Infantil"},{id:"addons",name:"➕ Addons M3U",isAddon:!0}];var todosIdx=-1;for(var ti=0;ti<a.length;ti++){if(a[ti].id===76182||a[ti].name==="Todos"){todosIdx=ti;break;}}var hasFav=!1;for(var fi=0;fi<a.length;fi++){if(a[fi].id==="favorites"||a[fi].isFavorite){hasFav=!0;break;}}if(!hasFav){var favCat={id:"favorites",name:"⭐ Favoritos",isFavorite:!0,isAddon:!1};if(todosIdx>=0){a.splice(todosIdx+1,0,favCat);}else{a.unshift(favCat);}}nt=a,ot=!0,rt||(rt=nt[0]),Qa(),e&&e(null,nt)})},100),t&&t(i,a)})}var __ctLogoTimer=null;function flushHomeTvLogos(immediate){if(__ctLogoTimer){clearTimeout(__ctLogoTimer);__ctLogoTimer=null;}var elapsed=Date.now()-__lastNavInputTs;if(!immediate&&elapsed<150){__ctLogoTimer=setTimeout(function(){__ctLogoTimer=null;flushHomeTvLogos(!1);},155-elapsed);return;}for(var m=0;m<Me.length;m++){var rowEl=Me[m];if(rowEl&&rowEl._logoImg&&rowEl._logoImg._src&&!rowEl._logoImg._loaded){(function(im){im._loaded=!0;im.onerror=function(){this.onerror=null;this.style.display="none";};im.src=im._src;})(rowEl._logoImg);}}}function Ct(e,cursorIdx){if(Q){var hadRows=Me.length>0;o(Q),Me=[];var list=[];if(e){for(var j=0;j<z.length;j++)if(z[j].fav)list.push(j);}else{for(var j=0;j<z.length;j++)list.push(j);}var anchorCh=("number"==typeof cursorIdx?cursorIdx:ke.channel);var total=list.length,start=0,end=total;if(total>20){var curPos=list.indexOf(anchorCh);curPos<0&&(curPos=0),start=Math.max(0,curPos-8),end=Math.min(total,start+20),end-start<20&&(start=Math.max(0,end-20));}for(var k=start;k<end;k++){var t=list[k],i=n("div","live-row focusable");i._channel=t;var a=n("div","row-icon");if(z[t].logo){var img=n("img","row-logo");img.alt="";if(0===String(z[t].logo).indexOf("media/")){img.src=z[t].logo;img._loaded=!0;}else{img._src=z[t].logo;i._logoImg=img;}a.appendChild(img);}var r=n("div","row-play"),l=n("div","row-name",z[t].name);i.appendChild(a),i.appendChild(r),i.appendChild(l),t===ke.channel&&i.classList.add("is-current"),i._activate=function(chIdx){return function(){var previewOn=!!(document.body&&document.body.classList.contains("xe-live-preview-active"));if(ke.channel===chIdx&&previewOn&&!ke.streamError){hn("live");}else{St(chIdx,!0);}}}(t),i._onMove=function(chIdx,pos){return function(dir){if("left"===dir)return(X?Fe(X):Ee[0]&&Fe(Ee[0]),!0);if("up"===dir){if(pos>0){var prevCh=list[pos-1];var prevEl=Me.filter(function(x){return x._channel===prevCh;})[0];if(prevEl){Fe(prevEl);wt(prevCh);flushHomeTvLogos(!1);}else{Ct(e,prevCh);var re=Me.filter(function(x){return x._channel===prevCh;})[0];re&&Fe(re);wt(prevCh);}}else{var topSearch=document.querySelector("#home-notify .notify-item.search")||document.querySelector("#home-notify .focusable");if(topSearch){Fe(topSearch);return!0;}}return!0;}if("down"===dir){if(pos<list.length-1){var nextCh=list[pos+1];var nextEl=Me.filter(function(x){return x._channel===nextCh;})[0];if(nextEl){Fe(nextEl);wt(nextCh);flushHomeTvLogos(!1);}else{Ct(e,nextCh);var rn=Me.filter(function(x){return x._channel===nextCh;})[0];rn&&Fe(rn);wt(nextCh);}}return!0;}}}(t,k),Q.appendChild(i),Me.push(i);}z[ke.channel]&&W&&(W.textContent=z[ke.channel].name),wt(anchorCh),flushHomeTvLogos(!hadRows||(Date.now()-__lastNavInputTs)>=150);}}function wt(targetCh){if(Me.length){var ch=("number"==typeof targetCh?targetCh:ke.channel);var e=Me.filter(function(row){return row._channel===ch})[0];if(e){var t=120*Me.indexOf(e),i=Math.max(0,Q.scrollHeight-Q.clientHeight),a=Q.scrollTop;t<a&&(a=t),t+100.5>a+Q.clientHeight&&(a=t+100.5-Q.clientHeight),Q.scrollTop=Math.max(0,Math.min(i,a))}}}function St(e,t){e<0&&(e=0),e>z.length-1&&(e=z.length-1),ke.channel=e;if(t)window.__xeUserPickedChannel=!0;saveLastLiveChannel(z[e]);for(var i=0;i<Me.length;i++)Me[i].classList.toggle("is-current",Me[i]._channel===e);z[e]&&W&&(W.textContent=z[e].name),syncPreviewChrome(),wt(),"player"===ke.screen?(!function(){if(!se)return;bn()}(),"live"===ke.playerMode&&yn(z[e],!!t)):"home"===ke.screen&&0===ke.tab&&mt(z[e])}function xt(){vt=!1;}function _t(){vt=!1;}function Lt(){for(var e=r("da-presets-list"),t=r("da-installed-list"),i=it(),a={},l=0;l<i.length;l++)a[i[l].url]=!0;if(e){o(e);for(var s=0;s<tt.length;s++)(function(t){var i=n("div","da-preset-item"),r=n("div","da-preset-info");r.appendChild(n("div","da-preset-name",t.name)),r.appendChild(n("div","da-preset-desc",t.desc)),i.appendChild(r);var o=!!a[t.url],l=n("button","da-preset-btn focusable"+(o?" is-installed":""),o?"✔ Instalado":"+ Instalar");l._activate=function(){o||(l.textContent="Instalando…",kt(t,function(e,t){e?(l.textContent="Error",setTimeout(function(){l.textContent="+ Instalar"},2e3)):(Lt(),rt&&rt.isAddon&&yt())}))},i.appendChild(l),e.appendChild(i)})(tt[s])}if(t)if(o(t),i.length)for(var d=0;d<i.length;d++)(function(e,a){var r=n("div","da-installed-item"),o=n("div","da-installed-info"),l=n("div","da-preset-name",e.name),s=n("div","da-preset-desc",(e.count?e.count+" canales • ":"")+e.url);o.appendChild(l),o.appendChild(s),r.appendChild(o);var d=n("button","da-del-btn focusable","Eliminar");d._activate=function(){i.splice(a,1),at(i),Lt(),rt&&rt.isAddon&&yt()},r.appendChild(d),t.appendChild(r)})(i[d],d);else t.appendChild(n("div","da-installed-empty","No hay addons personalizados instalados aún. Instala una lista recomendada arriba o escribe una URL."));var c=r("da-btn-add-custom");c&&(c._activate=function(){var e=r("da-custom-url"),t=e?(e.value||"").trim():"";t&&/^https?:\/\//i.test(t)?(c.textContent="Descargando…",kt({id:"custom_"+Date.now(),name:"Lista Personalizada",url:t},function(t,i){c.textContent="Agregar",t?alert("No se pudo cargar la lista M3U: "+t):(e&&(e.value=""),Lt(),rt&&rt.isAddon&&yt())})):alert("Por favor introduce una URL válida (http:// o https://)")});var p=r("da-btn-exit");p&&(p._activate=function(){_t()})}function kt(e,t){D("fetchM3u",{url:e.url},function(i,a){if(!i&&a&&a.channels&&a.channels.length){for(var n=it(),r=!1,o=0;o<n.length;o++)if(n[o].url===e.url){n[o].count=a.channels.length,r=!0;break}r||n.push({id:e.id||"addon_"+Date.now(),name:e.name||"Lista M3U",url:e.url,count:a.channels.length}),at(n),t&&t(null,a.channels.length)}else t&&t(i||"No se encontraron canales en la lista")})}var It={bigW:824,bigH:464,bigY:36,smallW:405,smallH:228,smallY:516,bigX:[192,1032],smallX:[192,612,1032,1451]};function Tt(e,t,i,a,r,o){o=o||{};var s=n("div","bento focusable");s._isBento=!0;if(o.pageEl)s._pageEl=o.pageEl;l(s,t,i,a,r);var d=e?(o.highRes?(e.landscape||e.backdrop||e.poster):(e.poster||e.landscape)):"";if(d){var c=n("img","bento-img");c._realSrc=d;if(o.highRes&&e&&e.poster&&e.poster!==d)c._fallbackSrc=e.poster;s._imgEl=c;enqueueCatalogImg(c,d,!0,!!o.highRes);s.appendChild(c);}if(!o.noTitle){s.appendChild(n("div","bento-shade"));s.appendChild(n("div","bento-title",e?e.title||e.name||"":""));}if(o.badge)s.appendChild(n("div","bento-badge",o.badge));s._item=e;if(e){s._activate=function(){At(e)}};return s;}function Et(e,t,i,a){var r=n("div","bento-dots");l(r,e,t,21+40*Math.max(0,i-1),11);for(var o=0;o<i;o++)r.appendChild(n("span","bento-dot"+(o===a?" is-active":"")));return r}function Mt(e, t, i) {
   i = i || {};
   var a = t.length ? t : u;
   if (a.length) {
     var bigCards = [], smallCards = [], n;
     for (n = 0; n < 2; n++) {
-      var bc = Tt(a[n % a.length], It.bigX[n], It.bigY, It.bigW, It.bigH, {shade: !1 !== i.shade, title: i.titles, pageEl: e, highRes: !0});
+      var bc = Tt(a[n % a.length], It.bigX[n], It.bigY, It.bigW, It.bigH, {noTitle: !0, pageEl: e, highRes: !0});
       e.appendChild(bc);
       bigCards.push(bc);
     }
     for (n = 0; n < 4; n++) {
-      var sc = Tt(a[(n + 2) % a.length], It.smallX[n], It.smallY, It.smallW, It.smallH, {pageEl: e});
+      var sc = Tt(a[(n + 2) % a.length], It.smallX[n], It.smallY, It.smallW, It.smallH, {noTitle: !0, pageEl: e, highRes: !0});
       e.appendChild(sc);
       smallCards.push(sc);
     }
     e._bentoBigCards = bigCards;
     e._bentoSmallCards = smallCards;
     e._firstFocus = bigCards[0] || smallCards[0] || null;
-    if (i.dots) e.appendChild(Et(848, 535.5, i.dots, 0));
+    if (i.dots) e.appendChild(Et(848, 466, i.dots, 0));
 
     if (bigCards[0]) {
       bigCards[0]._onMove = function(dir) {
@@ -1139,30 +1300,116 @@ function dailyRotatePool(list,saltStr){
   }
   return withHero.concat(rest);
 }
+function isAnimeItem(it){
+  if(!it)return false;
+  var tStr="";
+  if(typeof it.tags==="string")tStr+=it.tags+" ";
+  if(it.genres&&it.genres.join)tStr+=it.genres.join(" ")+" ";
+  if(it.category)tStr+=it.category+" ";
+  return /anime|animation|animaci[oó]n/i.test(tStr);
+}
+function isKidsItem(it){
+  if(!it)return false;
+  var tStr="";
+  if(typeof it.tags==="string")tStr+=it.tags+" ";
+  if(it.genres&&it.genres.join)tStr+=it.genres.join(" ")+" ";
+  if(it.category)tStr+=it.category+" ";
+  var cStr=String(it.country||"");
+  if(/horror|terror|thriller|crime|crimen|anime|er[oó]tic|hentai|18\+/i.test(tStr))return false;
+  if(/japan|jap[oó]n|\bjp\b/i.test(cStr)&&/animation|animaci[oó]n/i.test(tStr))return false;
+  if(/cartoon|kids|children|infantil|animation|animaci[oó]n/i.test(tStr))return true;
+  return false;
+}
+function parseReleaseScore(it){
+  if(!it)return 0;
+  var rel=String(it.releaseDate||it.shelveTime||"");
+  var m=rel.match(/(\d{4})-(\d{2})-(\d{2})/);
+  if(m)return parseInt(m[1],10)*10000+parseInt(m[2],10)*100+parseInt(m[3],10);
+  var ym=String(it.year||"").match(/\b(19\d\d|20\d\d)\b/);
+  if(ym)return parseInt(ym[1],10)*10000+101;
+  return 0;
+}
+function buildUserTasteProfile(){
+  var prof={genres:{},watched:{},favs:{},kinds:{}};
+  try{
+    if(typeof loadXuperProfile==="function"&&!xuperProfile)loadXuperProfile();
+    var hist=(xuperProfile&&xuperProfile.history)||[];
+    var favs=(xuperProfile&&xuperProfile.favs)||{};
+    var byId={};
+    for(var i=0;i<u.length;i++){
+      if(u[i]&&u[i].id)byId[String(u[i].id)]=u[i];
+    }
+    for(var h=0;h<hist.length;h++){
+      var he=hist[h];
+      if(!he||!he.id)continue;
+      prof.watched[String(he.id)]=true;
+      var item=byId[String(he.id)];
+      if(item){
+        var gs=item.genres||[];
+        for(var gi=0;gi<gs.length;gi++){
+          var gk=c(String(gs[gi]||"").trim());
+          if(gk&&gk!=="sin clasificar")prof.genres[gk]=(prof.genres[gk]||0)+2;
+        }
+        if(item.kind)prof.kinds[c(item.kind)]=(prof.kinds[c(item.kind)]||0)+2;
+      }
+    }
+    for(var fid in favs){
+      if(!Object.prototype.hasOwnProperty.call(favs,fid)||!favs[fid])continue;
+      prof.favs[String(fid)]=true;
+      var fItem=byId[String(fid)];
+      if(fItem){
+        var fgs=fItem.genres||[];
+        for(var fgi=0;fgi<fgs.length;fgi++){
+          var fgk=c(String(fgs[fgi]||"").trim());
+          if(fgk&&fgk!=="sin clasificar")prof.genres[fgk]=(prof.genres[fgk]||0)+3;
+        }
+        if(fItem.kind)prof.kinds[c(fItem.kind)]=(prof.kinds[c(fItem.kind)]||0)+3;
+      }
+    }
+  }catch(err){}
+  return prof;
+}
+function scoreTasteItem(it,prof){
+  if(!it)return -9999;
+  var sc=0;
+  var rel=parseReleaseScore(it);
+  var yr=Math.floor(rel/10000);
+  if(yr>=2026)sc+=28;
+  else if(yr===2025)sc+=18;
+  else if(yr>=2023)sc+=8;
+  var numScore=parseFloat(it.score);
+  if(isFinite(numScore)&&numScore>0)sc+=numScore*2.2;
+  var gs=it.genres||[];
+  for(var i=0;i<gs.length;i++){
+    var gk=c(String(gs[i]||"").trim());
+    if(gk&&prof.genres[gk])sc+=Math.min(45,prof.genres[gk]*10);
+  }
+  if(it.kind&&prof.kinds[c(it.kind)])sc+=12;
+  if(prof.watched[String(it.id)])sc-=40;
+  return sc;
+}
 function qt(e){
   var t,i=[];
   if(e){
     for(t=0;t<u.length;t++){
       var it=u[t];
-      if(!it||/er[oó]tic|hentai|18\+/i.test(it.title||""))continue;
+      if(!it||/er[oó]tic|hentai|18\+|tr[aá]iler/i.test(it.title||""))continue;
+      if("serie"===e&&isAnimeItem(it))continue;
+      if("pelicula"===e&&isKidsItem(it))continue;
+      if("infantil"===e&&/horror|terror|thriller|crime|crimen|anime/i.test(String(it.tags||"")+" "+(it.genres&&it.genres.join?it.genres.join(" "):"")))continue;
       var cats=c(it.category||"").split(",");
-      if(-1!==cats.indexOf(e)){
+      if(-1!==cats.indexOf(e)||("infantil"===e&&isKidsItem(it))){
         i.push(it);
       }
     }
     if(!i.length){
       for(t=0;t<u.length;t++){
         var it2=u[t];
-        if(!it2||/er[oó]tic|hentai|18\+/i.test(it2.title||""))continue;
+        if(!it2||/er[oó]tic|hentai|18\+|tr[aá]iler/i.test(it2.title||""))continue;
+        if("serie"===e&&isAnimeItem(it2))continue;
+        if("pelicula"===e&&isKidsItem(it2))continue;
         if(it2.kind&&-1!==c(it2.kind).indexOf(e))i.push(it2);
       }
-    }
-    if(i.length>1){
-      i.sort(function(x,y){
-        var ox=(x._catOrder&&void 0!==x._catOrder[e])?x._catOrder[e]:999999;
-        var oy=(y._catOrder&&void 0!==y._catOrder[e])?y._catOrder[e]:999999;
-        return ox-oy;
-      });
     }
   }
   var base=i.length?i:u;
@@ -1172,22 +1419,85 @@ function qt(e){
   var withHero=[],rest=[];
   for(var idx=0;idx<base.length;idx++){
     var item=base[idx];
-    if(!item||/er[oó]tic|hentai|18\+/i.test(item.title||""))continue;
+    if(!item||/er[oó]tic|hentai|18\+|tr[aá]iler/i.test(item.title||""))continue;
+    if("serie"===e&&isAnimeItem(item))continue;
+    if("pelicula"===e&&isKidsItem(item))continue;
     var hasLand=item.landscape&&0===String(item.landscape).indexOf("http")&&item.landscape!==item.poster;
     var hasPost=item.poster&&0===String(item.poster).indexOf("http");
-    var isTrailer=/tr[aá]iler/i.test(item.title||"");
-    if(hasLand&&hasPost&&!isTrailer)withHero.push(item);
+    if(hasLand&&hasPost)withHero.push(item);
     else rest.push(item);
   }
+  var sortHero=function(a,b){
+    if("destacado"===e){
+      var ta=a._isTrending?0:1,tb=b._isTrending?0:1;
+      if(ta!==tb)return ta-tb;
+      if(a._isTrending&&b._isTrending&&a._trendRank!=null&&b._trendRank!=null){
+        return a._trendRank-b._trendRank;
+      }
+      var sa=parseFloat(a.score)||0,sb=parseFloat(b.score)||0;
+      if(Math.abs(sb-sa)>0.2)return sb-sa;
+      return parseReleaseScore(b)-parseReleaseScore(a);
+    }
+    var ra=parseReleaseScore(a),rb=parseReleaseScore(b);
+    if(rb!==ra)return rb-ra;
+    var ox=(a._catOrder&&void 0!==a._catOrder[e])?a._catOrder[e]:999999;
+    var oy=(b._catOrder&&void 0!==b._catOrder[e])?b._catOrder[e]:999999;
+    return ox-oy;
+  };
+  withHero.sort(sortHero);
+  rest.sort(sortHero);
   return withHero.concat(rest);
 }function Ot(e, t, i, a) {
   if (t && t.length) {
     var startY = i || 860;
-    var subRows = [];
-    var rowSize = 20;
-    for (var rIdx = 0; rIdx < t.length && subRows.length < 4; rIdx += rowSize) {
-      subRows.push(t.slice(rIdx, rIdx + rowSize));
+    var tasteProf = buildUserTasteProfile();
+    var recPool = t.slice().sort(function(x, y) {
+      return scoreTasteItem(y, tasteProf) - scoreTasteItem(x, tasteProf);
+    });
+    var row1 = recPool.slice(0, 20);
+    var used1 = {};
+    for (var u1 = 0; u1 < row1.length; u1++) used1[String(row1[u1].id)] = true;
+
+    var trendPool = [];
+    for (var ti = 0; ti < t.length; ti++) {
+      if (t[ti] && t[ti]._isTrending) trendPool.push(t[ti]);
     }
+    trendPool.sort(function(x, y) {
+      var rx = x._trendRank != null ? x._trendRank : 999;
+      var ry = y._trendRank != null ? y._trendRank : 999;
+      return rx - ry;
+    });
+    if (trendPool.length < 15) {
+      var extraTrend = t.slice().sort(function(x, y) {
+        var sx = (parseFloat(x.score) || 0) * 10 + (parseReleaseScore(x) >= 20260000 ? 25 : (parseReleaseScore(x) >= 20250000 ? 12 : 0)) + Math.min(15, parseInt(x.updateCount, 10) || 0);
+        var sy = (parseFloat(y.score) || 0) * 10 + (parseReleaseScore(y) >= 20260000 ? 25 : (parseReleaseScore(y) >= 20250000 ? 12 : 0)) + Math.min(15, parseInt(y.updateCount, 10) || 0);
+        return sy - sx;
+      });
+      var seenTr = {};
+      for (var st = 0; st < trendPool.length; st++) seenTr[String(trendPool[st].id)] = true;
+      for (var etIdx = 0; etIdx < extraTrend.length && trendPool.length < 20; etIdx++) {
+        var cid = String(extraTrend[etIdx].id);
+        if (!seenTr[cid] && !used1[cid]) {
+          seenTr[cid] = true;
+          trendPool.push(extraTrend[etIdx]);
+        }
+      }
+    }
+    var row2 = trendPool.slice(0, 20);
+    var used12 = {};
+    for (var k1 in used1) used12[k1] = true;
+    for (var u2 = 0; u2 < row2.length; u2++) used12[String(row2[u2].id)] = true;
+
+    var restPool = [];
+    for (var ri = 0; ri < t.length; ri++) {
+      if (t[ri] && !used12[String(t[ri].id)]) restPool.push(t[ri]);
+    }
+    var subRows = [];
+    if (row1.length) subRows.push(row1);
+    if (row2.length) subRows.push(row2);
+    if (restPool.length) subRows.push(restPool.slice(0, 20));
+    if (restPool.length > 20) subRows.push(restPool.slice(20, 40));
+
     var rowTitles = [
       a || "Recomendaciones de hoy",
       "Tendencias del día",
@@ -1257,7 +1567,7 @@ function qt(e){
       }
       sec.appendChild(track);
       e.appendChild(sec);
-      startY += 430;
+      startY += 468;
     }
     var spacer = n("div", "explore-spacer");
     spacer.style.position = "absolute";
@@ -1266,7 +1576,7 @@ function qt(e){
     spacer.style.width = "100%";
     e.appendChild(spacer);
   }
-}function At(e){window.__resumeStartTime=0;window.__simulatedCurrentTime=0;if(ke.detail=e,ke.playerMode="vod",ke.detailReturn={screen:ke.screen,focus:ke.focus},ke.detailRange=0,ke.detailSeason=0,ke.detailEpisode=null,e.seasons&&e.seasons.length)for(var t=0;t<e.seasons.length;t++)if(e.seasons[t].id===e.id){ke.detailSeason=t;break}e.episodes&&e.episodes.length&&(ke.detailEpisode=e.episodes[0]),va(),ua(e),ga(e),Pt(e),ze("detail"),se||Xa();var i=r("screen-player");i&&(i.classList.add("is-mini"),i.classList.add("is-active")),syncVodStageLayout(!0);var a=K?K.querySelector(".focusable"):null;a&&Fe(a),e._detailsLoaded?fn(e,ke.detailEpisode):(cn("Preparando la reproducción…"),H(e,function(e){cn("");e&&"detail"===ke.screen&&ke.detail===e&&fn(e,ke.detailEpisode)}))}function Dt(){var e=r("screen-detail");if(e){var t=!e.classList.contains("is-synopsis-open");e.classList.toggle("is-synopsis-open",t);var i=document.querySelector(".detail-more");i&&(i.textContent=t?"Menos":"Más")}}function Pt(e){G=r("detail-left"),J=r("detail-player"),K=r("detail-buttons"),Y=r("detail-bottom"),o(G),o(K),o(Y),Y&&(Y.scrollTop=0);var resetY=function(){Y&&(Y.scrollTop=0)};var t,i=n("div","detail-titlewrap");if(i.appendChild(n("div","detail-title",e.title)),i.appendChild(n("div","detail-score",e.score)),G.appendChild(i),e.country||e.releaseDate||e.tagline){var a=[];e.country&&a.push(e.country),e.releaseDate&&a.push(e.releaseDate),e.tagline&&a.push(e.tagline),t=a.join(" | ")}else{var s=[];e.year&&"—"!==e.year&&s.push(e.year),e.duration&&"—"!==e.duration&&s.push(e.duration),s.push("HD"),t=s.join("  ·  ")}if(G.appendChild(n("div","detail-meta",t)),I(e)){var d=0,c=/S(\d+)/i.exec(e.alias||"")||/T(\d+)/i.exec(e.title||"");if(c&&(d=parseInt(c[1],10)||0),!d&&e.seasons&&e.seasons.length){var p=e.seasons[ke.detailSeason]||e.seasons[0];d=p&&p.number||1}d||(d=1);var f=e.updateCount||e.volumeCount||(e.episodes?e.episodes.length:0);f&&G.appendChild(n("div","detail-update","T"+d+" - E"+f))}var v=n("div","detail-genres");v.appendChild(n("span","label","Género : "));for(var h=0;h<e.genres.length;h++){var m=n("div","chip focusable",e.genres[h]);m._activate=function(){},m._onFocus=resetY,v.appendChild(m)}G.appendChild(v);var g=n("div","detail-row");g.appendChild(document.createTextNode("Director : "));var y=n("span","val focusable",e.director);y._activate=function(){},y._onFocus=resetY,g.appendChild(y),G.appendChild(g);var b=n("div","detail-row");b.appendChild(document.createTextNode("Actors : "));var C=n("span","val focusable",e.actors);C._activate=function(){},C._onFocus=resetY,b.appendChild(C),G.appendChild(b);var w=n("div","detail-synopsis");w.appendChild(n("span","label","Sinopsis : ")),w.appendChild(n("div","text",e.synopsis));var S=n("div","detail-more focusable","Más");S._activate=Dt,S._onFocus=resetY,w.appendChild(S),G.appendChild(w),o(J),J.classList.add("focusable"),J._onFocus=resetY,J._activate=function(){vn(e,ke.detailEpisode)},J._onMove=function(){return!1};var histItem=null,hList=getXuperHistory();for(var h=0;h<hList.length;h++){if(String(hList[h].id)===String(e.id)){histItem=hList[h];break;}}var x=[];if(histItem&&histItem.position>15){x.push({icon:"icon_detail_fullscreen.png",label:"Reanudar ("+formatTimeProgress(histItem.position)+")",kind:"resume",position:histItem.position,episodeId:histItem.episodeId});}x.push({icon:"icon_detail_fullscreen.png",label:"Pantalla completa",kind:"fullscreen"});x.push({icon:"icon_detail_subtitle_audio.png",label:"Idioma",kind:"language"});x.push({icon:"icon_detail_quality.png",label:"Resolución",kind:"quality"});x.push({icon:"icon_detail_favorite.png",label:isXuperFavorite(e.id)?"En favoritos":"Favorito",kind:"favorite",isSelected:isXuperFavorite(e.id)});if(I(e)){x.push({icon:"icon_detail_subscribe.png",label:"Notificaciones",kind:"subscribe"});}for(var _=0;_<x.length;_++){var L=n("div","detail-btn focusable"+("resume"===x[_].kind?" is-resume":"")+(x[_].isSelected?" is-selected":"")),k=n("img");k.src="media/ui/vod/"+x[_].icon;k.alt="";L.appendChild(k);L.appendChild(n("span",null,x[_].label));L._kind=x[_].kind;L._btnData=x[_];L._activate=(function(btnInfo,targetItem){return function(){if("resume"===btnInfo.kind){if(btnInfo.episodeId&&targetItem.episodes){for(var epIdx=0;epIdx<targetItem.episodes.length;epIdx++){if(String(targetItem.episodes[epIdx].id)===String(btnInfo.episodeId)){ke.detailEpisode=targetItem.episodes[epIdx];break;}}}window.__resumeStartTime=btnInfo.position||0;window.__simulatedCurrentTime=btnInfo.position||0;vn(targetItem,ke.detailEpisode);}else if("fullscreen"===btnInfo.kind){window.__resumeStartTime=0;window.__simulatedCurrentTime=0;vn(targetItem,ke.detailEpisode);}else if("language"===btnInfo.kind){Ba(targetItem);}else if("favorite"===btnInfo.kind){var fav=toggleXuperFavorite(targetItem);this.classList.toggle("is-selected",fav);var sp=this.querySelector("span");if(sp)sp.textContent=fav?"En favoritos":"Favorito";cn("");showPlayerToast(fav?"⭐ Añadido a favoritos":"Eliminado de favoritos");}else if("subscribe"===btnInfo.kind){var imgEl=this.querySelector("img"),isSub=-1===imgEl.src.indexOf("subscribed");imgEl.src="media/ui/vod/icon_detail_"+(isSub?"subscribed":"subscribe")+".png";}};})(x[_],e);L._onFocus=resetY;L._onMove=(function(idx,isSeries){return function(dir){if("right"===dir){if(K&&idx<K.children.length-1){Fe(K.children[idx+1]);return!0;}return!0;}if("left"===dir){if(K&&idx>0){Fe(K.children[idx-1]);return!0;}return!0;}if("down"===dir){if(isSeries){var s=Y?Y.querySelector(".detail-season"):null;if(s){Fe(s);return!0;}var ep=Y?Y.querySelector(".detail-episode"):null;if(ep){Fe(ep);return!0;}}var c=Y?Y.querySelector(".cell .poster"):null;if(c){Fe(c);return!0;}return!0;}if("up"===dir&&J){Fe(J);return!0;}return!1;};})(_,I(e));K.appendChild(L);}!function(e){var t=I(e)&&e.episodes?e.episodes:[],i=t.length>0,a=Nt(t.length);ke.detailRange>=a.length&&(ke.detailRange=0);if(I(e)){var r=n("div","detail-season focusable");l(r,80,42,280,53),r.appendChild(n("span","season-text",function(e){var t=0;if(e.seasons&&e.seasons.length>0){var i=e.seasons[ke.detailSeason]||e.seasons[0];t=i&&i.number?i.number:ke.detailSeason+1}if(!t){var a=/S(\d+)/i.exec(e.alias||"")||/T(\d+)/i.exec(e.title||"");a&&(t=parseInt(a[1],10)||0)}return"Temporada "+(t||1)}(e)));var o=n("img","season-arrow");o.src="media/ui/vod/ic_down_icon.png",o.alt="▼",r.appendChild(o),r._onFocus=resetY,r._onMove=function(dir){if("up"===dir){if(K&&K.children.length){Fe(K.children[0]);return!0}}if("down"===dir){var ep=Y?Y.querySelector(".detail-episode"):null;if(ep){Fe(ep);return!0}var c=Y?Y.querySelector(".cell .poster"):null;if(c){Fe(c);return!0}return!0}if("right"===dir){var rng=Y?Y.querySelector(".detail-range"):null;if(rng){Fe(rng);return!0}var ep2=Y?Y.querySelector(".detail-episode"):null;if(ep2){Fe(ep2);return!0}}return!1},r._activate=function(){!e.seasons||e.seasons.length<2||function(e,t){if(Ut)return void Ft();if(!t.seasons||t.seasons.length<2)return;var i=e.querySelector(".season-arrow");i&&i.classList.add("is-open");l(Ut=n("div","season-popup"),80,100,280,Math.min(320,54*t.seasons.length));for(var a=0;a<t.seasons.length;a++)(function(e){var i=t.seasons[e],a=n("div","season-popup-item focusable"+(e===ke.detailSeason?" is-selected":"")),r="Temporada "+(i.number||e+1);a.appendChild(n("span","season-item-text",r));var o=n("img","season-item-check");o.src="media/ui/vod/icon_nation_selected.png",o.alt="",a.appendChild(o),a._activate=function(){if(Ft(),ke.detailSeason!==e){ke.detailSeason=e,ke.detailRange=0,ke.detailEpisode=null;var i=t.seasons[e];i&&i.id&&(cn("Cargando temporada…"),D("detail",{contentId:i.id},function(e,a){cn("");!e&&a&&!1!==a.returnValue&&(a.item&&B(t,a.item),t.episodes=a.episodes||[],t.seasonId=i.id,ke.detailEpisode=t.episodes[0]||null),Pt(t),ke.detailEpisode&&fn(t,ke.detailEpisode);var n=Y?Y.querySelector(".detail-season"):null;n&&Fe(n)}))}else{var a=Y?Y.querySelector(".detail-season"):null;a&&Fe(a)}},Ut.appendChild(a)})(a);Y.appendChild(Ut);var r=Ut.children[ke.detailSeason]||Ut.children[0];r&&Fe(r)}(r,e)},Y.appendChild(r)}if(i&&t.length>20){var s=n("div","detail-ranges scrollable");l(s,398,51,1522,46);s.style.overflowX="auto";s.style.overflowY="hidden";s.style.whiteSpace="nowrap";for(var d=0;d<a.length;d++)(function(tIdx){var i=n("div","detail-range focusable"+(tIdx===ke.detailRange?" is-selected":""),a[tIdx].start+1+"-"+a[tIdx].end);l(i,160*tIdx,0,150,46);i._rangeIdx=tIdx;i._onFocus=function(){resetY(),s.scrollLeft=Math.max(0,160*tIdx-480)};i._activate=function(){Rt(tIdx,e)};i._onMove=function(dir){if("left"===dir){if(tIdx>0){var prev=s.children[tIdx-1];if(prev){Fe(prev);return!0}}else{var sn=Y?Y.querySelector(".detail-season"):null;if(sn){Fe(sn);return!0}}return!0}if("right"===dir){if(tIdx<a.length-1){var next=s.children[tIdx+1];if(next){Fe(next);return!0}}return!0}if("up"===dir&&K&&K.children.length){Fe(K.children[0]);return!0}if("down"===dir){var ep=Y?Y.querySelector(".detail-episode"):null;if(ep){Fe(ep);return!0}return!0}return!1};s.appendChild(i)})(d);Y.appendChild(s);setTimeout(function(){s.scrollLeft=Math.max(0,160*ke.detailRange-480)},0)}if(i){var c=a[ke.detailRange]||{start:0,end:t.length},p=n("div","detail-episodes scrollable"),epCount=c.end-c.start;l(p,80,149,1840,65);p.style.overflowX="auto";p.style.overflowY="hidden";p.style.whiteSpace="nowrap";for(var f=c.start;f<c.end;f++)(function(epObj,localIdx,globalIdx){var epEl=n("div","detail-episode focusable"+(ke.detailEpisode&&(ke.detailEpisode.id===epObj.id||ke.detailEpisode===epObj)?" is-playing":""));l(epEl,160*localIdx,0,150,65);var numText=void 0!==epObj.number&&null!==epObj.number?String(epObj.number):String(globalIdx+1);epEl.appendChild(n("span","ep-num",numText));epEl._ep=epObj;epEl._onFocus=function(){resetY(),p.scrollLeft=Math.max(0,160*localIdx-480)};epEl._onMove=function(dir){if("left"===dir){if(localIdx>0){var prev=p.children[localIdx-1];if(prev){Fe(prev);return!0}}else if(ke.detailRange>0){ke.detailRange--;Pt(e);var prevEpisodes=Y?Y.querySelectorAll(".detail-episode"):null;if(prevEpisodes&&prevEpisodes.length){Fe(prevEpisodes[prevEpisodes.length-1])}return!0}return!0}if("right"===dir){if(localIdx<epCount-1){var next=p.children[localIdx+1];if(next){Fe(next);return!0}}else if(ke.detailRange<a.length-1){ke.detailRange++;Pt(e);var nextEpisodes=Y?Y.querySelectorAll(".detail-episode"):null;if(nextEpisodes&&nextEpisodes.length){Fe(nextEpisodes[0])}return!0}return!0}if("up"===dir){var rng=Y?Y.querySelector(".detail-range.is-selected")||Y.querySelector(".detail-range"):null;if(rng){Fe(rng);return!0}var sBtn=Y?Y.querySelector(".detail-season"):null;if(sBtn){Fe(sBtn);return!0}if(K&&K.children.length){Fe(K.children[0]);return!0}return!0}if("down"===dir){var card=Y?Y.querySelector(".cell .poster"):null;if(card){Fe(card);return!0}return!0}return!1};epEl._activate=function(){Pa(e,epObj)};p.appendChild(epEl)})(t[f],f-c.start,f);Y.appendChild(p);setTimeout(function(){p.scrollLeft=0},0)}var hasSeason=I(e);var v=i?240:(hasSeason?120:25),h=i?290:(hasSeason?170:91),m=n("div","detail-related","Quizás te guste");l(m,80,v,400,44),Y.appendChild(m);var relScroll=i||hasSeason?Math.max(0,v-22):0;var g=n("div","detail-grid scrollable");l(g,62,h-24,1786,356);var relPool=dailyRotatePool(qt(hasSeason?"serie":"pelicula"),"rel_"+String(e.id||e.title||""));var addedRel=0;for(var w=0;w<relPool.length&&addedRel<8;w++){var S=relPool[w];if(S&&String(S.id)!==String(e.id)){var x=n("div","cell"),pCard=et(S,0,0,210,308,{gold:!0});pCard._onFocus=function(){Y&&(Y.scrollTop=relScroll)};pCard._onMove=(function(cIdx){return function(dir){if("left"===dir){if(cIdx>0){var prevCard=g.children[cIdx-1]&&g.children[cIdx-1].querySelector(".poster");prevCard&&Fe(prevCard)}return!0}if("right"===dir){if(cIdx<g.children.length-1){var nextCard=g.children[cIdx+1]&&g.children[cIdx+1].querySelector(".poster");nextCard&&Fe(nextCard)}return!0}if("up"===dir){var epUp=Y?(Y.querySelector(".detail-episode.is-playing")||Y.querySelector(".detail-episode")):null;if(epUp){Fe(epUp);return!0}var snUp=Y?Y.querySelector(".detail-season"):null;if(snUp){Fe(snUp);return!0}if(K&&K.children.length){Fe(K.children[0]);return!0}return!0}return"down"===dir}})(addedRel);x.appendChild(pCard),g.appendChild(x);addedRel++}}Y.appendChild(g);if(i||hasSeason){var sp=n("div","detail-spacer");l(sp,0,h-24+356,10,80),Y.appendChild(sp)}}(e)}function Nt(e){for(var t=[],i=0;i<e;i+=20)t.push({start:i,end:Math.min(e,i+20)});return t}function Rt(e,t){ke.detailRange=e,Pt(t);var i=Y.querySelector(".detail-range.is-selected");i&&Fe(i)}var Ut=null;function Ft(){Ut&&Ut.parentNode&&(Ut.parentNode.removeChild(Ut),Ut=null);var e=Y?Y.querySelector(".season-arrow"):null;e&&e.classList.remove("is-open")}function Bt(){Z=r("search-keyboard"),ee=r("search-hot"),te=r("search-results"),ie=r("search-empty"),ae=r("search-hot-grid"),ne=r("search-result-grid"),o(Z),o(ae),o(ne),(re=n("div","kb-edit focusable"))._activate=function(){ejecutarBusqueda();},Z.appendChild(re);for(var e=n("div","kb-actions"),t=[{cls:"switch",w:100.5},{cls:"clear",w:100.5},{cls:"del",w:100.5},{cls:"go",w:120}],i=0;i<t.length;i++){var a=n("div","kb-action focusable "+t[i].cls);a.style.width=t[i].w+"px","go"===t[i].cls?a.textContent="Busca":a.appendChild(n("div","ico")),a._kind=t[i].cls,a._activate=function(k){return function(){if("switch"===k)Qt();else if("clear"===k)Wt();else if("del"===k){var q=(ke.searchQuery||"").slice(0,-1);ke.searchQuery=q;Vt();if(!q)Wt();}else{ejecutarBusqueda();}}}(t[i].cls),e.appendChild(a)}Z.appendChild(e),qe=[];for(var l=[["A","Á","B","C","D","E","É"],["F","G","H","I","Í","J","K"],["L","M","N","Ñ","O","Ó","P"],["Q","R","S","T","U","Ú","Ü"],["V","W","X","Y","Z"," "]],s=0;s<l.length;s++){var d=n("div","kb-row");d.style.top=264+88.5*s+"px";for(var c=0;c<l[s].length;c++){var p=n("div","kb-key focusable"+(" "===l[s][c]?" space":"")," "===l[s][c]?"":l[s][c]);p._char=l[s][c],p._activate=function(e){return function(){jt(ke.searchQuery+e)}}(l[s][c]),d.appendChild(p),qe.push(p)}Z.appendChild(d)}var uBtn=n("div","kb-feedback focusable","Feedback");uBtn._activate=function(){},Z.appendChild(uBtn);var f=dailyRotatePool(qt("destacado"),"hot_search").slice(0,10);f.length||(f=q("busqueda",10,0));ae.scrollTop=0;ae.style.minHeight="";for(var v=0;v<f.length;v++)ae.appendChild(Ht(f[v],v));if(f.length){var hotRows=Math.ceil(f.length/4);var hotSpacer=n("div","search-spacer");hotSpacer.style.position="absolute";hotSpacer.style.left="0px";hotSpacer.style.top=(hotRows*446)+"px";hotSpacer.style.width="100%";hotSpacer.style.height="60px";hotSpacer.style.pointerEvents="none";ae.appendChild(hotSpacer);}te.classList.remove("is-active"),ie.classList.remove("is-active"),ee.classList.remove("is-hidden"),Vt()}function normStr(s){if(!s)return"";try{return String(s).toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/ñ/g,"n").trim();}catch(e){return String(s).toLowerCase().trim();}}
+}function At(e){if(ke.detail=e,ke.playerMode="vod",ke.detailReturn={screen:ke.screen,focus:ke.focus},ke.detailRange=0,ke.detailSeason=0,ke.detailEpisode=null,e.seasons&&e.seasons.length)for(var t=0;t<e.seasons.length;t++)if(e.seasons[t].id===e.id){ke.detailSeason=t;break}e.episodes&&e.episodes.length&&(!resolveDetailHistoryEpisode(e)&&(ke.detailEpisode=e.episodes[0])),va(),ua(e),ga(e),Pt(e),ze("detail"),se||Xa();var i=r("screen-player");i&&(i.classList.add("is-mini"),i.classList.add("is-active")),syncVodStageLayout(!0);var a=K?K.querySelector(".focusable"):null;a&&Fe(a),e._detailsLoaded?fn(e,ke.detailEpisode):(cn("Preparando la reproducción…"),H(e,function(e){cn("");e&&"detail"===ke.screen&&ke.detail===e&&fn(e,ke.detailEpisode)}))}function Dt(){var e=r("screen-detail");if(e){var t=!e.classList.contains("is-synopsis-open");e.classList.toggle("is-synopsis-open",t);var i=document.querySelector(".detail-more");i&&(i.textContent=t?"Menos":"Más")}}function Pt(e){G=r("detail-left"),J=r("detail-player"),K=r("detail-buttons"),Y=r("detail-bottom"),o(G),o(K),o(Y),Y&&(Y.scrollTop=0);var resetY=function(){Y&&(Y.scrollTop=0)};var t,i=n("div","detail-titlewrap");if(i.appendChild(n("div","detail-title",e.title)),i.appendChild(n("div","detail-score",e.score)),G.appendChild(i),e.country||e.releaseDate||e.tagline){var a=[];e.country&&a.push(e.country),e.releaseDate&&a.push(e.releaseDate),e.tagline&&a.push(e.tagline),t=a.join(" | ")}else{var s=[];e.year&&"—"!==e.year&&s.push(e.year),e.duration&&"—"!==e.duration&&s.push(e.duration),s.push("HD"),t=s.join("  ·  ")}if(G.appendChild(n("div","detail-meta",t)),I(e)){var d=0,c=/S(\d+)/i.exec(e.alias||"")||/T(\d+)/i.exec(e.title||"");if(c&&(d=parseInt(c[1],10)||0),!d&&e.seasons&&e.seasons.length){var p=e.seasons[ke.detailSeason]||e.seasons[0];d=p&&p.number||1}d||(d=1);var f=e.updateCount||e.volumeCount||(e.episodes?e.episodes.length:0);f&&G.appendChild(n("div","detail-update","T"+d+" - E"+f))}var v=n("div","detail-genres");v.appendChild(n("span","label","Género : "));var genArr=Array.isArray(e.genres)?e.genres:(e.genres?String(e.genres).split(","):[]);for(var h=0;h<genArr.length;h++){var m=n("div","chip focusable",genArr[h]);m._activate=function(){},m._onFocus=resetY,v.appendChild(m)}G.appendChild(v);var g=n("div","detail-row");g.appendChild(document.createTextNode("Director : "));var y=n("span","val focusable",e.director);y._activate=function(){},y._onFocus=resetY,g.appendChild(y),G.appendChild(g);var b=n("div","detail-row");b.appendChild(document.createTextNode("Actors : "));var C=n("span","val focusable",e.actors);C._activate=function(){},C._onFocus=resetY,b.appendChild(C),G.appendChild(b);var w=n("div","detail-synopsis");w.appendChild(n("span","label","Sinopsis : ")),w.appendChild(n("div","text",e.synopsis));var S=n("div","detail-more focusable","Más");S._activate=Dt,S._onFocus=resetY,w.appendChild(S),G.appendChild(w),o(J),J.classList.add("focusable"),J._onFocus=resetY,J._activate=function(){vn(e,ke.detailEpisode)},J._onMove=function(){return!1};var histItem=null,hList=getXuperHistory();for(var h=0;h<hList.length;h++){if(String(hList[h].id)===String(e.id)){histItem=hList[h];break;}}var x=[];if(histItem&&histItem.position>15){x.push({icon:"icon_detail_fullscreen.png",label:"Reanudar ("+formatTimeProgress(histItem.position)+")",kind:"resume",position:histItem.position,episodeId:histItem.episodeId});}x.push({icon:"icon_detail_fullscreen.png",label:"Pantalla completa",kind:"fullscreen"});x.push({icon:"icon_detail_subtitle_audio.png",label:"Idioma",kind:"language"});x.push({icon:"icon_detail_quality.png",label:"Resolución",kind:"quality"});x.push({icon:"icon_detail_favorite.png",label:isXuperFavorite(e.id)?"En favoritos":"Favorito",kind:"favorite",isSelected:isXuperFavorite(e.id)});if(I(e)){x.push({icon:"icon_detail_subscribe.png",label:"Notificaciones",kind:"subscribe"});}for(var _=0;_<x.length;_++){var L=n("div","detail-btn focusable"+("resume"===x[_].kind?" is-resume":"")+(x[_].isSelected?" is-selected":"")),k=n("img");k.src="media/ui/vod/"+x[_].icon;k.alt="";L.appendChild(k);L.appendChild(n("span",null,x[_].label));L._kind=x[_].kind;L._btnData=x[_];L._activate=(function(btnInfo,targetItem){return function(){if("resume"===btnInfo.kind){if(btnInfo.episodeId&&targetItem.episodes){for(var epIdx=0;epIdx<targetItem.episodes.length;epIdx++){if(String(targetItem.episodes[epIdx].id)===String(btnInfo.episodeId)){ke.detailEpisode=targetItem.episodes[epIdx];break;}}}window.__resumeStartTime=btnInfo.position||0;window.__simulatedCurrentTime=btnInfo.position||0;vn(targetItem,ke.detailEpisode);}else if("fullscreen"===btnInfo.kind){window.__resumeStartTime=0;window.__simulatedCurrentTime=0;vn(targetItem,ke.detailEpisode);}else if("language"===btnInfo.kind){Ba(targetItem);}else if("favorite"===btnInfo.kind){var fav=toggleXuperFavorite(targetItem);this.classList.toggle("is-selected",fav);var sp=this.querySelector("span");if(sp)sp.textContent=fav?"En favoritos":"Favorito";cn("");showPlayerToast(fav?"⭐ Añadido a favoritos":"Eliminado de favoritos");}else if("subscribe"===btnInfo.kind){var imgEl=this.querySelector("img"),isSub=-1===imgEl.src.indexOf("subscribed");imgEl.src="media/ui/vod/icon_detail_"+(isSub?"subscribed":"subscribe")+".png";}};})(x[_],e);L._onFocus=resetY;L._onMove=(function(idx,isSeries){return function(dir){if("right"===dir){if(K&&idx<K.children.length-1){Fe(K.children[idx+1]);return!0;}return!0;}if("left"===dir){if(K&&idx>0){Fe(K.children[idx-1]);return!0;}return!0;}if("down"===dir){if(isSeries){var s=Y?Y.querySelector(".detail-season"):null;if(s){Fe(s);return!0;}var ep=Y?Y.querySelector(".detail-episode"):null;if(ep){Fe(ep);return!0;}}var c=Y?Y.querySelector(".cell .poster"):null;if(c){Fe(c);return!0;}return!0;}if("up"===dir&&J){Fe(J);return!0;}return!1;};})(_,I(e));K.appendChild(L);}!function(e){var t=I(e)&&e.episodes?e.episodes:[],i=t.length>0,a=Nt(t.length);ke.detailRange>=a.length&&(ke.detailRange=0);if(I(e)){var r=n("div","detail-season focusable");l(r,80,42,280,53),r.appendChild(n("span","season-text",function(e){var t=0;if(e.seasons&&e.seasons.length>0){var i=e.seasons[ke.detailSeason]||e.seasons[0];t=i&&i.number?i.number:ke.detailSeason+1}if(!t){var a=/S(\d+)/i.exec(e.alias||"")||/T(\d+)/i.exec(e.title||"");a&&(t=parseInt(a[1],10)||0)}return"Temporada "+(t||1)}(e)));var o=n("img","season-arrow");o.src="media/ui/vod/ic_down_icon.png",o.alt="▼",r.appendChild(o),r._onFocus=resetY,r._onMove=function(dir){if("up"===dir){if(K&&K.children.length){Fe(K.children[0]);return!0}}if("down"===dir){var ep=Y?Y.querySelector(".detail-episode"):null;if(ep){Fe(ep);return!0}var c=Y?Y.querySelector(".cell .poster"):null;if(c){Fe(c);return!0}return!0}if("right"===dir){var rng=Y?Y.querySelector(".detail-range"):null;if(rng){Fe(rng);return!0}var ep2=Y?Y.querySelector(".detail-episode"):null;if(ep2){Fe(ep2);return!0}}return!1},r._activate=function(){!e.seasons||e.seasons.length<2||function(e,t){if(Ut)return void Ft();if(!t.seasons||t.seasons.length<2)return;var i=e.querySelector(".season-arrow");i&&i.classList.add("is-open");l(Ut=n("div","season-popup"),80,100,280,Math.min(320,54*t.seasons.length));for(var a=0;a<t.seasons.length;a++)(function(e){var i=t.seasons[e],a=n("div","season-popup-item focusable"+(e===ke.detailSeason?" is-selected":"")),r="Temporada "+(i.number||e+1);a.appendChild(n("span","season-item-text",r));var o=n("img","season-item-check");o.src="media/ui/vod/icon_nation_selected.png",o.alt="",a.appendChild(o),a._activate=function(){if(Ft(),ke.detailSeason!==e){ke.detailSeason=e,ke.detailRange=0,ke.detailEpisode=null;var i=t.seasons[e];i&&i.id&&(cn("Cargando temporada…"),D("detail",{contentId:i.id},function(e,a){cn("");!e&&a&&!1!==a.returnValue&&(a.item&&B(t,a.item),t.episodes=a.episodes||[],t.seasonId=i.id,ke.detailEpisode=t.episodes[0]||null),Pt(t),ke.detailEpisode&&fn(t,ke.detailEpisode);var n=Y?Y.querySelector(".detail-season"):null;n&&Fe(n)}))}else{var a=Y?Y.querySelector(".detail-season"):null;a&&Fe(a)}},Ut.appendChild(a)})(a);Y.appendChild(Ut);var r=Ut.children[ke.detailSeason]||Ut.children[0];r&&Fe(r)}(r,e)},Y.appendChild(r)}if(i&&t.length>20){var s=n("div","detail-ranges scrollable");l(s,398,51,1522,46);s.style.overflowX="auto";s.style.overflowY="hidden";s.style.whiteSpace="nowrap";for(var d=0;d<a.length;d++)(function(tIdx){var i=n("div","detail-range focusable"+(tIdx===ke.detailRange?" is-selected":""),a[tIdx].start+1+"-"+a[tIdx].end);l(i,160*tIdx,0,150,46);i._rangeIdx=tIdx;i._onFocus=function(){resetY(),s.scrollLeft=Math.max(0,160*tIdx-480)};i._activate=function(){Rt(tIdx,e)};i._onMove=function(dir){if("left"===dir){if(tIdx>0){var prev=s.children[tIdx-1];if(prev){Fe(prev);return!0}}else{var sn=Y?Y.querySelector(".detail-season"):null;if(sn){Fe(sn);return!0}}return!0}if("right"===dir){if(tIdx<a.length-1){var next=s.children[tIdx+1];if(next){Fe(next);return!0}}return!0}if("up"===dir&&K&&K.children.length){Fe(K.children[0]);return!0}if("down"===dir){var ep=Y?Y.querySelector(".detail-episode"):null;if(ep){Fe(ep);return!0}return!0}return!1};s.appendChild(i)})(d);Y.appendChild(s);setTimeout(function(){s.scrollLeft=Math.max(0,160*ke.detailRange-480)},0)}if(i){var c=a[ke.detailRange]||{start:0,end:t.length},p=n("div","detail-episodes scrollable"),epCount=c.end-c.start;l(p,80,149,1840,65);p.style.overflowX="auto";p.style.overflowY="hidden";p.style.whiteSpace="nowrap";for(var f=c.start;f<c.end;f++)(function(epObj,localIdx,globalIdx){var epEl=n("div","detail-episode focusable"+(ke.detailEpisode&&(ke.detailEpisode.id===epObj.id||ke.detailEpisode===epObj)?" is-playing":""));l(epEl,160*localIdx,0,150,65);var numText=void 0!==epObj.number&&null!==epObj.number?String(epObj.number):String(globalIdx+1);epEl.appendChild(n("span","ep-num",numText));epEl._ep=epObj;epEl._onFocus=function(){resetY(),p.scrollLeft=Math.max(0,160*localIdx-480)};epEl._onMove=function(dir){if("left"===dir){if(localIdx>0){var prev=p.children[localIdx-1];if(prev){Fe(prev);return!0}}else if(ke.detailRange>0){ke.detailRange--;Pt(e);var prevEpisodes=Y?Y.querySelectorAll(".detail-episode"):null;if(prevEpisodes&&prevEpisodes.length){Fe(prevEpisodes[prevEpisodes.length-1])}return!0}return!0}if("right"===dir){if(localIdx<epCount-1){var next=p.children[localIdx+1];if(next){Fe(next);return!0}}else if(ke.detailRange<a.length-1){ke.detailRange++;Pt(e);var nextEpisodes=Y?Y.querySelectorAll(".detail-episode"):null;if(nextEpisodes&&nextEpisodes.length){Fe(nextEpisodes[0])}return!0}return!0}if("up"===dir){var rng=Y?Y.querySelector(".detail-range.is-selected")||Y.querySelector(".detail-range"):null;if(rng){Fe(rng);return!0}var sBtn=Y?Y.querySelector(".detail-season"):null;if(sBtn){Fe(sBtn);return!0}if(K&&K.children.length){Fe(K.children[0]);return!0}return!0}if("down"===dir){var card=Y?Y.querySelector(".cell .poster"):null;if(card){Fe(card);return!0}return!0}return!1};epEl._activate=function(){Pa(e,epObj)};p.appendChild(epEl)})(t[f],f-c.start,f);Y.appendChild(p);setTimeout(function(){var pl=p.querySelector(".detail-episode.is-playing");p.scrollLeft=pl?Math.max(0,pl.offsetLeft-480):0;},0)}var hasSeason=I(e);var v=i?240:(hasSeason?120:25),h=i?290:(hasSeason?170:91),m=n("div","detail-related","Quizás te guste");l(m,80,v,400,44),Y.appendChild(m);var relScroll=i||hasSeason?Math.max(0,v-22):0;var g=n("div","detail-grid scrollable");l(g,62,h-24,1786,356);var relCat=isKidsItem(e)?"infantil":(isAnimeItem(e)?"anime":(hasSeason?"serie":"pelicula"));var relPool=dailyRotatePool(qt(relCat),"rel_"+String(e.id||e.title||""));var addedRel=0;for(var w=0;w<relPool.length&&addedRel<8;w++){var S=relPool[w];if(S&&String(S.id)!==String(e.id)){var x=n("div","cell"),pCard=et(S,0,0,210,308,{gold:!0});pCard._onFocus=function(){Y&&(Y.scrollTop=relScroll)};pCard._onMove=(function(cIdx){return function(dir){if("left"===dir){if(cIdx>0){var prevCard=g.children[cIdx-1]&&g.children[cIdx-1].querySelector(".poster");prevCard&&Fe(prevCard)}return!0}if("right"===dir){if(cIdx<g.children.length-1){var nextCard=g.children[cIdx+1]&&g.children[cIdx+1].querySelector(".poster");nextCard&&Fe(nextCard)}return!0}if("up"===dir){var epUp=Y?(Y.querySelector(".detail-episode.is-playing")||Y.querySelector(".detail-episode")):null;if(epUp){Fe(epUp);return!0}var snUp=Y?Y.querySelector(".detail-season"):null;if(snUp){Fe(snUp);return!0}if(K&&K.children.length){Fe(K.children[0]);return!0}return!0}return"down"===dir}})(addedRel);x.appendChild(pCard),g.appendChild(x);addedRel++}}Y.appendChild(g);if(i||hasSeason){var sp=n("div","detail-spacer");l(sp,0,h-24+356,10,80),Y.appendChild(sp)}}(e)}function Nt(e){for(var t=[],i=0;i<e;i+=20)t.push({start:i,end:Math.min(e,i+20)});return t}function Rt(e,t){ke.detailRange=e,Pt(t);var i=Y.querySelector(".detail-range.is-selected");i&&Fe(i)}var Ut=null;function Ft(){Ut&&Ut.parentNode&&(Ut.parentNode.removeChild(Ut),Ut=null);var e=Y?Y.querySelector(".season-arrow"):null;e&&e.classList.remove("is-open")}function Bt(){Z=r("search-keyboard"),ee=r("search-hot"),te=r("search-results"),ie=r("search-empty"),ae=r("search-hot-grid"),ne=r("search-result-grid"),o(Z),o(ae),o(ne),(re=n("div","kb-edit focusable"))._activate=function(){ejecutarBusqueda();},Z.appendChild(re);for(var e=n("div","kb-actions"),t=[{cls:"switch",w:100.5},{cls:"clear",w:100.5},{cls:"del",w:100.5},{cls:"go",w:120}],i=0;i<t.length;i++){var a=n("div","kb-action focusable "+t[i].cls);a.style.width=t[i].w+"px","go"===t[i].cls?a.textContent="Busca":a.appendChild(n("div","ico")),a._kind=t[i].cls,a._activate=function(k){return function(){if("switch"===k)Qt();else if("clear"===k)Wt();else if("del"===k){var q=(ke.searchQuery||"").slice(0,-1);ke.searchQuery=q;Vt();if(!q)Wt();}else{ejecutarBusqueda();}}}(t[i].cls),e.appendChild(a)}Z.appendChild(e),qe=[];for(var l=[["A","Á","B","C","D","E","É"],["F","G","H","I","Í","J","K"],["L","M","N","Ñ","O","Ó","P"],["Q","R","S","T","U","Ú","Ü"],["V","W","X","Y","Z"," "]],s=0;s<l.length;s++){var d=n("div","kb-row");d.style.top=264+88.5*s+"px";for(var c=0;c<l[s].length;c++){var p=n("div","kb-key focusable"+(" "===l[s][c]?" space":"")," "===l[s][c]?"":l[s][c]);p._char=l[s][c],p._activate=function(e){return function(){jt(ke.searchQuery+e)}}(l[s][c]),d.appendChild(p),qe.push(p)}Z.appendChild(d)}var uBtn=n("div","kb-feedback focusable","Feedback");uBtn._activate=function(){},Z.appendChild(uBtn);var f=dailyRotatePool(qt("destacado"),"hot_search").slice(0,10);f.length||(f=q("busqueda",10,0));ae.scrollTop=0;ae.style.minHeight="";for(var v=0;v<f.length;v++)ae.appendChild(Ht(f[v],v));if(f.length){var hotRows=Math.ceil(f.length/4);var hotSpacer=n("div","search-spacer");hotSpacer.style.position="absolute";hotSpacer.style.left="0px";hotSpacer.style.top=(hotRows*446+20)+"px";hotSpacer.style.width="100%";hotSpacer.style.height="60px";hotSpacer.style.pointerEvents="none";ae.appendChild(hotSpacer);}te.classList.remove("is-active"),ie.classList.remove("is-active"),ee.classList.remove("is-hidden"),Vt()}function normStr(s){if(!s)return"";try{return String(s).toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/ñ/g,"n").trim();}catch(e){return String(s).toLowerCase().trim();}}
 function stripStr(s){return normStr(s).replace(/[^a-z0-9]/g,"");}
 function searchCatalogAndChannels(rawQuery){
   var q=normStr(rawQuery);
@@ -1350,8 +1660,15 @@ function Ht(e,t){
   var col = t % 4;
   var row = Math.floor(t / 4);
   var i = n("div", "search-cell");
-  l(i, col * 316, row * 446, 290, 420);
+  l(i, 18 + col * 316, 20 + row * 446, 290, 420);
   var card = et(e, 0, 0, 290, 420, { gold: !0 });
+  card._onFocus = function(){
+    if(i.parentNode){
+      var peers = i.parentNode.children;
+      for(var p = 0; p < peers.length; p++) peers[p].style.zIndex = "";
+    }
+    i.style.zIndex = "60";
+  };
   if (e.isChannel) {
     card._activate = function() {
       St(e._channel, !0);
@@ -1524,7 +1841,7 @@ var filterInitialized = false;
 var filterCurrentList = [];
 var filterRenderedCount = 0;
 var filterLoadingTimer = null;
-var FILTER_PAGE_SIZE = 24; // 4 filas de 6 posters por ola
+var FILTER_PAGE_SIZE = 25; // 5 filas de 5 posters por ola
 
 var FILTER_CONFIG = {
   type: [
@@ -1583,6 +1900,84 @@ var FILTER_CONFIG = {
   ]
 };
 
+var filterActiveGroup = "type";
+var filterGroupEls = [];
+var filterOptionEls = [];
+
+var FILTER_GROUP_META = [
+  { key: "type", label: "TIPO", icon: '<path d="M4 4m0 2a2 2 0 0 1 2 -2h12a2 2 0 0 1 2 2v12a2 2 0 0 1 -2 2h-12a2 2 0 0 1 -2 -2z"/><path d="M8 4l0 16"/><path d="M16 4l0 16"/>' },
+  { key: "genre", label: "GÉNERO", icon: '<path d="M4 4h6v6h-6z"/><path d="M14 4h6v6h-6z"/><path d="M4 14h6v6h-6z"/><path d="M17 17m-3 0a3 3 0 1 0 6 0a3 3 0 1 0 -6 0"/>' },
+  { key: "year", label: "AÑO", icon: '<path d="M4 7a2 2 0 0 1 2 -2h12a2 2 0 0 1 2 2v12a2 2 0 0 1 -2 2h-12a2 2 0 0 1 -2 -2v-12z"/><path d="M16 3v4"/><path d="M8 3v4"/><path d="M4 11h16"/>' },
+  { key: "audio", label: "AUDIO", icon: '<path d="M15 8a5 5 0 0 1 0 8"/><path d="M17.7 5a9 9 0 0 1 0 14"/><path d="M6 15h-2a1 1 0 0 1 -1 -1v-4a1 1 0 0 1 1 -1h2l3.5 -4.5a.8 .8 0 0 1 1.5 .5v14a.8 .8 0 0 1 -1.5 .5l-3.5 -4.5"/>' },
+  { key: "order", label: "ORDENAR", icon: '<path d="M15 10v-5c0 -1.38 .62 -2 2 -2s2 .62 2 2v5m0 -3h-4"/><path d="M19 21h-4l4 -7h-4"/><path d="M4 15l3 3l3 -3"/><path d="M7 6v12"/>' }
+];
+
+function wrapTablerSvg(paths){
+  return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + paths + '</svg>';
+}
+
+function getFilterOptionIconSvg(groupKey, optId){
+  if(optId === "all"){
+    return wrapTablerSvg('<path d="M4 4h6v6h-6z"/><path d="M14 4h6v6h-6z"/><path d="M4 14h6v6h-6z"/><path d="M14 14h6v6h-6z"/>');
+  }
+  if(groupKey === "type"){
+    if(optId === "movie") return wrapTablerSvg('<path d="M4 4m0 2a2 2 0 0 1 2 -2h12a2 2 0 0 1 2 2v12a2 2 0 0 1 -2 2h-12a2 2 0 0 1 -2 -2z"/><path d="M8 4l0 16"/><path d="M16 4l0 16"/>');
+    if(optId === "series") return wrapTablerSvg('<path d="M3 7m0 2a2 2 0 0 1 2 -2h14a2 2 0 0 1 2 2v9a2 2 0 0 1 -2 2h-14a2 2 0 0 1 -2 -2z"/><path d="M16 3l-4 4l-4 -4"/>');
+    if(optId === "anime") return '<svg viewBox="0 0 33 33" aria-hidden="true"><g transform="translate(-2.4, -1.4) scale(1.18)"><path d="M6.8 14.5L3.6 10.6l4.6.3L7.8 5.4l4.4 2.7L15.6 3l2.6 4.6 4.8-2.9-.4 5.1 4.7-.5-2.3 4.8c.5 4.8-2.4 13.8-8.6 14.2-6.2.4-9.8-8.2-9.6-13.8z" fill="currentColor"/><path d="M6.6 13.8c5.6-1.8 13.4-1.5 19 .8l-.8 5.2c-5.2-1.7-12.2-1.8-17.4-.2l-.8-5.8z" fill="#0b0b0b"/><path d="M12.5 21.8c3-.5 6-.2 8.4.6-.5 2.8-2.2 4.3-4.3 4.3-2.1 0-3.7-1.7-4.1-4.9z" fill="#0b0b0b"/></g></svg>';
+    if(optId === "kids") return wrapTablerSvg('<path d="M12 12m-9 0a9 9 0 1 0 18 0a9 9 0 1 0 -18 0"/><path d="M9 10l.01 0"/><path d="M15 10l.01 0"/><path d="M9.5 15a3.5 3.5 0 0 0 5 0"/><path d="M12 3a2 2 0 0 0 0 4"/>');
+  }
+  if(groupKey === "genre"){
+    var gMap = {
+      accion: '<path d="M12 12c2 -2.96 0 -7 -1 -8c0 3.038 -1.773 4.741 -3 6c-1.226 1.26 -2 3.24 -2 5a6 6 0 1 0 12 0c0 -1.532 -1.056 -3.94 -2 -5c-1.786 3 -2.791 3 -4 2z"/>',
+      aventura: '<path d="M8 16l2 -6l6 -2l-2 6l-6 2"/><path d="M12 12m-9 0a9 9 0 1 0 18 0a9 9 0 1 0 -18 0"/>',
+      animacion: '<path d="M16 18a2 2 0 0 1 2 2a2 2 0 0 1 2 -2a2 2 0 0 1 -2 -2a2 2 0 0 1 -2 2zm0 -12a2 2 0 0 1 2 2a2 2 0 0 1 2 -2a2 2 0 0 1 -2 -2a2 2 0 0 1 -2 2zm-7 10a6 6 0 0 1 6 -6a6 6 0 0 1 -6 -6a6 6 0 0 1 -6 6a6 6 0 0 1 6 6z"/>',
+      comedia: '<path d="M12 12m-9 0a9 9 0 1 0 18 0a9 9 0 1 0 -18 0"/><path d="M9 10l.01 0"/><path d="M15 10l.01 0"/><path d="M9.5 15a3.5 3.5 0 0 0 5 0"/>',
+      crimen: '<path d="M12 3a12 12 0 0 0 8.5 3a12 12 0 0 1 -8.5 15a12 12 0 0 1 -8.5 -15a12 12 0 0 0 8.5 -3"/>',
+      documental: '<path d="M3 12a9 9 0 1 0 18 0a9 9 0 0 0 -18 0"/><path d="M3.6 9h16.8"/><path d="M3.6 15h16.8"/><path d="M11.5 3a17 17 0 0 0 0 18"/><path d="M12.5 3a17 17 0 0 1 0 18"/>',
+      drama: '<path d="M9 3h-6a2 2 0 0 0 -2 2v14a2 2 0 0 0 2 2h6a2 2 0 0 0 2 -2v-14a2 2 0 0 0 -2 -2z"/><path d="M15 3h6a2 2 0 0 1 2 2v14a2 2 0 0 1 -2 2h-6a2 2 0 0 1 -2 -2v-14a2 2 0 0 1 2 -2z"/><path d="M6 15h3"/><path d="M15 15h3"/>',
+      familiar: '<path d="M19 12l-7 -7l-9 9h2v7a2 2 0 0 0 2 2h5.5"/><path d="M9 21v-6a2 2 0 0 1 2 -2h2c.35 0 .68 .1 0.96 .28"/><path d="M18 22l3.35 -3.284a2.143 2.143 0 0 0 .005 -3.071a2.242 2.242 0 0 0 -3.129 -.006l-.224 .22l-.223 -.22a2.242 2.242 0 0 0 -3.128 -.006a2.143 2.143 0 0 0 -.006 3.071l3.355 3.296z"/>',
+      fantasia: '<path d="M6 21l15 -15l-3 -3l-15 15z"/><path d="M15 6l3 3"/><path d="M9 3l-3 3"/><path d="M6 12l3 -3"/><path d="M18 15l3 3"/>',
+      historia: '<path d="M6.5 7h11"/><path d="M6.5 17h11"/><path d="M6 20v-2a6 6 0 0 1 12 0v2a1 1 0 0 1 -1 1h-10a1 1 0 0 1 -1 -1z"/><path d="M6 4v2a6 6 0 0 0 12 0v-2a1 1 0 0 0 -1 -1h-10a1 1 0 0 0 -1 1z"/>',
+      terror: '<path d="M5 11a7 7 0 0 1 14 0v7a1.78 1.78 0 0 1 -3.1 1.4a1.65 1.65 0 0 0 -2.6 0a1.65 1.65 0 0 1 -2.6 0a1.65 1.65 0 0 0 -2.6 0a1.78 1.78 0 0 1 -3.1 -1.4v-7"/><path d="M10 10l.01 0"/><path d="M14 10l.01 0"/>',
+      musica: '<path d="M3 17a3 3 0 1 0 6 0a3 3 0 0 0 -6 0"/><path d="M13 17a3 3 0 1 0 6 0a3 3 0 0 0 -6 0"/><path d="M9 17v-13h10v13"/><path d="M9 8h10"/>',
+      misterio: '<path d="M10 10m-7 0a7 7 0 1 0 14 0a7 7 0 1 0 -14 0"/><path d="M21 21l-6 -6"/>',
+      romance: '<path d="M19.5 12.572l-7.5 7.428l-7.5 -7.428a5 5 0 1 1 7.5 -6.566a5 5 0 1 1 7.5 6.572"/>',
+      scifi: '<path d="M4 13a8 8 0 0 1 7 7a6 6 0 0 0 3 -5a9 9 0 0 0 -6 -6a6 6 0 0 0 -5 3"/><path d="M7 14a6 6 0 0 0 -3 6a6 6 0 0 0 6 -3"/><path d="M15 9m-1 0a1 1 0 1 0 2 0a1 1 0 1 0 -2 0"/>',
+      suspenso: '<path d="M10 12a2 2 0 1 0 4 0a2 2 0 0 0 -4 0"/><path d="M21 12c-2.4 4 -5.4 6 -9 6c-3.6 0 -6.6 -2 -9 -6c2.4 -4 5.4 -6 9 -6c3.6 0 6.6 2 9 6"/>',
+      guerra: '<path d="M20 4l-13 13l-4 -4l13 -13z"/><path d="M6.5 11.5l6 6"/><path d="M23 15l-6 6"/>',
+      western: '<path d="M6 9v1a3 3 0 0 0 3 3h1"/><path d="M18 6v5a3 3 0 0 1 -3 3h-1"/><path d="M10 21v-17"/><path d="M14 21v-11"/><path d="M6 21h12"/>'
+    };
+    if(gMap[optId]) return wrapTablerSvg(gMap[optId]);
+  }
+  if(groupKey === "year"){
+    if(optId === "clasicos") return wrapTablerSvg('<path d="M3 12a9 9 0 1 0 18 0a9 9 0 0 0 -18 0"/><path d="M12 7v5l3 3"/>');
+    return wrapTablerSvg('<path d="M4 7a2 2 0 0 1 2 -2h12a2 2 0 0 1 2 2v12a2 2 0 0 1 -2 2h-12a2 2 0 0 1 -2 -2v-12z"/><path d="M16 3v4"/><path d="M8 3v4"/><path d="M4 11h16"/>');
+  }
+  if(groupKey === "audio"){
+    return wrapTablerSvg('<path d="M15 8a5 5 0 0 1 0 8"/><path d="M17.7 5a9 9 0 0 1 0 14"/><path d="M6 15h-2a1 1 0 0 1 -1 -1v-4a1 1 0 0 1 1 -1h2l3.5 -4.5a.8 .8 0 0 1 1.5 .5v14a.8 .8 0 0 1 -1.5 .5l-3.5 -4.5"/>');
+  }
+  if(groupKey === "order"){
+    if(optId === "rel") return wrapTablerSvg('<path d="M12 17.75l-6.172 3.245l1.179 -6.873l-5 -4.867l6.9 -1l3.086 -6.253l3.086 6.253l6.9 1l-5 4.867l1.179 6.873z"/>');
+    if(optId === "recent") return wrapTablerSvg('<path d="M12 12m-9 0a9 9 0 1 0 18 0a9 9 0 1 0 -18 0"/><path d="M12 7v5l3 3"/>');
+    if(optId === "rating") return wrapTablerSvg('<path d="M8 21l8 0"/><path d="M12 17l0 4"/><path d="M7 4l10 0"/><path d="M17 4v8a5 5 0 0 1 -10 0v-8"/>');
+    if(optId === "title") return wrapTablerSvg('<path d="M15 10v-5c0 -1.38 .62 -2 2 -2s2 .62 2 2v5m0 -3h-4"/><path d="M19 21h-4l4 -7h-4"/><path d="M4 15l3 3l3 -3"/><path d="M7 6v12"/>');
+  }
+  return wrapTablerSvg('<circle cx="12" cy="12" r="6"/>');
+}
+
+function getFilterOptionLabel(key, val){
+  var opts = FILTER_CONFIG[key] || [];
+  for(var i = 0; i < opts.length; i++){
+    if(opts[i].id === val) return opts[i].name;
+  }
+  return opts[0] ? opts[0].name : "";
+}
+
+function setFilterPanelCollapsed(collapsed){
+  var split = document.querySelector("#screen-filter .filter-split-card");
+  if(split) split.classList.toggle("is-collapsed", !!collapsed);
+}
+
 function openFilterScreen(){
   if(!u || u.length <= 40){
     if(window.XUPERTV_PORTAL && window.XUPERTV_PORTAL.items && window.XUPERTV_PORTAL.items.length){
@@ -1591,9 +1986,9 @@ function openFilterScreen(){
   }
   ke.filterReturn = { screen: ke.screen, focus: ke.focus };
   initFilterScreen();
+  setFilterPanelCollapsed(false);
   ze("filter");
-  var firstPill = document.querySelector("#filter-pills-type .filter-pill");
-  if(firstPill) Fe(firstPill);
+  if(filterGroupEls && filterGroupEls[0]) Fe(filterGroupEls[0]);
 }
 
 function closeFilterScreen(){
@@ -1609,8 +2004,175 @@ function closeFilterScreen(){
   }
 }
 
+function renderFilterGroups(){
+  var cont = document.getElementById("filter-groups-list");
+  var resetBtn = document.getElementById("filter-btn-reset");
+  if(!cont) return;
+  o(cont);
+  filterGroupEls = [];
+
+  FILTER_GROUP_META.forEach(function(meta, gIdx){
+    var isActive = (filterActiveGroup === meta.key);
+    var btn = n("button", "filter-group-btn focusable" + (isActive ? " is-active" : ""));
+    btn.dataset.group = meta.key;
+
+    var left = n("div", "filter-group-left");
+    var ic = n("div", "filter-group-ic");
+    ic.innerHTML = wrapTablerSvg(meta.icon);
+    var txt = n("div", "filter-group-text");
+    txt.appendChild(n("div", "filter-group-name", meta.label));
+    var valEl = n("div", "filter-group-val", getFilterOptionLabel(meta.key, filterState[meta.key]));
+    txt.appendChild(valEl);
+    left.appendChild(ic);
+    left.appendChild(txt);
+    btn.appendChild(left);
+    btn.appendChild(n("span", "filter-group-arrow", "›"));
+
+    btn._valEl = valEl;
+    btn._activate = function(){
+      filterActiveGroup = meta.key;
+      updateFilterGroupClasses();
+      renderFilterOptions(meta.key);
+      var selOpt = filterOptionEls.filter(function(el){ return el.classList.contains("is-selected"); })[0] || filterOptionEls[0];
+      if(selOpt) Fe(selOpt);
+    };
+    btn._onFocus = function(){
+      setFilterPanelCollapsed(false);
+      if(filterActiveGroup !== meta.key){
+        filterActiveGroup = meta.key;
+        updateFilterGroupClasses();
+        renderFilterOptions(meta.key);
+      }
+    };
+    btn._onMove = function(dir){
+      if("up" === dir){
+        if(gIdx > 0 && filterGroupEls[gIdx - 1]){ Fe(filterGroupEls[gIdx - 1]); return true; }
+        if(resetBtn){ Fe(resetBtn); return true; }
+        return true;
+      }
+      if("down" === dir){
+        if(gIdx < filterGroupEls.length - 1 && filterGroupEls[gIdx + 1]){ Fe(filterGroupEls[gIdx + 1]); return true; }
+        return true;
+      }
+      if("right" === dir){
+        var selOpt = filterOptionEls.filter(function(el){ return el.classList.contains("is-selected"); })[0] || filterOptionEls[0];
+        if(selOpt){ Fe(selOpt); scrollFilterOptionIntoView(selOpt); return true; }
+        return true;
+      }
+      if("left" === dir) return true;
+      return false;
+    };
+
+    cont.appendChild(btn);
+    filterGroupEls.push(btn);
+  });
+}
+
+function updateFilterGroupClasses(){
+  for(var i = 0; i < filterGroupEls.length; i++){
+    var btn = filterGroupEls[i];
+    var key = btn.dataset.group;
+    btn.classList.toggle("is-active", key === filterActiveGroup);
+    if(btn._valEl) btn._valEl.textContent = getFilterOptionLabel(key, filterState[key]);
+  }
+}
+
+function scrollFilterOptionIntoView(el){
+  var list = document.getElementById("filter-options-list");
+  if(!list || !el) return;
+  var top = el.offsetTop;
+  var h = el.offsetHeight;
+  var sTop = list.scrollTop;
+  var cH = list.clientHeight;
+  if(top < sTop + 12){
+    list.scrollTop = Math.max(0, top - 12);
+  } else if(top + h > sTop + cH - 12){
+    list.scrollTop = top + h - cH + 12;
+  }
+}
+
+function renderFilterOptions(groupKey){
+  var titleEl = document.getElementById("filter-options-title");
+  var listEl = document.getElementById("filter-options-list");
+  if(!listEl) return;
+
+  var meta = FILTER_GROUP_META.filter(function(m){ return m.key === groupKey; })[0];
+  if(titleEl && meta) titleEl.textContent = meta.label;
+
+  o(listEl);
+  filterOptionEls = [];
+  var options = FILTER_CONFIG[groupKey] || [];
+  var resetBtn = document.getElementById("filter-btn-reset");
+
+  options.forEach(function(opt, optIndex){
+    var isSel = (filterState[groupKey] === opt.id);
+    var btn = n("button", "filter-pill focusable" + (isSel ? " is-selected" : ""));
+    btn.dataset.key = groupKey;
+    btn.dataset.val = opt.id;
+
+    var left = n("div", "filter-pill-left");
+    var ic = n("div", "filter-pill-ic");
+    ic.innerHTML = getFilterOptionIconSvg(groupKey, opt.id);
+    left.appendChild(ic);
+    left.appendChild(n("span", "filter-pill-label", opt.name));
+    btn.appendChild(left);
+    btn.appendChild(n("span", "filter-pill-check", isSel ? "✓" : ""));
+
+    btn._activate = function(){
+      if(filterState[groupKey] === opt.id) return;
+      filterState[groupKey] = opt.id;
+      for(var k = 0; k < filterOptionEls.length; k++){
+        var sel = (filterOptionEls[k].dataset.val === opt.id);
+        filterOptionEls[k].classList.toggle("is-selected", sel);
+        var chk = filterOptionEls[k].querySelector(".filter-pill-check");
+        if(chk) chk.textContent = sel ? "✓" : "";
+      }
+      updateFilterGroupClasses();
+      applyCatalogFilters();
+    };
+
+    btn._onMove = function(dir){
+      if("up" === dir){
+        if(optIndex > 0 && filterOptionEls[optIndex - 1]){
+          Fe(filterOptionEls[optIndex - 1]);
+          scrollFilterOptionIntoView(filterOptionEls[optIndex - 1]);
+          return true;
+        }
+        if(resetBtn){ Fe(resetBtn); return true; }
+        return true;
+      }
+      if("down" === dir){
+        if(optIndex < filterOptionEls.length - 1 && filterOptionEls[optIndex + 1]){
+          Fe(filterOptionEls[optIndex + 1]);
+          scrollFilterOptionIntoView(filterOptionEls[optIndex + 1]);
+          return true;
+        }
+        return true;
+      }
+      if("left" === dir){
+        var grp = filterGroupEls.filter(function(g){ return g.dataset.group === groupKey; })[0] || filterGroupEls[0];
+        if(grp) Fe(grp);
+        return true;
+      }
+      if("right" === dir){
+        if(filterCells && filterCells.length && filterCells[0]){
+          var firstPoster = filterCells[0].querySelector(".poster");
+          if(firstPoster){ Fe(firstPoster); scrollFilterCellIntoView(filterCells[0]); return true; }
+        }
+        return true;
+      }
+      return false;
+    };
+
+    listEl.appendChild(btn);
+    filterOptionEls.push(btn);
+  });
+  listEl.scrollTop = 0;
+}
+
 function initFilterScreen(){
   if(filterInitialized){
+    updateFilterPillSelection();
     applyCatalogFilters();
     return;
   }
@@ -1621,106 +2183,19 @@ function initFilterScreen(){
     resetBtn._activate = function(){
       filterState = { type: "all", genre: "all", year: "all", audio: "all", order: "rel" };
       updateFilterPillSelection();
-      var rKeys = ["type", "genre", "year", "audio", "order"];
-      rKeys.forEach(function(rk){
-        var cont = document.getElementById("filter-pills-" + rk);
-        if(cont) cont.scrollLeft = 0;
-      });
       applyCatalogFilters();
     };
     resetBtn._onMove = function(dir){
       if("down" === dir){
-        var p = document.querySelector("#filter-pills-type .filter-pill.is-selected") || document.querySelector("#filter-pills-type .filter-pill");
-        if(p){ Fe(p); return true; }
+        var grp = filterGroupEls.filter(function(g){ return g.dataset.group === filterActiveGroup; })[0] || filterGroupEls[0];
+        if(grp){ Fe(grp); return true; }
       }
       return false;
     };
   }
 
-  var rowKeys = ["type", "genre", "year", "audio", "order"];
-  rowKeys.forEach(function(rowKey, rowIndex){
-    var container = document.getElementById("filter-pills-" + rowKey);
-    if(!container) return;
-    o(container);
-    var options = FILTER_CONFIG[rowKey] || [];
-    var pillEls = [];
-    options.forEach(function(opt, optIndex){
-      var btn = n("button", "filter-pill focusable", opt.name);
-      btn.dataset.key = rowKey;
-      btn.dataset.val = opt.id;
-      if(filterState[rowKey] === opt.id) btn.classList.add("is-selected");
-
-      btn._activate = function(){
-        if(filterState[rowKey] === opt.id) return;
-        filterState[rowKey] = opt.id;
-        for(var k = 0; k < pillEls.length; k++){
-          pillEls[k].classList.toggle("is-selected", pillEls[k].dataset.val === opt.id);
-        }
-        applyCatalogFilters();
-      };
-
-      btn._onMove = function(dir){
-        if("left" === dir){
-          if(optIndex > 0 && pillEls[optIndex - 1]){
-            Fe(pillEls[optIndex - 1]);
-            scrollPillIntoView(container, pillEls[optIndex - 1]);
-            return true;
-          }
-          return true;
-        }
-        if("right" === dir){
-          if(optIndex < pillEls.length - 1 && pillEls[optIndex + 1]){
-            Fe(pillEls[optIndex + 1]);
-            scrollPillIntoView(container, pillEls[optIndex + 1]);
-            return true;
-          }
-          return true;
-        }
-        if("up" === dir){
-          if(rowIndex > 0){
-            var prevKey = rowKeys[rowIndex - 1];
-            var target = document.querySelector("#filter-pills-" + prevKey + " .filter-pill.is-selected") || document.querySelector("#filter-pills-" + prevKey + " .filter-pill");
-            if(target){
-              Fe(target);
-              var prevCont = document.getElementById("filter-pills-" + prevKey);
-              scrollPillIntoView(prevCont, target);
-              return true;
-            }
-          } else {
-            if(resetBtn){ Fe(resetBtn); return true; }
-          }
-          return true;
-        }
-        if("down" === dir){
-          if(rowIndex < rowKeys.length - 1){
-            var nextKey = rowKeys[rowIndex + 1];
-            var target = document.querySelector("#filter-pills-" + nextKey + " .filter-pill.is-selected") || document.querySelector("#filter-pills-" + nextKey + " .filter-pill");
-            if(target){
-              Fe(target);
-              var nextCont = document.getElementById("filter-pills-" + nextKey);
-              scrollPillIntoView(nextCont, target);
-              return true;
-            }
-          } else {
-            if(filterCells && filterCells.length){
-              var targetCol = Math.min(optIndex, 5);
-              var targetCard = (filterCells[targetCol] && filterCells[targetCol].querySelector(".poster")) || (filterCells[0] && filterCells[0].querySelector(".poster"));
-              if(targetCard){
-                Fe(targetCard);
-                scrollFilterCellIntoView(filterCells[targetCol] || filterCells[0]);
-                return true;
-              }
-            }
-          }
-          return true;
-        }
-        return false;
-      };
-
-      container.appendChild(btn);
-      pillEls.push(btn);
-    });
-  });
+  renderFilterGroups();
+  renderFilterOptions(filterActiveGroup);
 
   var resCont = document.getElementById("filter-results-container");
   if(resCont && !resCont._scrollBound){
@@ -1738,17 +2213,8 @@ function initFilterScreen(){
 }
 
 function updateFilterPillSelection(){
-  var rowKeys = ["type", "genre", "year", "audio", "order"];
-  rowKeys.forEach(function(rowKey){
-    var container = document.getElementById("filter-pills-" + rowKey);
-    if(!container) return;
-    var pills = container.querySelectorAll(".filter-pill");
-    for(var i = 0; i < pills.length; i++){
-      var isSel = (pills[i].dataset.val === filterState[rowKey]);
-      pills[i].classList.toggle("is-selected", isSel);
-      if(isSel) scrollPillIntoView(container, pills[i]);
-    }
-  });
+  updateFilterGroupClasses();
+  renderFilterOptions(filterActiveGroup);
 }
 
 function scrollPillIntoView(container, pill){
@@ -1916,10 +2382,10 @@ function applyCatalogFilters(){
     }
     if(empty) empty.style.display = "none";
 
-    var COLS = 6;
-    var cardHeight = 405, rowGap = 24;
+    var COLS = 5;
+    var cardHeight = 404, rowGap = 24;
     var totalRows = Math.ceil(items.length / COLS);
-    grid.style.height = (totalRows * (cardHeight + rowGap)) + "px";
+    grid.style.height = (28 + totalRows * (cardHeight + rowGap)) + "px";
 
     // Carga primera ola de posters
     renderFilterWave();
@@ -1933,9 +2399,10 @@ function renderFilterWave(){
   if(!grid || !filterCurrentList || !filterCurrentList.length) return;
   if(filterRenderedCount >= filterCurrentList.length) return;
 
-  var COLS = 6;
-  var cardWidth = 280, cardHeight = 405;
-  var colGap = 24, rowGap = 24;
+  var COLS = 5;
+  var cardWidth = 282, cardHeight = 404;
+  var colGap = 22, rowGap = 24;
+  var padX = 14, padY = 14;
   var nextEnd = Math.min(filterRenderedCount + FILTER_PAGE_SIZE, filterCurrentList.length);
 
   for(var idx = filterRenderedCount; idx < nextEnd; idx++){
@@ -1943,11 +2410,18 @@ function renderFilterWave(){
       var col = itemIndex % COLS;
       var row = Math.floor(itemIndex / COLS);
       var cell = n("div", "filter-cell");
-      l(cell, col * (cardWidth + colGap), row * (cardHeight + rowGap), cardWidth, cardHeight);
+      l(cell, padX + col * (cardWidth + colGap), padY + row * (cardHeight + rowGap), cardWidth, cardHeight);
 
       var card = et(item, 0, 0, cardWidth, cardHeight, { gold: !0 });
       card._item = item;
       card._index = itemIndex;
+      card._onFocus = function(){
+        setFilterPanelCollapsed(true);
+        for(var fc = 0; fc < filterCells.length; fc++){
+          if(filterCells[fc]) filterCells[fc].style.zIndex = "";
+        }
+        cell.style.zIndex = "60";
+      };
       card._activate = function(){ At(item); };
 
       card._onMove = function(dir){
@@ -1955,6 +2429,11 @@ function renderFilterWave(){
           if(col > 0 && filterCells[itemIndex - 1]){
             var prevPoster = filterCells[itemIndex - 1].querySelector(".poster");
             if(prevPoster){ Fe(prevPoster); scrollFilterCellIntoView(filterCells[itemIndex - 1]); return true; }
+          } else {
+            setFilterPanelCollapsed(false);
+            var optBtn = filterOptionEls.filter(function(el){ return el.classList.contains("is-selected"); })[0] || filterOptionEls[0];
+            if(optBtn){ Fe(optBtn); scrollFilterOptionIntoView(optBtn); return true; }
+            if(filterGroupEls[0]){ Fe(filterGroupEls[0]); return true; }
           }
           return true;
         }
@@ -1970,8 +2449,8 @@ function renderFilterWave(){
             var upPoster = filterCells[itemIndex - COLS].querySelector(".poster");
             if(upPoster){ Fe(upPoster); scrollFilterCellIntoView(filterCells[itemIndex - COLS]); return true; }
           } else {
-            var orderPill = document.querySelector("#filter-pills-order .filter-pill.is-selected") || document.querySelector("#filter-pills-order .filter-pill");
-            if(orderPill){ Fe(orderPill); return true; }
+            var rBtn = document.getElementById("filter-btn-reset");
+            if(rBtn){ Fe(rBtn); return true; }
           }
           return true;
         }
@@ -2029,7 +2508,7 @@ function Xt(e){
     var spacer=n("div","search-spacer");
     spacer.style.position="absolute";
     spacer.style.left="0px";
-    spacer.style.top=(totalRows*446)+"px";
+    spacer.style.top=(totalRows*446+20)+"px";
     spacer.style.width="100%";
     spacer.style.height="60px";
     spacer.style.pointerEvents="none";
@@ -2041,7 +2520,7 @@ function Xt(e){
   }else{
     ie.classList.add("is-active");
   }
-}function Qt(){ke.searchNumeric=!ke.searchNumeric;var e=Z.querySelector(".kb-action.switch .ico");e&&(e.style.backgroundImage="url(media/ui/search/"+(ke.searchNumeric?"ic_vod_search_abc.png":"ic_vod_search_123.png")+")");var t=Z.querySelectorAll(".kb-row:not(.kb-row-num)");if(ke.searchNumeric){for(var i=0;i<t.length;i++)t[i].classList.add("hidden");if(!Z.querySelector(".kb-row-num"))for(var a=[["1","2","3","4","5","6","7"],["8","9","0"," "]],r=0;r<a.length;r++){var o=n("div","kb-row kb-row-num");o.style.top=264+88.5*r+"px";for(var l=0;l<a[r].length;l++){var s=n("div","kb-key focusable"+(" "===a[r][l]?" space":"")," "===a[r][l]?"":a[r][l]);s._activate=function(e){return function(){jt(ke.searchQuery+e)}}(a[r][l]),o.appendChild(s)}Z.appendChild(o)}for(var d=Z.querySelectorAll(".kb-row-num"),c=0;c<d.length;c++)d[c].classList.remove("hidden")}else{for(var p=0;p<t.length;p++)t[p].classList.remove("hidden");qe.forEach(function(e){e.classList.remove("hidden")});for(var u=Z.querySelectorAll(".kb-row-num"),f=0;f<u.length;f++)u[f].classList.add("hidden")}}function Gt(){oe=r("settings-menu"),le=r("settings-right"),o(oe),o(le),Ae=[];for(var e=0;e<Le.length;e++){var t=n("div","settings-item focusable",Le[e].label);t._index=e,t._onFocus=function(e){return function(){Kt(e,!1)}}(e),t._activate=function(e){return function(){Kt(e,!0)}}(e),t._onMove=function(e){if("right"===e){var t=Be(le.querySelector(".settings-panel.is-active"));return t&&Fe(t),!0}return!1},oe.appendChild(t),Ae.push(t)}Oe={};Oe.history=buildHistoryPanel();le.appendChild(Oe.history);for(var i in Oe.playback=function(){var e=function(e){var t=n("div","settings-panel");return t.appendChild(n("div","sp-title",e)),t}("Configuración global de reproducción");e.appendChild(n("div","sp-hr")),Yt(e,227,"Formato de pantalla",["Pantalla completa","Normal","16:9","4:3"],"screen",ke.playback.screen),Yt(e,374,"Audio",["Español Latino","Español España","Inglés","Portugués"],"audio",ke.playback.audio),e.appendChild(l(n("div","sp-hr"),0,536,1498,1)),e.appendChild(n("div","sp-subtitle-h","Subtitulos"));var t=n("div","sp-switch focusable "+(ke.playback.subtitle?"on":"off"));return t._activate=function(){ke.playback.subtitle=!ke.playback.subtitle,t.className="sp-switch focusable "+(ke.playback.subtitle?"on":"off"),Fe(t)},e.appendChild(t),Yt(e,682,"Idioma",["Español","Portugués","Inglés"],"subLang",ke.playback.subLang),Yt(e,803,"Tamaño",["Normal","Grande","Pequeño"],"size",ke.playback.size),function(e,t){var i=n("div","pb-row");i.style.top=t+"px",i.appendChild(n("div","pb-label","Estilo"));for(var a=["#ffffff","#f6e33f","#ffffff"],r=0;r<3;r++){var o=n("div","pb-opt focusable"+(r===ke.playback.style?" is-checked":""));o.style.marginLeft=(0===r?0:28)+"px",o.appendChild(n("div","radio"));var l=n("span",null,"Aa");l.style.color=a[r],2===r&&(l.style.background="#000000",l.style.display="inline-block",l.style.width="94px",l.style.height="50px",l.style.lineHeight="50px",l.style.fontSize="28px"),o.appendChild(l),o._group="style",o._index=r,o._activate=function(){ke.playback.style=this._index;for(var t=e.querySelectorAll(".pb-opt"),i=0;i<t.length;i++)"style"===t[i]._group&&t[i].classList.toggle("is-checked",t[i]._index===this._index)},i.appendChild(o)}e.appendChild(i)}(e,924),e}(),Oe.cr=function(){var e=n("div","settings-panel"),t=n("div","cr-head");t.appendChild(n("span","t","Contenido adulto"));var i=n("div","sw focusable "+(ke.crOn?"on":"off"));i._activate=function(){ke.crOn=!ke.crOn,i.className="sw focusable "+(ke.crOn?"on":"off"),Fe(i)},t.appendChild(i),e.appendChild(t),e.appendChild(n("div","cr-tip","(LIVE-18+，Explorar-Adult)"));var a=n("div","cr-btn focusable","Cambiar contraseña de control parental");return a._activate=function(){},e.appendChild(a),e.appendChild(n("div","cr-warn","Establecer contraseña para activar contenidos para adultos")),e}(),Oe.parent=function(){var e=n("div","settings-panel");e.appendChild(n("div","pl-title","Configuraciones del Control Parental")),e.appendChild(n("div","pl-tip","Ingrese la contraseña de cuatro dígitos e ingrese viendo el programa de bloqueo.")),e.appendChild(n("div","pl-label","Contraseña inicial:"));for(var t=n("div","pl-boxes"),i=0;i<4;i++){var a=n("div","pl-box focusable");a._activate=function(){},t.appendChild(a),i<3&&t.appendChild(n("div","pl-sep"))}e.appendChild(t),e.appendChild(n("div","pl-note",""));var r=n("div","pl-ok focusable","OK");return r._activate=function(){},e.appendChild(r),e}(),Oe.feedback=function(){var e=n("div","settings-panel");e.appendChild(n("div","fb-title","Ayuda, Actualizaciones y Comunidad")),e.appendChild(n("div","fb-hr")),e.appendChild(n("div","fb-contact","Si tienes problemas con la app, quieres recibir actualizaciones o deseas apoyar el proyecto, escanea los códigos QR:"));var grid=n("div","fb-cards-grid");var c1=n("div","fb-card yt-card focusable");c1.appendChild(n("div","fb-badge yt","CANAL OFICIAL · ACTUALIZACIONES"));c1.appendChild(n("div","fb-card-title","YouTube · EclexTv"));c1.appendChild(n("div","fb-card-desc","Si tienes problemas o quieres recibir actualizaciones de la app, sigue el canal oficial:"));var q1=n("div","fb-qr-box"),img1=n("img");img1.src="media/ui/settings/qr_youtube.png";img1.alt="QR YouTube";q1.appendChild(img1);c1.appendChild(q1);c1.appendChild(n("div","fb-url-pill yt","youtube.com/@eclex-m4f"));c1._activate=function(){showPlayerToast("YouTube: youtube.com/@eclex-m4f");};grid.appendChild(c1);var c2=n("div","fb-card kofi-card focusable");c2.appendChild(n("div","fb-badge kofi","APOYA EL PROYECTO ☕"));c2.appendChild(n("div","fb-card-title","¡Invítame un café en Ko-fi!"));c2.appendChild(n("div","fb-card-desc","Si te gusta Xuper Eclectic, invítame un café para apoyar el desarrollo y las mejoras:"));var q2=n("div","fb-qr-box"),img2=n("img");img2.src="media/ui/settings/qr_kofi.png";img2.alt="QR Ko-fi";q2.appendChild(img2);c2.appendChild(q2);c2.appendChild(n("div","fb-url-pill kofi","ko-fi.com/eclex"));c2._activate=function(){showPlayerToast("Donaciones: ko-fi.com/eclex");};grid.appendChild(c2);e.appendChild(grid);var mailBar=n("div","fb-support-bar focusable"),mIcon=n("img","fb-support-icon");mIcon.src="media/ui/settings/vod_email_icon.png";mIcon.alt="";mailBar.appendChild(mIcon);var mText=n("div","fb-support-text");mText.appendChild(n("span","fb-support-lbl","Correo para ayuda y reportar bugs o errores: "));mText.appendChild(n("span","fb-support-email","Eclecticempire01@outlook.com"));mailBar.appendChild(mText);mailBar._activate=function(){showPlayerToast("Soporte: Eclecticempire01@outlook.com");};e.appendChild(mailBar);return e}(),Oe.upgrade=function(){var e=n("div","settings-panel");e.appendChild(n("div","sp-title plain","Settings")),e.appendChild(l(n("div","sp-hr soft"),0,165,1498,1));var t=n("div","sp-card");l(t,30,198,1360,461),t.appendChild(n("h3",null,"Limpiar cache"));for(var i=[{y:139,label:"Historia"},{y:246,label:"Cache de foto"},{y:353,label:"Limpiar todos"}],a=0;a<i.length;a++)(function(idx){var r=n("div","sp-clear-row");r.style.top=i[idx].y+"px",r.appendChild(n("span","lbl",i[idx].label));var o=n("div","btn focusable","Limpiar");o._activate=function(){if(0===idx||2===idx){if(xuperProfile){xuperProfile.history=[];saveXuperProfile();}}if(window.XuperTizenBridge&&window.XuperTizenBridge.clearCaches){window.XuperTizenBridge.clearCaches();}showPlayerToast("Caché liberada correctamente");},r.appendChild(o),t.appendChild(r)})(a);e.appendChild(t);var s=n("div","sp-card");l(s,30,689,1360,291),s.appendChild(n("h3",null,"Actualización"));var d=n("div","sp-version","v3.0.0");return s.appendChild(d),e.appendChild(s),e}(),Oe.about=function(){var e=n("div","settings-panel");e.appendChild(n("div","sp-title","Sobre nosotros")),e.appendChild(l(n("div","sp-hr soft"),0,149,1450,1));var hero=n("div","about-hero-card focusable");var topRow=n("div","about-brand-row");topRow.appendChild(n("div","about-brand-title","Xuper Eclectic"));var badges=n("div","about-badge-group");badges.appendChild(n("span","about-badge gold","v3.0.0"));badges.appendChild(n("span","about-badge cyan","Samsung Tizen OS"));badges.appendChild(n("span","about-badge slate","Mod by EclexTv"));topRow.appendChild(badges);hero.appendChild(topRow);hero.appendChild(n("div","sp-about-body","Xuper Eclectic es un mod de Xuper TV creado por EclexTv para funcionar en televisores Samsung con sistema operativo Tizen OS."));hero.appendChild(n("div","sp-about-sub","Optimizado específicamente para brindar máxima fluidez, descifrado en Worker y estabilidad continua en televisores Samsung (Tizen 3.0–10.0), reuniendo televisión en vivo, películas, series y animes en un solo lugar."));var pills=n("div","about-features-row");pills.appendChild(n("span","about-pill","⚡ Optimizado para Tizen OS"));pills.appendChild(n("span","about-pill","📺 TV en Vivo · Películas · Series"));pills.appendChild(n("span","about-pill","🎧 Multi-Audio Inteligente"));hero.appendChild(pills);hero._activate=function(){showPlayerToast("Xuper Eclectic v3.0.0 · Tizen OS");};e.appendChild(hero);var contactCard=n("div","about-contact-card focusable"),cRow1=n("div","about-contact-row"),cImg=n("img");cImg.src="media/ui/settings/vod_email_icon.png";cImg.alt="";cRow1.appendChild(cImg);cRow1.appendChild(n("span","about-contact-lbl","Ayuda y reporte de bugs o errores:"));cRow1.appendChild(n("span","about-contact-val","Eclecticempire01@outlook.com"));contactCard.appendChild(cRow1);contactCard.appendChild(n("div","about-contact-links","📺 Canal de actualizaciones: youtube.com/@eclex-m4f   ·   ☕ Apoya el proyecto: ko-fi.com/ec"));contactCard._activate=function(){showPlayerToast("Correo: Eclecticempire01@outlook.com");};e.appendChild(contactCard);return e}(),Oe.account=Zt("Account","Panel de cuenta no reconstruido en esta pasada. El layout original depende del estado de sesión y de recursos servidos."),Oe.purchase=Zt("Purchase","Panel de compras no reconstruido en esta pasada. El layout original depende del estado de sesión y de recursos servidos."),Oe)Oe.hasOwnProperty(i)&&le.appendChild(Oe[i])}function Jt(){oe||Gt();ze("settings");refreshHistoryPanel();Kt(0,!1);Fe(Ae[0]);}function Kt(e,t){for(var i=["history","playback","cr","parent","feedback","about"],a=0;a<Ae.length;a++)Ae[a].classList.toggle("is-selected",a===e);for(var n in Oe)Oe.hasOwnProperty(n)&&Oe[n].classList.toggle("is-active",n===i[e]);t&&Fe(Be(Oe[i[e]])||Ae[e])}function Yt(e,t,i,a,r,o){var l=n("div","pb-row");l.style.top=t+"px",l.appendChild(n("div","pb-label",i));for(var s=0;s<a.length;s++){var d=n("div","pb-opt focusable"+(s===o?" is-checked":""));d.style.marginLeft=(0===s?0:28)+"px",d.appendChild(n("div","radio")),d.appendChild(n("span",null,a[s])),d._group=r,d._index=s,d._activate=function(){ke.playback[this._group]=this._index;for(var t=e.querySelectorAll(".pb-opt"),i=0;i<t.length;i++)t[i]._group===this._group&&t[i].classList.toggle("is-checked",t[i]._index===this._index)},l.appendChild(d)}e.appendChild(l)}function Zt(e,t){var i=n("div","settings-panel");return i.appendChild(n("div","sp-title",e)),i.appendChild(n("div","sp-hr")),i.appendChild(n("div","sp-pending",t)),i}var ei=5e3,ti=null;function ii(e){e=Math.max(0,Math.floor(e||0));var t=Math.floor(e/3600),i=Math.floor(e%3600/60),a=e%60;return d(t)+":"+d(i)+":"+d(a)}function ai(e){if("number"==typeof e&&isFinite(e)&&e>0)return e;if("string"!=typeof e)return 0;var t=e.trim();if(!t||"—"===t||"-"===t)return 0;var i=t.match(/(\d+)\s*h(?:our|ora|s)?/i),a=t.match(/(\d+)\s*m(?:in|uto|s)?/i),n=t.match(/(\d+)\s*s(?:ec|eg)?/i);if(i||a||n)return 3600*(i?parseInt(i[1],10):0)+60*(a?parseInt(a[1],10):0)+(n?parseInt(n[1],10):0);if(-1!==t.indexOf(":")){var r=t.split(":");if(2===r.length){var o=Number(r[0]),l=Number(r[1]);if(isFinite(o)&&isFinite(l)&&o>=0&&l>=0)return 60*o+l}else if(3===r.length){o=Number(r[0]),l=Number(r[1]);var s=Number(r[2]);if(isFinite(o)&&isFinite(l)&&isFinite(s)&&o>=0&&l>=0&&s>=0)return 3600*o+60*l+s}}var d=Number(t);return isFinite(d)&&d>0?d:0}var ni=null;function ri(){ni&&(clearInterval(ni),ni=null)}function oi(e,t){if(ge&&ye&&be){var i=ai(t);if(!i&&ke.playerEpisode&&ke.playerEpisode.duration&&(i=ai(ke.playerEpisode.duration)),!i&&ke.playerItem&&ke.playerItem.duration&&(i=ai(ke.playerItem.duration)),!i&&pe&&isFinite(pe.duration)&&pe.duration>0&&(i=pe.duration),!i&&ta&&ta.length){var a=ta[ta.length-1];a&&a.end>0&&(i=Math.round(a.end+60))}if(e=Number(e)||0,ge.textContent=ii(e),!i||i<=0)e>(i=I(ke.playerItem)?2700:6300)&&(i=Math.round(1.15*e));ye.textContent=ii(i);var n=Math.min(100,Math.max(0,e/i*100));if(be.style.width=n.toFixed(2)+"%",we&&(we.style.left=n.toFixed(2)+"%"),pe&&pe.buffered&&pe.buffered.length>0)try{var r=pe.buffered.end(pe.buffered.length-1);en&&(r+=tn);var o=Math.min(100,Math.max(0,r/i*100));Ce&&(Ce.style.width=o.toFixed(2)+"%")}catch(e){}}}function li(e){Se||(Se=r("player-osd-icon")),Se&&(ti&&(clearTimeout(ti),ti=null),"pause"===e?(Se.style.backgroundImage="url(media/ui/common/icon_status_pause.png)",Se.classList.add("is-active")):"forward"===e?(Se.style.backgroundImage="url(media/ui/common/icon_status_forward.png)",Se.classList.add("is-active"),ti=setTimeout(function(){Se.classList.remove("is-active")},900)):"backward"===e?(Se.style.backgroundImage="url(media/ui/common/icon_status_backward.png)",Se.classList.add("is-active"),ti=setTimeout(function(){Se.classList.remove("is-active")},900)):Se.classList.remove("is-active"))}function si(e){var dur=(pe&&isFinite(pe.duration)&&pe.duration>0)?pe.duration:(ke.playerEpisode&&ke.playerEpisode.duration?ai(ke.playerEpisode.duration):(ke.playerItem&&ke.playerItem.duration?ai(ke.playerItem.duration):7200));var cur=(pe&&pe.currentTime>0)?pe.currentTime:(window.__simulatedCurrentTime||0);if(window.CactusAVPlay&&window.CactusAVPlay.isActive&&window.CactusAVPlay.isActive()&&typeof window.CactusAVPlay.getCurrentPosition==='function'){var avPos=window.CactusAVPlay.getCurrentPosition();if(avPos>0)cur=avPos;}var target=Math.max(0,Math.min(dur,cur+e));window.__simulatedCurrentTime=target;if(pe){try{pe.currentTime=target;}catch(err){}}if(window.CactusAVPlay&&window.CactusAVPlay.isActive&&window.CactusAVPlay.isActive()){try{if(typeof window.CactusAVPlay.seekAbsolute==='function'){window.CactusAVPlay.seekAbsolute(target*1000);}else if(typeof window.CactusAVPlay.seek==='function'){window.CactusAVPlay.seek(e*1000);}}catch(err){}}oi(target,dur);pi();li(e>0?"forward":"backward");sa(target);saveXuperHistory(target,dur,true);}function di(){if(pe)if(pe.paused){try{var e=pe.play();e&&e.catch&&e.catch(function(){})}catch(e){}li("none"),pi()}else{try{pe.pause()}catch(e){}li("pause"),pi()}}function ci(){ke.infoTimer&&clearTimeout(ke.infoTimer),ke.infoTimer=setTimeout(function(){ke.infoTimer=null,"player"!==ke.screen||ke.channelsOpen||ui()},ei)}function pi(){ke.infobar=!0,"vod"===ke.playerMode?(ve&&ve.classList.add("is-active"),de&&de.classList.remove("is-active")):(de&&de.classList.add("is-active"),ve&&ve.classList.remove("is-active")),ci()}function ui(){ke.infoTimer&&(clearTimeout(ke.infoTimer),ke.infoTimer=null),ke.infobar=!1,de&&de.classList.remove("is-active"),ve&&ve.classList.remove("is-active"),"player"===ke.screen&&ke.focus&&ke.focus.classList&&ke.focus.classList.contains("pi-star")&&Fe(se)}function fi(){pi()}function vi(){ui()}var hi=null,mi=null,gi=null,yi=null,bi=null,Ci=null,wi=null,Si=null,xi=null,_i=null,Li=null,ki=null,Ii=null,Ti=null,Ei=null,Mi=null,qi=null,Oi=null,Ai=null,Di=null,Pi=null,Ni=null,Ri=null,Ui=null,Fi=null,Bi=null,Hi=null,zi=null,Vi=!1,ji=!1,Wi=null,$i=0,Xi=!1,Qi=null,Gi=!0,Ji=!1,Ki=0,Yi="normal",Zi="white",ea="contain",ta=[],ia={},aa={},na=null;try{var _subSaved=localStorage.getItem("xuper_subtitles_enabled");if(_subSaved==="false"){Gi=false;}else{Gi=true;}var _stySaved=localStorage.getItem("xuper_sub_style");if(_stySaved)Zi=_stySaved;var _szSaved=localStorage.getItem("xuper_sub_size");if(_szSaved)Yi=_szSaved;}catch(e){}function ra(e){if(!e)return 0;var m=String(e).trim().match(/(?:(\d+):)?(\d{1,2}):(\d{2})(?:[.,](\d{1,3}))?/);if(!m)return 0;var h=m[1]?parseInt(m[1],10):0,mi=parseInt(m[2],10)||0,s=parseInt(m[3],10)||0,ms=m[4]?(m[4]+"00").slice(0,3):"0";return h*3600+mi*60+s+(parseInt(ms,10)||0)/1000;}function oa(e){var t=++Ki;if(!e||!e.url||window.__subtitlesEnabled===false||!Gi){ta=[];window.__lastLoadedSubUrl=null;var subEls=[zi||r("player-subtitles"),r("subtitle-layer")];for(var sIdx=0;sIdx<subEls.length;sIdx++){if(subEls[sIdx]){subEls[sIdx].innerHTML="";subEls[sIdx].hidden=true;subEls[sIdx].style.display="none";}}return;}var subEls=[zi||r("player-subtitles"),r("subtitle-layer")];for(var sIdx=0;sIdx<subEls.length;sIdx++){if(subEls[sIdx]){subEls[sIdx].hidden=false;subEls[sIdx].style.display="";}}try{var i=new XMLHttpRequest;i.open("GET",e.url,!0);i.onload=function(){if(t===Ki&&(i.status===0||(i.status>=200&&i.status<300))&&i.responseText&&window.__subtitlesEnabled!==false&&Gi){window.__lastLoadedSubUrl=e.url;ta=(window.CollateralSubtitles&&window.CollateralSubtitles.parse)?window.CollateralSubtitles.parse(i.responseText):function(raw){var cues=[];if(!raw)return cues;var norm=raw.replace(/\r\n/g,"\n").replace(/\r/g,"\n").replace(/^\uFEFF?WEBVTT[^\n]*\n+/i,"");var blks=norm.split(/\n\s*\n/);for(var b=0;b<blks.length;b++){var lns=blks[b].trim().split("\n");if(!lns.length)continue;var tIdx=-1;for(var l=0;l<lns.length;l++)if(lns[l].indexOf("-->")!==-1){tIdx=l;break;}if(tIdx===-1)continue;var p=lns[tIdx].split("-->");if(p.length<2)continue;var st=ra(p[0]),en=ra(p[1]);if(en<=st)continue;var txt=lns.slice(tIdx+1).join("<br>").replace(/<v[^>]*>/gi,"").replace(/<\/v>/gi,"").replace(/<font[^>]*>/gi,"").replace(/<\/font>/gi,"").replace(/<c[^>]*>/gi,"").replace(/<\/c>/gi,"").trim();if(txt)cues.push({start:st,end:en,text:txt});}return cues;}(i.responseText);la();var curPos=pe?(pe.currentTime||0):(window.__simulatedCurrentTime||0);sa(curPos);}};i.send();}catch(err){console.warn("[oa subtitle error]",err);}}function la(){zi=zi||r("player-subtitles");var sl=r("subtitle-layer");var els=[zi,sl];for(var i=0;i<els.length;i++){var elNode=els[i];if(elNode){elNode.classList.remove("size-small","size-normal","size-big");elNode.classList.add("size-"+(Yi||"normal"));elNode.classList.remove("color-white","color-yellow","color-black");elNode.classList.add("color-"+(Zi||"white"));}}}function sa(e){var subEls=[zi,r("subtitle-layer")];if(!Gi||window.__subtitlesEnabled===false){for(var sIdx=0;sIdx<subEls.length;sIdx++){if(subEls[sIdx]&&subEls[sIdx].innerHTML!==""){subEls[sIdx].innerHTML="";subEls[sIdx].hidden=true;subEls[sIdx].style.display="none";}}return;}if(!ta||!ta.length)return;var t=null;for(var i=0;i<ta.length;i++)if(e>=ta[i].start&&e<=ta[i].end){t=ta[i];break;}if(t){var a='<span class="player-subtitles-text">'+t.text+"</span>";for(var sIdx=0;sIdx<subEls.length;sIdx++){if(subEls[sIdx]){if(subEls[sIdx].innerHTML!==a){subEls[sIdx].innerHTML=a;}subEls[sIdx].hidden=false;subEls[sIdx].style.display="block";}}}else{for(var sIdx=0;sIdx<subEls.length;sIdx++){if(subEls[sIdx]&&subEls[sIdx].innerHTML!==""){subEls[sIdx].innerHTML="";}}}}function da(){return"detail"===ke.screen?ke.detail||null:ke.playerItem||ke.detail||null}var ca={};function pa(e){return e&&(e.seriesId||e.id)||""}function ua(e){var t=pa(e);ke.streamMode=ca[t]?"smooth":"normal"}function fa(e,t){var i=pa(e);ke.streamMode=t?"smooth":"normal",i&&(ca[i]=!!t)}function va(){$i=0,Xi=!1,Qi=null;var savedSub=true;try{if(localStorage.getItem('xuper_subtitles_enabled')==='false')savedSub=false;}catch(e){}Gi=(ke.playback&&ke.playback.subtitle!==false)&&savedSub;Ji=!1;Ki++;ke.trackIndex=0;ta=[];zi=zi||r("player-subtitles");zi&&(zi.innerHTML="");var sl=r("subtitle-layer");sl&&(sl.innerHTML="");window.__subtitlesEnabled=Gi;la();}function ha(e){return e&&I(e)?"player"===ke.screen&&ke.playerEpisode?ke.playerEpisode:ke.detailEpisode?ke.detailEpisode:e.episodes&&e.episodes[0]||null:null}function ma(e){if(!e)return"";var t=ha(e);return t&&t.id?t.id:e.id||""}function ga(e,t){if(t=t||function(){},!e)return t(null);var i=ma(e);if(!i)return t(null);if(ia[i])return Ca(ia[i]),t(ia[i]);if(aa[i])aa[i].push(t);else{aa[i]=[t];var a=ha(e),n={contentId:i},r=e.seasonId||e.id;a&&a.id&&r&&a.id!==r&&(n.seriesContentId=r),D("mediaInfo",n,function(e,t){var a=aa[i]||[];delete aa[i];var n=!e&&t&&!1!==t.returnValue?t:null;n&&(ia[i]=n,Ca(n));for(var r=0;r<a.length;r++)try{a[r](n)}catch(e){}})}}function ya(e){var t=(e||"").split(/[,\/;|]/);var latIdx=-1,espIdx=-1,genIdx=-1;for(var i=0;i<t.length;i++){var seg=t[i].trim().toLowerCase();if(/es[-_]?(419|mx|ar|co|pe|cl|lat)|esl|latino/i.test(seg)){if(latIdx<0)latIdx=i;}else if(/es[-_]?es|castell|esp(?!l)|spain|españa/i.test(seg)){if(espIdx<0)espIdx=i;}else if(/^(spa|es|spanish|español)$/i.test(seg)){if(genIdx<0)genIdx=i;}}if(latIdx>=0)return latIdx;if(espIdx>=0)return espIdx;if(genIdx>=0)return genIdx;return 0;}function ba(e){for(var t=[],i=e&&e.subtitles||[],a=0;a<i.length;a++)t.push({lang:i[a].lang,url:i[a].url,format:i[a].format});return t.sort(function(e,t){return(/^(es|spa|esp)$/i.test(e.lang||"")?0:1)-(/^(es|spa|esp)$/i.test(t.lang||"")?0:1)}),t}function Ca(e){var savedSub=true;try{if(localStorage.getItem('xuper_subtitles_enabled')==='false')savedSub=false;}catch(err){}if(!savedSub||(ke.playback&&ke.playback.subtitle===false)){Gi=false;window.__subtitlesEnabled=false;oa(null);return;}Gi=true;window.__subtitlesEnabled=true;var t=getAvailableSubtitleTracks();if(!t.length){oa(null);return;}if(!Qi||!Ji){var defSub=null;for(var si=0;si<t.length;si++){var sl=String(t[si].lang||t[si].label||"").toLowerCase();if(/es|spa|castell|latino/.test(sl)){defSub=t[si];break;}}Qi=defSub||t[0];}if(Qi){if(void 0!==Qi.avIndex&&window.CactusAVPlay&&window.CactusAVPlay.setSubtitleTrack){window.CactusAVPlay.setSubtitleTrack(Qi.avIndex);oa(null);}else if(void 0!==Qi.hlsIndex&&pe&&pe._hls){pe._hls.subtitleTrack=Qi.hlsIndex;oa(null);}else if(Qi.url){if(window.CactusAVPlay&&window.CactusAVPlay.setSubtitleTrack)window.CactusAVPlay.setSubtitleTrack(-1);if(pe&&pe._captions&&pe._captions.select&&typeof Qi._index==="number"){pe._captions.select(Qi._index);}oa(Qi);}}}function wa(){Wi&&clearTimeout(Wi),Wi=setTimeout(function(){xa()},8e3)}function Sa(){(hi||Xa(),hi)&&(Vi=!0,ji=!1,ui(),_a(),hi.classList.add("is-active"),zi&&zi.classList.add("shift-up"),(r("subtitle-layer")&&r("subtitle-layer").classList.add("shift-up")),ga(ke.playerItem,function(){Vi&&_a()}),wa(),I(ke.playerItem)&&Li?Fe(Li):(function(){var selAudio=Si?Si.querySelector(".psv-btn.is-selected"):null;if(selAudio)Fe(selAudio);else if(bi)Fe(bi);})())}function xa(){Wi&&(clearTimeout(Wi),Wi=null),Vi=!1,hi&&hi.classList.remove("is-active"),zi&&zi.classList.remove("shift-up");var slRem=r("subtitle-layer");slRem&&slRem.classList.remove("shift-up"),"player"!==ke.screen||ji||Fe(se)}function _a(){var e=ke.focus?s(ke.focus,".psv-row"):null,t=e?e.id:"",i=e&&ke.focus?ke.focus.textContent:"";if(ka(),function(){if(!Si)return;Si.classList.remove("is-hidden")}(),updatePsvAudio(),updatePsvSubtitles(),Ra(),Ua(),La(),Vi&&t&&hi)for(var a=hi.querySelectorAll(".psv-row"),n=0;n<a.length;n++)if(a[n].id===t){for(var r=a[n].querySelectorAll(".focusable"),o=null,l=0;l<r.length;l++)if(r[l].textContent===i){o=r[l];break}var d=o||Be(a[n]);d&&Fe(d,!0);break}}function La(){if(hi){for(var e=hi.querySelectorAll(".psv-row"),t=0;t<e.length;t++)e[t].classList.remove("is-row-focused");var i=ke.focus?s(ke.focus,".psv-row"):null;i&&i.classList.add("is-row-focused")}}function ka(){if(gi){var e=ke.playerItem;if(e&&I(e)){if(gi.style.display="block",yi){o(yi);var t=Ia(e),i=t[ke.playerSeasonIndex]||t[0],a=i&&i.id===(e.seasonId||e.id)&&e.episodes&&e.episodes.length?e.episodes:i&&i._episodes||e.episodes||[];if(a.length){for(var r=0,l=0;l<a.length;l++)if(ke.playerEpisode&&(a[l].id===ke.playerEpisode.id||a[l].number===ke.playerEpisode.number)){r=l;break}var s=Nt(a.length);(void 0===ke.playerEpisodeRange||ke.playerEpisodeRange>=s.length)&&(ke.playerEpisodeRange=Math.floor(r/20));for(var d=s[ke.playerEpisodeRange]||s[0],c=n("div","psv-episode-numbers"),p=d.start;p<d.end;p++)(function(e,t){var i=String(void 0!==e.number&&null!==e.number?e.number:t+1),a=n("button","psv-ep-btn focusable"+(t===r?" is-selected":""),i);a._activate=function(){Da(e)},c.appendChild(a)})(a[p],p);yi.appendChild(c);for(var u=n("div","psv-episode-ranges"),f=0;f<s.length;f++)(function(e,t){var i=n("button","psv-range-btn focusable"+(e===ke.playerEpisodeRange?" is-selected":""),t.start+1+"-"+t.end);i._activate=function(){ke.playerEpisodeRange=e,ka();var t=yi.querySelector(".psv-ep-btn");t&&Fe(t)},u.appendChild(i)})(f,s[f]);yi.appendChild(u)}else yi.appendChild(n("div","psv-selection-empty","Temporadas y episodios"))}}else gi.style.display="none"}}function Ia(e){return e&&e.seasons&&e.seasons.length?e.seasons:[{id:e?e.id:"",number:1}]}function Ta(e,t,i){var a=t&&void 0!==t.number&&null!==t.number?t.number:i+1,n=String(t&&(t.title||t.name)||"").trim(),r=String(e&&e.title||"").trim().replace(/[\s\-–_]*[TtSs]\d+$/,"");return r&&0===n.indexOf(r)&&(n=n.substring(r.length)),(n=n.replace(/^[\s\-–_:.]+/,"").trim())&&!/^(?:[TtSs]?\d+[\s\-–_.:]*)+$/.test(n)||(n="Episodio "+a),n}function Ea(e){var t=String(e&&e.duration||"").trim(),i=/^(\d+):(\d+)(?::(\d+))?$/.exec(t);return i?i[3]?(parseInt(i[1],10)||0)+" h "+(parseInt(i[2],10)||0)+" min":(parseInt(i[1],10)||0)+" min":t}function Ma(){var e=ke.playerItem;if(e&&I(e)&&(Vi&&xa(),ki||Xa(),ki)){if(!(e.episodes&&e.episodes.length||e._detailsLoaded))return cn("Cargando capítulos…"),void H(e,function(){cn("");"player"===ke.screen&&(!ke.playerEpisode&&e.episodes&&e.episodes.length&&(ke.playerEpisode=e.episodes[0],ke.detailEpisode=e.episodes[0]),Ma())});!ke.playerEpisode&&e.episodes&&e.episodes.length&&(ke.playerEpisode=e.episodes[0],ke.detailEpisode=e.episodes[0],ke.playerSeasonIndex=ke.detailSeason||0),ke.episodeBrowserOpen=!0,ke.browserSeason=ke.playerSeasonIndex||0,ki.classList.add("is-active"),vi(),function(){var e=ke.playerItem;if(!e||!ki)return;var t=Ia(e);ke.browserSeason>=t.length&&(ke.browserSeason=0);ke.browserSeason<0&&(ke.browserSeason=0);var i=t[ke.browserSeason],a=t[ke.playerSeasonIndex]||t[0],r=ke.playerEpisode;Ii&&(Ii.textContent=e.title||"");if(Ti)if(r){var l=[];a&&a.number&&l.push("T"+a.number),r.number&&l.push("E"+r.number),Ti.textContent="Reproduciendo "+l.join(" ")+" · "+Ta(e,r)}else Ti.textContent="Elige un episodio";Oi&&(Oi.textContent="Episodios · Temporada "+(i&&i.number||ke.browserSeason+1));(function(e,t){if(!Ei||!Mi)return;o(Ei),Mi.style.display="flex";for(var i=0;i<t.length;i++)(function(e){var i=n("div","pe-season focusable","Temporada "+(t[e].number||e+1));e===ke.browserSeason&&i.classList.add("is-selected"),i._onFocus=function(){ke.browserSeason!==e&&Aa(e,!1)},i._activate=function(){Aa(e,!0)},Ei.appendChild(i)})(i)})(0,t),Oa(e,i)}();var t=(qi?qi.querySelector(".pe-ep.is-current"):null)||(qi?Be(qi):null)||(Mi&&"none"!==Mi.style.display?Be(Ei):null);t&&Fe(t)}}function qa(e){ki&&ke.episodeBrowserOpen&&(ke.episodeBrowserOpen=!1,ki.classList.remove("is-active"),!e&&"player"===ke.screen&&se&&Fe(se))}function Oa(e,t){if(qi&&t){o(qi);var i=t.id===(e.seasonId||e.id)&&e.episodes&&e.episodes.length?e.episodes:t._episodes||[];if(!i.length)return qi.appendChild(n("div","pe-loading","Cargando episodios…")),void function(e,t,i){i=i||function(){},e&&t?t.id===(e.seasonId||e.id)&&e.episodes&&e.episodes.length?(t._episodes=e.episodes,i(e.episodes)):t._episodes?i(t._episodes):t._loading?(t._wait=t._wait||[],t._wait.push(i)):(t._loading=!0,t._wait=[i],D("detail",{contentId:t.id},function(e,i){t._loading=!1;var a=!e&&i&&!1!==i.returnValue&&i.episodes?i.episodes:[];a.length&&(t._episodes=a);var n=t._wait||[];t._wait=[];for(var r=0;r<n.length;r++)try{n[r](a)}catch(e){}})):i([])}(e,t,function(i){if(ke.episodeBrowserOpen&&(Ia(e)[ke.browserSeason]===t&&(Oa(e,t),s(ke.focus,"#pe-episodes")))){var a=qi.querySelector(".pe-ep.is-current")||Be(qi);a&&Fe(a)}});for(var a=Math.min(i.length,24),r=0;r<a;r++)(function(t,i){var a=n("div","pe-ep focusable"),r=void 0!==t.number&&null!==t.number?t.number:i+1;a.appendChild(n("div","pe-num",String(r)));var o=n("div","pe-thumb"),l=n("div","pe-thumb-play","▶");o.appendChild(l),a.appendChild(o);var s=n("div","pe-info");s.appendChild(n("div","pe-name",Ta(e,t,i)));var d=[],c=Ea(t);c&&d.push(c),t.quality&&d.push(String(t.quality).split(",")[0].toUpperCase()),s.appendChild(n("div","pe-meta",d.join("   ·   "))),t.description&&s.appendChild(n("div","pe-desc",t.description)),a.appendChild(s);var p=ke.playerEpisode&&(ke.playerEpisode.id===t.id||void 0!==ke.playerEpisode.number&&ke.playerEpisode.number===t.number);a.appendChild(n("div","pe-badge","▶ REPRODUCIENDO")),p&&a.classList.add("is-current"),a._activate=function(){Da(t)},qi.appendChild(a)})(i[r],r);i.length>a&&qi.appendChild(n("div","pe-loading","Mostrando los primeros "+a+" capítulos"))}}function Aa(e,t){var i=ke.playerItem,a=Ia(i);if(a[e]&&(ke.browserSeason=e,function(){if(Ei)for(var e=Ei.children,t=0;t<e.length;t++)e[t].classList.toggle("is-selected",t===ke.browserSeason)}(),Oi&&(Oi.textContent="Episodios · Temporada "+(a[e].number||e+1)),Oa(i,a[e]),t)){var n=qi?qi.querySelector(".pe-ep.is-current")||Be(qi):null;n&&Fe(n)}}function Da(e){var t=ke.playerItem;if(t&&e){var i=Ia(t),a=i[ke.playerSeasonIndex];a&&a.id===(t.seasonId||t.id)&&t.episodes&&t.episodes.length&&(a._episodes=t.episodes);var n=void 0!==ke.playerSeasonIndex&&null!==ke.playerSeasonIndex?ke.playerSeasonIndex:ke.browserSeason||0,r=i[n];r&&(ke.detailSeason!==n&&(ke.detailSeason=n,ke.detailNeedsRebuild=!0),r.id&&(t.seasonId=r.id),r._episodes&&(t.episodes=r._episodes)),qa(),Vi&&xa(),Pa(t,e)}}function Pa(e,t){if(e&&t){ke.playerMode="vod",ke.streamError="",window.__resumeStartTime=0,window.__simulatedCurrentTime=0,ke.playerItem=e,ke.playerEpisode=t,ke.detailEpisode=t,ke.playerSeasonIndex=ke.detailSeason||0,se&&de&&bn(),Na(e),ke.episodeSwitchTimer&&clearTimeout(ke.episodeSwitchTimer),ke.episodeSwitchSeq=(ke.episodeSwitchSeq||0)+1;var i=ke.episodeSwitchSeq;dn(),cn("Cambiando capítulo…"),ke.episodeSwitchTimer=setTimeout(function(){ke.episodeSwitchTimer=null,i===ke.episodeSwitchSeq&&("player"===ke.screen||"detail"===ke.screen)&&fn(e,t)},300)}}function Na(e){if(Y)for(var t=Y.querySelectorAll(".detail-episode"),i=0;i<t.length;i++){var a=!(!t[i]._ep||!ke.detailEpisode||t[i]._ep.id!==ke.detailEpisode.id);t[i].classList.toggle("is-playing",a)}}function Ra(){var e="relay"===ke.streamMode||"smooth"===ke.streamMode;if(Ci){Ci.classList.toggle("is-selected",e);var t=Ci.querySelector(".psv-check");t&&(t.style.display=e?"block":"none")}if(wi){wi.classList.toggle("is-selected",!e);var i=wi.querySelector(".psv-check");i&&(i.style.display=e?"none":"block")}}function Ua(){if(_i)for(var e=_i.querySelectorAll(".psv-btn"),t=0;t<e.length;t++){var i=e[t].getAttribute("data-aspect")===ea;e[t].classList.toggle("is-selected",i);var a=e[t].querySelector(".psv-check");a&&(a.style.display=i?"block":"none")}}function Fa(e){ea=e||"contain",pe&&(pe.classList.remove("aspect-cover","aspect-contain","aspect-16-9","aspect-4-3"),pe.classList.add("aspect-"+ea)),Ua()}function Ba(e){if(mi||Xa(),mi){Wi&&(clearTimeout(Wi),Wi=null),ji=!0,na=ke.focus;var t=e||da();"detail"===ke.screen&&(t=ke.detail||t),za(),Va(),la(),mi.classList.add("is-active"),ga(t,function(){ji&&(za(),Va())});var i=Ai&&Ai.querySelector(".focusable")||Di||Hi;i&&Fe(i)}}function Ha(){ji=!1,mi&&mi.classList.remove("is-active"),Vi?(updatePsvAudio(),bi&&Fe(bi),wa()):na&&Ne(na)?Fe(na):"player"===ke.screen&&Fe(se),na=null}function getAvailableAudioTracks(){
+}function Qt(){ke.searchNumeric=!ke.searchNumeric;var e=Z.querySelector(".kb-action.switch .ico");e&&(e.style.backgroundImage="url(media/ui/search/"+(ke.searchNumeric?"ic_vod_search_abc.png":"ic_vod_search_123.png")+")");var t=Z.querySelectorAll(".kb-row:not(.kb-row-num)");if(ke.searchNumeric){for(var i=0;i<t.length;i++)t[i].classList.add("hidden");if(!Z.querySelector(".kb-row-num"))for(var a=[["1","2","3","4","5","6","7"],["8","9","0"," "]],r=0;r<a.length;r++){var o=n("div","kb-row kb-row-num");o.style.top=264+88.5*r+"px";for(var l=0;l<a[r].length;l++){var s=n("div","kb-key focusable"+(" "===a[r][l]?" space":"")," "===a[r][l]?"":a[r][l]);s._activate=function(e){return function(){jt(ke.searchQuery+e)}}(a[r][l]),o.appendChild(s)}Z.appendChild(o)}for(var d=Z.querySelectorAll(".kb-row-num"),c=0;c<d.length;c++)d[c].classList.remove("hidden")}else{for(var p=0;p<t.length;p++)t[p].classList.remove("hidden");qe.forEach(function(e){e.classList.remove("hidden")});for(var u=Z.querySelectorAll(".kb-row-num"),f=0;f<u.length;f++)u[f].classList.add("hidden")}}function Gt(){oe=r("settings-menu"),le=r("settings-right"),o(oe),o(le),Ae=[];for(var e=0;e<Le.length;e++){var t=n("div","settings-item focusable",Le[e].label);t._index=e,t._onFocus=function(e){return function(){Kt(e,!1)}}(e),t._activate=function(e){return function(){Kt(e,!0)}}(e),t._onMove=function(e){if("right"===e){var t=Be(le.querySelector(".settings-panel.is-active"));return t&&Fe(t),!0}return!1},oe.appendChild(t),Ae.push(t)}Oe={};Oe.history=buildHistoryPanel();le.appendChild(Oe.history);for(var i in Oe.playback=function(){var e=function(e){var t=n("div","settings-panel");return t.appendChild(n("div","sp-title",e)),t}("Configuración global de reproducción");e.appendChild(n("div","sp-hr")),Yt(e,227,"Formato de pantalla",["Pantalla completa","Normal","16:9","4:3"],"screen",ke.playback.screen),Yt(e,374,"Audio",["Español Latino","Español España","Inglés","Portugués"],"audio",ke.playback.audio),e.appendChild(l(n("div","sp-hr"),0,536,1498,1)),e.appendChild(n("div","sp-subtitle-h","Subtitulos"));var t=n("div","sp-switch focusable "+(ke.playback.subtitle?"on":"off"));return t._activate=function(){ke.playback.subtitle=!ke.playback.subtitle,t.className="sp-switch focusable "+(ke.playback.subtitle?"on":"off"),Fe(t)},e.appendChild(t),Yt(e,682,"Idioma",["Español","Portugués","Inglés"],"subLang",ke.playback.subLang),Yt(e,803,"Tamaño",["Normal","Grande","Pequeño"],"size",ke.playback.size),function(e,t){var i=n("div","pb-row");i.style.top=t+"px",i.appendChild(n("div","pb-label","Estilo"));for(var a=["#ffffff","#f6e33f","#ffffff"],r=0;r<3;r++){var o=n("div","pb-opt focusable"+(r===ke.playback.style?" is-checked":""));o.style.marginLeft=(0===r?0:28)+"px",o.appendChild(n("div","radio"));var l=n("span",null,"Aa");l.style.color=a[r],2===r&&(l.style.background="#000000",l.style.display="inline-block",l.style.width="94px",l.style.height="50px",l.style.lineHeight="50px",l.style.fontSize="28px"),o.appendChild(l),o._group="style",o._index=r,o._activate=function(){ke.playback.style=this._index;for(var t=e.querySelectorAll(".pb-opt"),i=0;i<t.length;i++)"style"===t[i]._group&&t[i].classList.toggle("is-checked",t[i]._index===this._index)},i.appendChild(o)}e.appendChild(i)}(e,924),e}(),Oe.cr=function(){var e=n("div","settings-panel"),t=n("div","cr-head");t.appendChild(n("span","t","Contenido adulto"));var i=n("div","sw focusable "+(ke.crOn?"on":"off"));i._activate=function(){ke.crOn=!ke.crOn,i.className="sw focusable "+(ke.crOn?"on":"off"),Fe(i)},t.appendChild(i),e.appendChild(t),e.appendChild(n("div","cr-tip","(LIVE-18+，Explorar-Adult)"));var a=n("div","cr-btn focusable","Cambiar contraseña de control parental");return a._activate=function(){},e.appendChild(a),e.appendChild(n("div","cr-warn","Establecer contraseña para activar contenidos para adultos")),e}(),Oe.parent=function(){var e=n("div","settings-panel");e.appendChild(n("div","pl-title","Configuraciones del Control Parental")),e.appendChild(n("div","pl-tip","Ingrese la contraseña de cuatro dígitos e ingrese viendo el programa de bloqueo.")),e.appendChild(n("div","pl-label","Contraseña inicial:"));for(var t=n("div","pl-boxes"),i=0;i<4;i++){var a=n("div","pl-box focusable");a._activate=function(){},t.appendChild(a),i<3&&t.appendChild(n("div","pl-sep"))}e.appendChild(t),e.appendChild(n("div","pl-note",""));var r=n("div","pl-ok focusable","OK");return r._activate=function(){},e.appendChild(r),e}(),Oe.feedback=function(){var e=n("div","settings-panel");e.appendChild(n("div","fb-title","Ayuda, Actualizaciones y Comunidad")),e.appendChild(n("div","fb-hr")),e.appendChild(n("div","fb-contact","Si tienes problemas con la app, quieres recibir actualizaciones o deseas apoyar el proyecto, escanea los códigos QR:"));var grid=n("div","fb-cards-grid");var c1=n("div","fb-card yt-card focusable");c1.appendChild(n("div","fb-badge yt","CANAL OFICIAL · ACTUALIZACIONES"));c1.appendChild(n("div","fb-card-title","YouTube · EclexTv"));c1.appendChild(n("div","fb-card-desc","Si tienes problemas o quieres recibir actualizaciones de la app, sigue el canal oficial:"));var q1=n("div","fb-qr-box"),img1=n("img");img1.src="media/ui/settings/qr_youtube.png";img1.alt="QR YouTube";q1.appendChild(img1);c1.appendChild(q1);c1.appendChild(n("div","fb-url-pill yt","youtube.com/@eclex-m4f"));c1._activate=function(){showPlayerToast("YouTube: youtube.com/@eclex-m4f");};grid.appendChild(c1);var c2=n("div","fb-card kofi-card focusable");c2.appendChild(n("div","fb-badge kofi","APOYA EL PROYECTO ☕"));c2.appendChild(n("div","fb-card-title","¡Invítame un café en Ko-fi!"));c2.appendChild(n("div","fb-card-desc","Si te gusta Xuper Eclectic, invítame un café para apoyar el desarrollo y las mejoras:"));var q2=n("div","fb-qr-box"),img2=n("img");img2.src="media/ui/settings/qr_kofi.png";img2.alt="QR Ko-fi";q2.appendChild(img2);c2.appendChild(q2);c2.appendChild(n("div","fb-url-pill kofi","ko-fi.com/eclex"));c2._activate=function(){showPlayerToast("Donaciones: ko-fi.com/eclex");};grid.appendChild(c2);e.appendChild(grid);var mailBar=n("div","fb-support-bar focusable"),mIcon=n("img","fb-support-icon");mIcon.src="media/ui/settings/vod_email_icon.png";mIcon.alt="";mailBar.appendChild(mIcon);var mText=n("div","fb-support-text");mText.appendChild(n("span","fb-support-lbl","Correo para ayuda y reportar bugs o errores: "));mText.appendChild(n("span","fb-support-email","Eclecticempire01@outlook.com"));mailBar.appendChild(mText);mailBar._activate=function(){showPlayerToast("Soporte: Eclecticempire01@outlook.com");};e.appendChild(mailBar);return e}(),Oe.upgrade=function(){var e=n("div","settings-panel");e.appendChild(n("div","sp-title plain","Settings")),e.appendChild(l(n("div","sp-hr soft"),0,165,1498,1));var t=n("div","sp-card");l(t,30,198,1360,461),t.appendChild(n("h3",null,"Limpiar cache"));for(var i=[{y:139,label:"Historia"},{y:246,label:"Cache de foto"},{y:353,label:"Limpiar todos"}],a=0;a<i.length;a++)(function(idx){var r=n("div","sp-clear-row");r.style.top=i[idx].y+"px",r.appendChild(n("span","lbl",i[idx].label));var o=n("div","btn focusable","Limpiar");o._activate=function(){if(0===idx||2===idx){if(xuperProfile){xuperProfile.history=[];saveXuperProfile();}}if(window.XuperTizenBridge&&window.XuperTizenBridge.clearCaches){window.XuperTizenBridge.clearCaches();}showPlayerToast("Caché liberada correctamente");},r.appendChild(o),t.appendChild(r)})(a);e.appendChild(t);var s=n("div","sp-card");l(s,30,689,1360,291),s.appendChild(n("h3",null,"Actualización"));var d=n("div","sp-version","v3.0.0");return s.appendChild(d),e.appendChild(s),e}(),Oe.about=function(){var e=n("div","settings-panel");e.appendChild(n("div","sp-title","Sobre nosotros")),e.appendChild(l(n("div","sp-hr soft"),0,149,1450,1));var hero=n("div","about-hero-card focusable");var topRow=n("div","about-brand-row");topRow.appendChild(n("div","about-brand-title","Xuper Eclectic"));var badges=n("div","about-badge-group");badges.appendChild(n("span","about-badge gold","v3.0.0"));badges.appendChild(n("span","about-badge cyan","Samsung Tizen OS"));badges.appendChild(n("span","about-badge slate","Mod by EclexTv"));topRow.appendChild(badges);hero.appendChild(topRow);hero.appendChild(n("div","sp-about-body","Xuper Eclectic es un mod de Xuper TV creado por EclexTv para funcionar en televisores Samsung con sistema operativo Tizen OS."));hero.appendChild(n("div","sp-about-sub","Optimizado específicamente para brindar máxima fluidez, descifrado en Worker y estabilidad continua en televisores Samsung (Tizen 3.0–10.0), reuniendo televisión en vivo, películas, series y animes en un solo lugar."));var pills=n("div","about-features-row");pills.appendChild(n("span","about-pill","⚡ Optimizado para Tizen OS"));pills.appendChild(n("span","about-pill","📺 TV en Vivo · Películas · Series"));pills.appendChild(n("span","about-pill","🎧 Multi-Audio Inteligente"));hero.appendChild(pills);hero._activate=function(){showPlayerToast("Xuper Eclectic v3.0.0 · Tizen OS");};e.appendChild(hero);var contactCard=n("div","about-contact-card focusable"),cRow1=n("div","about-contact-row"),cImg=n("img");cImg.src="media/ui/settings/vod_email_icon.png";cImg.alt="";cRow1.appendChild(cImg);cRow1.appendChild(n("span","about-contact-lbl","Ayuda y reporte de bugs o errores:"));cRow1.appendChild(n("span","about-contact-val","Eclecticempire01@outlook.com"));contactCard.appendChild(cRow1);contactCard.appendChild(n("div","about-contact-links","📺 Canal de actualizaciones: youtube.com/@eclex-m4f   ·   ☕ Apoya el proyecto: ko-fi.com/ec"));contactCard._activate=function(){showPlayerToast("Correo: Eclecticempire01@outlook.com");};e.appendChild(contactCard);var tgCard=n("div","about-contact-card focusable"),tgRow=n("div","about-contact-row"),tgSess=(window.XuperTgAuth&&window.XuperTgAuth.getSession)?window.XuperTgAuth.getSession():null;tgRow.appendChild(n("span","about-contact-lbl","Sesión de Telegram:"));tgRow.appendChild(n("span","about-contact-val",tgSess?(tgSess.name+(tgSess.username?" (@"+tgSess.username+")":"")+" · Pulsa OK para desvincular TV"):"No vinculada · Pulsa OK para vincular con QR"));tgCard.appendChild(tgRow);tgCard._activate=function(){if(window.XuperTgAuth&&window.XuperTgAuth.logout){window.XuperTgAuth.logout();}};e.appendChild(tgCard);return e}(),Oe.account=Zt("Account","Panel de cuenta no reconstruido en esta pasada. El layout original depende del estado de sesión y de recursos servidos."),Oe.purchase=Zt("Purchase","Panel de compras no reconstruido en esta pasada. El layout original depende del estado de sesión y de recursos servidos."),Oe)Oe.hasOwnProperty(i)&&le.appendChild(Oe[i])}function Jt(){oe||Gt();ze("settings");refreshHistoryPanel();Kt(0,!1);Fe(Ae[0]);}function Kt(e,t){for(var i=["history","playback","cr","parent","feedback","about"],a=0;a<Ae.length;a++)Ae[a].classList.toggle("is-selected",a===e);for(var n in Oe)Oe.hasOwnProperty(n)&&Oe[n].classList.toggle("is-active",n===i[e]);t&&Fe(Be(Oe[i[e]])||Ae[e])}function Yt(e,t,i,a,r,o){var l=n("div","pb-row");l.style.top=t+"px",l.appendChild(n("div","pb-label",i));for(var s=0;s<a.length;s++){var d=n("div","pb-opt focusable"+(s===o?" is-checked":""));d.style.marginLeft=(0===s?0:28)+"px",d.appendChild(n("div","radio")),d.appendChild(n("span",null,a[s])),d._group=r,d._index=s,d._activate=function(){ke.playback[this._group]=this._index;for(var t=e.querySelectorAll(".pb-opt"),i=0;i<t.length;i++)t[i]._group===this._group&&t[i].classList.toggle("is-checked",t[i]._index===this._index)},l.appendChild(d)}e.appendChild(l)}function Zt(e,t){var i=n("div","settings-panel");return i.appendChild(n("div","sp-title",e)),i.appendChild(n("div","sp-hr")),i.appendChild(n("div","sp-pending",t)),i}var ei=5e3,ti=null;function ii(e){e=Math.max(0,Math.floor(e||0));var t=Math.floor(e/3600),i=Math.floor(e%3600/60),a=e%60;return d(t)+":"+d(i)+":"+d(a)}function ai(e){if("number"==typeof e&&isFinite(e)&&e>0)return e;if("string"!=typeof e)return 0;var t=e.trim();if(!t||"—"===t||"-"===t)return 0;var i=t.match(/(\d+)\s*h(?:our|ora|s)?/i),a=t.match(/(\d+)\s*m(?:in|uto|s)?/i),n=t.match(/(\d+)\s*s(?:ec|eg)?/i);if(i||a||n)return 3600*(i?parseInt(i[1],10):0)+60*(a?parseInt(a[1],10):0)+(n?parseInt(n[1],10):0);if(-1!==t.indexOf(":")){var r=t.split(":");if(2===r.length){var o=Number(r[0]),l=Number(r[1]);if(isFinite(o)&&isFinite(l)&&o>=0&&l>=0)return 60*o+l}else if(3===r.length){o=Number(r[0]),l=Number(r[1]);var s=Number(r[2]);if(isFinite(o)&&isFinite(l)&&isFinite(s)&&o>=0&&l>=0&&s>=0)return 3600*o+60*l+s}}var d=Number(t);return isFinite(d)&&d>0?d:0}var ni=null;function ri(){ni&&(clearInterval(ni),ni=null)}function oi(e,t){if(ge&&ye&&be){var i=ai(t);if(!i&&ke.playerEpisode&&ke.playerEpisode.duration&&(i=ai(ke.playerEpisode.duration)),!i&&ke.playerItem&&ke.playerItem.duration&&(i=ai(ke.playerItem.duration)),!i&&pe&&isFinite(pe.duration)&&pe.duration>0&&(i=pe.duration),!i&&ta&&ta.length){var a=ta[ta.length-1];a&&a.end>0&&(i=Math.round(a.end+60))}if(e=Number(e)||0,ge.textContent=ii(e),!i||i<=0)e>(i=I(ke.playerItem)?2700:6300)&&(i=Math.round(1.15*e));ye.textContent=ii(i);var n=Math.min(100,Math.max(0,e/i*100));if(be.style.width=n.toFixed(2)+"%",we&&(we.style.left=n.toFixed(2)+"%"),pe&&pe.buffered&&pe.buffered.length>0)try{var r=pe.buffered.end(pe.buffered.length-1);en&&(r+=tn);var o=Math.min(100,Math.max(0,r/i*100));Ce&&(Ce.style.width=o.toFixed(2)+"%")}catch(e){}}}function li(e){Se||(Se=r("player-osd-icon")),Se&&(ti&&(clearTimeout(ti),ti=null),"pause"===e?(Se.style.backgroundImage="url(media/ui/common/icon_status_pause.png)",Se.classList.add("is-active")):"forward"===e?(Se.style.backgroundImage="url(media/ui/common/icon_status_forward.png)",Se.classList.add("is-active"),ti=setTimeout(function(){Se.classList.remove("is-active")},900)):"backward"===e?(Se.style.backgroundImage="url(media/ui/common/icon_status_backward.png)",Se.classList.add("is-active"),ti=setTimeout(function(){Se.classList.remove("is-active")},900)):Se.classList.remove("is-active"))}function si(e){var dur=(pe&&isFinite(pe.duration)&&pe.duration>0)?pe.duration:(ke.playerEpisode&&ke.playerEpisode.duration?ai(ke.playerEpisode.duration):(ke.playerItem&&ke.playerItem.duration?ai(ke.playerItem.duration):7200));var cur=(pe&&pe.currentTime>0)?pe.currentTime:(window.__simulatedCurrentTime||0);if(window.CactusAVPlay&&window.CactusAVPlay.isActive&&window.CactusAVPlay.isActive()&&typeof window.CactusAVPlay.getCurrentPosition==='function'){var avPos=window.CactusAVPlay.getCurrentPosition();if(avPos>0)cur=avPos;}var target=Math.max(0,Math.min(dur,cur+e));window.__simulatedCurrentTime=target;if(pe){try{pe.currentTime=target;}catch(err){}}if(window.CactusAVPlay&&window.CactusAVPlay.isActive&&window.CactusAVPlay.isActive()){try{if(typeof window.CactusAVPlay.seekAbsolute==='function'){window.CactusAVPlay.seekAbsolute(target*1000);}else if(typeof window.CactusAVPlay.seek==='function'){window.CactusAVPlay.seek(e*1000);}}catch(err){}}oi(target,dur);pi();li(e>0?"forward":"backward");sa(target);saveXuperHistory(target,dur,true);}function di(){if(pe)if(pe.paused){try{var e=pe.play();e&&e.catch&&e.catch(function(){})}catch(e){}li("none"),pi()}else{try{pe.pause()}catch(e){}li("pause"),pi()}}function ci(){ke.infoTimer&&clearTimeout(ke.infoTimer),ke.infoTimer=setTimeout(function(){ke.infoTimer=null,"player"!==ke.screen||ke.channelsOpen||ui()},ei)}function pi(){ke.infobar=!0,"vod"===ke.playerMode?(ve&&ve.classList.add("is-active"),de&&de.classList.remove("is-active")):(de&&de.classList.add("is-active"),ve&&ve.classList.remove("is-active")),ci()}function ui(){ke.infoTimer&&(clearTimeout(ke.infoTimer),ke.infoTimer=null),ke.infobar=!1,de&&de.classList.remove("is-active"),ve&&ve.classList.remove("is-active"),"player"===ke.screen&&ke.focus&&ke.focus.classList&&ke.focus.classList.contains("pi-star")&&Fe(se)}function fi(){pi()}function vi(){ui()}var hi=null,mi=null,gi=null,yi=null,bi=null,Ci=null,wi=null,Si=null,xi=null,_i=null,Li=null,ki=null,Ii=null,Ti=null,Ei=null,Mi=null,qi=null,Oi=null,Ai=null,Di=null,Pi=null,Ni=null,Ri=null,Ui=null,Fi=null,Bi=null,Hi=null,zi=null,Vi=!1,ji=!1,Wi=null,$i=0,Xi=!1,Qi=null,Gi=!0,Ji=!1,Ki=0,Yi="normal",Zi="white",ea="contain",ta=[],ia={},aa={},na=null;try{var _subSaved=localStorage.getItem("xuper_subtitles_enabled");if(_subSaved==="false"){Gi=false;}else{Gi=true;}var _stySaved=localStorage.getItem("xuper_sub_style");if(_stySaved)Zi=_stySaved;var _szSaved=localStorage.getItem("xuper_sub_size");if(_szSaved)Yi=_szSaved;}catch(e){}function ra(e){if(!e)return 0;var m=String(e).trim().match(/(?:(\d+):)?(\d{1,2}):(\d{2})(?:[.,](\d{1,3}))?/);if(!m)return 0;var h=m[1]?parseInt(m[1],10):0,mi=parseInt(m[2],10)||0,s=parseInt(m[3],10)||0,ms=m[4]?(m[4]+"00").slice(0,3):"0";return h*3600+mi*60+s+(parseInt(ms,10)||0)/1000;}function oa(e){var t=++Ki;if(!e||!e.url||window.__subtitlesEnabled===false||!Gi){ta=[];window.__lastLoadedSubUrl=null;var subEls=[zi||r("player-subtitles"),r("subtitle-layer")];for(var sIdx=0;sIdx<subEls.length;sIdx++){if(subEls[sIdx]){subEls[sIdx].innerHTML="";subEls[sIdx].hidden=true;subEls[sIdx].style.display="none";}}return;}var subEls=[zi||r("player-subtitles"),r("subtitle-layer")];for(var sIdx=0;sIdx<subEls.length;sIdx++){if(subEls[sIdx]){subEls[sIdx].hidden=false;subEls[sIdx].style.display="";}}try{var i=new XMLHttpRequest;i.open("GET",e.url,!0);i.onload=function(){if(t===Ki&&(i.status===0||(i.status>=200&&i.status<300))&&i.responseText&&window.__subtitlesEnabled!==false&&Gi){window.__lastLoadedSubUrl=e.url;ta=(window.CollateralSubtitles&&window.CollateralSubtitles.parse)?window.CollateralSubtitles.parse(i.responseText):function(raw){var cues=[];if(!raw)return cues;var norm=raw.replace(/\r\n/g,"\n").replace(/\r/g,"\n").replace(/^\uFEFF?WEBVTT[^\n]*\n+/i,"");var blks=norm.split(/\n\s*\n/);for(var b=0;b<blks.length;b++){var lns=blks[b].trim().split("\n");if(!lns.length)continue;var tIdx=-1;for(var l=0;l<lns.length;l++)if(lns[l].indexOf("-->")!==-1){tIdx=l;break;}if(tIdx===-1)continue;var p=lns[tIdx].split("-->");if(p.length<2)continue;var st=ra(p[0]),en=ra(p[1]);if(en<=st)continue;var txt=lns.slice(tIdx+1).join("<br>").replace(/<v[^>]*>/gi,"").replace(/<\/v>/gi,"").replace(/<font[^>]*>/gi,"").replace(/<\/font>/gi,"").replace(/<c[^>]*>/gi,"").replace(/<\/c>/gi,"").trim();if(txt)cues.push({start:st,end:en,text:txt});}return cues;}(i.responseText);la();var curPos=pe?(pe.currentTime||0):(window.__simulatedCurrentTime||0);sa(curPos);}};i.send();}catch(err){console.warn("[oa subtitle error]",err);}}function la(){zi=zi||r("player-subtitles");var sl=r("subtitle-layer");var els=[zi,sl];for(var i=0;i<els.length;i++){var elNode=els[i];if(elNode){elNode.classList.remove("size-small","size-normal","size-big");elNode.classList.add("size-"+(Yi||"normal"));elNode.classList.remove("color-white","color-yellow","color-black");elNode.classList.add("color-"+(Zi||"white"));}}}function sa(e){var subEls=[zi,r("subtitle-layer")];if(!Gi||window.__subtitlesEnabled===false){for(var sIdx=0;sIdx<subEls.length;sIdx++){if(subEls[sIdx]&&subEls[sIdx].innerHTML!==""){subEls[sIdx].innerHTML="";subEls[sIdx].hidden=true;subEls[sIdx].style.display="none";}}return;}if(!ta||!ta.length)return;var t=null;for(var i=0;i<ta.length;i++)if(e>=ta[i].start&&e<=ta[i].end){t=ta[i];break;}if(t){var a='<span class="player-subtitles-text">'+t.text+"</span>";for(var sIdx=0;sIdx<subEls.length;sIdx++){if(subEls[sIdx]){if(subEls[sIdx].innerHTML!==a){subEls[sIdx].innerHTML=a;}subEls[sIdx].hidden=false;subEls[sIdx].style.display="block";}}}else{for(var sIdx=0;sIdx<subEls.length;sIdx++){if(subEls[sIdx]&&subEls[sIdx].innerHTML!==""){subEls[sIdx].innerHTML="";}}}}function da(){return"detail"===ke.screen?ke.detail||null:ke.playerItem||ke.detail||null}var ca={};function pa(e){return e&&(e.seriesId||e.id)||""}function ua(e){var t=pa(e);ke.streamMode=ca[t]?"smooth":"normal"}function fa(e,t){var i=pa(e);ke.streamMode=t?"smooth":"normal",i&&(ca[i]=!!t)}function va(){$i=0,Xi=!1,Qi=null;var savedSub=true;try{if(localStorage.getItem('xuper_subtitles_enabled')==='false')savedSub=false;}catch(e){}Gi=(ke.playback&&ke.playback.subtitle!==false)&&savedSub;Ji=!1;Ki++;ke.trackIndex=0;ta=[];zi=zi||r("player-subtitles");zi&&(zi.innerHTML="");var sl=r("subtitle-layer");sl&&(sl.innerHTML="");window.__subtitlesEnabled=Gi;la();}function ha(e){return e&&I(e)?"player"===ke.screen&&ke.playerEpisode?ke.playerEpisode:ke.detailEpisode?ke.detailEpisode:e.episodes&&e.episodes[0]||null:null}function ma(e){if(!e)return"";var t=ha(e);return t&&t.id?t.id:e.id||""}function ga(e,t){if(t=t||function(){},!e)return t(null);var i=ma(e);if(!i)return t(null);if(ia[i])return Ca(ia[i]),t(ia[i]);if(aa[i])aa[i].push(t);else{aa[i]=[t];var a=ha(e),n={contentId:i},r=e.seasonId||e.id;a&&a.id&&r&&a.id!==r&&(n.seriesContentId=r),D("mediaInfo",n,function(e,t){var a=aa[i]||[];delete aa[i];var n=!e&&t&&!1!==t.returnValue?t:null;n&&(ia[i]=n,Ca(n));for(var r=0;r<a.length;r++)try{a[r](n)}catch(e){}})}}function ya(e){var t=(e||"").split(/[,\/;|]/);var latIdx=-1,espIdx=-1,genIdx=-1;for(var i=0;i<t.length;i++){var seg=t[i].trim().toLowerCase();if(/es[-_]?(419|mx|ar|co|pe|cl|lat)|esl|latino/i.test(seg)){if(latIdx<0)latIdx=i;}else if(/es[-_]?es|castell|esp(?!l)|spain|españa/i.test(seg)){if(espIdx<0)espIdx=i;}else if(/^(spa|es|spanish|español)$/i.test(seg)){if(genIdx<0)genIdx=i;}}if(latIdx>=0)return latIdx;if(espIdx>=0)return espIdx;if(genIdx>=0)return genIdx;return 0;}function ba(e){for(var t=[],i=e&&e.subtitles||[],a=0;a<i.length;a++)t.push({lang:i[a].lang,url:i[a].url,format:i[a].format});return t.sort(function(e,t){return(/^(es|spa|esp)$/i.test(e.lang||"")?0:1)-(/^(es|spa|esp)$/i.test(t.lang||"")?0:1)}),t}function Ca(e){var savedSub=true;try{if(localStorage.getItem('xuper_subtitles_enabled')==='false')savedSub=false;}catch(err){}if(!savedSub||(ke.playback&&ke.playback.subtitle===false)){Gi=false;window.__subtitlesEnabled=false;oa(null);return;}Gi=true;window.__subtitlesEnabled=true;var t=getAvailableSubtitleTracks();if(!t.length){oa(null);return;}if(!Qi||!Ji){var defSub=null;for(var si=0;si<t.length;si++){var sl=String(t[si].lang||t[si].label||"").toLowerCase();if(/es|spa|castell|latino/.test(sl)){defSub=t[si];break;}}Qi=defSub||t[0];}if(Qi){if(void 0!==Qi.avIndex&&window.CactusAVPlay&&window.CactusAVPlay.setSubtitleTrack){window.CactusAVPlay.setSubtitleTrack(Qi.avIndex);oa(null);}else if(void 0!==Qi.hlsIndex&&pe&&pe._hls){pe._hls.subtitleTrack=Qi.hlsIndex;oa(null);}else if(Qi.url){if(window.CactusAVPlay&&window.CactusAVPlay.setSubtitleTrack)window.CactusAVPlay.setSubtitleTrack(-1);if(pe&&pe._captions&&pe._captions.select&&typeof Qi._index==="number"){pe._captions.select(Qi._index);}oa(Qi);}}}function wa(){Wi&&clearTimeout(Wi),Wi=setTimeout(function(){xa()},8e3)}function Sa(){(hi||Xa(),hi)&&(Vi=!0,ji=!1,ui(),_a(),hi.classList.add("is-active"),zi&&zi.classList.add("shift-up"),(r("subtitle-layer")&&r("subtitle-layer").classList.add("shift-up")),ga(ke.playerItem,function(){Vi&&_a()}),wa(),I(ke.playerItem)&&Li?Fe(Li):(function(){var selAudio=Si?Si.querySelector(".psv-btn.is-selected"):null;if(selAudio)Fe(selAudio);else if(bi)Fe(bi);})())}function xa(){Wi&&(clearTimeout(Wi),Wi=null),Vi=!1,hi&&hi.classList.remove("is-active"),zi&&zi.classList.remove("shift-up");var slRem=r("subtitle-layer");slRem&&slRem.classList.remove("shift-up"),"player"!==ke.screen||ji||Fe(se)}function _a(){var e=ke.focus?s(ke.focus,".psv-row"):null,t=e?e.id:"",i=e&&ke.focus?ke.focus.textContent:"";if(ka(),function(){if(!Si)return;Si.classList.remove("is-hidden")}(),updatePsvAudio(),updatePsvSubtitles(),Ra(),Ua(),La(),Vi&&t&&hi)for(var a=hi.querySelectorAll(".psv-row"),n=0;n<a.length;n++)if(a[n].id===t){for(var r=a[n].querySelectorAll(".focusable"),o=null,l=0;l<r.length;l++)if(r[l].textContent===i){o=r[l];break}var d=o||Be(a[n]);d&&Fe(d,!0);break}}function La(){if(hi){for(var e=hi.querySelectorAll(".psv-row"),t=0;t<e.length;t++)e[t].classList.remove("is-row-focused");var i=ke.focus?s(ke.focus,".psv-row"):null;i&&i.classList.add("is-row-focused")}}function ka(){if(gi){var e=ke.playerItem;if(e&&I(e)){if(gi.style.display="block",yi){o(yi);var t=Ia(e),i=t[ke.playerSeasonIndex]||t[0],a=i&&i.id===(e.seasonId||e.id)&&e.episodes&&e.episodes.length?e.episodes:i&&i._episodes||e.episodes||[];if(a.length){for(var r=0,l=0;l<a.length;l++)if(ke.playerEpisode&&(a[l].id===ke.playerEpisode.id||a[l].number===ke.playerEpisode.number)){r=l;break}var s=Nt(a.length);(void 0===ke.playerEpisodeRange||ke.playerEpisodeRange>=s.length)&&(ke.playerEpisodeRange=Math.floor(r/20));for(var d=s[ke.playerEpisodeRange]||s[0],c=n("div","psv-episode-numbers"),p=d.start;p<d.end;p++)(function(e,t){var i=String(void 0!==e.number&&null!==e.number?e.number:t+1),a=n("button","psv-ep-btn focusable"+(t===r?" is-selected":""),i);a._activate=function(){Da(e)},c.appendChild(a)})(a[p],p);yi.appendChild(c);for(var u=n("div","psv-episode-ranges"),f=0;f<s.length;f++)(function(e,t){var i=n("button","psv-range-btn focusable"+(e===ke.playerEpisodeRange?" is-selected":""),t.start+1+"-"+t.end);i._activate=function(){ke.playerEpisodeRange=e,ka();var t=yi.querySelector(".psv-ep-btn");t&&Fe(t)},u.appendChild(i)})(f,s[f]);yi.appendChild(u)}else yi.appendChild(n("div","psv-selection-empty","Temporadas y episodios"))}}else gi.style.display="none"}}function Ia(e){return e&&e.seasons&&e.seasons.length?e.seasons:[{id:e?e.id:"",number:1}]}function Ta(e,t,i){var a=t&&void 0!==t.number&&null!==t.number?t.number:i+1,n=String(t&&(t.title||t.name)||"").trim(),r=String(e&&e.title||"").trim().replace(/[\s\-–_]*[TtSs]\d+$/,"");return r&&0===n.indexOf(r)&&(n=n.substring(r.length)),(n=n.replace(/^[\s\-–_:.]+/,"").trim())&&!/^(?:[TtSs]?\d+[\s\-–_.:]*)+$/.test(n)||(n="Episodio "+a),n}function Ea(e){var t=String(e&&e.duration||"").trim(),i=/^(\d+):(\d+)(?::(\d+))?$/.exec(t);return i?i[3]?(parseInt(i[1],10)||0)+" h "+(parseInt(i[2],10)||0)+" min":(parseInt(i[1],10)||0)+" min":t}function Ma(){var e=ke.playerItem;if(e&&I(e)&&(Vi&&xa(),ki||Xa(),ki)){if(!(e.episodes&&e.episodes.length||e._detailsLoaded))return cn("Cargando capítulos…"),void H(e,function(){cn("");"player"===ke.screen&&(!ke.playerEpisode&&e.episodes&&e.episodes.length&&(ke.playerEpisode=e.episodes[0],ke.detailEpisode=e.episodes[0]),Ma())});!ke.playerEpisode&&e.episodes&&e.episodes.length&&(ke.playerEpisode=e.episodes[0],ke.detailEpisode=e.episodes[0],ke.playerSeasonIndex=ke.detailSeason||0),ke.episodeBrowserOpen=!0,ke.browserSeason=ke.playerSeasonIndex||0,ki.classList.add("is-active"),vi(),function(){var e=ke.playerItem;if(!e||!ki)return;var t=Ia(e);ke.browserSeason>=t.length&&(ke.browserSeason=0);ke.browserSeason<0&&(ke.browserSeason=0);var i=t[ke.browserSeason],a=t[ke.playerSeasonIndex]||t[0],r=ke.playerEpisode;Ii&&(Ii.textContent=e.title||"");if(Ti)if(r){var l=[];a&&a.number&&l.push("T"+a.number),r.number&&l.push("E"+r.number),Ti.textContent="Reproduciendo "+l.join(" ")+" · "+Ta(e,r)}else Ti.textContent="Elige un episodio";Oi&&(Oi.textContent="Episodios · Temporada "+(i&&i.number||ke.browserSeason+1));(function(e,t){if(!Ei||!Mi)return;o(Ei),Mi.style.display="flex";for(var i=0;i<t.length;i++)(function(e){var i=n("div","pe-season focusable","Temporada "+(t[e].number||e+1));e===ke.browserSeason&&i.classList.add("is-selected"),i._onFocus=function(){ke.browserSeason!==e&&Aa(e,!1)},i._activate=function(){Aa(e,!0)},Ei.appendChild(i)})(i)})(0,t),Oa(e,i)}();var t=(qi?qi.querySelector(".pe-ep.is-current"):null)||(qi?Be(qi):null)||(Mi&&"none"!==Mi.style.display?Be(Ei):null);t&&Fe(t)}}function qa(e){ki&&ke.episodeBrowserOpen&&(ke.episodeBrowserOpen=!1,ki.classList.remove("is-active"),!e&&"player"===ke.screen&&se&&Fe(se))}function Oa(e,t){if(qi&&t){o(qi);var i=t.id===(e.seasonId||e.id)&&e.episodes&&e.episodes.length?e.episodes:t._episodes||[];if(!i.length)return qi.appendChild(n("div","pe-loading","Cargando episodios…")),void function(e,t,i){i=i||function(){},e&&t?t.id===(e.seasonId||e.id)&&e.episodes&&e.episodes.length?(t._episodes=e.episodes,i(e.episodes)):t._episodes?i(t._episodes):t._loading?(t._wait=t._wait||[],t._wait.push(i)):(t._loading=!0,t._wait=[i],D("detail",{contentId:t.id},function(e,i){t._loading=!1;var a=!e&&i&&!1!==i.returnValue&&i.episodes?i.episodes:[];a.length&&(t._episodes=a);var n=t._wait||[];t._wait=[];for(var r=0;r<n.length;r++)try{n[r](a)}catch(e){}})):i([])}(e,t,function(i){if(ke.episodeBrowserOpen&&(Ia(e)[ke.browserSeason]===t&&(Oa(e,t),s(ke.focus,"#pe-episodes")))){var a=qi.querySelector(".pe-ep.is-current")||Be(qi);a&&Fe(a)}});for(var a=Math.min(i.length,24),r=0;r<a;r++)(function(t,i){var a=n("div","pe-ep focusable"),r=void 0!==t.number&&null!==t.number?t.number:i+1;a.appendChild(n("div","pe-num",String(r)));var o=n("div","pe-thumb"),l=n("div","pe-thumb-play","▶");o.appendChild(l),a.appendChild(o);var s=n("div","pe-info");s.appendChild(n("div","pe-name",Ta(e,t,i)));var d=[],c=Ea(t);c&&d.push(c),t.quality&&d.push(String(t.quality).split(",")[0].toUpperCase()),s.appendChild(n("div","pe-meta",d.join("   ·   "))),t.description&&s.appendChild(n("div","pe-desc",t.description)),a.appendChild(s);var p=ke.playerEpisode&&(ke.playerEpisode.id===t.id||void 0!==ke.playerEpisode.number&&ke.playerEpisode.number===t.number);a.appendChild(n("div","pe-badge","▶ REPRODUCIENDO")),p&&a.classList.add("is-current"),a._activate=function(){Da(t)},qi.appendChild(a)})(i[r],r);i.length>a&&qi.appendChild(n("div","pe-loading","Mostrando los primeros "+a+" capítulos"))}}function Aa(e,t){var i=ke.playerItem,a=Ia(i);if(a[e]&&(ke.browserSeason=e,function(){if(Ei)for(var e=Ei.children,t=0;t<e.length;t++)e[t].classList.toggle("is-selected",t===ke.browserSeason)}(),Oi&&(Oi.textContent="Episodios · Temporada "+(a[e].number||e+1)),Oa(i,a[e]),t)){var n=qi?qi.querySelector(".pe-ep.is-current")||Be(qi):null;n&&Fe(n)}}function Da(e){var t=ke.playerItem;if(t&&e){var i=Ia(t),a=i[ke.playerSeasonIndex];a&&a.id===(t.seasonId||t.id)&&t.episodes&&t.episodes.length&&(a._episodes=t.episodes);var n=void 0!==ke.playerSeasonIndex&&null!==ke.playerSeasonIndex?ke.playerSeasonIndex:ke.browserSeason||0,r=i[n];r&&(ke.detailSeason!==n&&(ke.detailSeason=n,ke.detailNeedsRebuild=!0),r.id&&(t.seasonId=r.id),r._episodes&&(t.episodes=r._episodes)),qa(),Vi&&xa(),Pa(t,e)}}function Pa(e,t){if(e&&t){ke.playerMode="vod",ke.streamError="",window.__resumeStartTime=0,window.__simulatedCurrentTime=0,ke.playerItem=e,ke.playerEpisode=t,ke.detailEpisode=t,ke.playerSeasonIndex=ke.detailSeason||0,se&&de&&bn(),Na(e),ke.episodeSwitchTimer&&clearTimeout(ke.episodeSwitchTimer),ke.episodeSwitchSeq=(ke.episodeSwitchSeq||0)+1;var i=ke.episodeSwitchSeq;dn(),cn("Cambiando capítulo…"),ke.episodeSwitchTimer=setTimeout(function(){ke.episodeSwitchTimer=null,i===ke.episodeSwitchSeq&&("player"===ke.screen||"detail"===ke.screen)&&fn(e,t)},300)}}function Na(e){if(Y)for(var t=Y.querySelectorAll(".detail-episode"),i=0;i<t.length;i++){var a=!(!t[i]._ep||!ke.detailEpisode||t[i]._ep.id!==ke.detailEpisode.id);t[i].classList.toggle("is-playing",a)}}function Ra(){var e="relay"===ke.streamMode||"smooth"===ke.streamMode;if(Ci){Ci.classList.toggle("is-selected",e);var t=Ci.querySelector(".psv-check");t&&(t.style.display=e?"block":"none")}if(wi){wi.classList.toggle("is-selected",!e);var i=wi.querySelector(".psv-check");i&&(i.style.display=e?"none":"block")}}function Ua(){if(_i)for(var e=_i.querySelectorAll(".psv-btn"),t=0;t<e.length;t++){var i=e[t].getAttribute("data-aspect")===ea;e[t].classList.toggle("is-selected",i);var a=e[t].querySelector(".psv-check");a&&(a.style.display=i?"block":"none")}}function Fa(e){ea=e||"contain",pe&&(pe.classList.remove("aspect-cover","aspect-contain","aspect-16-9","aspect-4-3"),pe.classList.add("aspect-"+ea)),Ua()}function Ba(e){if(mi||Xa(),mi){Wi&&(clearTimeout(Wi),Wi=null),ji=!0,na=ke.focus;var t=e||da();"detail"===ke.screen&&(t=ke.detail||t),za(),Va(),la(),mi.classList.add("is-active"),ga(t,function(){ji&&(za(),Va())});var i=Ai&&Ai.querySelector(".focusable")||Di||Hi;i&&Fe(i)}}function Ha(){ji=!1,mi&&mi.classList.remove("is-active"),Vi?(updatePsvAudio(),bi&&Fe(bi),wa()):na&&Ne(na)?Fe(na):"player"===ke.screen&&Fe(se),na=null}function getAvailableAudioTracks(){
   var t=[];
   var seenIdx={};
   var hasRealStreamTracks=false;
@@ -2444,9 +2923,40 @@ function Va(){
   updatePsvSubStyle();updatePsvSubSize();
 }function ja(e){var t=(e||"").toLowerCase().trim().replace(/_/g,"-");if(/^(pt-br|por-br|brasil|brazil)/.test(t))return"Portugués (Brasil)";if(/^(pt-pt|por-pt|portugal)/.test(t))return"Portugués (Portugal)";if(/^(pt|por|portuguese|portugu[eé]s)/.test(t))return"Portugués";if(/^(es-es|castellano|esp|spain|españa|castilian)/.test(t))return"Español España";if(/^(es-(419|mx|ar|co|pe|cl|lat)|esl|lat|latino)/.test(t))return"Español Latino";if(/^(spa|es|spanish|español)$/.test(t))return"Español";if(/^(eng|ing|en|english|ingl[eé]s)/.test(t))return"Inglés";if(/^(jpn|jap|ja|japanese|japon[eé]s)/.test(t))return"Japonés";if(/^(kor|cor|ko|korean|coreano)/.test(t))return"Coreano";if(/^(fra|fre|fr|french|franc[eé]s)/.test(t))return"Francés";if(/^(ita|it|italian|italiano)/.test(t))return"Italiano";if(/^(deu|ger|de|german|alem[aá]n)/.test(t))return"Alemán";if(/^(chi|zho|zh|chinese|chino)/.test(t))return"Chino";if(/^(rus|ru|russian|ruso)/.test(t))return"Ruso";return t?(t.charAt(0).toUpperCase()+t.slice(1)):"Pista de audio"}function Wa(e,code){$i=e;Xi=!0;var targetLang=String(code||"").toLowerCase();var idxNum=Number(e);if(window.CactusAVPlay&&window.CactusAVPlay.isActive&&window.CactusAVPlay.isActive()){try{var avTracks=window.CactusAVPlay.getAudioTracks?window.CactusAVPlay.getAudioTracks():[];var targetIdx=-1;if(avTracks&&avTracks.length>0&&isFinite(idxNum)){for(var ex=0;ex<avTracks.length;ex++){if(Number(avTracks[ex].index)===idxNum){targetIdx=idxNum;break;}}}if(targetIdx<0&&avTracks&&avTracks.length>0){if(!targetLang){targetLang=(0===e?"es-lat":(1===e?"es-es":(2===e?"en":"pt")));}for(var a=0;a<avTracks.length;a++){var at=avTracks[a];var info=String((at.details&&(at.details.language||at.details.track_lang||at.details.lang||at.details.title))||at.name||"").toLowerCase();if(/es-?es|castell|españa|spain|esp(?!l)/i.test(targetLang)){if(/es-?es|castell|españa|spain|esp(?!l)/i.test(info)){targetIdx=at.index;break;}}else if(/es-?lat|lat|419|esl/i.test(targetLang)){if(/es-?lat|lat|419|esl/i.test(info)){targetIdx=at.index;break;}}else if(/pt|por/i.test(targetLang)){if(/pt|por|bra[sz]/i.test(info)){targetIdx=at.index;break;}}else if(/en|ing/i.test(targetLang)){if(/en|ing/i.test(info)){targetIdx=at.index;break;}}}if(targetIdx<0&&/es|spa/.test(targetLang)){var spTracks=[];for(var s=0;s<avTracks.length;s++){var sInfo=String((avTracks[s].details&&(avTracks[s].details.language||avTracks[s].details.track_lang||avTracks[s].details.lang||avTracks[s].details.title))||avTracks[s].name||"").toLowerCase();if(/es|spa|castell|latino/i.test(sInfo)){spTracks.push(avTracks[s]);}}if(spTracks.length>1){targetIdx=(/es-?es|castell|esp/i.test(targetLang))?spTracks[0].index:spTracks[1].index;}else if(spTracks.length===1){targetIdx=spTracks[0].index;}}}if(targetIdx>=0){window.CactusAVPlay.setAudioTrack(targetIdx);}else{window.CactusAVPlay.setAudioTrack(e);}}catch(err){console.warn("[AVPlay setAudioTrack err]",err);}}else if(pe&&pe._hls&&typeof pe._hls.audioTrack!=="undefined"){try{var hTracks=pe._hls.audioTracks||[];if(hTracks.length>0&&isFinite(idxNum)&&idxNum>=0&&idxNum<hTracks.length){pe._hls.audioTrack=idxNum;}else if(hTracks.length>1){if(!targetLang){targetLang=(0===e?"es-lat":(1===e?"es-es":(2===e?"en":"pt")));}var matched=-1;for(var h=0;h<hTracks.length;h++){var hl=String(hTracks[h].lang||hTracks[h].name||"").toLowerCase();if(/es-?es|castell|españa|spain|esp(?!l)/i.test(targetLang)){if(/es-?es|castell|españa|spain|esp(?!l)/i.test(hl)){matched=h;break;}}else if(/es-?lat|lat|419|esl/i.test(targetLang)){if(/es-?lat|lat|419|esl/i.test(hl)){matched=h;break;}}else if(/pt|por/i.test(targetLang)){if(/pt|por|bra[sz]/i.test(hl)){matched=h;break;}}else if(/en|ing/i.test(targetLang)){if(/en|ing/i.test(hl)){matched=h;break;}}}if(matched<0&&/es|spa/.test(targetLang)){var spHLSTracks=[];for(var sh=0;sh<hTracks.length;sh++){var shl=String(hTracks[sh].lang||hTracks[sh].name||"").toLowerCase();if(/es|spa|castell|latino/i.test(shl)){spHLSTracks.push(sh);}}if(spHLSTracks.length>1){matched=(/es-?es|castell|esp/i.test(targetLang))?spHLSTracks[0]:spHLSTracks[1];}else if(spHLSTracks.length===1){matched=spHLSTracks[0];}}pe._hls.audioTrack=(matched>=0?matched:Math.min(e,hTracks.length-1));}else{pe._hls.audioTrack=e;}}catch(err){}}else if(pe&&pe._cactusAudio&&typeof pe._cactusAudio.select==="function"){try{var cTracks=pe._cactusAudio.tracks||[];var cMatched=(isFinite(idxNum)&&idxNum>=0&&idxNum<cTracks.length)?idxNum:-1;if(cMatched<0&&cTracks.length>0){if(!targetLang){targetLang=(0===e?"es-lat":(1===e?"es-es":(2===e?"en":"pt")));}for(var c=0;c<cTracks.length;c++){var cl=String(cTracks[c].lang||cTracks[c].label||"").toLowerCase();if(/es-?es|castell|españa|spain|esp(?!l)/i.test(targetLang)){if(/es-?es|castell|españa|spain|esp(?!l)/i.test(cl)){cMatched=c;break;}}else if(/es-?lat|lat|419|esl/i.test(targetLang)){if(/es-?lat|lat|419|esl/i.test(cl)){cMatched=c;break;}}else if(/pt|por/i.test(targetLang)){if(/pt|por|bra[sz]/i.test(cl)){cMatched=c;break;}}else if(/en|ing/i.test(targetLang)){if(/en|ing/i.test(cl)){cMatched=c;break;}}}if(cMatched<0&&/es|spa/.test(targetLang)){for(var cs=0;cs<cTracks.length;cs++){var csl=String(cTracks[cs].lang||cTracks[cs].label||"").toLowerCase();if(/^(es|spa)|español|castell|latino/i.test(csl)){cMatched=cs;break;}}}}if(cMatched>=0&&cMatched<cTracks.length){$i=cMatched;Promise.resolve(pe._cactusAudio.select(cMatched)).then(function(){try{if(Vi)updatePsvAudio();if(ji)za();}catch(_){}},function(err){console.warn("[CactusAudio select err]",err);showPlayerToast("No se pudo cambiar a esa pista de audio");});}else{showPlayerToast("Pista no disponible en este episodio");}}catch(err){}}else if(pe&&pe.audioTracks&&pe.audioTracks.length){try{for(var i=0;i<pe.audioTracks.length;i++)pe.audioTracks[i].enabled=(i===e);}catch(err){}}else if("player"===ke.screen&&pe&&en){var t=tn+(pe.currentTime||0);pn(en+"?start="+Math.floor(t)+"&a="+e);}}function $a(){if(pe){var e=en?tn+(pe.currentTime||0):pe.currentTime||0,t=ke.playerItem;dn(),cn("Cambiando reproductor…"),un(t,function(t){if(t){if(-1!==t.indexOf(":8787/s/")){var i=t+"?start="+Math.floor(e);$i&&(i+="&a="+$i),pn(i)}else if(pn(t),e>0)try{pe.currentTime=e}catch(e){}}else ke.streamError||cn("Sin fuente de reproducción")})}}function Xa(){if(se=r("player-stage"),de=r("player-infobar"),ve=r("player-vod-infobar"),ce=r("player-channels"),pe=r("player-video"),fe=r("player-status"),Se=r("player-osd-icon"),ue=se?se.querySelector(".player-frame"):null,he=r("vod-infobar-poster"),me=r("vod-infobar-title"),ge=r("vod-time-current"),ye=r("vod-time-total"),be=r("vod-seek-progress"),Ce=r("vod-seek-buffered"),we=r("vod-seek-thumb"),hi=r("player-playsetting-view"),gi=r("psv-sec-selection"),yi=r("psv-episodes-row"),Li=r("psv-btn-episodes"),bi=r("psv-btn-config"),Ci=r("psv-btn-p1"),wi=r("psv-btn-p2"),Si=r("psv-sec-audio"),r("psv-sec-quality"),r("psv-quality-row"),r("psv-sec-aspect"),r("psv-sec-player"),xi=r("psv-btn-feedback"),_i=r("psv-aspect-row"),ki=r("player-episodes"),Ii=r("pe-title"),Ti=r("pe-sub"),Ei=r("pe-seasons"),Mi=r("pe-seasons-col"),qi=r("pe-episodes"),Oi=r("pe-season-label"),Li&&(Li._activate=function(){Ma()}),xi&&(xi._activate=function(){wa()}),bi&&(bi._activate=function(){Ba()}),Ci&&(Ci._activate=function(){fa(da(),!0),Ra(),wa(),$a()}),wi&&(wi._activate=function(){fa(da(),!1),Ra(),wa(),$a()}),_i)for(var e=_i.querySelectorAll(".psv-btn"),t=0;t<e.length;t++)(function(e){e._activate=function(){Fa(e.getAttribute("data-aspect"))}})(e[t]);
 var psvStyleRow=r("psv-sub-style-row");if(psvStyleRow)for(var sBtns=psvStyleRow.querySelectorAll(".psv-btn"),sb=0;sb<sBtns.length;sb++)(function(btn){btn._activate=function(){Zi=btn.getAttribute("data-style")||"white";try{localStorage.setItem('xuper_sub_style',Zi);}catch(e){}if(ke.playback)ke.playback.style=(Zi==="white"?0:(Zi==="yellow"?1:2));la();updatePsvSubStyle();Va();showPlayerToast("Formato: "+(btn.textContent||"").replace("✔","").trim());};})(sBtns[sb]);
-var psvSizeRow=r("psv-sub-size-row");if(psvSizeRow)for(var zBtns=psvSizeRow.querySelectorAll(".psv-btn"),zb=0;zb<zBtns.length;zb++)(function(btn){btn._activate=function(){Yi=btn.getAttribute("data-size")||"normal";try{localStorage.setItem('xuper_sub_size',Yi);}catch(e){}if(ke.playback)ke.playback.size=(Yi==="normal"?0:(Yi==="big"?1:2));la();updatePsvSubSize();Va();showPlayerToast("Tamaño: "+(btn.textContent||"").replace("✔","").trim());};})(zBtns[zb]);if(mi=r("dialog-playsettings"),Ai=r("dps-audio-options"),Di=r("dps-sub-switch"),Pi=r("dps-row-lang"),Ni=r("dps-row-size"),Ri=r("dps-row-style"),Ui=r("dps-lang-options"),Fi=r("dps-size-options"),Bi=r("dps-style-options"),Hi=r("dps-btn-exit"),zi=r("player-subtitles"),Di&&(Di._activate=function(){toggleSubtitles();}),Fi)for(var i=Fi.querySelectorAll(".dps-btn"),a=0;a<i.length;a++)(function(e){e._activate=function(){Yi=e.getAttribute("data-size")||"normal";try{localStorage.setItem("xuper_sub_size",Yi);}catch(err){}if(ke.playback)ke.playback.size=(Yi==="normal"?0:(Yi==="big"?1:2));la();Va();updatePsvSubSize();}})(i[a]);if(Bi)for(var l=Bi.querySelectorAll(".dps-btn"),s=0;s<l.length;s++)(function(e){e._activate=function(){Zi=e.getAttribute("data-style")||"white";try{localStorage.setItem("xuper_sub_style",Zi);}catch(err){}if(ke.playback)ke.playback.style=(Zi==="white"?0:(Zi==="yellow"?1:2));la();Va();updatePsvSubStyle();}})(l[s]);Hi&&(Hi._activate=function(){Ha()}),la(),Fa(ea),o(de),o(ce),se.classList.add("focusable"),se._onMove=function(e){return"vod"===ke.playerMode?("left"===e?(si(-10),!0):"right"===e?(si(10),!0):"down"===e?(Sa(),!0):"up"===e&&(ke.infobar?ui():pi(),!0)):("left"===e||"right"===e?(wn(!1),!0):"up"===e?(St(ke.channel-1),!0):"down"===e&&(St(ke.channel+1),!0))},se._activate=function(){"vod"===ke.playerMode?di():wn(!1)};var piLogo=n("div","pi-logo"),piIndex=n("div","pi-index"),piName=n("div","pi-name"),piStar=n("button","pi-star focusable","☆");piStar.style.display="block";piStar.setAttribute("tabindex","0"),piStar._activate=function(){var curCh=z[ke.channel];if(curCh){var added=toggleChannelFavorite(curCh),isFav=isChannelFavorite(curCh);if(isFav){piStar.style.display="none";showPlayerToast("⭐ Agregado a favoritos");Fe(se);}else{piStar.style.display="block";piStar.textContent="☆";showPlayerToast("Eliminado de favoritos");}(rt&&(rt.id==="favorites"||rt.isFavorite))&&loadFavoritesCategory(function(){Ja();}),ci()}},piStar._onMove=function(dir){if("left"===dir||"right"===dir)return Fe(se),ci(),!0;if("up"===dir)return ke.channel>0?St(ke.channel-1,!1):z.length&&St(z.length-1,!1),pi(),!0;if("down"===dir)return ke.channel<z.length-1?St(ke.channel+1,!1):z.length&&St(0,!1),pi(),!0;return!1;},de.appendChild(piLogo),de.appendChild(piIndex),de.appendChild(piName),de.appendChild(piStar);var y=n("div","pc-header");
-y.appendChild(n("div","pc-title","CANALES"));
-ce.appendChild(y);var C=n("div","pc-categories scrollable");C.id="pc-categories",ce.appendChild(C),ce.appendChild(n("div","pc-div"));var w=n("div","pc-list scrollable");ce.appendChild(w),Qa(),Ja();var S=n("div","pc-menu");S.appendChild(n("div","ic")),S.appendChild(n("div","l1","Presione [OK] para reproducir")),S.appendChild(n("div","l2","(Izquierda: Categorías • Derecha: Salir • Arriba/Abajo: Canales)")),ce.appendChild(S)}var __chLogoPauseTimer=null;
+var psvSizeRow=r("psv-sub-size-row");if(psvSizeRow)for(var zBtns=psvSizeRow.querySelectorAll(".psv-btn"),zb=0;zb<zBtns.length;zb++)(function(btn){btn._activate=function(){Yi=btn.getAttribute("data-size")||"normal";try{localStorage.setItem('xuper_sub_size',Yi);}catch(e){}if(ke.playback)ke.playback.size=(Yi==="normal"?0:(Yi==="big"?1:2));la();updatePsvSubSize();Va();showPlayerToast("Tamaño: "+(btn.textContent||"").replace("✔","").trim());};})(zBtns[zb]);if(mi=r("dialog-playsettings"),Ai=r("dps-audio-options"),Di=r("dps-sub-switch"),Pi=r("dps-row-lang"),Ni=r("dps-row-size"),Ri=r("dps-row-style"),Ui=r("dps-lang-options"),Fi=r("dps-size-options"),Bi=r("dps-style-options"),Hi=r("dps-btn-exit"),zi=r("player-subtitles"),Di&&(Di._activate=function(){toggleSubtitles();}),Fi)for(var i=Fi.querySelectorAll(".dps-btn"),a=0;a<i.length;a++)(function(e){e._activate=function(){Yi=e.getAttribute("data-size")||"normal";try{localStorage.setItem("xuper_sub_size",Yi);}catch(err){}if(ke.playback)ke.playback.size=(Yi==="normal"?0:(Yi==="big"?1:2));la();Va();updatePsvSubSize();}})(i[a]);if(Bi)for(var l=Bi.querySelectorAll(".dps-btn"),s=0;s<l.length;s++)(function(e){e._activate=function(){Zi=e.getAttribute("data-style")||"white";try{localStorage.setItem("xuper_sub_style",Zi);}catch(err){}if(ke.playback)ke.playback.style=(Zi==="white"?0:(Zi==="yellow"?1:2));la();Va();updatePsvSubStyle();}})(l[s]);Hi&&(Hi._activate=function(){Ha()}),la(),Fa(ea),o(de),o(ce),se.classList.add("focusable"),se._onMove=function(e){return"vod"===ke.playerMode?("left"===e?(si(-10),!0):"right"===e?(si(10),!0):"down"===e?(Sa(),!0):"up"===e&&(ke.infobar?ui():pi(),!0)):("left"===e||"right"===e?(wn(!1),!0):"up"===e?(St(ke.channel-1),!0):"down"===e&&(St(ke.channel+1),!0))},se._activate=function(){"vod"===ke.playerMode?di():wn(!1)};var piLogo=n("div","pi-logo"),piIndex=n("div","pi-index"),piName=n("div","pi-name"),piStar=n("button","pi-star focusable","☆");piStar.style.display="block";piStar.setAttribute("tabindex","0"),piStar._activate=function(){var curCh=z[ke.channel];if(curCh){var added=toggleChannelFavorite(curCh),isFav=isChannelFavorite(curCh);if(isFav){piStar.style.display="none";showPlayerToast("⭐ Agregado a favoritos");Fe(se);}else{piStar.style.display="block";piStar.textContent="☆";showPlayerToast("Eliminado de favoritos");}(rt&&(rt.id==="favorites"||rt.isFavorite))&&loadFavoritesCategory(function(){Ja();}),ci()}},piStar._onMove=function(dir){if("left"===dir||"right"===dir)return Fe(se),ci(),!0;if("up"===dir)return ke.channel>0?St(ke.channel-1,!1):z.length&&St(z.length-1,!1),pi(),!0;if("down"===dir)return ke.channel<z.length-1?St(ke.channel+1,!1):z.length&&St(0,!1),pi(),!0;return!1;},de.appendChild(piLogo),de.appendChild(piIndex),de.appendChild(piName),de.appendChild(piStar);var panel=n("div","pc-panel");
+var y=n("div","pc-header");
+var titleWrap=n("div","pc-title");
+titleWrap.textContent="Canales de TV";
+y.appendChild(titleWrap);
+var metaEl=n("div","pc-meta");
+metaEl.id="pc-meta";
+y.appendChild(metaEl);
+panel.appendChild(y);
+var catsWrap=n("div","pc-categories-wrap");var C=n("div","pc-categories scrollable");C.id="pc-categories",catsWrap.appendChild(C);
+var isBox=n("div","pc-inline-search-box");isBox.id="pc-inline-search-box";
+var isBack=n("button","pc-is-back focusable","← Volver a Categorías");isBack.id="pc-is-back";isBox.appendChild(isBack);
+var isInput=n("div","pc-is-input");isInput.innerHTML='<span class="pc-is-input-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="M21 21l-4.35-4.35"/></svg></span><span class="pc-is-query-text" id="pc-is-query-text">Buscar canal...</span>';isBox.appendChild(isInput);
+var isAct=n("div","pc-is-actions");isAct.id="pc-is-actions";isBox.appendChild(isAct);
+var isKb=n("div","pc-is-keyboard");isKb.id="pc-is-keyboard";isBox.appendChild(isKb);
+catsWrap.appendChild(isBox),panel.appendChild(catsWrap);
+var listWrap=n("div","pc-list-wrap");var w=n("div","pc-list scrollable");listWrap.appendChild(w);
+var isRes=n("div","pc-inline-search-results scrollable");isRes.id="pc-is-results";listWrap.appendChild(isRes),panel.appendChild(listWrap);
+var S=n("div","pc-menu");
+S.innerHTML='<span class="pc-hint"><kbd class="pc-key">OK</kbd><span class="pc-hint-lbl">Reproducir</span></span><span class="pc-hint"><kbd class="pc-key">&#9664;</kbd><span class="pc-hint-lbl">Categor\u00edas</span></span><span class="pc-hint"><kbd class="pc-key">&#9650;&#9660;</kbd><span class="pc-hint-lbl">Canales</span></span><span class="pc-hint"><kbd class="pc-key">&#9654;</kbd><span class="pc-hint-lbl">Salir</span></span>';
+panel.appendChild(S);
+ce.appendChild(panel);
+Qa(),Ja();}var __chLogoPauseTimer=null;
+function stripCatEmoji(name){return String(name||"").replace(/^[\u2B50\u2605\uD83D\uDD0D\s]+/,"").trim();}
+function updatePcMeta(catName,countNum,isLoading){
+  if(!ce)return;
+  var m=ce.querySelector("#pc-meta");
+  if(!m)return;
+  var cleanCat=stripCatEmoji(catName||(rt&&rt.name)||"Todos")||"Todos";
+  var countTxt=isLoading?"Cargando":(countNum===1?"1 canal":(countNum+" canales"));
+  m.innerHTML='<span class="pc-meta-cat"></span><span class="pc-meta-count"></span>';
+  m.firstChild.textContent=cleanCat;
+  m.lastChild.textContent=countTxt;
+}
 function updateVisibleChannelLogos(targetEl,immediate){
   if(__chLogoPauseTimer){clearTimeout(__chLogoPauseTimer);__chLogoPauseTimer=null;}
   var elapsed=Date.now()-__lastNavInputTs;
@@ -2471,7 +2981,7 @@ function updateVisibleChannelLogos(targetEl,immediate){
     startIdx=Math.max(0,curIdx-12);
     endIdx=Math.min(De.length-1,curIdx+16);
   }else{
-    var rowH=95;
+    var rowH=88;
     var top=p.scrollTop||0;
     startIdx=Math.max(0,Math.floor(top/rowH)-6);
     endIdx=Math.min(De.length-1,Math.ceil((top+(p.clientHeight||750))/rowH)+14);
@@ -2481,13 +2991,66 @@ function updateVisibleChannelLogos(targetEl,immediate){
     if(row&&row._logoImg&&row._logoImg._src&&!row._logoImg._loaded){
       (function(im){
         im._loaded=!0;
-        im.onerror=function(){this.style.display="none";};
+        im.onerror=function(){this.style.display="none";if(this.parentNode)this.parentNode.classList.add("is-empty");};
         im.src=im._src;
       })(row._logoImg);
     }
   }
 }
-function scrollChannelIntoView(el){if(!el)return;var p=el.parentNode;if(!p)return;var top=el.offsetTop,h=el.offsetHeight;if(top<p.scrollTop+40){p.scrollTop=Math.max(0,top-60);}else if(top+h>p.scrollTop+p.clientHeight-40){p.scrollTop=top+h-p.clientHeight+60;}updateVisibleChannelLogos(el);}function showCategoryLoading(catName){if(!ce)return;var pcList=ce.querySelector(".pc-list");if(!pcList)return;o(pcList);De=[];var wrap=n("div","pc-loading-channels"),sp=n("div","pc-loading-spinner"),tx=n("div","pc-loading-text","Cargando "+(catName||"canales")+"…");wrap.appendChild(sp),wrap.appendChild(tx),pcList.appendChild(wrap);}function Qa(){
+function scrollChannelIntoView(el){if(!el)return;var p=el.parentNode;if(!p)return;var pad=2,top=el.offsetTop,h=el.offsetHeight;if(top<p.scrollTop+pad){p.scrollTop=Math.max(0,top-pad);}else if(top+h>p.scrollTop+p.clientHeight-pad){p.scrollTop=top+h+pad-p.clientHeight;}updateVisibleChannelLogos(el);}function showCategoryLoading(catName){if(!ce)return;var pcList=ce.querySelector(".pc-list");if(!pcList)return;o(pcList);De=[];var cleanCat=stripCatEmoji(catName);updatePcMeta(cleanCat||"Canales",0,!0);var wrap=n("div","pc-loading-channels"),sp=n("div","pc-loading-spinner"),tx=n("div","pc-loading-text","Cargando "+(cleanCat||"canales")+"…");wrap.appendChild(sp),wrap.appendChild(tx),pcList.appendChild(wrap);}var PC_COUNTRY_ISO_MAP={
+  colombia:"CO",venezuela:"VE",mexico:"MX",espana:"ES",ecuador:"EC",
+  chile:"CL",peru:"PE",bolivia:"BO",argentina:"AR",guatemala:"GT",
+  "estados unidos":"US",usa:"US",brasil:"BR",uruguay:"UY",paraguay:"PY",
+  panama:"PA","costa rica":"CR","republica dominicana":"DO",honduras:"HN",
+  "el salvador":"SV",nicaragua:"NI",cuba:"CU","puerto rico":"PR",canada:"CA",
+  francia:"FR",italia:"IT",alemania:"DE","reino unido":"UK"
+};
+function normCatKey(s){
+  return String(s||"").toLowerCase().replace(/[áàä]/g,"a").replace(/[éèë]/g,"e").replace(/[íìï]/g,"i").replace(/[óòö]/g,"o").replace(/[úùü]/g,"u").replace(/ñ/g,"n").trim();
+}
+function getCatCountryIso(cat,cleanLabel){
+  if(!cat)return "";
+  var k=normCatKey(cat.countryFolder||cleanLabel);
+  if(PC_COUNTRY_ISO_MAP[k])return PC_COUNTRY_ISO_MAP[k];
+  if(cat.countryFolder||cat.m3uUrl||cat.m3uUrls){
+    var letters=k.replace(/[^a-z]/g,"").toUpperCase();
+    return letters.slice(0,2)||"TV";
+  }
+  return "";
+}
+function buildCatVisualMarkup(cat,cleanLabel,isTodos,isoCode){
+  if(cat.isSearch){
+    return '<span class="pc-cat-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.6-3.6"/></svg></span><span class="pc-cat-label"></span>';
+  }
+  if(cat.isFavorite){
+    return '<span class="pc-cat-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2.5 14.9 8.4 21.4 9.3 16.7 13.9 17.8 20.4 12 17.3 6.2 20.4 7.3 13.9 2.6 9.3 9.1 8.4 12 2.5"/></svg></span><span class="pc-cat-label"></span>';
+  }
+  if(isTodos){
+    return '<span class="pc-cat-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="3.5" width="7" height="7" rx="1.6"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.6"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.6"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.6"/></svg></span><span class="pc-cat-label"></span>';
+  }
+  if(isoCode){
+    return '<span class="pc-cat-iso">'+isoCode+'</span><span class="pc-cat-label"></span>';
+  }
+  var k=normCatKey(cleanLabel);
+  var icHtml='<span class="pc-cat-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="6" width="19" height="13.5" rx="2.2"/><path d="M8.5 2.5L12 6l3.5-3.5"/></svg></span>';
+  if(cat.isEpicEvents||/en vivo/.test(k)){
+    icHtml='<span class="pc-cat-ic is-broadcast"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4.9 19.1C1 15.2 1 8.8 4.9 4.9M7.8 16.2c-2.3-2.3-2.3-6.1 0-8.5M19.1 4.9c3.9 3.9 3.9 10.3 0 14.2M16.2 7.8c2.3 2.3 2.3 6.1 0 8.5"/><circle cx="12" cy="12" r="2.2" fill="currentColor"/></svg></span>';
+  }else if(cat.isEspn||/^espn/.test(k)){
+    icHtml='<span class="pc-cat-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="M4 17l3.5-10h9L13 17H4z"/><path d="M6.5 12h7"/></svg></span>';
+  }else if(/deporte|sport/.test(k)){
+    icHtml='<span class="pc-cat-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 3a14 14 0 0 1 0 18M3 12h18"/></svg></span>';
+  }else if(/cine|serie|pelic|movie/.test(k)){
+    icHtml='<span class="pc-cat-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="4.5" width="19" height="15" rx="2.2"/><path d="M7.5 4.5v15M16.5 4.5v15M2.5 12h19"/></svg></span>';
+  }else if(/gratis|free/.test(k)){
+    icHtml='<span class="pc-cat-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2.5"/><polygon points="10 9 16 12 10 15 10 9" fill="currentColor" stroke="none"/></svg></span>';
+  }else if(/popular|destac/.test(k)){
+    icHtml='<span class="pc-cat-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2.5L4.5 14h6.5l-1 7.5 9.5-11.5H13l0-7.5z"/></svg></span>';
+  }else if(/infantil|kids/.test(k)){
+    icHtml='<span class="pc-cat-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M8.5 14s1.4 2 3.5 2 3.5-2 3.5-2M9 9.5h.01M15 9.5h.01"/></svg></span>';
+  }
+  return icHtml+'<span class="pc-cat-label"></span>';
+}
+function Qa(){
   if(ce){
     var e=ce.querySelector(".pc-categories");
     if(e){
@@ -2497,38 +3060,55 @@ function scrollChannelIntoView(el){if(!el)return;var p=el.parentNode;if(!p)retur
         {id:76182,name:"Todos"},{id:"epic_events",name:"Deportes En Vivo",isEpicEvents:!0},{id:"espn",name:"ESPN",isEspn:!0},{id:76206,name:"Deportes"},
         {id:76188,name:"Colombia",countryFolder:"Colombia",m3uUrl:"https://cdn.jsdelivr.net/gh/iptv-org/iptv@gh-pages/countries/co.m3u"},{id:76191,name:"España",countryFolder:"España",m3uUrl:"https://cdn.jsdelivr.net/gh/iptv-org/iptv@gh-pages/countries/es.m3u"},{id:76197,name:"México",countryFolder:"México",m3uUrl:"https://cdn.jsdelivr.net/gh/iptv-org/iptv@gh-pages/countries/mx.m3u"},{id:76205,name:"Cine y Series"},{id:79146,name:"Infantil"}
       ];
-      var normalCats = [];
+      var genreCats = [], countryCats = [], todosItem = null;
       for(var nc=0; nc<rawCats.length; nc++){
         var cItem = rawCats[nc];
         if(!cItem) continue;
         if(cItem.id === "search" || cItem.isSearch || cItem.id === "favorites" || cItem.isFavorite) continue;
-        normalCats.push(cItem);
-      }
-      var todosIdx = -1;
-      for(var ti=0; ti<normalCats.length; ti++){
-        if(normalCats[ti].id === 76182 || normalCats[ti].name === "Todos"){
-          todosIdx = ti;
-          break;
+        if(!todosItem && (cItem.id === 76182 || /^todos$/i.test(stripCatEmoji(cItem.name)))){
+          todosItem = cItem;
+          continue;
+        }
+        var lbl = stripCatEmoji(cItem.name);
+        if(getCatCountryIso(cItem, lbl)){
+          countryCats.push(cItem);
+        } else {
+          genreCats.push(cItem);
         }
       }
-      var todosItem = {id:76182, name:"Todos"};
-      if(todosIdx >= 0){
-        todosItem = normalCats.splice(todosIdx, 1)[0];
-      }
-      var t = [
-        {id: "search", name: "🔍 Buscar", isSearch: true},
-        todosItem,
-        {id: "favorites", name: "⭐ Favoritos", isFavorite: true}
-      ].concat(normalCats);
+      if(!todosItem) todosItem = {id:76182, name:"Todos"};
+      var searchItem = {id: "search", name: "Buscar", isSearch: true};
+      var favItem = {id: "favorites", name: "Favoritos", isFavorite: true};
+      var t = [searchItem, todosItem, favItem].concat(genreCats).concat(countryCats);
       nt = t;
       if(!rt) rt = todosItem;
 
+      var genreStartIdx = 3;
+      var countryStartIdx = 3 + genreCats.length;
+
       for(var i=[], a=0; a<t.length; a++){
+        if(a === genreStartIdx && genreCats.length){
+          e.appendChild(n("div","pc-cat-group-hdr","Programación"));
+        }
+        if(a === countryStartIdx && countryCats.length){
+          e.appendChild(n("div","pc-cat-group-hdr","Regiones"));
+        }
         var rCat = t[a];
-        var l = n("button", "pc-cat-pill focusable" + (rCat.isSearch ? " is-search" : rCat.isFavorite ? " is-favorite" : ""), rCat.name);
+        var isTodos = (rCat.id === 76182 || /^todos$/i.test(stripCatEmoji(rCat.name)));
+        var cleanLabel = rCat.isSearch ? "Buscar" : (rCat.isFavorite ? "Favoritos" : stripCatEmoji(rCat.name));
+        var isoCode = (!rCat.isSearch && !rCat.isFavorite && !isTodos) ? getCatCountryIso(rCat, cleanLabel) : "";
+        var isLiveCat = !!(rCat.isEpicEvents || /en vivo/i.test(cleanLabel));
+        var pillCls = "pc-cat-pill focusable" +
+          (rCat.isSearch ? " is-search" : rCat.isFavorite ? " is-favorite" : isTodos ? " is-all" : "") +
+          (isoCode ? " is-country" : "") +
+          (isLiveCat ? " is-live-cat" : "");
+        var l = n("button", pillCls);
+        l.innerHTML = buildCatVisualMarkup(rCat, cleanLabel, isTodos, isoCode);
+        var lblEl = l.querySelector(".pc-cat-label");
+        if(lblEl) lblEl.textContent = cleanLabel;
         l._cat = rCat;
         l._idx = a;
-        if(rt ? rt.id === rCat.id : (rCat.id === 76182 || a === 2)) l.classList.add("is-selected");
+        if(rt ? rt.id === rCat.id : (rCat.id === 76182 || a === 1)) l.classList.add("is-selected");
 
         if(rCat.isSearch){
           l._activate = function(){
@@ -2563,14 +3143,7 @@ function scrollChannelIntoView(el){if(!el)return;var p=el.parentNode;if(!p)retur
               showCategoryLoading(cat.name);
               window.__categoryLoading = !0;
               var targetId = cat.id;
-              var catGuardTimer = setTimeout(function(){
-                if(window.__categoryLoading && rt && rt.id === targetId){
-                  window.__categoryLoading = !1;
-                  Ja();
-                }
-              }, 11000);
               var onLoaded = function(){
-                clearTimeout(catGuardTimer);
                 window.__categoryLoading = !1;
                 if(rt && rt.id === targetId){
                   Ja();
@@ -2644,7 +3217,7 @@ function scrollChannelIntoView(el){if(!el)return;var p=el.parentNode;if(!p)retur
     }
   }
 }
-function Ga(e,t){if(e&&t){if(e.classList&&e.classList.contains("pc-categories")){var vt=t.offsetTop,vh=t.offsetHeight,vs=e.scrollTop,vc=e.clientHeight;vt<vs?e.scrollTop=Math.max(0,vt-12):vt+vh>vs+vc&&(e.scrollTop=vt+vh-vc+12);return;}var i=t.offsetLeft,a=t.offsetWidth,n=e.scrollLeft,r=e.clientWidth;i<n?e.scrollLeft=i-20:i+a>n+r&&(e.scrollLeft=i+a-r+20)}}function Ja(){
+function Ga(e,t){if(e&&t){if(e.classList&&e.classList.contains("pc-categories")){var vt=t.offsetTop,vh=t.offsetHeight,vs=e.scrollTop,vc=e.clientHeight;vt-2<vs?e.scrollTop=Math.max(0,vt-2):vt+vh+2>vs+vc&&(e.scrollTop=vt+vh+2-vc);return;}var i=t.offsetLeft,a=t.offsetWidth,n=e.scrollLeft,r=e.clientWidth;i<n?e.scrollLeft=i-20:i+a>n+r&&(e.scrollLeft=i+a-r+20)}}function Ja(){
   if(ce){
     var e=ce.querySelector(".pc-list");
     if(!e)return;
@@ -2652,18 +3225,18 @@ function Ga(e,t){if(e&&t){if(e.classList&&e.classList.contains("pc-categories"))
     o(e);
     De=[];
     if(window.__jaBatchTimer){clearTimeout(window.__jaBatchTimer);window.__jaBatchTimer=null;}
+    updatePcMeta(rt?rt.name:"Todos",z.length,!1);
     if(!z.length){
-      var emptyMsgText=(rt&&(rt.id==="favorites"||rt.isFavorite))?"No hay canales en Favoritos. Agregue canales manteniendo presionado [OK] o con el botón Amarillo.":"No hay canales disponibles en esta categoría";
+      var emptyMsgText=(rt&&(rt.id==="favorites"||rt.isFavorite))?"No hay canales en Favoritos. Mantén presionado [OK] sobre un canal o usa el botón Amarillo para guardarlo.":"No hay canales disponibles en esta categoría.";
       var a=n("div","pc-empty-channels",emptyMsgText);
-      return a.style.padding="30px 20px",a.style.color="#94a3b8",a.style.fontSize="20px",a.style.textAlign="center",void e.appendChild(a);
+      return void e.appendChild(a);
     }
     var count=z.length;
     var targetCh=(wasInList&&oldCh>=0&&oldCh<count)?oldCh:(ke.channel>=0&&ke.channel<count?ke.channel:0);
-    var jaTier=(window.XuperEngineConfig&&window.XuperEngineConfig.tier)||"mid";
-    var initialLimit=Math.min(count,Math.max(("legacy"===jaTier)?24:45,targetCh+(("legacy"===jaTier)?16:30)));
+    var initialLimit=Math.min(count,Math.max(45,targetCh+30));
     var currentRendered=0;
 
-    var renderRow=function renderRow(chIdx){
+    function renderRow(chIdx){
       var curCh=z[chIdx];
       var l=n("div","pc-row focusable");
       l._channel=chIdx;
@@ -2679,21 +3252,29 @@ function Ga(e,t){if(e&&t){if(e.classList&&e.classList.contains("pc-categories"))
         }
         sDiv.appendChild(img);
         l._logoImg=img;
+      }else{
+        sDiv.classList.add("is-empty");
       }
       var c=n("div","num",d(curCh.index||chIdx+1)),p=n("div","nm",curCh.name);
-      l.appendChild(sDiv),l.appendChild(c),l.appendChild(p);
+      var liveTag=n("div","pc-live-badge");
+      liveTag.innerHTML='<span class="pc-live-dot"></span><span>EN VIVO</span>';
+      l.appendChild(sDiv),l.appendChild(c),l.appendChild(p),l.appendChild(liveTag);
       if(chIdx===ke.channel)l.classList.add("is-current");
       l._activate=function(){St(chIdx,!0),Sn(),Fe(se)};
       l._onMove=function(dir){
         if("right"===dir)return Sn(),!0;
         if("left"===dir){
-          var pill=ce.querySelector(".pc-cat-pill.is-selected")||ce.querySelector(".pc-cat-pill");
-          return pill&&Fe(pill),!0;
+          var catsEl=ce.querySelector(".pc-categories");
+          var pill=(catsEl&&(catsEl.querySelector(".pc-cat-pill.is-selected")||catsEl.querySelector(".pc-cat-pill")))||ce.querySelector(".pc-cat-pill.is-selected")||ce.querySelector(".pc-cat-pill");
+          if(pill){Fe(pill);Ga(catsEl,pill);}
+          return!0;
         }
         if("up"===dir){
           if(chIdx>0&&De[chIdx-1]){Fe(De[chIdx-1]);scrollChannelIntoView(De[chIdx-1]);return!0;}
-          var pill=ce.querySelector(".pc-cat-pill.is-selected")||ce.querySelector(".pc-cat-pill");
-          return pill&&Fe(pill),!0;
+          var catsEl=ce.querySelector(".pc-categories");
+          var pill=(catsEl&&(catsEl.querySelector(".pc-cat-pill.is-selected")||catsEl.querySelector(".pc-cat-pill")))||ce.querySelector(".pc-cat-pill.is-selected")||ce.querySelector(".pc-cat-pill");
+          if(pill){Fe(pill);Ga(catsEl,pill);}
+          return!0;
         }
         if("down"===dir){
           if(chIdx<count-1){
@@ -2709,7 +3290,7 @@ function Ga(e,t){if(e&&t){if(e.classList&&e.classList.contains("pc-categories"))
       return l;
     }
 
-    var renderBatchSync=function renderBatchSync(limit){
+    function renderBatchSync(limit){
       if(currentRendered>=limit)return;
       var frag=document.createDocumentFragment();
       for(var i=currentRendered;i<limit;i++){
@@ -2732,10 +3313,10 @@ function Ga(e,t){if(e&&t){if(e.classList&&e.classList.contains("pc-categories"))
       if(targetRow){scrollChannelIntoView(targetRow);updateVisibleChannelLogos(targetRow,!0);}
     }
 
-    var jaTier2=(window.XuperEngineConfig&&window.XuperEngineConfig.tier)||"mid";
-    var batchChunk=("legacy"===jaTier2)?18:45;
-    var batchDelay=("legacy"===jaTier2)?90:25;
-    var scheduleNextBatch=function scheduleNextBatch(){
+    var jaTier=(window.XuperEngineConfig&&window.XuperEngineConfig.tier)||"mid";
+    var batchChunk=("legacy"===jaTier)?30:45;
+    var batchDelay=("legacy"===jaTier)?55:25;
+    function scheduleNextBatch(){
       if(currentRendered>=count)return;
       window.__jaBatchTimer=setTimeout(function(){
         window.__jaBatchTimer=null;
@@ -2755,7 +3336,7 @@ function Ga(e,t){if(e&&t){if(e.classList&&e.classList.contains("pc-categories"))
     }
   }
 }
-var Ka="",Ya="",Za=0,en="",tn=0,an=0,nn=null,rn=!1,on=null;function ln(){rn=!1,on&&(clearTimeout(on),on=null)}function sn(){if(nn=null,pe&&an){if(en){if(rn)return void(an=0);rn=!0;var e=tn+(pe.currentTime||0),t=Math.max(0,e+an);an=0;var i=ke.playerItem&&ke.playerItem.duration||pe.duration||0;i>0&&t>i-2&&(t=Math.max(0,i-2)),tn=Math.floor(t);var a=en+"?start="+tn;return on=setTimeout(ln,12e3),void pn(a)}var n=(pe.currentTime||0)+an;an=0;var r=pe.duration||0;n<0&&(n=0),r>0&&n>r-1&&(n=r-1);try{pe.currentTime=n}catch(e){}}else an=0}/* duplicate si removed */function dn(){window.__xeActiveLiveCh=null;stopPlayerTicker();if(nextEpAutoTimer){clearTimeout(nextEpAutoTimer);nextEpAutoTimer=null;}episodeCompletionFired=!1;saveXuperHistory(window.__simulatedCurrentTime||0,(pe&&pe.duration)||7200,true);try{if(pe&&pe._stallCheckTimer){clearTimeout(pe._stallCheckTimer);pe._stallCheckTimer=null;}}catch(e){}try{if(pe&&pe._hlsInstance){pe._hlsInstance.destroy();pe._hlsInstance=null;}}catch(e){}try{if(window.XuperMediaUtils&&typeof window.XuperMediaUtils.stopDirectFmp4Live==="function")window.XuperMediaUtils.stopDirectFmp4Live();}catch(e){}try{if(window.CactusVODBrowser&&typeof window.CactusVODBrowser.stop==="function")window.CactusVODBrowser.stop();}catch(e){}try{if(window.CactusLiveTV&&typeof window.CactusLiveTV.stop==="function")window.CactusLiveTV.stop();}catch(e){}try{if(window.CactusAVPlay&&typeof window.CactusAVPlay.stop==="function")window.CactusAVPlay.stop();}catch(e){}ke.streamError="",cn(""),hideLiveChannelLoader(),li("none"),ri(),nn&&(clearTimeout(nn),nn=null,an=0),ln(),en="",tn=0,Za++;var e=Ka;if(!e&&Ya&&-1!==Ya.indexOf("127.0.0.1")){var t=/^(http:\/\/127\.0\.0\.1:\d+)/.exec(Ya);t&&(e=t[1])}if(e)try{var i=new XMLHttpRequest;i.open("GET",e+"/media/abort",!0),i.send()}catch(e){}try{D("abortMedia",{},function(){})}catch(e){}if(Ya="",Ka="",pe){pe.onerror=null;try{pe.pause()}catch(e){}try{pe.currentTime=0}catch(e){}pe.removeAttribute("src");for(;pe.firstChild;)pe.removeChild(pe.firstChild);try{pe.load()}catch(e){}pe.classList.remove("is-active"),ue&&(ue.style.display="block")}}var liveWatchdogTimer=null;
+var Ka="",Ya="",Za=0,en="",tn=0,an=0,nn=null,rn=!1,on=null;function ln(){rn=!1,on&&(clearTimeout(on),on=null)}function sn(){if(nn=null,pe&&an){if(en){if(rn)return void(an=0);rn=!0;var e=tn+(pe.currentTime||0),t=Math.max(0,e+an);an=0;var i=ke.playerItem&&ke.playerItem.duration||pe.duration||0;i>0&&t>i-2&&(t=Math.max(0,i-2)),tn=Math.floor(t);var a=en+"?start="+tn;return on=setTimeout(ln,12e3),void pn(a)}var n=(pe.currentTime||0)+an;an=0;var r=pe.duration||0;n<0&&(n=0),r>0&&n>r-1&&(n=r-1);try{pe.currentTime=n}catch(e){}}else an=0}/* duplicate si removed */function dn(){window.__xeLiveTuneSeq=(window.__xeLiveTuneSeq||0)+1;window.__xeActiveLiveCh=null;stopPlayerTicker();if(nextEpAutoTimer){clearTimeout(nextEpAutoTimer);nextEpAutoTimer=null;}episodeCompletionFired=!1;saveXuperHistory(window.__simulatedCurrentTime||0,(pe&&pe.duration)||7200,true);try{if(pe&&pe._stallCheckTimer){clearTimeout(pe._stallCheckTimer);pe._stallCheckTimer=null;}}catch(e){}try{if(pe&&pe._hlsInstance){pe._hlsInstance.destroy();pe._hlsInstance=null;}}catch(e){}try{if(window.XuperMediaUtils&&typeof window.XuperMediaUtils.stopDirectFmp4Live==="function")window.XuperMediaUtils.stopDirectFmp4Live();}catch(e){}try{if(window.CactusVODBrowser&&typeof window.CactusVODBrowser.stop==="function")window.CactusVODBrowser.stop();}catch(e){}try{if(window.CactusLiveTV&&typeof window.CactusLiveTV.stop==="function")window.CactusLiveTV.stop();}catch(e){}try{if(window.CactusAVPlay&&typeof window.CactusAVPlay.stop==="function")window.CactusAVPlay.stop();}catch(e){}ke.streamError="",cn(""),hideLiveChannelLoader(),li("none"),ri(),nn&&(clearTimeout(nn),nn=null,an=0),ln(),en="",tn=0,Za++;var e=Ka;if(!e&&Ya&&-1!==Ya.indexOf("127.0.0.1")){var t=/^(http:\/\/127\.0\.0\.1:\d+)/.exec(Ya);t&&(e=t[1])}if(e)try{var i=new XMLHttpRequest;i.open("GET",e+"/media/abort",!0),i.send()}catch(e){}try{D("abortMedia",{},function(){})}catch(e){}if(Ya="",Ka="",pe){pe.onerror=null;try{pe.pause()}catch(e){}try{pe.currentTime=0}catch(e){}pe.removeAttribute("src");for(;pe.firstChild;)pe.removeChild(pe.firstChild);try{pe.load();}catch(e){}pe.classList.remove("is-active"),ue&&(ue.style.display="block")}}var liveWatchdogTimer=null;
 function showLiveChannelLoader(chName){
   var ldr=r("player-live-loader");
   if(ldr){
@@ -2775,7 +3356,8 @@ function startLiveWatchdog(reqId){
   clearLiveWatchdog();
   liveWatchdogTimer=setTimeout(function(){
     liveWatchdogTimer=null;
-    if("player"===ke.screen&&"live"===ke.playerMode&&mn===reqId){
+    var isPreviewActive=("home"===ke.screen&&0===ke.tab&&document.body&&document.body.classList.contains("xe-live-preview-active"));
+    if(("player"===ke.screen||isPreviewActive)&&"live"===ke.playerMode&&mn===reqId){
       var isHtmlPlaying=pe&&!pe.paused&&pe.currentTime>0;
       var isLivePlaying=(window.CactusLiveTV&&window.CactusLiveTV.active&&window.CactusLiveTV.active())||(window.CactusAVPlay&&window.CactusAVPlay.isActive&&window.CactusAVPlay.isActive());
       if(!isHtmlPlaying&&!isLivePlaying&&!window.__liveHasPlayed){
@@ -2799,7 +3381,8 @@ window.__onStreamError=function(err){
   var errStr=String(err&&err.message||err||"");
   if(/cancelad/i.test(errStr))return;
   hideLiveChannelLoader();
-  if("player"===ke.screen||("detail"===ke.screen&&"vod"===ke.playerMode)){
+  var isPreviewActive=("home"===ke.screen&&0===ke.tab&&document.body&&document.body.classList.contains("xe-live-preview-active"));
+  if("player"===ke.screen||isPreviewActive||("detail"===ke.screen&&"vod"===ke.playerMode)){
     if("live"===ke.playerMode){
       clearLiveWatchdog();
       ke.streamError=errStr||"Canal no disponible por el momento";
@@ -2810,7 +3393,7 @@ window.__onStreamError=function(err){
     }
   }
 };
-function cn(e,isError){if(e&&/cancelad/i.test(String(e))){ke.streamError="";return;}if(e&&!isError&&"live"===ke.playerMode){var ldrEl=r("player-live-loader");if(ldrEl&&ldrEl.classList.contains("is-visible"))return;}fe||(fe=r("player-status")),fe&&(e?(fe.textContent=e,fe.classList.add("is-active"),fe.classList.toggle("is-error",!!isError)):(fe.textContent="",fe.classList.remove("is-active","is-error")))}function pn(e){window.pn=pn;if(pe&&e){e=String(e).replace(/^(https:\/\/[^\/]+):443(\/|$)/i,"$1$2");Ya=e;if(e.indexOf("__cactus_")===0||e.indexOf(".invalid")!==-1){cn("");pe.classList.add("is-active");if(ue)ue.style.display="none";return;}var savedLiveCh="live"===ke.playerMode?window.__xeActiveLiveCh:null;dn();if(savedLiveCh)window.__xeActiveLiveCh=savedLiveCh;try{var spFix=r("screen-player")||r("player");if(spFix){spFix.classList.remove("cactus-av-active");spFix.classList.remove("cactus-av-live");}document.documentElement.classList.remove("cactus-av-active");document.body.classList.remove("cactus-av-active");var natObj=document.getElementById("cactus-native-video");if(natObj)natObj.style.display="none";pe.style.display="";}catch(_){}var t=/^(http:\/\/127\.0\.0\.1:\d+)/.exec(e);if(t&&(Ka=t[1]),-1!==e.indexOf(":8787/s/")){en=e.split("?")[0];var i=/[?&]start=(\d+)/.exec(e);tn=i?parseInt(i[1],10):0}else en="",tn=0;cn("Conectando con el vídeo…"),ke.streamError="";try{pe.preload="auto"}catch(e){}pe.onerror=function(){var c=pe.error?pe.error.code:0;if(c===4&&(window.__liveConnecting||pe._hlsInstance||"live"===ke.playerMode)){console.warn("[Player video error suppressed code 4 during connect]");return;}ln();clearLiveWatchdog();ke.streamError="Error de video canal (código "+c+")",pe.classList.remove("is-active"),ue&&(ue.style.display="block"),cn(ke.streamError,!0)},pe.onloadeddata=d,pe.oncanplay=function(){ln(),d()},pe.onloadedmetadata=function(){if(d(),"vod"===ke.playerMode){try{Ca(ke.playerItem);}catch(e){}try{getAvailableAudioTracks();if(Vi)updatePsvAudio();if(ji)za();if(!Xi&&pe._hls&&pe._hls.audioTracks&&pe._hls.audioTracks.length>1){var hLat=-1,hEsp=-1,hGen=-1;for(var h=0;h<pe._hls.audioTracks.length;h++){var hl=String(pe._hls.audioTracks[h].lang||pe._hls.audioTracks[h].name||"").toLowerCase();if(/es[-_]?(419|mx|ar|co|pe|cl|lat)|esl|latino/i.test(hl)){if(hLat<0)hLat=h;}else if(/es[-_]?es|castell|esp(?!l)|spain|españa/i.test(hl)){if(hEsp<0)hEsp=h;}else if(/^(es|spa)/i.test(hl)){if(hGen<0)hGen=h;}}var hChosen=(hLat>=0?hLat:(hEsp>=0?hEsp:hGen));if(hChosen>=0){pe._hls.audioTrack=hChosen;$i=hChosen;}}}catch(err){}var e=en?tn:pe.currentTime||0,t=pe&&isFinite(pe.duration)&&pe.duration>0?pe.duration:0,i=ke.playerEpisode&&ke.playerEpisode.duration?ai(ke.playerEpisode.duration):0,a=ke.playerItem&&ke.playerItem.duration?ai(ke.playerItem.duration):0;oi(e,t||i||a||0)}},pe.ondurationchange=function(){if("vod"===ke.playerMode){var e=en?tn+(pe.currentTime||0):pe.currentTime||0,t=pe&&isFinite(pe.duration)&&pe.duration>0?pe.duration:0,i=ke.playerEpisode&&ke.playerEpisode.duration?ai(ke.playerEpisode.duration):0,a=ke.playerItem&&ke.playerItem.duration?ai(ke.playerItem.duration):0;oi(e,t||i||a||0)}},pe.onplaying=function(){window.__onStreamPlaying&&window.__onStreamPlaying();d();},pe.ontimeupdate=function(){if(pe.currentTime>0){window.__onStreamPlaying&&window.__onStreamPlaying();d();if(pe.currentTime!==pe._lastLiveAdvancePos){pe._lastLiveAdvancePos=pe.currentTime;pe._liveStallTimes=[];if(pe._stallCheckTimer){clearTimeout(pe._stallCheckTimer);pe._stallCheckTimer=null;}}}if("vod"===ke.playerMode){var e=en?tn+(pe.currentTime||0):pe.currentTime||0,t=pe&&isFinite(pe.duration)&&pe.duration>0?pe.duration:0,i=ke.playerEpisode&&ke.playerEpisode.duration?ai(ke.playerEpisode.duration):0,a=ke.playerItem&&ke.playerItem.duration?ai(ke.playerItem.duration):0;oi(e,t||i||a||0),sa(e)}},pe.onpause=function(){ri(),"vod"===ke.playerMode&&li("pause")},pe.onplay=function(){"vod"===ke.playerMode&&(li("none"),ri(),ni=setInterval(function(){if("player"===ke.screen&&"vod"===ke.playerMode&&pe&&!pe.paused){var e=en?tn+(pe.currentTime||0):pe.currentTime||0,t=pe&&isFinite(pe.duration)&&pe.duration>0?pe.duration:0,i=ke.playerEpisode&&ke.playerEpisode.duration?ai(ke.playerEpisode.duration):0,a=ke.playerItem&&ke.playerItem.duration?ai(ke.playerItem.duration):0;oi(e,t||i||a||0),sa(e)}},500))},pe._liveStallTimes=[],pe._lastLiveStallTs=0;var switchToNextLiveBackup=function(){var bUrls=window.__xuperCurrentBackupUrls;if(!bUrls||bUrls.length<=1||(pe._hlsBackupIdx||0)+1>=bUrls.length)return false;pe._liveStallTimes=[];if(pe._stallCheckTimer){clearTimeout(pe._stallCheckTimer);pe._stallCheckTimer=null;}pe._hlsBackupIdx=(pe._hlsBackupIdx||0)+1;pe._hlsNetErrCount=0;var nextRaw=bUrls[pe._hlsBackupIdx];console.warn("[Live backup switch -> server #"+(pe._hlsBackupIdx+1)+"]",nextRaw);var applyBackupUrl=function(targetUrl,extraHdrs){if(!targetUrl)return;e=String(targetUrl).replace(/^(https:\/\/[^\/]+):443(\/|$)/i,"$1$2");if(extraHdrs&&window.__xuperCurrentStreamMeta){window.__xuperCurrentStreamMeta.headers=Object.assign({},window.__xuperCurrentStreamMeta.headers||{},extraHdrs);}var hlsInst=pe._hlsInstance;if(hlsInst){try{hlsInst.loadSource(e);hlsInst.startLoad();return;}catch(_){}}if(isTizen3&&/epictvparaiphone\.top|playlatam\.site/i.test(e)&&window.XuperMediaUtils&&window.XuperMediaUtils.startDirectFmp4Live){var hdrs=(window.__xuperCurrentStreamMeta&&window.__xuperCurrentStreamMeta.headers)||{};window.XuperMediaUtils.startDirectFmp4Live(pe,e,hdrs,{onPlaying:function(){d();window.__onStreamPlaying&&window.__onStreamPlaying();},onError:function(){if(!switchToNextLiveBackup()){startHlsPlayback();}}});return;}if(startHlsPlayback())return;if(!/epictvparaiphone\.top|playlatam\.site/i.test(e)&&window.CactusAVPlay&&window.CactusAVPlay.available()){window.CactusAVPlay.start({url:e,title:(ke.playerItem&&ke.playerItem.name)||(z[ke.channel]&&z[ke.channel].name)||"Canal en vivo",kind:"live",onError:function(){switchToNextLiveBackup();}}).catch(function(){switchToNextLiveBackup();});}};if(!/\.m3u8(\?|#|$)|\/perelman\/|workers\.dev/i.test(nextRaw)&&window.XuperEpicSports&&typeof window.XuperEpicSports.resolveCandidate==="function"){window.XuperEpicSports.resolveCandidate(nextRaw).then(function(res){if(res&&res.url)applyBackupUrl(res.url,res.headers);else if(!switchToNextLiveBackup())applyBackupUrl(nextRaw,null);}).catch(function(){if(!switchToNextLiveBackup())applyBackupUrl(nextRaw,null);});}else{applyBackupUrl(nextRaw,null);}return true;};var handleLiveStall=function(forceCount){if("live"!==ke.playerMode)return;var now=Date.now();if(!forceCount&&now-(pe._lastLiveStallTs||0)<2500)return;pe._lastLiveStallTs=now;var sArr=pe._liveStallTimes||(pe._liveStallTimes=[]);sArr.push(now);while(sArr.length&&(now-sArr[0])>35000)sArr.shift();if(sArr.length>=4&&switchToNextLiveBackup())return;if(sArr.length>=3&&isTizen3&&canDirectFmp4&&(now-(pe._lastFmp4SelfHealTs||0))>20000){pe._lastFmp4SelfHealTs=now;sArr.length=0;console.warn("[DirectFmp4 stall self-heal] Reopening live pipeline");if(tryDirectFmp4(function(){if(!switchToNextLiveBackup()&&!startHlsPlayback()){ke.streamError="Señal inestable en Tizen 3.0";cn(ke.streamError,true);}}))return;}if(pe._stallCheckTimer)clearTimeout(pe._stallCheckTimer);pe._stallCheckPos=pe.currentTime||0;pe._stallCheckTimer=setTimeout(function(){pe._stallCheckTimer=null;if("live"===ke.playerMode&&pe&&!pe.paused&&Math.abs((pe.currentTime||0)-(pe._stallCheckPos||0))<0.15){handleLiveStall(true);}},8000);};pe.onwaiting=function(){ke.streamError||cn("Cargando vídeo…");handleLiveStall();},pe.onstalled=function(){ke.streamError||cn("Conectando…");handleLiveStall();};pe.onended=function(){if("vod"===ke.playerMode)handleEpisodeCompletion();else if("live"===ke.playerMode)handleLiveStall(true);};for(var a=ke.playerItem&&ke.playerItem.streamMime||"",n=-1!==e.indexOf(".m3u8")||-1!==a.indexOf("mpegurl")||!(!ke.playerItem||!ke.playerItem.isHls),r={mediaTransportType:n?"HLS":"URI",option:{transmission:{playTime:{start:0}}}},o=(n?"application/vnd.apple.mpegurl":-1!==e.indexOf(".mp4")||-1!==a.indexOf("mp4")?"video/mp4":"video/mp2t")+";mediaOption="+encodeURI(JSON.stringify(r));pe.firstChild;)pe.removeChild(pe.firstChild);pe.removeAttribute("src");try{pe.mediaOption=r}catch(e){}var isPulseraHls=/epictvparaiphone\.top|playlatam\.site|tizenxuper-tv\.pages\.dev\/stream-proxy/i.test(e)||!!(window.__xuperCurrentStreamMeta&&(window.__xuperCurrentStreamMeta.isPulsera||(window.__xuperCurrentStreamMeta.headers&&(window.__xuperCurrentStreamMeta.headers["X-Llave"]||window.__xuperCurrentStreamMeta.headers["X-Pulsera"]||window.__xuperCurrentStreamMeta.headers["X-Cookie"])))),isTizen3=/Tizen\s*[23]\.|AppleWebKit\/53[78]/i.test(window.__xeOrigUserAgent||navigator.userAgent||""),canDirectFmp4=!!(isPulseraHls&&window.XuperMediaUtils&&window.XuperMediaUtils.startDirectFmp4Live&&window.CactusFmp4&&(window.MediaSource||window.WebKitMediaSource));var tryDirectFmp4=function tryDirectFmp4(onFail){if(!canDirectFmp4)return false;var hdrs=(window.__xuperCurrentStreamMeta&&window.__xuperCurrentStreamMeta.headers)||{};pe.classList.add("is-active"),ue&&(ue.style.display="none");return window.XuperMediaUtils.startDirectFmp4Live(pe,e,hdrs,{onPlaying:function(){d();window.__onStreamPlaying&&window.__onStreamPlaying();},onError:function(err){console.warn("[DirectFmp4 fallback err]",err);if(typeof onFail==="function")onFail(err);}});};var startHlsPlayback=function startHlsPlayback(){if(!(n&&window.Hls&&window.Hls.isSupported()))return false;if(isPulseraHls&&window.CactusAVPlay&&typeof window.CactusAVPlay.stop==="function"){try{window.CactusAVPlay.stop();}catch(_){}}if(pe._hlsInstance){try{pe._hlsInstance.destroy();}catch(_){}pe._hlsInstance=null;}var isCustomHttpsPort=/^https:\/\/[^\/]+:\d+/i.test(e);var relayHdrsMap={};var triedDirectAfterRelay=false;var hlsOpts={enableWorker:!isTizen3,lowLatencyMode:false,backBufferLength:15,maxBufferLength:45,maxMaxBufferLength:90,liveSyncDurationCount:6,liveMaxLatencyDurationCount:20,maxLiveSyncPlaybackRate:1.0,nudgeOffset:0.1,nudgeMaxRetry:2,liveDurationInfinity:true,highBufferWatchdogPeriod:8,startFragPrefetch:true,manifestLoadingTimeOut:15000,manifestLoadingMaxRetry:(isTizen3&&isCustomHttpsPort)?1:4,fragLoadingTimeOut:20000,fragLoadingMaxRetry:10,fragLoadingRetryDelay:350,subtitleTrack:-1,enableWebVTT:false,_xeRelayPortal:false,_xeRelayHdrsMap:relayHdrsMap,xhrSetup:function(xhr,url){function attachHdrs(reqUrl){if(xhr._xeHeadersAttached)return;xhr._xeHeadersAttached=true;var targetUrl=String(reqUrl||url||"");var cfgMap=(hls&&hls.config&&hls.config._xeRelayHdrsMap)||relayHdrsMap;var relayHdrs=cfgMap&&cfgMap[targetUrl];if(relayHdrs){try{for(var rk in relayHdrs){if(Object.prototype.hasOwnProperty.call(relayHdrs,rk)&&relayHdrs[rk])xhr.setRequestHeader(rk,relayHdrs[rk]);}}catch(_){}}var meta=window.__xuperCurrentStreamMeta;if(!meta)return;var hdrs=meta.headers||{};if(meta.headersByUrl&&meta.headersByUrl[targetUrl]){hdrs=meta.headersByUrl[targetUrl];}var cAuth=hdrs["Content-Auth"]||"";if(meta.authByHost){var hm=targetUrl.match(/^https?:\/\/([^\/]+)/i);if(hm&&hm[1]&&meta.authByHost[hm[1]])cAuth=meta.authByHost[hm[1]];}var rBase=(window.XuperRelay&&typeof window.XuperRelay.relayBase==="function")?window.XuperRelay.relayBase():"";var isRelayReq=/workers\.dev/i.test(targetUrl)||(rBase&&targetUrl.indexOf(rBase)===0);try{if(cAuth)xhr.setRequestHeader("Content-Auth",cAuth);if(hdrs["Content-License"])xhr.setRequestHeader("Content-License",hdrs["Content-License"]);if(hdrs.App)xhr.setRequestHeader("App",hdrs.App);if(hdrs["App-Version"])xhr.setRequestHeader("App-Version",hdrs["App-Version"]);var pulseraTok=hdrs["X-Pulsera"]||((/epictvparaiphone\.top|playlatam\.site/i.test(targetUrl))?"1":"");if(isRelayReq&&!relayHdrs){if(targetUrl.indexOf("/stream?")!==-1&&window.XuperRelay&&typeof window.XuperRelay.buildSigHeadersForUrl==="function"){var mSu=/[?&]url=([^&]+)/i.exec(targetUrl);if(mSu){var sHdrs=window.XuperRelay.buildSigHeadersForUrl(decodeURIComponent(mSu[1]));if(sHdrs){xhr.setRequestHeader("X-Eclex-Time",sHdrs["X-Eclex-Time"]);xhr.setRequestHeader("X-Eclex-Duid",sHdrs["X-Eclex-Duid"]);xhr.setRequestHeader("X-Eclex-Sig",sHdrs["X-Eclex-Sig"]);}}}if(hdrs["X-Target-Host"])xhr.setRequestHeader("X-Target-Host",hdrs["X-Target-Host"]);if(hdrs["X-Eclex-Time"])xhr.setRequestHeader("X-Eclex-Time",hdrs["X-Eclex-Time"]);if(hdrs["X-Eclex-Duid"])xhr.setRequestHeader("X-Eclex-Duid",hdrs["X-Eclex-Duid"]);if(hdrs["X-Eclex-Sig"])xhr.setRequestHeader("X-Eclex-Sig",hdrs["X-Eclex-Sig"]);if(hdrs["X-Cookie"])xhr.setRequestHeader("X-Cookie",hdrs["X-Cookie"]);else if(pulseraTok&&pulseraTok!=="1")xhr.setRequestHeader("X-Cookie","__Host-pulsera="+pulseraTok);}if(isRelayReq||/epictvparaiphone\.top|playlatam\.site/i.test(targetUrl)){if(hdrs["X-Llave"])xhr.setRequestHeader("X-Llave",hdrs["X-Llave"]);if(hdrs["X-Aparato"])xhr.setRequestHeader("X-Aparato",hdrs["X-Aparato"]);if(pulseraTok)xhr.setRequestHeader("X-Pulsera",pulseraTok);if(hdrs["X-Cred"])xhr.setRequestHeader("X-Cred",hdrs["X-Cred"]);}}catch(_){}}if(xhr.readyState>=1){attachHdrs(url);}else{var origOpen=xhr.open;xhr.open=function(){var openArgs=Array.prototype.slice.call(arguments);var rawOpenUrl=String(openArgs[1]||url||"");if(pe&&pe._useRelayMedia&&/^https:\/\//i.test(rawOpenUrl)&&window.XuperRelay&&typeof window.XuperRelay.wrapMediaRequest==="function"){var wm=window.XuperRelay.wrapMediaRequest({url:rawOpenUrl},"stream");if(wm&&wm.relayed){openArgs[1]=wm.url;rawOpenUrl=wm.url;xhr._xeWrappedMediaHdrs=wm.headers||{};}}var res=origOpen.apply(xhr,openArgs);if(xhr._xeWrappedMediaHdrs){try{var wkh=xhr._xeWrappedMediaHdrs;if(wkh["X-Eclex-Time"])xhr.setRequestHeader("X-Eclex-Time",wkh["X-Eclex-Time"]);if(wkh["X-Eclex-Duid"])xhr.setRequestHeader("X-Eclex-Duid",wkh["X-Eclex-Duid"]);if(wkh["X-Eclex-Sig"])xhr.setRequestHeader("X-Eclex-Sig",wkh["X-Eclex-Sig"]);}catch(_){}}attachHdrs(rawOpenUrl);return res;};}}};if(window.XuperMediaUtils&&window.XuperMediaUtils.createPngStripLoader){var PngStripLoader=window.XuperMediaUtils.createPngStripLoader(window.Hls);if(PngStripLoader)hlsOpts.loader=PngStripLoader;}var hls=new window.Hls(hlsOpts);pe._hlsInstance=hls;pe._hlsBackupIdx=0;try{hls.subtitleDisplay=false;hls.subtitleTrack=-1;}catch(_){}hls.attachMedia(pe);hls.loadSource(e);hls.on(window.Hls.Events.MANIFEST_PARSED,function(){try{pe.muted=false;pe.volume=1;}catch(_){}try{hls.startLoad(-1);}catch(_){}var s=pe.play();s&&s.catch&&s.catch(function(){try{pe.muted=true;pe.play();}catch(_){}})});setTimeout(function(){if(pe&&pe._hlsInstance===hls&&pe.readyState<2&&hls.streamController&&hls.streamController.state==="IDLE"){try{hls.startLoad(-1);}catch(_){}}},1000);hls.on(window.Hls.Events.ERROR,function(ev,data){console.warn('[Hls player error]',data);if(data&&data.fatal){if(switchToNextLiveBackup())return;var isZeroNetErr=data.type===window.Hls.ErrorTypes.NETWORK_ERROR&&(!data.response||!data.response.code);if(data.type===window.Hls.ErrorTypes.NETWORK_ERROR&&hls.config._xeRelayPortal&&data.response&&data.response.code>=400&&!triedDirectAfterRelay){triedDirectAfterRelay=true;hlsOpts._xeRelayPortal=false;hls.config._xeRelayPortal=false;try{hls.loadSource(e);hls.startLoad();return;}catch(_){}}else if(data.type===window.Hls.ErrorTypes.NETWORK_ERROR&&!(isTizen3&&isZeroNetErr&&isCustomHttpsPort)&&(pe._hlsNetErrCount=(pe._hlsNetErrCount||0)+1)<=1){try{hls.startLoad();return;}catch(_){}}else if(data.type===window.Hls.ErrorTypes.MEDIA_ERROR&&!pe._hlsMediaRecovered){pe._hlsMediaRecovered=true;try{hls.recoverMediaError();return;}catch(_){}}if(!pe._triedFmp4&&tryDirectFmp4(function(){ke.streamError="Error cargando señal HLS";cn(ke.streamError,true);})){pe._triedFmp4=true;try{hls.destroy();pe._hlsInstance=null;}catch(_){}return;}if(!isPulseraHls&&!pe._triedAvFallback&&!pe._skipAvFallback&&!(isTizen3&&window.__xuperCurrentStreamMeta&&window.__xuperCurrentStreamMeta.skipAvOnT3Https)&&window.CactusAVPlay&&window.CactusAVPlay.available()){pe._triedAvFallback=true;try{hls.destroy();pe._hlsInstance=null;}catch(_){}var avUrl=(window.__xuperCurrentStreamMeta&&window.__xuperCurrentStreamMeta.originalUrl)||e;window.CactusAVPlay.start({url:avUrl,title:(ke.playerItem&&ke.playerItem.name)||"Canal en vivo",kind:"live"}).catch(function(){hideLiveChannelLoader();clearLiveWatchdog();ke.streamError=(isTizen3&&isCustomHttpsPort)?"Canal HTTPS no compatible en Tizen 3.0":"Error cargando señal HLS";cn(ke.streamError,true);});return;}try{hls.destroy();pe._hlsInstance=null;}catch(_){}hideLiveChannelLoader();clearLiveWatchdog();ke.streamError=(isTizen3&&isCustomHttpsPort)?"Canal HTTPS no compatible en Tizen 3.0":"Error cargando señal HLS";cn(ke.streamError,true);}});pe.classList.add("is-active"),ue&&(ue.style.display="none");return true;};pe._triedFmp4=false;pe._triedAvFallback=false;pe._skipAvFallback=!!window.__xuperSkipAvFallbackNext;window.__xuperSkipAvFallbackNext=false;pe._hlsNetErrCount=0;pe._hlsMediaRecovered=false;if(isTizen3&&canDirectFmp4){pe._triedFmp4=true;if(tryDirectFmp4(function(){if(!startHlsPlayback()){var bUrls=window.__xuperCurrentBackupUrls||[],ipBak=bUrls.filter(function(u){return u&&!/epictvparaiphone\.top|playlatam\.site/i.test(u);})[0];if(ipBak&&window.CactusAVPlay&&window.CactusAVPlay.available()){window.CactusAVPlay.start({url:ipBak,title:(ke.playerItem&&ke.playerItem.name)||"Canal en vivo",kind:"live"}).catch(function(){ke.streamError="Canal no disponible en Tizen 3.0";cn(ke.streamError,true);});}else{ke.streamError="Canal no disponible en Tizen 3.0";cn(ke.streamError,true);}}}))return;}if(startHlsPlayback())return;if(!pe._triedFmp4&&tryDirectFmp4(function(){ke.streamError="Motor MSE no compatible";cn(ke.streamError,true);}))return;var l=document.createElement("source");l.src=e,l.type=o,pe.appendChild(l);try{pe.src=e}catch(e){}try{pe.currentTime=0}catch(e){}pe.classList.add("is-active"),ue&&(ue.style.display="none");try{pe.load();var s=pe.play();s&&s.catch&&s.catch(function(){pe.error||(ke.streamError="Pulsa OK para iniciar la reproducción",cn(ke.streamError))})}catch(e){ke.streamError="Pulsa OK para iniciar la reproducción",cn(ke.streamError)}}function d(){cn("")}}function un(e,t){var i=Za;function a(){var isSeries=I(e);var a={contentId:e.id,type:isSeries?"0":"1",playbackMode:ke.streamMode,forceRelay:"smooth"===ke.streamMode||"relay"===ke.streamMode,trackIndex:ke.trackIndex||0};var n=ia[ma(e)];if(n&&!Xi&&($i=ya(n.audio)),a.audioTrack=$i||0);if(isSeries){var r=ke.playerEpisode;if(!r&&e.episodes&&e.episodes.length){r=e.episodes[0];ke.playerEpisode=r;}var o=e.seasonId||e.id;a.contentId=o;a.seriesContentId=o;a.type="0";a.columnId=76178;a.episode=r?(Number(r.number||r.seriesNumber)||1):1;}D(a.forceRelay?"resolveSmooth":"resolve",a,function(a,n){if(i===Za){if(a||!n||!1===n.returnValue)return ke.streamError="No se pudo resolver el título"+(a?": "+a:""),cn(ke.streamError),t("");e.streamMime=n.mime||"",e.streamCodec=n.codec||"",n.duration>0?(e.duration=n.duration,ke.playerEpisode&&(ke.playerEpisode.duration=n.duration)):e.duration=e.duration||0,e.subtitles=(n.subtitles&&n.subtitles.length?n.subtitles:(e.subtitles||[])),(ke.playerEpisode&&e.subtitles.length&&(ke.playerEpisode.subtitles=e.subtitles)),(e.subtitles.length&&(window.__xuperSubtitles=e.subtitles)),Ca(e),e.streamAudioInfo=n.audio||"",e.isHls=!!n.isHls;try{window.__xuperStreamInfo={selectedTrack:n.selectedTrack||{},availableTracks:n.availableTracks||[]}}catch(e){}t(n.proxyPath||n.url||"")}})}if(I(e)&&!ke.playerEpisode&&(!e.episodes||!e.episodes.length)&&!e._detailsLoaded)return cn("Cargando capítulos…"),void H(e,function(){i===Za&&a()});a()}function fn(e,t){if(pe){t&&(ke.playerEpisode=t,ke.playerSeasonIndex=ke.detailSeason||0),e&&(ke.playerItem=e);var i=e||ke.playerItem;if(i&&ua(i),dn(),("vod"===ke.playerMode&&startPlayerTicker()),i){if(Xi=!1,$i=0,ga(i),i._portal){var a=t&&(t.number||t.seriesNumber)||"";return cn(a?"Cargando capítulo "+a+"…":"Cargando capítulo…"),void un(i,function(e){e?pn(e):ke.streamError||cn("Sin fuente de reproducción")})}i.streamUrl&&(pn(i.streamUrl),Ca(i))}}}function syncVodStageLayout(isMini){try{if(!isMini){Fa(ea);}else if(pe){pe.classList.remove("aspect-cover","aspect-contain","aspect-16-9","aspect-4-3");}if(se){void se.offsetWidth;}if(pe){void pe.offsetWidth;}window.CactusAVPlay&&window.CactusAVPlay.syncDisplayMode&&window.CactusAVPlay.syncDisplayMode();window.CactusHEVC&&window.CactusHEVC.syncDisplayMode&&window.CactusHEVC.syncDisplayMode();window.CactusVODBrowser&&window.CactusVODBrowser.syncDisplayMode&&window.CactusVODBrowser.syncDisplayMode();if(!isMini&&typeof window.dispatchEvent==="function"){try{var ev=document.createEvent("Event");ev.initEvent("resize",false,false);window.dispatchEvent(ev);}catch(err){}}}catch(e){}}function vn(e,t){se||Xa(),ke.playerMode="vod",cn(""),ke.streamError="";var epTimerPending=!!ke.episodeSwitchTimer;if(ke.episodeSwitchTimer){clearTimeout(ke.episodeSwitchTimer);ke.episodeSwitchTimer=null;}ke.episodeSwitchSeq=(ke.episodeSwitchSeq||0)+1;var prevEp=ke.playerEpisode,isDifferentEp=t&&prevEp&&(String(t.id||t.number)!==String(prevEp.id||prevEp.number));e&&ke.playerItem!==e&&va(),e&&(ke.playerItem=e),t&&(ke.playerEpisode=t),e&&ua(e),ke.playerReturn={screen:"detail",focus:ke.focus};var i=r("screen-player"),a=r("screen-detail");i&&(i.classList.remove("is-mini"),i.classList.add("is-active")),a&&(a.classList.remove("is-active"),a.style.display="none"),ke.screen="player",se.classList.add("is-vod"),bn(),Fe(se),fi();syncVodStageLayout(!1);if(window.__resumeStartTime>0){window.__simulatedCurrentTime=window.__resumeStartTime;if(pe){try{pe.currentTime=window.__resumeStartTime;}catch(err){}}if(window.CactusAVPlay&&window.CactusAVPlay.isActive&&window.CactusAVPlay.isActive()&&window.CactusAVPlay.seekAbsolute){try{window.CactusAVPlay.seekAbsolute(window.__resumeStartTime*1000);}catch(err){}}}else{window.__simulatedCurrentTime=0;}startPlayerTicker();var isPlaying=(pe&&(pe.currentTime>0||!pe.paused))||(window.CactusHEVC&&window.CactusHEVC.isActive&&window.CactusHEVC.isActive())||(window.CactusVODBrowser&&window.CactusVODBrowser.isActive&&window.CactusVODBrowser.isActive())||(window.CactusAVPlay&&window.CactusAVPlay.isActive&&window.CactusAVPlay.isActive());if(!isPlaying||epTimerPending||isDifferentEp||window.__resumeStartTime>0){fn(ke.playerItem,ke.playerEpisode);}else{cn("");}}function hn(e,t,i){"vod"!==e||"detail"!==ke.screen?(se||Xa(),"live"===e&&ht(),ke.playerMode=e,t&&ke.playerItem!==t&&va(),ke.playerItem=t||null,ke.playerEpisode=i||null,"vod"===e&&t&&ua(t),ke.playerReturn={screen:ke.screen,focus:ke.focus},ke.channelsOpen=!1,de.classList.remove("is-active"),ce.classList.remove("is-active"),se.classList.toggle("is-vod","vod"===e),bn(),ze("player"),Fe(se),bn(),"vod"===e?(fi(),(window.__resumeStartTime>0?(window.__simulatedCurrentTime=window.__resumeStartTime):(window.__simulatedCurrentTime=0)),startPlayerTicker(),fn(ke.playerItem,ke.playerEpisode)):(pi(),yn(z[ke.channel],!0))):vn(t,i)}var mn=0,gn=null;function yn(e,t){if(gn&&(clearTimeout(gn),gn=null),e||(e=z[ke.channel]),e&&(e.channelCode||e.streamUrl||e.url)){var sUrl=e.streamUrl||e.url||"";var actCh=window.__xeActiveLiveCh;var isSameCh=!!(actCh&&((e.channelCode&&actCh.channelCode&&String(e.channelCode)===String(actCh.channelCode))||(sUrl&&actCh.url&&String(sUrl)===String(actCh.url))));var isLiveActive=!!(window.__liveHasPlayed||window.__liveConnecting||(pe&&!pe.paused&&pe.currentTime>0)||(window.CactusAVPlay&&window.CactusAVPlay.isActive&&window.CactusAVPlay.isActive())||(window.CactusLiveTV&&window.CactusLiveTV.active&&window.CactusLiveTV.active()));if(!window.__xeForceRetune&&!ke.streamError&&isSameCh&&isLiveActive){bn();pi();return;}window.__xeForceRetune=!1;var i=function(){var t=++mn;dn();window.__xeActiveLiveCh={channelCode:String(e.channelCode||""),url:String(sUrl||""),name:String(e.name||"")};window.__liveHasPlayed=!1;window.__liveConnecting=!0;clearLiveWatchdog();showLiveChannelLoader(e.name||"");cn("");D("resolveLive",sUrl?{channelCode:e.channelCode,streamUrl:sUrl,backupUrls:e.backupUrls||[],name:e.name}:{channelCode:e.channelCode,name:e.name,backupUrls:e.backupUrls||[],liveAddressList:e.liveAddressList},function(err,res){if(t===mn){if(err||!res||!1===res.returnValue){hideLiveChannelLoader();ke.streamError=(err&&err.message)||(res&&res.errorText)||"Canal no disponible por el momento";return void cn(ke.streamError,!0);}var a=res.proxyPath||res.url;if(!a){hideLiveChannelLoader();ke.streamError="Canal sin URL de reproducción";return void cn(ke.streamError,!0);}cn("");pi();pn(a);window.__xeActiveLiveCh={channelCode:String(e.channelCode||""),url:String(sUrl||a||""),name:String(e.name||"")};startLiveWatchdog(t);}})};t?i():gn=setTimeout(i,180)}}function bn(){var e="live"===ke.playerMode,t=z[ke.channel]||{},i=de.querySelector(".pi-index"),a=de.querySelector(".pi-name"),c=de.querySelector(".pi-logo"),star=de.querySelector(".pi-star");if(e){ve&&ve.classList.remove("is-active"),de&&(de.style.display=""),i&&(i.style.display="block",i.textContent=d(t.index||ke.channel+1)),a&&(a.textContent=t.name||""),c&&(c.style.display="block",t.logo?c.style.backgroundImage="url("+t.logo+")":c.style.backgroundImage="");if(star){var curChannelObj=z[ke.channel];var isFav=isChannelFavorite(curChannelObj);if(isFav){star.style.display="none";star.textContent="";}else{star.style.display="block";star.classList.remove("is-fav");star.textContent="☆";}}}else{de&&(de.classList.remove("is-active"),de.style.display="none");var p=ke.playerItem||u[0];if(me){if(I(p)&&ke.playerEpisode){var f=ke.playerEpisode.title||ke.playerEpisode.name,v=ke.playerEpisode.number||ke.playerEpisode.seriesNumber,h=f||(v?"Capítulo "+v:"");me.textContent=h?p.title+" - "+h:p.title}else me.textContent=p.title;}he&&(he.src=p.poster||p.cover||"media/ui/common/bg_placehoder_vertical.png"),oi(pe?pe.currentTime:0,pe?pe.duration:0)}for(var m=0;m<De.length;m++)De[m].classList.toggle("is-current",De[m]._channel===ke.channel);}function Cn(){}function wn(toCats){if("live"===ke.playerMode){ke.channelsOpen=!0;ce.style.zIndex="600";ce.classList.add("is-active");if(pe){try{pe.blur();}catch(e){}}if(!window.__categoryLoading){Ja();}if(toCats){var pill=ce.querySelector(".pc-cat-pill.is-selected")||ce.querySelector(".pc-cat-pill");if(pill){Fe(pill);Ga(ce.querySelector(".pc-categories"),pill);return;}}var e=De.filter(function(x){return x._channel===ke.channel;})[0]||De[0];if(e){Fe(e);scrollChannelIntoView(e);}else{var pill=ce.querySelector(".pc-cat-pill.is-selected")||ce.querySelector(".pc-cat-pill");pill&&(Fe(pill),Ga(ce.querySelector(".pc-categories"),pill));}}}function Sn(){ke.channelsOpen=!1,ce.classList.remove("is-active"),"player"===ke.screen&&Fe(se)}
+function cn(e,isError){if(e&&/cancelad/i.test(String(e))){ke.streamError="";return;}if(e&&!isError&&"live"===ke.playerMode){var ldrEl=r("player-live-loader");if(ldrEl&&ldrEl.classList.contains("is-visible"))return;}fe||(fe=r("player-status")),fe&&(e?(fe.textContent=e,fe.classList.add("is-active"),fe.classList.toggle("is-error",!!isError)):(fe.textContent="",fe.classList.remove("is-active","is-error")))}function pn(e){window.pn=pn;if(pe&&e){e=String(e).replace(/^(https:\/\/[^\/]+):443(\/|$)/i,"$1$2");Ya=e;if(e.indexOf("__cactus_")===0||e.indexOf(".invalid")!==-1){cn("");pe.classList.add("is-active");if(ue)ue.style.display="none";return;}var savedLiveCh="live"===ke.playerMode?window.__xeActiveLiveCh:null;dn();if(savedLiveCh)window.__xeActiveLiveCh=savedLiveCh;var t=/^(http:\/\/127\.0\.0\.1:\d+)/.exec(e);if(t&&(Ka=t[1]),-1!==e.indexOf(":8787/s/")){en=e.split("?")[0];var i=/[?&]start=(\d+)/.exec(e);tn=i?parseInt(i[1],10):0}else en="",tn=0;cn("Conectando con el vídeo…"),ke.streamError="";try{pe.preload="auto"}catch(e){}pe.onerror=function(){var c=pe.error?pe.error.code:0;if(c===4&&(window.__liveConnecting||pe._hlsInstance||"live"===ke.playerMode)){console.warn("[Player video error suppressed code 4 during connect]");return;}ln();clearLiveWatchdog();ke.streamError="Error de video canal (código "+c+")",pe.classList.remove("is-active"),ue&&(ue.style.display="block"),cn(ke.streamError,!0)},pe.onloadeddata=d,pe.oncanplay=function(){ln(),d()},pe.onloadedmetadata=function(){if(d(),"vod"===ke.playerMode){try{Ca(ke.playerItem);}catch(e){}try{getAvailableAudioTracks();if(Vi)updatePsvAudio();if(ji)za();if(!Xi&&pe._hls&&pe._hls.audioTracks&&pe._hls.audioTracks.length>1){var hLat=-1,hEsp=-1,hGen=-1;for(var h=0;h<pe._hls.audioTracks.length;h++){var hl=String(pe._hls.audioTracks[h].lang||pe._hls.audioTracks[h].name||"").toLowerCase();if(/es[-_]?(419|mx|ar|co|pe|cl|lat)|esl|latino/i.test(hl)){if(hLat<0)hLat=h;}else if(/es[-_]?es|castell|esp(?!l)|spain|españa/i.test(hl)){if(hEsp<0)hEsp=h;}else if(/^(es|spa)/i.test(hl)){if(hGen<0)hGen=h;}}var hChosen=(hLat>=0?hLat:(hEsp>=0?hEsp:hGen));if(hChosen>=0){pe._hls.audioTrack=hChosen;$i=hChosen;}}}catch(err){}var e=en?tn:pe.currentTime||0,t=pe&&isFinite(pe.duration)&&pe.duration>0?pe.duration:0,i=ke.playerEpisode&&ke.playerEpisode.duration?ai(ke.playerEpisode.duration):0,a=ke.playerItem&&ke.playerItem.duration?ai(ke.playerItem.duration):0;oi(e,t||i||a||0)}},pe.ondurationchange=function(){if("vod"===ke.playerMode){var e=en?tn+(pe.currentTime||0):pe.currentTime||0,t=pe&&isFinite(pe.duration)&&pe.duration>0?pe.duration:0,i=ke.playerEpisode&&ke.playerEpisode.duration?ai(ke.playerEpisode.duration):0,a=ke.playerItem&&ke.playerItem.duration?ai(ke.playerItem.duration):0;oi(e,t||i||a||0)}},pe.onplaying=function(){window.__onStreamPlaying&&window.__onStreamPlaying();d();},pe.ontimeupdate=function(){if(pe.currentTime>0){window.__onStreamPlaying&&window.__onStreamPlaying();d();if(pe.currentTime!==pe._lastLiveAdvancePos){pe._lastLiveAdvancePos=pe.currentTime;pe._liveStallTimes=[];if(pe._stallCheckTimer){clearTimeout(pe._stallCheckTimer);pe._stallCheckTimer=null;}}}if("vod"===ke.playerMode){var e=en?tn+(pe.currentTime||0):pe.currentTime||0,t=pe&&isFinite(pe.duration)&&pe.duration>0?pe.duration:0,i=ke.playerEpisode&&ke.playerEpisode.duration?ai(ke.playerEpisode.duration):0,a=ke.playerItem&&ke.playerItem.duration?ai(ke.playerItem.duration):0;oi(e,t||i||a||0),sa(e)}},pe.onpause=function(){ri(),"vod"===ke.playerMode&&li("pause")},pe.onplay=function(){"vod"===ke.playerMode&&(li("none"),ri(),ni=setInterval(function(){if("player"===ke.screen&&"vod"===ke.playerMode&&pe&&!pe.paused){var e=en?tn+(pe.currentTime||0):pe.currentTime||0,t=pe&&isFinite(pe.duration)&&pe.duration>0?pe.duration:0,i=ke.playerEpisode&&ke.playerEpisode.duration?ai(ke.playerEpisode.duration):0,a=ke.playerItem&&ke.playerItem.duration?ai(ke.playerItem.duration):0;oi(e,t||i||a||0),sa(e)}},500))},pe._liveStallTimes=[],pe._lastLiveStallTs=0;var switchToNextLiveBackup=function(){var bUrls=window.__xuperCurrentBackupUrls;if(!bUrls||bUrls.length<=1||(pe._hlsBackupIdx||0)+1>=bUrls.length)return false;pe._liveStallTimes=[];if(pe._stallCheckTimer){clearTimeout(pe._stallCheckTimer);pe._stallCheckTimer=null;}pe._hlsBackupIdx=(pe._hlsBackupIdx||0)+1;pe._hlsNetErrCount=0;var nextRaw=bUrls[pe._hlsBackupIdx];console.warn("[Live backup switch -> server #"+(pe._hlsBackupIdx+1)+"]",nextRaw);var applyBackupUrl=function(targetUrl,extraHdrs){if(!targetUrl)return;e=String(targetUrl).replace(/^(https:\/\/[^\/]+):443(\/|$)/i,"$1$2");if(extraHdrs&&window.__xuperCurrentStreamMeta){window.__xuperCurrentStreamMeta.headers=Object.assign({},window.__xuperCurrentStreamMeta.headers||{},extraHdrs);}var hlsInst=pe._hlsInstance;if(hlsInst){try{hlsInst.loadSource(e);hlsInst.startLoad();return;}catch(_){}}if(isTizen3&&/epictvparaiphone\.top|playlatam\.site/i.test(e)&&window.XuperMediaUtils&&window.XuperMediaUtils.startDirectFmp4Live){var hdrs=(window.__xuperCurrentStreamMeta&&window.__xuperCurrentStreamMeta.headers)||{};window.XuperMediaUtils.startDirectFmp4Live(pe,e,hdrs,{onPlaying:function(){d();window.__onStreamPlaying&&window.__onStreamPlaying();},onError:function(){if(!switchToNextLiveBackup()){startHlsPlayback();}}});return;}if(startHlsPlayback())return;if(!/epictvparaiphone\.top|playlatam\.site|api\.entrada-sur\.workers\.dev/i.test(e)&&window.CactusAVPlay&&window.CactusAVPlay.available()){window.CactusAVPlay.start({url:e,title:(ke.playerItem&&ke.playerItem.name)||(z[ke.channel]&&z[ke.channel].name)||"Canal en vivo",kind:"live",onError:function(){switchToNextLiveBackup();}}).catch(function(){switchToNextLiveBackup();});}};if(!/\.m3u8(\?|#|$)|\/perelman\/|workers\.dev/i.test(nextRaw)&&window.XuperEpicSports&&typeof window.XuperEpicSports.resolveCandidate==="function"){window.XuperEpicSports.resolveCandidate(nextRaw).then(function(res){if(res&&res.url)applyBackupUrl(res.url,res.headers);else if(!switchToNextLiveBackup())applyBackupUrl(nextRaw,null);}).catch(function(){if(!switchToNextLiveBackup())applyBackupUrl(nextRaw,null);});}else{applyBackupUrl(nextRaw,null);}return true;};var handleLiveStall=function(forceCount){if("live"!==ke.playerMode)return;var now=Date.now();if(!forceCount&&now-(pe._lastLiveStallTs||0)<2500)return;pe._lastLiveStallTs=now;var sArr=pe._liveStallTimes||(pe._liveStallTimes=[]);sArr.push(now);while(sArr.length&&(now-sArr[0])>35000)sArr.shift();if(sArr.length>=4&&switchToNextLiveBackup())return;if(pe._stallCheckTimer)clearTimeout(pe._stallCheckTimer);pe._stallCheckPos=pe.currentTime||0;pe._stallCheckTimer=setTimeout(function(){pe._stallCheckTimer=null;if("live"===ke.playerMode&&pe&&!pe.paused&&Math.abs((pe.currentTime||0)-(pe._stallCheckPos||0))<0.15){handleLiveStall(true);}},8000);};pe.onwaiting=function(){ke.streamError||cn("Cargando vídeo…");handleLiveStall();},pe.onstalled=function(){ke.streamError||cn("Conectando…");handleLiveStall();};pe.onended=function(){if("vod"===ke.playerMode)handleEpisodeCompletion();};for(var a=ke.playerItem&&ke.playerItem.streamMime||"",n=-1!==e.indexOf(".m3u8")||-1!==a.indexOf("mpegurl")||!(!ke.playerItem||!ke.playerItem.isHls),r={mediaTransportType:n?"HLS":"URI",option:{transmission:{playTime:{start:0}}}},o=(n?"application/vnd.apple.mpegurl":-1!==e.indexOf(".mp4")||-1!==a.indexOf("mp4")?"video/mp4":"video/mp2t")+";mediaOption="+encodeURI(JSON.stringify(r));pe.firstChild;)pe.removeChild(pe.firstChild);pe.removeAttribute("src");try{pe.mediaOption=r}catch(e){}pe._xe401Retried=false;var isPulseraHls=/epictvparaiphone\.top|playlatam\.site|api\.entrada-sur\.workers\.dev|(?:api\.xupereclectic\.xyz|eclex-playlatam\.eclecticempire03\.workers\.dev|tizenxuper-tv\.pages\.dev)\/stream-proxy/i.test(e)||!!(window.__xuperCurrentStreamMeta&&(window.__xuperCurrentStreamMeta.isPulsera||(window.__xuperCurrentStreamMeta.headers&&(window.__xuperCurrentStreamMeta.headers["X-Cred"]||window.__xuperCurrentStreamMeta.headers["X-Llave"]||window.__xuperCurrentStreamMeta.headers["X-Pulsera"]||window.__xuperCurrentStreamMeta.headers["X-Cookie"])))),isTizen3=/Tizen\s*3\.|AppleWebKit\/538/i.test(window.__xeOrigUserAgent||navigator.userAgent||""),canDirectFmp4=!!(isPulseraHls&&window.XuperMediaUtils&&window.XuperMediaUtils.startDirectFmp4Live&&window.CactusFmp4&&(window.MediaSource||window.WebKitMediaSource));function tryDirectFmp4(onFail){if(!canDirectFmp4)return false;var hdrs=(window.__xuperCurrentStreamMeta&&window.__xuperCurrentStreamMeta.headers)||{};pe.classList.add("is-active"),ue&&(ue.style.display="none");return window.XuperMediaUtils.startDirectFmp4Live(pe,e,hdrs,{onPlaying:function(){d();window.__onStreamPlaying&&window.__onStreamPlaying();},onError:function(err){console.warn("[DirectFmp4 fallback err]",err);if(typeof onFail==="function")onFail(err);}});}function startHlsPlayback(){if(!(n&&window.Hls&&window.Hls.isSupported()))return false;if(isPulseraHls&&window.CactusAVPlay&&typeof window.CactusAVPlay.stop==="function"){try{window.CactusAVPlay.stop();}catch(_){}}if(pe._hlsInstance){try{pe._hlsInstance.destroy();}catch(_){}pe._hlsInstance=null;}var isCustomHttpsPort=/^https:\/\/[^\/]+:\d+/i.test(e);var relayHdrsMap={};var triedDirectAfterRelay=false;var hlsOpts={enableWorker:!isTizen3,lowLatencyMode:false,backBufferLength:6,maxBufferLength:32,maxMaxBufferLength:45,liveSyncDurationCount:6,liveMaxLatencyDurationCount:20,maxLiveSyncPlaybackRate:1.0,nudgeOffset:0.1,nudgeMaxRetry:2,liveDurationInfinity:true,highBufferWatchdogPeriod:8,startFragPrefetch:true,manifestLoadingTimeOut:15000,manifestLoadingMaxRetry:(isTizen3&&isCustomHttpsPort)?1:4,fragLoadingTimeOut:20000,fragLoadingMaxRetry:10,fragLoadingRetryDelay:350,subtitleTrack:-1,enableWebVTT:false,_xeRelayPortal:!!(isTizen3&&!isPulseraHls&&!isCustomHttpsPort),_xeRelayHdrsMap:relayHdrsMap,xhrSetup:function(xhr,url){function attachHdrs(reqUrl){if(xhr._xeHeadersAttached)return;xhr._xeHeadersAttached=true;var targetUrl=String(reqUrl||url||"");var cfgMap=(hls&&hls.config&&hls.config._xeRelayHdrsMap)||relayHdrsMap;var relayHdrs=cfgMap&&cfgMap[targetUrl];if(relayHdrs){try{for(var rk in relayHdrs){if(Object.prototype.hasOwnProperty.call(relayHdrs,rk)&&relayHdrs[rk])xhr.setRequestHeader(rk,relayHdrs[rk]);}}catch(_){}}var meta=window.__xuperCurrentStreamMeta;if(!meta)return;var hdrs=meta.headers||{};if(meta.headersByUrl&&meta.headersByUrl[targetUrl]){hdrs=meta.headersByUrl[targetUrl];}var cAuth=hdrs["Content-Auth"]||"";if(meta.authByHost){var hm=targetUrl.match(/^https?:\/\/([^\/]+)/i);if(hm&&hm[1]&&meta.authByHost[hm[1]])cAuth=meta.authByHost[hm[1]];}var rBase=(window.XuperRelay&&typeof window.XuperRelay.relayBase==="function")?window.XuperRelay.relayBase():"";var isRelayReq=(/workers\.dev/i.test(targetUrl)&&!/api\.entrada-sur\.workers\.dev/i.test(targetUrl))||(rBase&&targetUrl.indexOf(rBase)===0);try{if(cAuth)xhr.setRequestHeader("Content-Auth",cAuth);if(hdrs["Content-License"])xhr.setRequestHeader("Content-License",hdrs["Content-License"]);if(hdrs.App)xhr.setRequestHeader("App",hdrs.App);if(hdrs["App-Version"])xhr.setRequestHeader("App-Version",hdrs["App-Version"]);var pulseraTok=hdrs["X-Pulsera"]||"";if(isRelayReq&&!relayHdrs){if(hdrs["X-Target-Host"])xhr.setRequestHeader("X-Target-Host",hdrs["X-Target-Host"]);if(hdrs["X-Eclex-Time"])xhr.setRequestHeader("X-Eclex-Time",hdrs["X-Eclex-Time"]);if(hdrs["X-Eclex-Duid"])xhr.setRequestHeader("X-Eclex-Duid",hdrs["X-Eclex-Duid"]);if(hdrs["X-Eclex-Sig"])xhr.setRequestHeader("X-Eclex-Sig",hdrs["X-Eclex-Sig"]);if(hdrs["X-Cookie"])xhr.setRequestHeader("X-Cookie",hdrs["X-Cookie"]);else if(pulseraTok&&pulseraTok!=="1")xhr.setRequestHeader("X-Cookie","__Host-pulsera="+pulseraTok);}var isOwnPlaylatamApi=/^https?:\/\/(?:api\.xupereclectic\.xyz|eclex-playlatam\.eclecticempire03\.workers\.dev)\//i.test(targetUrl);if(!isOwnPlaylatamApi&&(isRelayReq||/epictvparaiphone\.top|playlatam\.site|api\.entrada-sur\.workers\.dev/i.test(targetUrl))){if(hdrs["X-Cred"])xhr.setRequestHeader("X-Cred",hdrs["X-Cred"]);else if(hdrs["X-Llave"])xhr.setRequestHeader("X-Llave",hdrs["X-Llave"]);if(hdrs["X-Aparato"])xhr.setRequestHeader("X-Aparato",hdrs["X-Aparato"]);if(hdrs["X-Ap"])xhr.setRequestHeader("X-Ap",hdrs["X-Ap"]);if(!hdrs["X-Cred"]&&pulseraTok)xhr.setRequestHeader("X-Pulsera",pulseraTok);}}catch(_){}}if(xhr.readyState>=1){attachHdrs(url);}else{var origOpen=xhr.open;xhr.open=function(){var openArgs=Array.prototype.slice.call(arguments);var rawOpenUrl=String(openArgs[1]||url||"");if(/^https?:\/\/(?:api\.xupereclectic\.xyz|eclex-playlatam\.eclecticempire03\.workers\.dev)\/stream-proxy/i.test(rawOpenUrl)&&window.XuperRelay&&typeof window.XuperRelay.signQueryUrl==="function"){var plUm=/[?&]url=([^&]+)/i.exec(rawOpenUrl);var plDec=plUm?decodeURIComponent(plUm[1]):"";var plSm=/\/perelman\/([a-zA-Z0-9_-]+?)(?:\.m3u8)?(?:[/?#]|$)/i.exec(plDec);if(plSm&&plSm[1]){openArgs[1]=window.XuperRelay.signQueryUrl(rawOpenUrl,"playlatam:"+plSm[1].toLowerCase());rawOpenUrl=openArgs[1];}}if(pe&&pe._useRelayMedia&&/^https:\/\//i.test(rawOpenUrl)&&window.XuperRelay&&typeof window.XuperRelay.wrapMediaRequest==="function"){var wm=window.XuperRelay.wrapMediaRequest({url:rawOpenUrl},"stream");if(wm&&wm.relayed){openArgs[1]=wm.url;rawOpenUrl=wm.url;xhr._xeWrappedMediaHdrs=wm.headers||{};}}var res=origOpen.apply(xhr,openArgs);if(xhr._xeWrappedMediaHdrs){try{var wkh=xhr._xeWrappedMediaHdrs;if(wkh["X-Eclex-Time"])xhr.setRequestHeader("X-Eclex-Time",wkh["X-Eclex-Time"]);if(wkh["X-Eclex-Duid"])xhr.setRequestHeader("X-Eclex-Duid",wkh["X-Eclex-Duid"]);if(wkh["X-Eclex-Sig"])xhr.setRequestHeader("X-Eclex-Sig",wkh["X-Eclex-Sig"]);}catch(_){}}attachHdrs(rawOpenUrl);return res;};}}};if(window.XuperMediaUtils&&window.XuperMediaUtils.createPngStripLoader){var PngStripLoader=window.XuperMediaUtils.createPngStripLoader(window.Hls);if(PngStripLoader)hlsOpts.loader=PngStripLoader;}var hls=new window.Hls(hlsOpts);pe._hlsInstance=hls;pe._hlsBackupIdx=0;try{hls.subtitleDisplay=false;hls.subtitleTrack=-1;}catch(_){}hls.attachMedia(pe);hls.loadSource(e);hls.on(window.Hls.Events.MANIFEST_PARSED,function(){try{pe.muted=false;pe.volume=1;}catch(_){}try{hls.startLoad(-1);}catch(_){}var s=pe.play();s&&s.catch&&s.catch(function(){try{pe.muted=true;pe.play();}catch(_){}})});setTimeout(function(){if(pe&&pe._hlsInstance===hls&&pe.readyState<2&&hls.streamController&&hls.streamController.state==="IDLE"){try{hls.startLoad(-1);}catch(_){}}},1000);hls.on(window.Hls.Events.ERROR,function(ev,data){console.warn('[Hls player error]',data);var errHttpCode=(data&&data.response&&data.response.code)||0;if(errHttpCode===401&&data&&data.type===window.Hls.ErrorTypes.NETWORK_ERROR&&isPulseraHls&&!pe._xe401Retried&&window.XuperEpicSports&&typeof window.XuperEpicSports.renewCredOn401==="function"){pe._xe401Retried=true;window.XuperEpicSports.renewCredOn401(window.__xuperCurrentStreamMeta&&window.__xuperCurrentStreamMeta.headers).then(function(newHdrs){if(newHdrs&&window.__xuperCurrentStreamMeta){window.__xuperCurrentStreamMeta.headers=Object.assign({},window.__xuperCurrentStreamMeta.headers||{},newHdrs);}try{if(pe._hlsInstance===hls){if(/manifestLoadError|levelLoadError/i.test(String(data.details||"")))hls.loadSource(e);hls.startLoad();}}catch(_){}});return;}var isFrozenSeq=!!(data&&data.response&&data.response.text==="Frozen HLS sequence");var isFastFailManifest=!!(data&&data.type===window.Hls.ErrorTypes.NETWORK_ERROR&&(isFrozenSeq||((errHttpCode===502||errHttpCode===503||errHttpCode===403)&&/manifestLoadError|levelLoadError/i.test(String(data.details||"")))));if(isFastFailManifest&&!data.fatal){if(switchToNextLiveBackup())return;try{hls.destroy();pe._hlsInstance=null;}catch(_){}hideLiveChannelLoader();clearLiveWatchdog();ke.streamError=isFrozenSeq?"Señal del canal congelada en origen":"Señal del canal temporalmente no disponible";cn(ke.streamError,true);return;}if(data&&data.fatal){if(switchToNextLiveBackup())return;var isZeroNetErr=data.type===window.Hls.ErrorTypes.NETWORK_ERROR&&(!data.response||!data.response.code);if(data.type===window.Hls.ErrorTypes.NETWORK_ERROR&&hls.config._xeRelayPortal&&data.response&&data.response.code>=400&&!triedDirectAfterRelay){triedDirectAfterRelay=true;hlsOpts._xeRelayPortal=false;hls.config._xeRelayPortal=false;try{hls.loadSource(e);hls.startLoad();return;}catch(_){}}else if(data.type===window.Hls.ErrorTypes.NETWORK_ERROR&&!(isTizen3&&isZeroNetErr&&isCustomHttpsPort)&&(pe._hlsNetErrCount=(pe._hlsNetErrCount||0)+1)<=1){try{hls.startLoad();return;}catch(_){}}else if(data.type===window.Hls.ErrorTypes.MEDIA_ERROR&&!pe._hlsMediaRecovered){pe._hlsMediaRecovered=true;try{hls.recoverMediaError();return;}catch(_){}}if(!pe._triedFmp4&&tryDirectFmp4(function(){ke.streamError="Error cargando señal HLS";cn(ke.streamError,true);})){pe._triedFmp4=true;try{hls.destroy();pe._hlsInstance=null;}catch(_){}return;}if(!isPulseraHls&&!pe._triedAvFallback&&!pe._skipAvFallback&&!(isTizen3&&window.__xuperCurrentStreamMeta&&window.__xuperCurrentStreamMeta.skipAvOnT3Https)&&window.CactusAVPlay&&window.CactusAVPlay.available()){pe._triedAvFallback=true;try{hls.destroy();pe._hlsInstance=null;}catch(_){}var avUrl=(window.__xuperCurrentStreamMeta&&window.__xuperCurrentStreamMeta.originalUrl)||e;window.CactusAVPlay.start({url:avUrl,title:(ke.playerItem&&ke.playerItem.name)||"Canal en vivo",kind:"live"}).catch(function(){hideLiveChannelLoader();clearLiveWatchdog();ke.streamError=(isTizen3&&isCustomHttpsPort)?"Canal HTTPS no compatible en Tizen 3.0":"Error cargando señal HLS";cn(ke.streamError,true);});return;}try{hls.destroy();pe._hlsInstance=null;}catch(_){}hideLiveChannelLoader();clearLiveWatchdog();ke.streamError=(isTizen3&&isCustomHttpsPort)?"Canal HTTPS no compatible en Tizen 3.0":"Error cargando señal HLS";cn(ke.streamError,true);}});pe.classList.add("is-active"),ue&&(ue.style.display="none");return true;}pe._triedFmp4=false;pe._triedAvFallback=false;pe._skipAvFallback=!!window.__xuperSkipAvFallbackNext;window.__xuperSkipAvFallbackNext=false;pe._hlsNetErrCount=0;pe._hlsMediaRecovered=false;if(isTizen3&&canDirectFmp4){pe._triedFmp4=true;if(tryDirectFmp4(function(){if(!startHlsPlayback()){var bUrls=window.__xuperCurrentBackupUrls||[],ipBak=bUrls.filter(function(u){return u&&!/epictvparaiphone\.top|playlatam\.site/i.test(u);})[0];if(ipBak&&window.CactusAVPlay&&window.CactusAVPlay.available()){window.CactusAVPlay.start({url:ipBak,title:(ke.playerItem&&ke.playerItem.name)||"Canal en vivo",kind:"live"}).catch(function(){ke.streamError="Canal no disponible en Tizen 3.0";cn(ke.streamError,true);});}else{ke.streamError="Canal no disponible en Tizen 3.0";cn(ke.streamError,true);}}}))return;}if(startHlsPlayback())return;if(!pe._triedFmp4&&tryDirectFmp4(function(){ke.streamError="Motor MSE no compatible";cn(ke.streamError,true);}))return;var l=document.createElement("source");l.src=e,l.type=o,pe.appendChild(l);try{pe.src=e}catch(e){}try{pe.currentTime=0}catch(e){}pe.classList.add("is-active"),ue&&(ue.style.display="none");try{pe.load();var s=pe.play();s&&s.catch&&s.catch(function(){pe.error||(ke.streamError="Pulsa OK para iniciar la reproducción",cn(ke.streamError))})}catch(e){ke.streamError="Pulsa OK para iniciar la reproducción",cn(ke.streamError)}}function d(){cn("")}}function un(e,t){var i=Za;function a(){var isSeries=I(e);var a={contentId:e.id,type:isSeries?"0":"1",playbackMode:ke.streamMode,forceRelay:"smooth"===ke.streamMode||"relay"===ke.streamMode,trackIndex:ke.trackIndex||0};var n=ia[ma(e)];if(n&&!Xi&&($i=ya(n.audio)),a.audioTrack=$i||0);if(isSeries){var r=ke.playerEpisode;if(!r&&e.episodes&&e.episodes.length){r=e.episodes[0];ke.playerEpisode=r;}var o=e.seasonId||e.id;a.contentId=o;a.seriesContentId=o;a.type="0";a.columnId=76178;a.episode=r?(Number(r.number||r.seriesNumber)||1):1;}D(a.forceRelay?"resolveSmooth":"resolve",a,function(a,n){if(i===Za){if(a||!n||!1===n.returnValue)return ke.streamError="No se pudo resolver el título"+(a?": "+a:""),cn(ke.streamError),t("");e.streamMime=n.mime||"",e.streamCodec=n.codec||"",n.duration>0?(e.duration=n.duration,ke.playerEpisode&&(ke.playerEpisode.duration=n.duration)):e.duration=e.duration||0,e.subtitles=(n.subtitles&&n.subtitles.length?n.subtitles:(e.subtitles||[])),(ke.playerEpisode&&e.subtitles.length&&(ke.playerEpisode.subtitles=e.subtitles)),(e.subtitles.length&&(window.__xuperSubtitles=e.subtitles)),Ca(e),e.streamAudioInfo=n.audio||"",e.isHls=!!n.isHls;try{window.__xuperStreamInfo={selectedTrack:n.selectedTrack||{},availableTracks:n.availableTracks||[]}}catch(e){}t(n.proxyPath||n.url||"")}})}if(I(e)&&!ke.playerEpisode&&(!e.episodes||!e.episodes.length)&&!e._detailsLoaded)return cn("Cargando capítulos…"),void H(e,function(){i===Za&&a()});a()}function fn(e,t){if(pe){t&&(ke.playerEpisode=t,ke.playerSeasonIndex=ke.detailSeason||0),e&&(ke.playerItem=e);var i=e||ke.playerItem;if(i&&ua(i),dn(),("vod"===ke.playerMode&&startPlayerTicker()),i){if(Xi=!1,$i=0,ga(i),i._portal){var a=t&&(t.number||t.seriesNumber)||"";return cn(a?"Cargando capítulo "+a+"…":"Cargando capítulo…"),void un(i,function(e){e?pn(e):ke.streamError||cn("Sin fuente de reproducción")})}i.streamUrl&&(pn(i.streamUrl),Ca(i))}}}function syncVodStageLayout(isMini){try{if(!isMini){Fa(ea);}else if(pe){pe.classList.remove("aspect-cover","aspect-contain","aspect-16-9","aspect-4-3");}if(se){void se.offsetWidth;}if(pe){void pe.offsetWidth;}window.CactusAVPlay&&window.CactusAVPlay.syncDisplayMode&&window.CactusAVPlay.syncDisplayMode();window.CactusHEVC&&window.CactusHEVC.syncDisplayMode&&window.CactusHEVC.syncDisplayMode();window.CactusVODBrowser&&window.CactusVODBrowser.syncDisplayMode&&window.CactusVODBrowser.syncDisplayMode();if(!isMini&&typeof window.dispatchEvent==="function"){try{var ev=document.createEvent("Event");ev.initEvent("resize",false,false);window.dispatchEvent(ev);}catch(err){}}}catch(e){}}function vn(e,t){se||Xa(),ke.playerMode="vod",cn(""),ke.streamError="";var epTimerPending=!!ke.episodeSwitchTimer;if(ke.episodeSwitchTimer){clearTimeout(ke.episodeSwitchTimer);ke.episodeSwitchTimer=null;}ke.episodeSwitchSeq=(ke.episodeSwitchSeq||0)+1;var prevEp=ke.playerEpisode,isDifferentEp=t&&prevEp&&(String(t.id||t.number)!==String(prevEp.id||prevEp.number));e&&ke.playerItem!==e&&va(),e&&(ke.playerItem=e),t&&(ke.playerEpisode=t),e&&ua(e),ke.playerReturn={screen:"detail",focus:ke.focus};var i=r("screen-player"),a=r("screen-detail");i&&(i.classList.remove("is-mini"),i.classList.add("is-active")),a&&(a.classList.remove("is-active"),a.style.display="none"),ke.screen="player",se.classList.add("is-vod"),bn(),Fe(se),fi();syncVodStageLayout(!1);if(window.__resumeStartTime>0){window.__simulatedCurrentTime=window.__resumeStartTime;if(pe){try{pe.currentTime=window.__resumeStartTime;}catch(err){}}if(window.CactusAVPlay&&window.CactusAVPlay.isActive&&window.CactusAVPlay.isActive()&&window.CactusAVPlay.seekAbsolute){try{window.CactusAVPlay.seekAbsolute(window.__resumeStartTime*1000);}catch(err){}}}else{window.__simulatedCurrentTime=0;}startPlayerTicker();var isPlaying=(pe&&(pe.currentTime>0||!pe.paused))||(window.CactusHEVC&&window.CactusHEVC.isActive&&window.CactusHEVC.isActive())||(window.CactusVODBrowser&&window.CactusVODBrowser.isActive&&window.CactusVODBrowser.isActive())||(window.CactusAVPlay&&window.CactusAVPlay.isActive&&window.CactusAVPlay.isActive());if(!isPlaying||epTimerPending||isDifferentEp||window.__resumeStartTime>0){fn(ke.playerItem,ke.playerEpisode);}else{cn("");}}function hn(e,t,i){"vod"!==e||"detail"!==ke.screen?(se||Xa(),"live"===e&&(ht(!0),r("screen-player")&&(r("screen-player").classList.remove("is-mini"),r("screen-player").classList.remove("is-live-preview")),syncVodStageLayout(!1)),ke.playerMode=e,t&&ke.playerItem!==t&&va(),ke.playerItem=t||null,ke.playerEpisode=i||null,"vod"===e&&t&&ua(t),ke.playerReturn={screen:ke.screen,focus:ke.focus},ke.channelsOpen=!1,de.classList.remove("is-active"),ce.classList.remove("is-active"),se.classList.toggle("is-vod","vod"===e),bn(),ze("player"),Fe(se),bn(),"vod"===e?(fi(),(window.__resumeStartTime>0?(window.__simulatedCurrentTime=window.__resumeStartTime):(window.__simulatedCurrentTime=0)),startPlayerTicker(),fn(ke.playerItem,ke.playerEpisode)):(pi(),yn(z[ke.channel],!0))):vn(t,i)}var mn=0,gn=null;function yn(e,t){if(gn&&(clearTimeout(gn),gn=null),e||(e=z[ke.channel]),e&&(e.channelCode||e.streamUrl||e.url)){if(t||window.__xeUserPickedChannel)saveLastLiveChannel(e);var sUrl=e.streamUrl||e.url||"";var actCh=window.__xeActiveLiveCh;var isSameCh=!!(actCh&&((e.channelCode&&actCh.channelCode&&String(e.channelCode)===String(actCh.channelCode))||(sUrl&&actCh.url&&String(sUrl)===String(actCh.url))));var isLiveActive=!!(window.__liveHasPlayed||window.__liveConnecting||(pe&&!pe.paused&&pe.currentTime>0)||(window.CactusAVPlay&&window.CactusAVPlay.isActive&&window.CactusAVPlay.isActive())||(window.CactusLiveTV&&window.CactusLiveTV.active&&window.CactusLiveTV.active()));if(!window.__xeForceRetune&&!ke.streamError&&isSameCh&&isLiveActive){bn();pi();return;}window.__xeForceRetune=!1;var i=function(){var t=++mn;dn();window.__xeActiveLiveCh={channelCode:String(e.channelCode||""),url:String(sUrl||""),name:String(e.name||"")};window.__liveHasPlayed=!1;window.__liveConnecting=!0;clearLiveWatchdog();showLiveChannelLoader(e.name||"");cn("");D("resolveLive",sUrl?{channelCode:e.channelCode,streamUrl:sUrl,backupUrls:e.backupUrls||[],name:e.name}:{channelCode:e.channelCode,name:e.name,backupUrls:e.backupUrls||[],liveAddressList:e.liveAddressList},function(err,res){if(t===mn){if(err||!res||!1===res.returnValue){hideLiveChannelLoader();ke.streamError=(err&&err.message)||(res&&res.errorText)||"Canal no disponible por el momento";return void cn(ke.streamError,!0);}var a=res.proxyPath||res.url;if(!a){hideLiveChannelLoader();ke.streamError="Canal sin URL de reproducción";return void cn(ke.streamError,!0);}cn("");pi();pn(a);window.__xeActiveLiveCh={channelCode:String(e.channelCode||""),url:String(sUrl||a||""),name:String(e.name||"")};startLiveWatchdog(t);}})};t?i():gn=setTimeout(i,180)}}function bn(){var e="live"===ke.playerMode,t=z[ke.channel]||{},i=de.querySelector(".pi-index"),a=de.querySelector(".pi-name"),c=de.querySelector(".pi-logo"),star=de.querySelector(".pi-star");if(e){ve&&ve.classList.remove("is-active"),de&&(de.style.display=""),i&&(i.style.display="block",i.textContent=d(t.index||ke.channel+1)),a&&(a.textContent=t.name||""),c&&(c.style.display="block",t.logo?c.style.backgroundImage="url("+t.logo+")":c.style.backgroundImage="");if(star){var curChannelObj=z[ke.channel];var isFav=isChannelFavorite(curChannelObj);if(isFav){star.style.display="none";star.textContent="";}else{star.style.display="block";star.classList.remove("is-fav");star.textContent="☆";}}}else{de&&(de.classList.remove("is-active"),de.style.display="none");var p=ke.playerItem||u[0];if(me){if(I(p)&&ke.playerEpisode){var f=ke.playerEpisode.title||ke.playerEpisode.name,v=ke.playerEpisode.number||ke.playerEpisode.seriesNumber,h=f||(v?"Capítulo "+v:"");me.textContent=h?p.title+" - "+h:p.title}else me.textContent=p.title;}he&&(he.src=p.poster||p.cover||"media/ui/common/bg_placehoder_vertical.png"),oi(pe?pe.currentTime:0,pe?pe.duration:0)}for(var m=0;m<De.length;m++)De[m].classList.toggle("is-current",De[m]._channel===ke.channel);}function Cn(){}function wn(toCats){if("live"===ke.playerMode){ke.channelsOpen=!0;de&&de.classList.remove("is-active");ce.style.zIndex="600";ce.classList.add("is-active");if(pe){try{pe.blur();}catch(e){}}if(!ce.querySelector(".pc-cat-pill"))Qa();if(!window.__categoryLoading){Ja();}if(toCats){var pill=ce.querySelector(".pc-cat-pill.is-selected")||ce.querySelector(".pc-cat-pill");if(pill){Fe(pill);Ga(ce.querySelector(".pc-categories"),pill);return;}}var e=De.filter(function(x){return x._channel===ke.channel;})[0]||De[0];if(e){Fe(e);scrollChannelIntoView(e);}else{var pill=ce.querySelector(".pc-cat-pill.is-selected")||ce.querySelector(".pc-cat-pill");pill&&(Fe(pill),Ga(ce.querySelector(".pc-categories"),pill));}}}function Sn(){if(ce&&ce.classList.contains("is-inline-search")){ce.classList.remove("is-inline-search");isLiveSearchOpen=!1;}ke.channelsOpen=!1,ce.classList.remove("is-active"),"player"===ke.screen&&Fe(se)}
 /* =============================================================================
    LIVE CHANNEL SEARCH & EXTERNAL BOTTOM BAR LOGIC (Inside IIFE)
    ============================================================================= */
@@ -2831,7 +3414,7 @@ function setupLiveTvExternalBottomBar(container){
   if(!container) return;
   var bar = n("div", "live-bottom-bar");
 
-  var favSvg = '<svg viewBox="0 0 24 24" class="live-btn-svg" aria-hidden="true"><path fill="currentColor" d="M12 17.27L18.18 21l-1.64-7.03L22 9.24l-7.19-.61L12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21z"/></svg>';
+  var favSvg = '<svg viewBox="0 0 24 24" class="live-btn-svg" aria-hidden="true"><path d="M12 1.8l3.1 6.3 6.95 1.01-5.02 4.9 1.18 6.92L12 17.65l-6.21 3.28 1.18-6.92-5.02-4.9 6.95-1.01L12 1.8z" fill="currentColor"/><path d="M12 4.5l1.8 3.7 4.1.6-2.9 2.8.7 4.1L12 13.7" fill="#ffffff" opacity="0.28"/></svg>';
   var bFavs = n("button", "live-bottom-btn btn-fav focusable");
   bFavs.innerHTML = favSvg;
   bFavs.setAttribute("title", "Favoritos");
@@ -2862,12 +3445,14 @@ function setupLiveTvExternalBottomBar(container){
   bar.appendChild(bFavs);
   liveBtnFavs = bFavs;
 
-  var searchSvg = '<svg viewBox="0 0 24 24" class="live-btn-svg" aria-hidden="true"><path fill="currentColor" d="M15.5 14h-.79l-.28-.27A6.471 6.471 0 0 0 16 9.5 6.5 6.5 0 1 0 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z"/></svg>';
+  var searchSvg = '<svg viewBox="0 0 24 24" class="live-btn-svg" aria-hidden="true"><circle cx="10" cy="10" r="6.8" fill="currentColor" opacity="0.22"/><circle cx="10" cy="10" r="6.5" fill="none" stroke="currentColor" stroke-width="2.8"/><path d="M15.2 15.2L21 21" stroke="currentColor" stroke-width="3.4" stroke-linecap="round"/><path d="M7.5 7.4a3.2 3.2 0 0 1 3.6-0.7" stroke="#ffffff" stroke-width="2" stroke-linecap="round" opacity="0.85"/></svg>';
   var bSearch = n("button", "live-bottom-btn btn-search focusable");
   bSearch.innerHTML = searchSvg;
   bSearch.setAttribute("title", "Buscar");
   bSearch.setAttribute("aria-label", "Buscar");
   bSearch._activate = function(){
+    if("player" !== ke.screen) hn("live");
+    wn(false);
     openLiveChannelSearch("external");
   };
   bSearch._onMove = function(dir){
@@ -2875,7 +3460,7 @@ function setupLiveTvExternalBottomBar(container){
     if("right" === dir) return liveBtnCats && Fe(liveBtnCats), !0;
     if("up" === dir) return X && Fe(X), !0;
     if("down" === dir){
-      if(isLiveCatsOpen && liveCatsDrawer && liveCatsDrawer.firstChild) return Fe(liveCatsDrawer.firstChild), !0;
+      if(isLiveCatsOpen && liveCatsDrawer && (liveCatsDrawer._visibleFirst || liveCatsDrawer.firstChild)) return Fe(liveCatsDrawer._visibleFirst || liveCatsDrawer.firstChild), !0;
       return !0;
     }
     return !1;
@@ -2883,7 +3468,7 @@ function setupLiveTvExternalBottomBar(container){
   bar.appendChild(bSearch);
   liveBtnSearch = bSearch;
 
-  var catsSvg = '<svg viewBox="0 0 24 24" class="live-btn-svg" aria-hidden="true"><rect x="3" y="3" width="7.5" height="7.5" rx="2" fill="currentColor"/><rect x="13.5" y="3" width="7.5" height="7.5" rx="2" fill="currentColor"/><rect x="3" y="13.5" width="7.5" height="7.5" rx="2" fill="currentColor"/><rect x="13.5" y="13.5" width="7.5" height="7.5" rx="2" fill="currentColor"/></svg>';
+  var catsSvg = '<svg viewBox="0 0 24 24" class="live-btn-svg" aria-hidden="true"><rect x="2.5" y="2.5" width="8.5" height="8.5" rx="2.5" fill="currentColor"/><rect x="13" y="2.5" width="8.5" height="8.5" rx="2.5" fill="currentColor" opacity="0.55"/><rect x="2.5" y="13" width="8.5" height="8.5" rx="2.5" fill="currentColor" opacity="0.55"/><rect x="13" y="13" width="8.5" height="8.5" rx="4.25" fill="#ffffff" opacity="0.9"/></svg>';
   var bCats = n("button", "live-bottom-btn btn-cats focusable");
   bCats.innerHTML = catsSvg;
   bCats.setAttribute("title", "Categorías");
@@ -2896,7 +3481,7 @@ function setupLiveTvExternalBottomBar(container){
     if("right" === dir) return Me.length && Fe(Me[0]), !0;
     if("up" === dir) return X && Fe(X), !0;
     if("down" === dir){
-      if(isLiveCatsOpen && liveCatsDrawer && liveCatsDrawer.firstChild) return Fe(liveCatsDrawer.firstChild), !0;
+      if(isLiveCatsOpen && liveCatsDrawer && (liveCatsDrawer._visibleFirst || liveCatsDrawer.firstChild)) return Fe(liveCatsDrawer._visibleFirst || liveCatsDrawer.firstChild), !0;
       return !0;
     }
     return !1;
@@ -2980,11 +3565,19 @@ function renderLiveCategoriesDrawerPills(){
       };
       pill._onMove = function(dir){
         if("left" === dir){
-          if(cIdx > 0 && pills[cIdx - 1]) return Fe(pills[cIdx - 1]), Ga(liveCatsDrawer, pills[cIdx - 1]), !0;
+          if(cIdx > 0 && pills[cIdx - 1]){
+            layoutLiveCategoryWindow(liveCatsDrawer, pills, cIdx - 1);
+            Fe(pills[cIdx - 1]);
+            return !0;
+          }
           return Ee[0] && Fe(Ee[0]), !0;
         }
         if("right" === dir){
-          if(cIdx < pills.length - 1 && pills[cIdx + 1]) return Fe(pills[cIdx + 1]), Ga(liveCatsDrawer, pills[cIdx + 1]), !0;
+          if(cIdx < pills.length - 1 && pills[cIdx + 1]){
+            layoutLiveCategoryWindow(liveCatsDrawer, pills, cIdx + 1);
+            Fe(pills[cIdx + 1]);
+            return !0;
+          }
           return !0;
         }
         if("up" === dir){
@@ -2998,24 +3591,80 @@ function renderLiveCategoriesDrawerPills(){
   }
   if(pills.length){
     var sel = pills.filter(function(p){ return p.classList.contains("is-selected"); })[0] || pills[0];
-    if(sel){
-      Fe(sel);
-      Ga(liveCatsDrawer, sel);
+    var selIdx = pills.indexOf(sel);
+    if(selIdx < 0) selIdx = 0;
+    layoutLiveCategoryWindow(liveCatsDrawer, pills, selIdx);
+    if(sel) Fe(sel);
+  }
+}
+
+function layoutLiveCategoryWindow(drawer, pills, focusIdx){
+  if(!drawer || !pills || !pills.length) return;
+  var maxW = (drawer.clientWidth || 1280) - 28;
+  var gap = 12;
+  var i;
+  // Reset styles to measure natural widths
+  for(i = 0; i < pills.length; i++){
+    pills[i].style.display = "inline-flex";
+    pills[i].style.flex = "0 0 auto";
+    pills[i].style.webkitBoxFlex = "0";
+    pills[i].style.justifyContent = "center";
+    pills[i].style.marginRight = gap + "px";
+  }
+  var widths = [];
+  for(i = 0; i < pills.length; i++){
+    widths.push(pills[i].offsetWidth || 120);
+  }
+  var start = drawer._winStart || 0;
+  if(focusIdx < start) start = focusIdx;
+  if(start >= pills.length) start = 0;
+
+  // Compute how many whole pills fit from `start`
+  function fitFrom(s){
+    var sum = 0, e = s;
+    for(var k = s; k < widths.length; k++){
+      var add = widths[k] + (k > s ? gap : 0);
+      if(k > s && sum + add > maxW) break;
+      sum += add;
+      e = k;
+    }
+    return e;
+  }
+  var end = fitFrom(start);
+  while(focusIdx > end && start < focusIdx){
+    start++;
+    end = fitFrom(start);
+  }
+  drawer._winStart = start;
+  drawer._visibleFirst = pills[start] || null;
+  drawer.scrollLeft = 0;
+
+  for(i = 0; i < pills.length; i++){
+    if(i >= start && i <= end){
+      pills[i].style.display = "inline-flex";
+      pills[i].style.flex = "1 0 auto";
+      pills[i].style.webkitBoxFlex = "1";
+      pills[i].style.justifyContent = "center";
+      pills[i].style.marginRight = (i === end ? "0px" : gap + "px");
+    } else {
+      pills[i].style.display = "none";
     }
   }
 }
 
 function openLiveChannelSearch(mode){
   isLiveSearchOpen = !0;
-  lcsSearchMode = mode || "external";
+  lcsSearchMode = mode || "internal";
   lcsCurrentQuery = "";
-  var overlay = r("live-channel-search-overlay");
-  if(!overlay) return;
-  overlay.classList.add("is-active");
-  renderLiveSearchKeyboard();
-  updateLiveChannelSearchUI();
-  var firstKey = lcsKeys[0] || r("lcs-feedback");
-  if(firstKey) Fe(firstKey);
+  if(!ce){ se || Xa(); }
+  if(ce){
+    if(!ce.classList.contains("is-active")) wn(false);
+    ce.classList.add("is-inline-search");
+    renderInlineChannelSearchKeyboard();
+    updateLiveChannelSearchUI();
+    var firstKey = lcsKeys[0] || r("pc-is-back");
+    if(firstKey) Fe(firstKey, true);
+  }
 
   if(!window.__masterChannelPool || window.__masterChannelPool.length < 30){
     try {
@@ -3052,65 +3701,58 @@ function closeLiveChannelSearch(){
     clearTimeout(lcsSearchDebounceTimer);
     lcsSearchDebounceTimer = null;
   }
-  var overlay = r("live-channel-search-overlay");
-  if(overlay) overlay.classList.remove("is-active");
-  if("internal" === lcsSearchMode){
-    if(ce){
-      var pill = ce.querySelector(".pc-cat-pill.is-search") || ce.querySelector(".pc-cat-pill");
-      if(pill) Fe(pill);
-      else if(De.length) Fe(De[0]);
-      else if(se) Fe(se);
-    } else if(se) Fe(se);
-  } else {
-    if(liveBtnSearch) Fe(liveBtnSearch);
-    else if(X) Fe(X);
+  if(ce){
+    ce.classList.remove("is-inline-search");
+    updatePcMeta(rt ? rt.name : "Todos", z.length, !!window.__categoryLoading);
+    var pill = ce.querySelector(".pc-cat-pill.is-search") || ce.querySelector(".pc-cat-pill");
+    if(pill) Fe(pill);
+    else if(De.length) Fe(De[0]);
+    else if(se) Fe(se);
+  } else if(se){
+    Fe(se);
   }
 }
 
-var lcsSearchNumeric = false;
-var lcsLastKeyCol = 0;
-function renderLiveSearchKeyboard(){
-  var kb = r("lcs-keyboard"), actBox = r("lcs-actions"), closeBtn = r("lcs-feedback");
+function renderInlineChannelSearchKeyboard(){
+  var kb = r("pc-is-keyboard"), actBox = r("pc-is-actions"), backBtn = r("pc-is-back");
   if(!kb) return;
   o(kb);
   lcsKeys = [];
-
-  // Letters strictly without accents: 27 letters + 1 space = exactly 28 keys (4 rows of 7)
-  // Perfectly aligned with A-G, H-N, Ñ-T, U-␣ columns!
   var letterRows = [
-    ["A","B","C","D","E","F","G"],
-    ["H","I","J","K","L","M","N"],
-    ["Ñ","O","P","Q","R","S","T"],
-    ["U","V","W","X","Y","Z"," "]
+    ["A","B","C","D","E","F"],
+    ["G","H","I","J","K","L"],
+    ["M","N","Ñ","O","P","Q"],
+    ["R","S","T","U","V","W"],
+    ["X","Y","Z"," "]
   ];
   var numberRows = [
-    ["1","2","3","4","5","6","7"],
-    ["8","9","0","-",".","/"," "],
-    ["#","*","+","=","_",":","?"]
+    ["1","2","3","4","5","6"],
+    ["7","8","9","0","-","."],
+    ["/","#","*","+","_",":"],
+    ["(",")","&","!","?","@"],
+    ["=","~","%"," "]
   ];
   var rows = lcsSearchNumeric ? numberRows : letterRows;
-
   var rowsGrid = [];
   for(var rIdx = 0; rIdx < rows.length; rIdx++){
-    var rowEl = n("div", "lcs-kb-row");
+    var rowEl = n("div", "pc-is-row");
     var chars = rows[rIdx];
     var rowKeys = [];
     (function(charsInRow, rowI, rArr){
       for(var cIdx = 0; cIdx < charsInRow.length; cIdx++){
         (function(ch, colI){
           var isSpace = (" " === ch);
-          var key = n("div", "lcs-kb-key focusable" + (isSpace ? " space" : ""), isSpace ? "" : ch);
+          var key = n("div", "pc-is-key focusable" + (isSpace ? " space" : ""));
+          if(isSpace){
+            key.innerHTML = '<svg class="pc-is-space-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10v4a1 1 0 0 0 1 1h16a1 1 0 0 0 1 -1v-4"/></svg>';
+          } else {
+            key.textContent = ch;
+          }
           key._char = ch;
           key._rowI = rowI;
           key._colI = colI;
-          key._onFocus = function(){
-            lcsLastFocusedKey = key;
-            lcsLastKeyCol = colI;
-          };
-          key._activate = function(){
-            lcsCurrentQuery += ch;
-            updateLiveChannelSearchUI();
-          };
+          key._onFocus = function(){ lcsLastFocusedKey = key; lcsLastKeyCol = colI; };
+          key._activate = function(){ lcsCurrentQuery += ch; updateLiveChannelSearchUI(); };
           key._onMove = function(dir){
             lcsLastFocusedKey = key;
             lcsLastKeyCol = colI;
@@ -3130,7 +3772,7 @@ function renderLiveSearchKeyboard(){
                 if(prevRow[targetCol]) return Fe(prevRow[targetCol], true), !0;
               }
               if(actBox && actBox.children.length){
-                var actTarget = (colI <= 1) ? 0 : ((colI <= 3) ? 1 : ((colI <= 4) ? 2 : 3));
+                var actTarget = (colI <= 1) ? 0 : ((colI <= 3) ? 1 : 2);
                 if(actBox.children[actTarget]) return Fe(actBox.children[actTarget], true), !0;
               }
               return !0;
@@ -3141,7 +3783,6 @@ function renderLiveSearchKeyboard(){
                 var targetCol = Math.min(colI, nextRow.length - 1);
                 if(nextRow[targetCol]) return Fe(nextRow[targetCol], true), !0;
               }
-              if(closeBtn) return Fe(closeBtn, true), !0;
               return !0;
             }
             return !1;
@@ -3155,34 +3796,27 @@ function renderLiveSearchKeyboard(){
     rowsGrid.push(rowKeys);
     kb.appendChild(rowEl);
   }
-
   if(actBox){
     o(actBox);
     var actList = [
-      {cls: "switch", w: 108},
-      {cls: "clear", w: 108},
-      {cls: "del", w: 108},
-      {cls: "go", w: 134}
+      {cls: "switch", label: lcsSearchNumeric ? "ABC" : "123"},
+      {cls: "clear", svg: '<path d="M4 7l16 0"/><path d="M10 11l0 6"/><path d="M14 11l0 6"/><path d="M5 7l1 12a2 2 0 0 0 2 2h8a2 2 0 0 0 2 -2l1 -12"/><path d="M9 7v-3a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v3"/>'},
+      {cls: "del", svg: '<path d="M20 6a1 1 0 0 1 1 1v10a1 1 0 0 1 -1 1h-11l-5 -5a1.5 1.5 0 0 1 0 -2l5 -5z"/><path d="M12 10l4 4m0 -4l-4 4"/>'}
     ];
     for(var aIdx = 0; aIdx < actList.length; aIdx++){
       (function(item, idx){
-        var btn = n("div", "lcs-action focusable " + item.cls);
-        if("go" === item.cls){
-          btn.textContent = "Busca";
+        var btn = n("button", "pc-is-act focusable " + item.cls);
+        if(item.svg){
+          btn.innerHTML = '<svg class="pc-is-act-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + item.svg + '</svg>';
         } else {
-          var ico = n("div", "ico");
-          if("switch" === item.cls){
-            ico.style.backgroundImage = "url(media/ui/search/" + (lcsSearchNumeric ? "ic_vod_search_abc_default.png" : "ic_vod_search_123_default.png") + ")";
-          }
-          btn.appendChild(ico);
+          btn.textContent = item.label;
         }
-        btn._kind = item.cls;
         btn._onFocus = function(){ lcsLastFocusedKey = btn; };
         btn._activate = function(){
           if("switch" === item.cls){
             lcsSearchNumeric = !lcsSearchNumeric;
-            renderLiveSearchKeyboard();
-            var swBtn = actBox.querySelector(".lcs-action.switch");
+            renderInlineChannelSearchKeyboard();
+            var swBtn = actBox.querySelector(".pc-is-act.switch");
             if(swBtn) Fe(swBtn, true);
           } else if("clear" === item.cls){
             lcsCurrentQuery = "";
@@ -3192,8 +3826,6 @@ function renderLiveSearchKeyboard(){
               lcsCurrentQuery = lcsCurrentQuery.slice(0, -1);
               updateLiveChannelSearchUI(true);
             }
-          } else if("go" === item.cls){
-            if(lcsResultItems.length) Fe(lcsResultItems[0]);
           }
         };
         btn._onMove = function(dir){
@@ -3208,12 +3840,13 @@ function renderLiveSearchKeyboard(){
           }
           if("down" === dir){
             if(rowsGrid && rowsGrid.length && rowsGrid[0].length){
-              var targetCol = (0 === idx) ? 0 : ((1 === idx) ? 2 : ((2 === idx) ? 4 : 6));
-              return Fe(rowsGrid[0][targetCol], true), !0;
+              var tc = (idx === 0) ? 0 : ((idx === 1) ? 2 : 4);
+              return Fe(rowsGrid[0][tc], true), !0;
             }
             return !0;
           }
           if("up" === dir){
+            if(backBtn) return Fe(backBtn, true), !0;
             return !0;
           }
           return !1;
@@ -3222,44 +3855,30 @@ function renderLiveSearchKeyboard(){
       })(actList[aIdx], aIdx);
     }
   }
-
-  if(closeBtn){
-    closeBtn._onFocus = function(){ lcsLastFocusedKey = closeBtn; };
-    closeBtn._activate = function(){
-      closeLiveChannelSearch();
-    };
-    closeBtn._onMove = function(dir){
-      if("up" === dir){
-        if(rowsGrid && rowsGrid.length){
-          var lastR = rowsGrid[rowsGrid.length - 1];
-          if(lastR && lastR.length){
-            var retCol = Math.min(Math.max(0, lcsLastKeyCol || 0), lastR.length - 1);
-            return Fe(lastR[retCol], true), !0;
-          }
-        }
-        return !0;
-      }
-      if("down" === dir){
-        return !0;
-      }
-      if("right" === dir){
-        if(lcsResultItems.length) return Fe(lcsResultItems[0]), !0;
-        return !0;
-      }
+  if(backBtn){
+    backBtn._onFocus = function(){ lcsLastFocusedKey = backBtn; };
+    backBtn._activate = function(){ closeLiveChannelSearch(); };
+    backBtn._onMove = function(dir){
+      if("down" === dir && actBox && actBox.children.length) return Fe(actBox.children[0], true), !0;
+      if("right" === dir && lcsResultItems.length) return Fe(lcsResultItems[0]), !0;
+      if("up" === dir || "left" === dir || "down" === dir || "right" === dir) return !0;
       return !1;
     };
   }
 }
 
+var lcsSearchNumeric = false;
+var lcsLastKeyCol = 0;
+
 var lcsSearchDebounceTimer = null;
 function updateLiveChannelSearchUI(immediate){
-  var qBox = r("lcs-query-text");
+  var qBox = r("pc-is-query-text");
   if(qBox){
     if(lcsCurrentQuery && lcsCurrentQuery.length > 0){
       qBox.textContent = lcsCurrentQuery;
       qBox.style.color = "#ffffff";
     } else {
-      qBox.textContent = "Buscar canales en vivo...";
+      qBox.textContent = "Buscar canal...";
       qBox.style.color = "#94a3b8";
     }
   }
@@ -3314,8 +3933,7 @@ function getSearchChannelPool(){
 }
 
 function executeLiveChannelSearch(rawQuery){
-  var resList = r("lcs-results-list");
-  var countEl = r("lcs-results-count");
+  var resList = r("pc-is-results");
   if(!resList) return;
   o(resList);
   lcsResultItems = [];
@@ -3324,7 +3942,7 @@ function executeLiveChannelSearch(rawQuery){
   var pool = getSearchChannelPool();
 
   if(!q){
-    if(countEl) countEl.textContent = pool.length + " canales disponibles";
+    updatePcMeta("Buscar", pool.length, !1);
     var hint = n("div", "lcs-empty-hint", "Escribe en el teclado para buscar canales en vivo…");
     resList.appendChild(hint);
     return;
@@ -3364,7 +3982,7 @@ function executeLiveChannelSearch(rawQuery){
   sortChannelsAlphaNumFirst(tier3);
   var matches = tier1.concat(tier2).concat(tier3);
 
-  if(countEl) countEl.textContent = matches.length + (matches.length === 1 ? " canal encontrado" : " canales encontrados");
+  updatePcMeta("Buscar", matches.length, !1);
 
   if(!matches.length){
     var noRes = n("div", "lcs-empty-hint", 'No se encontraron canales para "' + rawQuery + '"');
@@ -3389,18 +4007,7 @@ function executeLiveChannelSearch(rawQuery){
           item._logoImg = logoImg;
           if(mIdx < 12){
             logoImg._loaded = !0;
-            logoImg.onerror = function(){
-              var origLogoSrc = String(logoImg._realSrc || logoImg.src || "");
-              if (!logoImg.getAttribute("data-relay-retried") && /^https?:\/\//i.test(origLogoSrc) && origLogoSrc.indexOf("tizen3-stream-relay") === -1 && window.XuperRelay && typeof window.XuperRelay.wrapUrl === "function") {
-                var relLogoSrc = window.XuperRelay.wrapUrl(origLogoSrc);
-                if (relLogoSrc && relLogoSrc !== origLogoSrc) {
-                  logoImg.setAttribute("data-relay-retried", "1");
-                  logoImg.src = relLogoSrc;
-                  return;
-                }
-              }
-              this.style.display = "none";
-            };
+            logoImg.onerror = function(){ this.style.display = "none"; };
             logoImg.src = matchCh.logo;
           }
         }
@@ -3422,14 +4029,18 @@ function executeLiveChannelSearch(rawQuery){
       }
 
       item._activate = function(){
-        playLiveSearchChannel(matchCh);
+        playLiveSearchChannel(matchCh, item);
       };
 
       item._onMove = function(dir){
         if("left" === dir){
-          var actEl = r("lcs-actions");
-          var returnKey = lcsLastFocusedKey || lcsSpaceKey || lcsKeys[0] || (actEl && actEl.children[0]) || r("lcs-feedback");
+          var actEl = r("pc-is-actions");
+          var returnKey = lcsLastFocusedKey || lcsKeys[0] || (actEl && actEl.children[0]) || r("pc-is-back");
           if(returnKey) Fe(returnKey, true);
+          return !0;
+        }
+        if("right" === dir){
+          Sn();
           return !0;
         }
         if("up" === dir){
@@ -3475,18 +4086,7 @@ function scrollSearchItemIntoView(el){
       if(rIt && rIt._logoImg && rIt._logoImg._realSrc && !rIt._logoImg._loaded){
         (function(im){
           im._loaded = !0;
-          im.onerror = function(){
-            var origImSrc = String(im._realSrc || im.src || "");
-            if (!im.getAttribute("data-relay-retried") && /^https?:\/\//i.test(origImSrc) && origImSrc.indexOf("tizen3-stream-relay") === -1 && window.XuperRelay && typeof window.XuperRelay.wrapUrl === "function") {
-              var relImSrc = window.XuperRelay.wrapUrl(origImSrc);
-              if (relImSrc && relImSrc !== origImSrc) {
-                im.setAttribute("data-relay-retried", "1");
-                im.src = relImSrc;
-                return;
-              }
-            }
-            this.style.display = "none";
-          };
+          im.onerror = function(){ this.style.display = "none"; };
           im.src = im._realSrc;
         })(rIt._logoImg);
       }
@@ -3494,8 +4094,7 @@ function scrollSearchItemIntoView(el){
   }
 }
 
-function playLiveSearchChannel(ch){
-  closeLiveChannelSearch();
+function playLiveSearchChannel(ch, clickedItem){
   var foundIdx = -1;
   for(var i=0; i<z.length; i++){
     if((z[i].channelCode && ch.channelCode && z[i].channelCode === ch.channelCode) || (z[i].id && ch.id && z[i].id === ch.id) || (z[i].name && ch.name && z[i].name === ch.name)){
@@ -3513,9 +4112,10 @@ function playLiveSearchChannel(ch){
   }
   St(foundIdx, !0);
   bn();
-  if("internal" === lcsSearchMode && ce){
-    Ja();
+  for(var rIdx = 0; rIdx < lcsResultItems.length; rIdx++){
+    if(lcsResultItems[rIdx]) lcsResultItems[rIdx].classList.toggle("is-current", lcsResultItems[rIdx] === clickedItem);
   }
+  if(clickedItem) Fe(clickedItem, true);
 }
 
 function xn(){
@@ -3567,19 +4167,25 @@ function xn(){
         Fe(Ee[0]);
       }
       var splash=document.getElementById("splash-screen");
-      if(splash){
+      if(splash&&"none"!==splash.style.display){
         splash.classList.add("is-hidden");
         setTimeout(function(){
           splash.style.display="none";
           window.__splashScreenVisible=false;
+          if(!window.__xeLastChRestored){restoreSavedLiveChannel();if(z.length){Ct(!1);syncPreviewChrome();}}
+          if("home"===ke.screen&&0===ke.tab&&z[ke.channel])mt(z[ke.channel]);
         },500);
       }else{
         window.__splashScreenVisible=false;
+        if(!window.__xeLastChRestored){restoreSavedLiveChannel();if(z.length){Ct(!1);syncPreviewChrome();}}
+        if("home"===ke.screen&&0===ke.tab&&z[ke.channel])mt(z[ke.channel]);
       }
       if(window.XuperTgAuth&&typeof window.XuperTgAuth.startBackgroundServices==="function"){
         window.XuperTgAuth.startBackgroundServices(function(reason){
           try{ht(!1);dn();}catch(_){}
-          window.XuperTgAuth.openLoginScreen(function(){completeAppStartup();},reason);
+          window.XuperTgAuth.openLoginScreen(function(){
+            completeAppStartup();
+          },reason);
         });
       }
     }catch(err){
@@ -3590,12 +4196,11 @@ function xn(){
   setTimeout(function(){
     if(window.XuperTgAuth&&typeof window.XuperTgAuth.isSignedIn==="function"&&!window.XuperTgAuth.isSignedIn()){
       try{ht(!1);dn();}catch(_){}
-      var sp=document.getElementById("splash-screen");
-      if(sp){sp.classList.add("is-hidden");sp.style.display="none";}
-      window.__splashScreenVisible=false;
-      window.XuperTgAuth.openLoginScreen(function(){completeAppStartup();});
-    }else{
-      completeAppStartup();
+      window.XuperTgAuth.openLoginScreen(function(){
+        completeAppStartup();
+      });
+      return;
     }
-  },2400);
+    completeAppStartup();
+  },1800);
 }function _n(){dn(),Wt()}window.addEventListener("beforeunload",_n),window.addEventListener("unload",_n),document.addEventListener("visibilitychange",function(){if(document.hidden){if(pe&&!pe.paused&&!(window.CactusAVPlay&&window.CactusAVPlay.isActive&&window.CactusAVPlay.isActive())){try{pe.pause()}catch(e){}}}else{if(pe&&pe.paused&&"player"===ke.screen&&pe.src&&!(window.CactusAVPlay&&window.CactusAVPlay.isActive&&window.CactusAVPlay.isActive())){try{var p=pe.play();p&&p.catch&&p.catch(function(){})}catch(e){}}}}),"loading"===document.readyState?document.addEventListener("DOMContentLoaded",xn):xn()}();

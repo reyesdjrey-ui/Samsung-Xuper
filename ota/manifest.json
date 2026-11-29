@@ -1,10 +1,10 @@
 {
-  "rev": 44,
-  "version": "3.1.1-exp2x",
+  "rev": 45,
+  "version": "3.1.2-exp2x",
   "minBaseRev": 1,
-  "bundle": "bundle-44.json",
-  "sha256": "e4526d0dd55e5a296edc2fc7870243a011cffeca0a471b64240c74a800b76e82",
-  "sig": "0564f6d791e0bbe0416b39f0df1a0ad2",
-  "notes": "exp-tizen2x rev 44: CSS completo Login QR, fix filtros WebKit 538.1, carga post-QR y sin eclex_bg",
-  "updatedAt": "2026-11-29T05:58:49.014Z"
+  "bundle": "bundle-45.json",
+  "sha256": "71bf9a95210770737cd55b6d3844c4fd05cbb0ea4170c7b6c3b2e4c551b6289d",
+  "sig": "caeb943dce25952e200008dae0a50290",
+  "notes": "exp-tizen2x rev 45: fachada completa Tizen 4.0+ (Mi Espacio, filtros, buscador integrado, compat WebKit 538.1) sin previsualizacion en inicio",
+  "updatedAt": "2026-11-29T07:34:52.976Z"
 }
