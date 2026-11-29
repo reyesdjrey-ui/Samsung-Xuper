@@ -70,17 +70,27 @@
     });
   } catch (e) {}
 
-  // Memoria RAM exclusivamente para caché temporal con control de expiración (TTL)
-  var CHANNEL_CACHE_TTL = 20 * 60 * 1000;
+  // Memoria RAM exclusivamente para caché sin bloquear flash/CPU al arranque:
+  // - Canales en vivo: 7 días (1 semana)
+  // - Películas, series y categorías: hasta las 00:00 (medianoche local del país de la TV)
+  var CHANNEL_CACHE_TTL = 7 * 24 * 60 * 60 * 1000;
   var channelCacheTs = 0;
   var masterRefreshInflight = null;
   var homeCache = {};
+  var homeCacheDay = "";
   var itemAudioCache = {};
   var itemAudioKeys = [];
   var itemSubtitleCache = {};
   var liveChannelsCache = {};
   var liveChannelsCacheTs = {};
   var lastActiveTs = Date.now();
+
+  function getLocalDayStamp() {
+    var d = new Date();
+    var m = d.getMonth() + 1;
+    var day = d.getDate();
+    return d.getFullYear() + "-" + (m < 10 ? "0" + m : m) + "-" + (day < 10 ? "0" + day : day);
+  }
 
   function isLicenseValid(list) {
     if (!Array.isArray(list) || !list.length || !list[0] || !list[0].license) return false;
@@ -3677,35 +3687,49 @@
 
       w.CactusDirect.connect().then(function (client) {
 
+        function normalizePortalImgUrl(url) {
+          if (!url) return '';
+          var s = String(url);
+          if (/^https?:\/\/[^\/]+\.xyz\/public\/images\//i.test(s)) {
+            s = s.replace(/^https?:\/\/[^\/]+/i, 'http://joqotx.p27i1en9.com');
+          }
+          return s;
+        }
+
         function getPosterUrl(node) {
           if (!node) return '';
           var list = node.posterList || [];
           for (var j = 0; j < list.length; j++) {
-            if (list[j] && list[j].fileType === 'icon' && list[j].fileUrl) return list[j].fileUrl;
+            if (list[j] && list[j].fileType === 'icon' && list[j].fileUrl) return normalizePortalImgUrl(list[j].fileUrl);
           }
           for (var i = 0; i < list.length; i++) {
-            if (list[i] && list[i].fileType === 'poster' && list[i].fileUrl) return list[i].fileUrl;
+            if (list[i] && list[i].fileType === 'poster' && list[i].fileUrl) return normalizePortalImgUrl(list[i].fileUrl);
           }
           for (var k = 0; k < list.length; k++) {
-            if (list[k] && list[k].fileUrl) return list[k].fileUrl;
+            if (list[k] && list[k].fileUrl) return normalizePortalImgUrl(list[k].fileUrl);
           }
-          return node.posterUrl || node.poster || node.fileUrl || node.cover || node.imageUrl || node.landscape || '';
+          return normalizePortalImgUrl(node.posterUrl || node.poster || node.fileUrl || node.cover || node.imageUrl || node.landscape || '');
         }
 
         function getBackdropUrl(node) {
           if (!node) return '';
           var list = node.posterList || [];
           for (var i = 0; i < list.length; i++) {
-            if (list[i] && list[i].fileType === 'poster' && list[i].fileUrl) return list[i].fileUrl;
+            if (list[i] && list[i].fileType === 'poster' && list[i].fileUrl) return normalizePortalImgUrl(list[i].fileUrl);
           }
           for (var j = 0; j < list.length; j++) {
-            if (list[j] && list[j].fileType === 'stage' && list[j].fileUrl) return list[j].fileUrl;
+            if (list[j] && list[j].fileType === 'stage' && list[j].fileUrl) return normalizePortalImgUrl(list[j].fileUrl);
           }
-          return node.backdrop || node.landscape || '';
+          return normalizePortalImgUrl(node.backdrop || node.landscape || '');
         }
 
         if (method === 'home') {
           var rootName = params.root || 'movies';
+          var curDayStamp = getLocalDayStamp();
+          if (homeCacheDay !== curDayStamp) {
+            homeCache = {};
+            homeCacheDay = curDayStamp;
+          }
           var fetchShelf = function(colId, pgSize) {
             if (!client || !client.api || !client.catalog || !w.XuperConfig) return Promise.resolve([]);
             return client.api.call(w.XuperConfig.EP.getShelveData, client.catalog._base({
