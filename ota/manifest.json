@@ -1,10 +1,10 @@
 {
-  "rev": 43,
-  "version": "3.1.0-exp2x",
+  "rev": 44,
+  "version": "3.1.1-exp2x",
   "minBaseRev": 1,
-  "bundle": "bundle-43.json",
-  "sha256": "e1bd81ea11a93938114be1f594134c949f728275522650614d64466ae78ac22a",
-  "sig": "fee7ce27ac78fc99ee0092160d0a8d6a",
-  "notes": "exp-tizen2x rev 43: Login QR Telegram GIF Base64 + eclex-legacy-gate HTTP + SIGN_SALT v2",
-  "updatedAt": "2026-11-29T05:23:25.699Z"
+  "bundle": "bundle-44.json",
+  "sha256": "e4526d0dd55e5a296edc2fc7870243a011cffeca0a471b64240c74a800b76e82",
+  "sig": "0564f6d791e0bbe0416b39f0df1a0ad2",
+  "notes": "exp-tizen2x rev 44: CSS completo Login QR, fix filtros WebKit 538.1, carga post-QR y sin eclex_bg",
+  "updatedAt": "2026-11-29T05:58:49.014Z"
 }

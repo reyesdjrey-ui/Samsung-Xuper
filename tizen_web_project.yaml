@@ -70,7 +70,6 @@ files:
   - media/subs/es.vtt
   - media/ui/common/bg_placehoder_vertical.png
   - media/ui/common/bg_vod_more.png
-  - media/ui/common/eclex_bg_blurred.jpg
   - media/ui/common/eclex_logo.png
   - media/ui/common/espn.png
   - media/ui/common/espn2.png
@@ -204,7 +203,6 @@ files:
   - media/ui/vod/vod_icon_tag_subtitle.png
   - media/ui/vod/vod_icon_tag_ts.png
   - media/ui/welcome/amazingkids.otf
-  - media/ui/welcome/eclex_bg.jpg
   - media/ui/welcome/icon_app.png
   - media/ui/welcome/img_welcome_loading1.png
   - media/ui/welcome/img_welcome_loading10.png
