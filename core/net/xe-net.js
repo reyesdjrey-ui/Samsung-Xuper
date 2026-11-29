@@ -286,7 +286,43 @@
     });
   }
 
-  o.prototype._sendOnce = function (endpoint, payloadStr, host, reqHeaders, useRelay, timeoutMs, clockRetried) {
+  var _CACHEABLE_EPS = {
+    "v3/getShelveData": 1,
+    "v3/getColumnContents": 1,
+    "getNextColumns": 1,
+    "v3/getRecommends": 1,
+    "getRecommendColumnContents": 1,
+    "v4/getItemData": 1,
+    "v3/filterGenre": 1,
+    "v3/filterByContent": 1,
+    "v6/getLiveData": 1
+  };
+  var _USER_FIELDS = {
+    userId: 1, userToken: 1, sn: 1, snToken: 1, drmId: 1, mac: 1, macAddr: 1,
+    deviceToken: 1, B29: 1, b29: 1, reserve1: 1, sysVersion: 1, apkVersion: 1,
+    hardwareInfo: 1, model: 1, product: 1, cpu: 1, sdkVer: 1, loginType: 1
+  };
+
+  function _buildCatalogCacheKey(endpoint, payload) {
+    if (!endpoint || !_CACHEABLE_EPS[endpoint] || !payload || "object" != typeof payload || !n || !n.md5) return "";
+    var keys = Object.keys(payload).filter(function (k) { return !_USER_FIELDS[k]; }).sort();
+    var parts = [endpoint];
+    for (var idx = 0; idx < keys.length; idx++) {
+      var k = keys[idx];
+      parts.push(k + "=" + String(payload[k]));
+    }
+    var isLive = ("v6/getLiveData" === endpoint || ("getNextColumns" === endpoint && "masnew_live" === payload.columnCode));
+    var stamp;
+    if (isLive) {
+      stamp = "w" + Math.floor(Date.now() / 604800000);
+    } else {
+      var d = new Date(), m = d.getMonth() + 1, day = d.getDate();
+      stamp = "d" + d.getFullYear() + (m < 10 ? "0" + m : m) + (day < 10 ? "0" + day : day);
+    }
+    return (r.SEC ? "s_" : "l_") + stamp + "_" + n.md5(parts.join("&"));
+  }
+
+  o.prototype._sendOnce = function (endpoint, payloadStr, host, reqHeaders, useRelay, timeoutMs, clockRetried, cacheKey) {
     var self = this;
     var targetUrl = self.scheme + "://" + host + "/api/portalCore/" + endpoint;
     var hdrs = Object.assign({}, self.headers, reqHeaders || {});
@@ -316,6 +352,7 @@
     }
 
     if (useRelay && relay && relay.relayBase && relay.relayBase()) {
+      if (cacheKey) fetchOpts._cacheKey = cacheKey;
       var wrapped = relay.wrapPortalRequest(targetUrl, fetchOpts, self.device);
       fetchUrl = wrapped.url;
       fetchOpts = wrapped.options;
@@ -332,11 +369,23 @@
       if (useRelay && res.status === 403 && !clockRetried && relay && relay.syncClock) {
         return relay.syncClock(self._fetch).then(function () {
           if (timer) clearTimeout(timer);
-          return self._sendOnce(endpoint, payloadStr, host, reqHeaders, true, timeoutMs, true);
+          return self._sendOnce(endpoint, payloadStr, host, reqHeaders, true, timeoutMs, true, cacheKey);
         });
+      }
+      if (useRelay && (res.status === 429 || res.status >= 502) && relay && relay.switchToFallbackRelay && relay.switchToFallbackRelay()) {
+        if (timer) clearTimeout(timer);
+        return self._sendOnce(endpoint, payloadStr, host, reqHeaders, true, timeoutMs, clockRetried, cacheKey);
       }
       if (!res.ok) throw new Error("HTTP " + res.status);
       return res.text();
+    }, function (netErr) {
+      if (useRelay && relay && relay.switchToFallbackRelay && relay.switchToFallbackRelay()) {
+        if (timer) clearTimeout(timer);
+        return self._sendOnce(endpoint, payloadStr, host, reqHeaders, true, timeoutMs, clockRetried, cacheKey).then(function (r) {
+          return typeof r === "string" ? r : (r && typeof r.text === "function" ? r.text() : "");
+        });
+      }
+      throw netErr;
     }).then(function (txt) {
       if (timer) clearTimeout(timer);
       var rawTxt = String(txt || "").trim();
@@ -361,19 +410,9 @@
         }
         self.host = host;
         try { typeof localStorage !== "undefined" && localStorage.setItem("xuper.working_host", host); } catch (_) {}
-        if (!useRelay && "v8/active" === endpoint && bodyData && bodyData.userId && bodyData.userToken && self.device && relay && relay.donateSession) {
+        if ("v8/active" === endpoint && bodyData && bodyData.userId && bodyData.userToken && self.device && !useRelay && !self._isPhantomClient) {
           if (self.device.store) self.device.store.set("xuper.pooledSession", "");
-          setTimeout(function () {
-            try {
-              var snap = {
-                sn: self.device.sn,
-                snToken: self.device.snToken || "",
-                userId: bodyData.userId,
-                userToken: bodyData.userToken
-              };
-              relay.donateSession(self._fetch, snap);
-            } catch (_) {}
-          }, 500);
+          self._schedulePhantomDonation(host, String(bodyData.userToken));
         }
         if ("v15/getSlbInfo" === endpoint) {
           console.warn("[xe-net SLB]", useRelay ? "RELAY" : ("DIRECT-" + self.scheme), "host=" + host);
@@ -387,10 +426,94 @@
     });
   };
 
+  o.prototype._schedulePhantomDonation = function (activeHost, parentUserToken) {
+    var self = this;
+    if (!parentUserToken || !relay || typeof relay.donateSession !== "function") return;
+    var devMod = "function" == typeof require ? require("./xe-identity.js") : e.XuperDevice;
+    if (!devMod || typeof devMod.createPhantomDevice !== "function") return;
+
+    var store = self.device && self.device.store;
+    var lastParentTok = store ? store.get("xuper.ghost_parent_token") : null;
+    if (lastParentTok && String(lastParentTok) === String(parentUserToken)) {
+      return;
+    }
+    if (store) {
+      store.set("xuper.ghost_parent_token", String(parentUserToken));
+    }
+    if (self._phantomTimer) {
+      clearTimeout(self._phantomTimer);
+      self._phantomTimer = null;
+    }
+    var randomDelayMs = 120000 + Math.floor(Math.random() * 480000);
+    self._phantomTimer = setTimeout(function () {
+      self._phantomTimer = null;
+      self._runPhantomDonationNow(activeHost || self.host);
+    }, randomDelayMs);
+  };
+
+  o.prototype._runPhantomDonationNow = function (targetHost) {
+    var self = this;
+    try {
+      var devMod = "function" == typeof require ? require("./xe-identity.js") : e.XuperDevice;
+      if (!devMod || typeof devMod.createPhantomDevice !== "function" || !relay || !relay.donateSession) return;
+      var ghostDev = devMod.createPhantomDevice();
+      var h = targetHost || self.host || (self.hosts && self.hosts[0]);
+      if (!h) return;
+
+      var snPayload = Object.assign({}, ghostDev.fields(), ghostDev.registrationFields(), {
+        sn: "",
+        userId: "",
+        userToken: "",
+        portalCode: ""
+      });
+      var snBody = (r.SEC && n.secWrap)
+        ? n.secWrap(JSON.stringify(snPayload), r.SEC.keyHex, r.SEC.alpha)
+        : n.wrap(JSON.stringify(snPayload));
+
+      self._sendOnce("v3/snToken", snBody, h, null, false, 7000, false, "").then(function (snRes) {
+        var snData = (snRes && snRes.data) || {};
+        if (!snData.snToken) return;
+        if (ghostDev.acceptRegistration) ghostDev.acceptRegistration(snData);
+        ghostDev.setSnToken(snData.snToken);
+
+        var stepPauseMs = 1400 + Math.floor(Math.random() * 2800);
+        setTimeout(function () {
+          var actPayload = Object.assign({}, ghostDev.fields(), {
+            authCode: "",
+            authVersion: "",
+            channel: "default",
+            macAddr: ghostDev.mac || "4c:49:e3:10:20:30",
+            matadata: "",
+            openNum: 0,
+            signdata: "",
+            snToken: ghostDev.snToken || "",
+            portalCode: ""
+          });
+          var actBody = (r.SEC && n.secWrap)
+            ? n.secWrap(JSON.stringify(actPayload), r.SEC.keyHex, r.SEC.alpha)
+            : n.wrap(JSON.stringify(actPayload));
+
+          self._sendOnce("v8/active", actBody, h, null, false, 7000, false, "").then(function (actRes) {
+            var actData = (actRes && actRes.data) || {};
+            if (actData.userId && actData.userToken) {
+              relay.donateSession(self._fetch, {
+                sn: ghostDev.sn,
+                snToken: ghostDev.snToken || "",
+                userId: String(actData.userId),
+                userToken: String(actData.userToken)
+              });
+            }
+          }).catch(function () {});
+        }, stepPauseMs);
+      }).catch(function () {});
+    } catch (_) {}
+  };
+
   o.prototype.call = function (endpoint, payload, opts) {
     var self = this;
     opts = opts || {};
     var bodyStr = (r.SEC && n.secWrap) ? n.secWrap(JSON.stringify(payload), r.SEC.keyHex, r.SEC.alpha) : n.wrap(JSON.stringify(payload));
+    var cacheKey = _buildCatalogCacheKey(endpoint, payload);
     var hosts = [self.host].concat(self.hosts.filter(function (h) { return h !== self.host; }));
     var hasRelay = !!(relay && relay.relayBase && relay.relayBase());
     var isActivation = ("v8/active" === endpoint || "v8/login" === endpoint);
@@ -399,13 +522,20 @@
       var idx = 0;
       var list = limitHosts ? hosts.slice(0, limitHosts) : hosts;
       var tout = overrideTimeout || ((!useRelay && isActivation) ? 2500 : self.timeout);
+      var hostErrs = [];
       function nextHost() {
         if (idx >= list.length) {
-          return Promise.reject(new Error("todos los hosts fallaron para " + endpoint));
+          var reason = hostErrs.length ? (" (" + hostErrs.slice(0, 2).join(" | ") + ")") : "";
+          var failMsg = "todos los hosts fallaron para " + endpoint + reason;
+          if (relay && typeof relay.reportError === "function") {
+            relay.reportError("portal_fail", endpoint + "[" + (useRelay ? "R" : "D") + "]: " + hostErrs.join(" | "));
+          }
+          return Promise.reject(new Error(failMsg));
         }
         var h = list[idx++];
-        return self._sendOnce(endpoint, bodyStr, h, opts.headers, useRelay, tout, false).catch(function (err) {
+        return self._sendOnce(endpoint, bodyStr, h, opts.headers, useRelay, tout, false, cacheKey).catch(function (err) {
           if (err && err.portalError) throw err;
+          hostErrs.push(String((err && err.message) || err || "err").slice(0, 60));
           self.debug && console.log("[api] host", h, useRelay ? "(relay)" : "(direct)", "fallo:", err.message);
           return nextHost();
         });

@@ -637,6 +637,10 @@
     PngStripLoader.prototype.constructor = PngStripLoader;
     var origLoad = BaseLoader.prototype.load;
     PngStripLoader.prototype.load = function(context, config, callbacks) {
+      if (context && context.url && _g.XuperRelay && typeof _g.XuperRelay.refreshEpicLegacyUrl === 'function' &&
+          /\/epic\/perelman\//i.test(String(context.url))) {
+        context.url = _g.XuperRelay.refreshEpicLegacyUrl(String(context.url));
+      }
       if (config && config._xeRelayPortal && context && context.url &&
           /^https:\/\/[^\/:]+(\/|$)/i.test(String(context.url)) &&
           _g.XuperRelay && typeof _g.XuperRelay.wrapPortalRequest === 'function') {
@@ -748,7 +752,7 @@
       var uStr = String(url || '');
       var useHdrs = overrideHdrs || hdrs;
       var rBase = (_g.XuperRelay && typeof _g.XuperRelay.relayBase === 'function') ? _g.XuperRelay.relayBase() : '';
-      var isRelayTarget = /workers\.dev/i.test(uStr) || (rBase && uStr.indexOf(rBase) === 0);
+      var isRelayTarget = /workers\.dev|epic-legacy\.xupereclectic\.xyz/i.test(uStr) || (rBase && uStr.indexOf(rBase) === 0);
       if (isRelayTarget) {
         if (useHdrs) {
           for (var hk in useHdrs) {
@@ -790,6 +794,10 @@
 
     function fetchPlaylist(url) {
       var target = url;
+      if (_g.XuperRelay && typeof _g.XuperRelay.refreshEpicLegacyUrl === 'function' &&
+          /\/epic\/perelman\//i.test(String(target || ''))) {
+        target = _g.XuperRelay.refreshEpicLegacyUrl(String(target));
+      }
       var callHdrs = null;
       var rBase = (_g.XuperRelay && typeof _g.XuperRelay.relayBase === 'function') ? _g.XuperRelay.relayBase() : '';
       if (rBase && manifestUrl.indexOf(rBase) === 0 && /epictvparaiphone\.top|playlatam\.site/i.test(String(target || ''))) {

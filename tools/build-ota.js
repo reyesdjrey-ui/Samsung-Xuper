@@ -40,6 +40,7 @@ const orderedScripts = [
   'core/net/xe-env.js',
   'core/net/xe-cipher.js',
   'core/net/xe-relay.js',
+  'core/net/xe-tg-auth.js',
   'core/net/xe-net.js',
   'core/net/xe-identity.js',
   'core/net/xe-auth.js',
