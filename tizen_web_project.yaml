@@ -34,7 +34,9 @@ files:
   - core/media/xe-hevc-engine.js
   - core/media/xe-isobmff-mux.js
   - core/media/xe-live-engine.js
+  - core/media/xe-objectfit.js
   - core/media/xe-mp4-engine.js
+  - core/media/xe-polyfill-legacy.js
   - core/media/xe-polyfill.js
   - core/media/xe-system-scanner.js
   - core/media/xe-tizen-av.js
@@ -45,6 +47,7 @@ files:
   - core/net/xe-broadcast.js
   - core/net/xe-cipher.js
   - core/net/xe-crypto-worker.js
+  - core/net/xe-diag.js
   - core/net/xe-digest.js
   - core/net/xe-env.js
   - core/net/xe-identity.js

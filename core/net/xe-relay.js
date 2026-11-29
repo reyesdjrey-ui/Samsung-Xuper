@@ -50,7 +50,7 @@
 
   function isTizen3Browser() {
     var ua = root.__xeOrigUserAgent || (typeof navigator !== "undefined" ? (navigator.userAgent || "") : "");
-    return /Tizen\s*3\.|AppleWebKit\/538/i.test(ua);
+    return /Tizen\s*[23]\.|AppleWebKit\/53[78]/i.test(ua);
   }
 
   var TIZEN3_RELAY_URL = "http://tizen3-stream-relay.eclecticempire03.workers.dev";
@@ -371,6 +371,7 @@
   }
 
   var api = {
+    isTizen3Browser: isTizen3Browser,
     relayBase: relayBase,
     isPortalBlocked: isPortalBlocked,
     markPortalBlocked: markPortalBlocked,
@@ -383,6 +384,7 @@
     wrapMediaRequest: wrapMediaRequest,
     fetchMedia: fetchMedia,
     wrapSubtitleUrl: wrapSubtitleUrl,
+    wrapUrl: wrapSubtitleUrl,
     imageUrl: imageUrl,
     syncClockFromHeaders: syncClockFromHeaders,
     syncClock: syncClock,

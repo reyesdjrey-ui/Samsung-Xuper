@@ -539,7 +539,7 @@
     });
   }
   function checkMpeg2UnsupportedOnEmu(url,headersObj){
-    var isT3=(typeof navigator!=='undefined'&&/Tizen\s*3\.|AppleWebKit\/538/i.test(navigator.userAgent||''));
+    var isT3=(typeof navigator!=='undefined'&&/Tizen\s*[23]\.|AppleWebKit\/53[78]/i.test(navigator.userAgent||''));
     var checkEmu=isX86Emulator();
     if((!checkEmu&&!isT3)||!/^https?:\/\//i.test(String(url||'')))return Promise.resolve({mpeg2:false,preferHls:false});
     return fetchSliceBytes(url,65536,headersObj,2000).then(function(bytes){
@@ -616,7 +616,7 @@
       function clear(){if(timeout){clearTimeout(timeout);timeout=null;}}
       function fail(err,extraFlags){
         if(my!==session)return;
-        clear();var message=(extraFlags&&extraFlags.mpeg2Unsupported)?String(err):('AVPlay: '+errorText(err));console.error('[Cactus AVPlay]',message);
+        clear();var message=(extraFlags&&extraFlags.mpeg2Unsupported)?String(err):('AVPlay: '+errorText(err));(opts.suppressStreamError?console.warn:console.error)('[Cactus AVPlay]',message);
         stop(true);
         var eObj=new Error(message);
         if(extraFlags&&extraFlags.mpeg2Unsupported)eObj.mpeg2Unsupported=true;
@@ -657,7 +657,7 @@
         keepScreenOn();
         window.__cactusLastAvUrl = opts.url;
         window.__cactusLastAvOpts = opts;
-        function beginOpen(){
+        var beginOpen=function beginOpen(){
           if(my!==session)return;
           if(preparingSession!==0){
             console.warn('[Cactus AVPlay] Previous prepareAsync still pending, skipping AVPlay open');
@@ -735,7 +735,7 @@
             });
             if(typeof av.setDisplayMethod==='function')av.setDisplayMethod('PLAYER_DISPLAY_MODE_LETTER_BOX');
             applyDisplayRect();
-            var isTizen3Av = typeof navigator !== 'undefined' && /Tizen\s*3\.|AppleWebKit\/538/i.test(navigator.userAgent || '');
+            var isTizen3Av = typeof navigator !== 'undefined' && /Tizen\s*[23]\.|AppleWebKit\/53[78]/i.test(navigator.userAgent || '');
             timeout=setTimeout(function(){fail('El video no respondio a tiempo');},isLive?(isTizen3Av?15000:20000):25000);
             preparingSession=my;
             av.prepareAsync(function(){
@@ -936,11 +936,14 @@
     if(!av||!active)return false;
     try{
       if(index===-1){
-        av.setSilentSubtitle(true);
         currentSubtitle=-1;
         clearCaption();
+        if(subtitleTracks&&subtitleTracks.length&&(state()==='PLAYING'||state()==='PAUSED')){
+          try{av.setSilentSubtitle(true);}catch(_){}
+        }
       }else{
-        av.setSilentSubtitle(true);
+        if(!subtitleTracks||!subtitleTracks.length)return false;
+        try{av.setSilentSubtitle(true);}catch(_){}
         av.setSelectTrack('TEXT',Number(index));
         currentSubtitle=Number(index);
       }

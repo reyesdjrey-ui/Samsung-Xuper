@@ -13,7 +13,8 @@
     } catch (_) {}
     this.hosts = opts.hosts || r.PORTAL_HOSTS.slice();
     this.host = sHost && this.hosts.indexOf(sHost) !== -1 ? sHost : (opts.host || this.hosts[0]);
-    this.scheme = opts.scheme || "https";
+    var usePlainHttp = !!(relay && relay.isTizen3Browser && relay.isTizen3Browser() && !r.SEC);
+    this.scheme = opts.scheme || (usePlainHttp ? "http" : "https");
     this.timeout = opts.timeout || 5000;
     this._fetch = opts.fetch || function () {
       if ("function" == typeof fetch) return fetch;
@@ -374,6 +375,9 @@
             } catch (_) {}
           }, 500);
         }
+        if ("v15/getSlbInfo" === endpoint) {
+          console.warn("[xe-net SLB]", useRelay ? "RELAY" : ("DIRECT-" + self.scheme), "host=" + host);
+        }
         self.debug && console.log("[api]", endpoint, "code=" + code, useRelay ? "(relay)" : "(direct)");
         return { code: code, data: bodyData, envelope: parsed };
       });
@@ -410,7 +414,8 @@
     }
 
     return self._wait().then(function () {
-      var preferDirectIp = ("v15/getSlbInfo" === endpoint || "v14/getSlbInfo" === endpoint || isActivation);
+      var isSlb = ("v15/getSlbInfo" === endpoint || "v14/getSlbInfo" === endpoint);
+      var preferDirectIp = (isSlb || isActivation);
       var portalAlreadyBlocked = !preferDirectIp && !!(hasRelay && relay.isPortalBlocked && relay.isPortalBlocked());
       var directGotPortalError = false;
       var chain;
@@ -420,7 +425,7 @@
         chain = runMode(true);
       } else {
         // Direct-first: solo usar el Worker si la ruta directa esta bloqueada o geo-restringida
-        chain = runMode(false, 2, 3500).catch(function (directErr) {
+        chain = runMode(false, isSlb ? 1 : 2, isSlb ? 2000 : 3500).catch(function (directErr) {
           if (directErr && directErr.portalError) directGotPortalError = true;
           self.debug && console.warn("[xe-net] Ruta directa bloqueada/fallida en " + endpoint + " (" + directErr.message + "), activando Worker...");
           if (relay && relay.markPortalBlocked && !(directErr && directErr.portalError)) relay.markPortalBlocked();
@@ -478,9 +483,13 @@
           var cStr = String(tErr.code || tErr.message || "");
           var isExp = /^(aaa10002[78]|aaa10000[123]|aaa10008[0-9]|aaa10009[0-9]|10002[78]|10008[0-9]|401|403)$/i.test(String(tErr.code || "")) ||
             /aaa10002[78]|aaa10000[123]|aaa10008[0-9]|aaa10009[0-9]|token|session|auth/i.test(cStr);
-          if (isExp && self.onSessionExpired && (opts._sessionRetries || 0) < 2 && "v3/snToken" !== endpoint && "v8/active" !== endpoint) {
+          var maxSessRetries = r.SEC ? 2 : 1;
+          if (isExp && self.onSessionExpired && (opts._sessionRetries || 0) < maxSessRetries && "v3/snToken" !== endpoint && "v8/active" !== endpoint) {
             console.warn("[xe-net] Renovando sesión automáticamente (" + tErr.code + ") en " + endpoint);
             opts._sessionRetries = (opts._sessionRetries || 0) + 1;
+            if (opts._sessionRetries >= 2 && self.device && typeof self.device.rotateIdentity === "function") {
+              self.device.rotateIdentity();
+            }
             return self.onSessionExpired().then(function () {
               if (payload && self.device) {
                 if ("userId" in payload) payload.userId = self.device.userId;
@@ -504,6 +513,7 @@
           } catch (_) {}
           self.hosts = r.PORTAL_HOSTS.slice();
           self.host = self.hosts[0];
+          self.scheme = "https";
           self.headers = Object.assign({}, r.HEADERS);
           if (self.device && typeof self.device.setAuthMode === "function") {
             self.device.setAuthMode("sec");

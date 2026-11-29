@@ -7,6 +7,9 @@
 (function (w, d) {
   'use strict';
   var channelCache = Object.create(null);
+  if (w.XuperRelay && !w.XuperRelay.wrapUrl && typeof w.XuperRelay.wrapSubtitleUrl === 'function') {
+    w.XuperRelay.wrapUrl = w.XuperRelay.wrapSubtitleUrl;
+  }
 
   // 1. Auto-escalador de resolución universal (1366x768, 720p, 1080p, 4K)
   function fitResolution() {
@@ -617,7 +620,7 @@
 
     function isTizen3Device() {
       var ua = w.__xeOrigUserAgent || (typeof navigator !== 'undefined' ? (navigator.userAgent || '') : '');
-      return /Tizen\s*3\.|AppleWebKit\/538/i.test(ua);
+      return /Tizen\s*[23]\.|AppleWebKit\/53[78]/i.test(ua);
     }
 
     var PORTAL_MIRRORS = [
@@ -3360,31 +3363,37 @@
 
       w.CactusDirect.connect().then(function (client) {
 
+        function normImgUrl(u) {
+          var s = String(u || '');
+          if (s && isTizen3Device()) s = s.replace(/^https:\/\//i, 'http://');
+          return s;
+        }
+
         function getPosterUrl(node) {
           if (!node) return '';
           var list = node.posterList || [];
           for (var j = 0; j < list.length; j++) {
-            if (list[j] && list[j].fileType === 'icon' && list[j].fileUrl) return list[j].fileUrl;
+            if (list[j] && list[j].fileType === 'icon' && list[j].fileUrl) return normImgUrl(list[j].fileUrl);
           }
           for (var i = 0; i < list.length; i++) {
-            if (list[i] && list[i].fileType === 'poster' && list[i].fileUrl) return list[i].fileUrl;
+            if (list[i] && list[i].fileType === 'poster' && list[i].fileUrl) return normImgUrl(list[i].fileUrl);
           }
           for (var k = 0; k < list.length; k++) {
-            if (list[k] && list[k].fileUrl) return list[k].fileUrl;
+            if (list[k] && list[k].fileUrl) return normImgUrl(list[k].fileUrl);
           }
-          return node.posterUrl || node.poster || node.fileUrl || node.cover || node.imageUrl || node.landscape || '';
+          return normImgUrl(node.posterUrl || node.poster || node.fileUrl || node.cover || node.imageUrl || node.landscape || '');
         }
 
         function getBackdropUrl(node) {
           if (!node) return '';
           var list = node.posterList || [];
           for (var i = 0; i < list.length; i++) {
-            if (list[i] && list[i].fileType === 'poster' && list[i].fileUrl) return list[i].fileUrl;
+            if (list[i] && list[i].fileType === 'poster' && list[i].fileUrl) return normImgUrl(list[i].fileUrl);
           }
           for (var j = 0; j < list.length; j++) {
-            if (list[j] && list[j].fileType === 'stage' && list[j].fileUrl) return list[j].fileUrl;
+            if (list[j] && list[j].fileType === 'stage' && list[j].fileUrl) return normImgUrl(list[j].fileUrl);
           }
-          return node.backdrop || node.landscape || '';
+          return normImgUrl(node.backdrop || node.landscape || '');
         }
 
         if (method === 'home') {
@@ -3516,8 +3525,9 @@
             homePromise = Promise.resolve([]);
           }
 
+          var homeTimeoutMs = isTizen3Device() ? 12000 : 5000;
           var homeTimeout = new Promise(function(_, reject) {
-            setTimeout(function() { reject(new Error('home live timeout')); }, 5000);
+            setTimeout(function() { reject(new Error('home live timeout')); }, homeTimeoutMs);
           });
 
           return Promise.race([homePromise, homeTimeout]).then(function(liveItems) {
@@ -3810,7 +3820,7 @@
           if (client && client.live) {
             var cidNum = Number(colId);
             var countryPair = COUNTRY_S1_PAIR_MAP[cidNum] && COUNTRY_S1_PAIR_MAP[cidNum][0];
-            var timeoutMs = (cidNum === 76182) ? 15000 : 12000;
+            var timeoutMs = isTizen3Device() ? ((cidNum === 76182) ? 18000 : 14000) : ((cidNum === 76182) ? 15000 : 12000);
             var timeoutPromise = new Promise(function(_, reject) {
               setTimeout(function() { reject(new Error('liveChannels fetch timeout')); }, timeoutMs);
             });
@@ -3910,7 +3920,7 @@
                       }
                       return flat;
                     }),
-                    new Promise(function (resolve) { setTimeout(function () { resolve([]); }, 5000); })
+                    new Promise(function (resolve) { setTimeout(function () { resolve([]); }, isTizen3Device() ? 2200 : 5000); })
                   ]);
                   extraPromise = Promise.all([extraPortalPromise]);
                 } else if (cidNum === 76206) {
@@ -4140,6 +4150,9 @@
             }
             return callback(null, { returnValue: true, url: directStream, proxyPath: directStream, isHls: true });
           }
+          var isCancelledLiveError = function(e) {
+            return /Cambio de canal cancelado|Sintonizaci[oó]n cancelada/i.test(String((e && e.message) || e || ''));
+          };
           var tuneWithItem = function(chItem) {
             var addrList = Array.isArray(chItem.liveAddressList) ? chItem.liveAddressList : [];
             function tryAddressVariant(addrIdx) {
@@ -4148,6 +4161,9 @@
                 : chItem;
               return w.CactusDirect.http('play', [variantItem]).then(function (res) {
                 return res.json().then(function (json) {
+                  if (json && json.error && isCancelledLiveError(json.error)) {
+                    return;
+                  }
                   var data = json && json.data;
                   if (data && data.engine === 'cactus-live-15' && w.CactusAVPlay) {
                     w.CactusAVPlay.start({
@@ -4158,11 +4174,37 @@
                     }).then(function() {
                       console.log('[CactusLiveTV] Playing channel successfully');
                     }).catch(function (err) {
-                      console.error('[CactusAVPlay live error]', err);
+                      if (isCancelledLiveError(err)) return;
+                      var errMsg = String(err && err.message || err || '');
+                      var isCodecMse = !!(err && err.codecUnsupportedInMse) || /no admite el c[oó]dec.*MSE|\b(hvc1|hev1|hevc)\b.*MSE/i.test(errMsg);
+                      var avUrl = (err && err.directUrl) || (data && (data.directUrl || data.url)) || '';
+                      var avHdrs = (err && err.directHeaders) || (data && data.headers) || null;
+                      if (isCodecMse) {
+                        console.warn('[resolveLive] Códec no soportado en MSE, conmutando a CactusAVPlay HTTP directo');
+                        if (avUrl && w.CactusAVPlay && w.CactusAVPlay.available && w.CactusAVPlay.available()) {
+                          w.CactusAVPlay.start({
+                            url: avUrl,
+                            headers: avHdrs,
+                            title: variantItem.name,
+                            kind: 'live',
+                            suppressStreamError: true
+                          }).catch(function(avErr) {
+                            if (isCancelledLiveError(avErr)) return;
+                            if (addrIdx + 1 < addrList.length) {
+                              tryAddressVariant(addrIdx + 1);
+                            } else if (w.__onStreamError) {
+                              w.__onStreamError(String(avErr && avErr.message || avErr));
+                            }
+                          });
+                          return;
+                        }
+                      } else {
+                        console.error('[CactusAVPlay live error]', err);
+                      }
                       if (addrIdx + 1 < addrList.length) {
                         tryAddressVariant(addrIdx + 1);
                       } else if (w.__onStreamError) {
-                        w.__onStreamError(String(err && err.message || err));
+                        w.__onStreamError(errMsg);
                       }
                     });
                     return callback(null, {
@@ -4172,14 +4214,16 @@
                       isHls: true
                     });
                   }
-                  var directUrl = data && data.url;
+                  var directUrl = data && (data.url || data.directUrl);
                   if (directUrl) {
                     if (w.CactusAVPlay && w.CactusAVPlay.available()) {
                       w.CactusAVPlay.start({
                         url: directUrl,
+                        headers: (data && data.headers) || null,
                         title: variantItem.name,
                         kind: 'live'
                       }).catch(function(err){
+                        if (isCancelledLiveError(err)) return;
                         console.error('[AVPlay live]', err);
                         if (addrIdx + 1 < addrList.length) tryAddressVariant(addrIdx + 1);
                       });
@@ -4193,6 +4237,7 @@
                   callback(new Error(json && json.error || 'No se pudo sintonizar el canal'), { returnValue: false });
                 });
               }).catch(function (err) {
+                if (isCancelledLiveError(err)) return;
                 if (addrIdx + 1 < addrList.length) return tryAddressVariant(addrIdx + 1);
                 throw err;
               });
@@ -4251,6 +4296,7 @@
               name: params.name || cached.name || 'Canal en vivo',
               liveAddressList: fastList
             }).catch(function (err) {
+              if (isCancelledLiveError(err)) return;
               console.warn('[resolveLive fastList tune failed, attempting refreshMasterChannelCache]', err);
               return refreshMasterChannelCache(client, true).then(function() {
                 var fresh = channelCache[params.channelCode];
@@ -4264,6 +4310,7 @@
                 }
                 throw err;
               }).catch(function (err2) {
+                if (isCancelledLiveError(err2)) return;
                 if (tryExternalBackupFallback()) return;
                 console.error('[resolveLive error]', err2);
                 callback(err2, { returnValue: false, errorText: String(err2 && err2.message || err2) });
@@ -4285,6 +4332,7 @@
             }
             throw new Error('Canal sin licencia de emisión disponible');
           }).catch(function (err) {
+            if (isCancelledLiveError(err)) return;
             var fallback = isLicenseValid(params.liveAddressList) ? params.liveAddressList : (cached.liveAddressList || []);
             if (fallback && fallback.length) {
               return tuneWithItem({
@@ -4292,6 +4340,7 @@
                 name: params.name || cached.name || 'Canal en vivo',
                 liveAddressList: fallback
               }).catch(function (err2) {
+                if (isCancelledLiveError(err2)) return;
                 if (tryExternalBackupFallback()) return;
                 callback(err2, { returnValue: false, errorText: String(err2 && err2.message || err2) });
               });

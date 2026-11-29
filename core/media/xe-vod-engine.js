@@ -36,6 +36,11 @@
   function errText(e) { return String(e && (e.message || e.name) || e || 'Error'); }
   function reported(e) { return new Error(errText(e).slice(0,240)); }
   function int(v, fallback) { var n = Number(v); return isFinite(n) && n >= 0 ? n : fallback; }
+  function fetchVodSlbDirectHttp(c, opts) {
+    var st = c && c.stream;
+    if (!st || typeof st.getSlbInfo !== 'function') return Promise.reject(Error('Sin módulo SLB'));
+    return st.getSlbInfo(opts || {});
+  }
   function httpRequest(req, array, rangeCheck) {
     if (!req || !/^https?:\/\//i.test(req.url)) return Promise.reject(Error('El proveedor no entregó un destino de video válido.'));
     return w.fetch(req.url, {method:'GET', headers:req.headers || {}, redirect:'follow', cache:'no-store'})
@@ -152,8 +157,8 @@
         var container=String(m.videoFormat||'ts').toLowerCase()==='mp4'?'mp4':'ts';
         if(container==='mp4'){
           if(!w.CactusMP4)throw Error('Esta variante necesita acceso MP4 directo autorizado; el adaptador actual admite variantes TS.');
-          function buildMp4Session(forceSlb){
-            return c.stream.getSlbInfo({forceRefresh:!!forceSlb}).then(function(slb){
+          var buildMp4Session=function buildMp4Session(forceSlb){
+            return fetchVodSlbDirectHttp(c,{forceRefresh:!!forceSlb}).then(function(slb){
               var mp4Session=c.stream.createCflSession('vod',{mediaCode:code,license:license,container:'mp4'},slb);
               var nowSec=Math.floor(Date.now()/1000);
               if(!forceSlb&&mp4Session&&mp4Session.expired&&(Number(mp4Session.expired)-nowSec)<120){
@@ -170,9 +175,24 @@
           }
           return buildMp4Session(false);
         }
+        function isPreTizen3Vod() {
+          var cfg = w.XuperEngineConfig;
+          if (cfg && cfg.tizenVersion > 0 && cfg.tizenVersion < 3.0) return true;
+          var ua = w.__xeOrigUserAgent || (w.navigator && w.navigator.userAgent) || '';
+          return /Tizen\s*2\./i.test(ua);
+        }
         function buildAndFetchIdxg(forceSlb) {
-          return c.stream.getSlbInfo({forceRefresh:!!forceSlb}).then(function(slb){
+          return fetchVodSlbDirectHttp(c,{forceRefresh:!!forceSlb}).then(function(slb){
             var session=c.stream.createCflSession('vod',{mediaCode:code,license:license,container:container},slb);
+            var subs=w.CactusTracks?w.CactusTracks.collectSelected(meta,m,item):[];
+            if(isPreTizen3Vod() && w.CactusAVPlay && w.CactusAVPlay.available()){
+              return {
+                segments:[],
+                session:session,
+                sessionOpts:{mediaCode:code,license:license,container:container},
+                subtitles:subs
+              };
+            }
             return httpRequest(session.idxgRequest(),true,false).then(function(index){
               var total = null;
               try {
@@ -189,8 +209,18 @@
                 segments:inspectIdxg(index,total),
                 session:session,
                 sessionOpts:{mediaCode:code,license:license,container:container},
-                subtitles:w.CactusTracks?w.CactusTracks.collectSelected(meta,m,item):[]
+                subtitles:subs
               };
+            }).catch(function(idxErr){
+              if(w.CactusAVPlay && w.CactusAVPlay.available()){
+                return {
+                  segments:[],
+                  session:session,
+                  sessionOpts:{mediaCode:code,license:license,container:container},
+                  subtitles:subs
+                };
+              }
+              throw idxErr;
             });
           });
         }
@@ -376,7 +406,7 @@
       if(state._renewing)return state._renewing;
       console.log('[xe-vod-engine] Renovando sesión CDN/SLB para evitar corte a los 17 min...');
       state._renewing=w.CactusDirect.connect().then(function(c){
-        return c.stream.getSlbInfo({forceRefresh:true}).then(function(newSlb){
+        return fetchVodSlbDirectHttp(c,{forceRefresh:true}).then(function(newSlb){
           var newSession=c.stream.createCflSession('vod',state.sessionOpts,newSlb);
           state.session=newSession;
           state._renewing=null;
@@ -488,18 +518,71 @@
       });
     });
   }
+  function shouldPreferAvplayVod() {
+    var cfg = w.XuperEngineConfig;
+    if (cfg && cfg.tizenVersion > 0 && cfg.tizenVersion < 3.0) return true;
+    var ua = w.__xeOrigUserAgent || (w.navigator && w.navigator.userAgent) || '';
+    if (/Tizen\s*2\./i.test(ua)) return true;
+    return !(w.MediaSource || w.WebKitMediaSource);
+  }
+  function fallbackToAvplay(player, info, reason) {
+    if (!w.CactusAVPlay || !w.CactusAVPlay.available || !w.CactusAVPlay.available()) {
+      return Promise.reject(reason || Error('Sin reproductor AVPlay disponible.'));
+    }
+    var req = player && player.session && player.session.mediaRequest ? player.session.mediaRequest() : null;
+    if (!req || !req.url) {
+      return Promise.reject(reason || Error('Sin URL VOD disponible para AVPlay.'));
+    }
+    stop();
+    keepScreenOn();
+    var sessOpts = (player && player.sessionOpts) || null;
+    var renewUrlFn = sessOpts ? function () {
+      return w.CactusDirect.connect().then(function (c) {
+        return fetchVodSlbDirectHttp(c, { forceRefresh: true }).then(function (newSlb) {
+          var freshSession = c.stream.createCflSession('vod', sessOpts, newSlb);
+          if (player) player.session = freshSession;
+          var freshReq = freshSession && typeof freshSession.mediaRequest === 'function' ? freshSession.mediaRequest() : null;
+          if (!freshReq || !freshReq.url) throw Error('No se pudo renovar URL VOD');
+          return { url: freshReq.url, headers: freshReq.headers || null };
+        });
+      });
+    } : null;
+    return w.CactusAVPlay.start({
+      url: req.url,
+      headers: req.headers || null,
+      userAgent: (req.headers && req.headers['User-Agent']) || 'Ranger/4.9.4-17294ac0',
+      title: (info && info.title) || 'Reproducción',
+      kind: 'vod',
+      subtitles: (info && info.subtitles) || (player && player.subtitles) || [],
+      startTime: (info && (info.startTime || info.resume)) || 0,
+      resume: (info && (info.startTime || info.resume)) || 0,
+      renewUrl: renewUrlFn
+    });
+  }
   w.CactusVODBrowser={
     start:function(player,info){
       var myStart=++startSequence;
+      if(shouldPreferAvplayVod() && w.CactusAVPlay && w.CactusAVPlay.available()){
+        return fallbackToAvplay(player,info);
+      }
       if(player && player.container==='mp4' && w.CactusMP4){
         stop();
         keepScreenOn();
         return w.CactusMP4.start(player,info);
       }
-      if(!w.CactusHEVC)return start(player,info);
-      return w.CactusHEVC.start(player,info,function(p,i){
-        if(myStart!==startSequence)return Promise.reject(Error('Reproducción cancelada'));
-        return start(p,i);
+      var msePromise = !w.CactusHEVC
+        ? start(player,info)
+        : w.CactusHEVC.start(player,info,function(p,i){
+            if(myStart!==startSequence)return Promise.reject(Error('Reproducción cancelada'));
+            return start(p,i);
+          });
+      return msePromise.catch(function(err){
+        var msg = String(err && (err.message || err.name) || err || '');
+        if(myStart!==startSequence || /cancelad/i.test(msg)) return Promise.reject(err);
+        if(w.CactusAVPlay && w.CactusAVPlay.available()){
+          return fallbackToAvplay(player,info,err);
+        }
+        return Promise.reject(err);
       });
     },
     stop:stop,

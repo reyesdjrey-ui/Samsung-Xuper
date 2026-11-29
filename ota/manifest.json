@@ -1,10 +1,10 @@
 {
-  "rev": 12,
-  "version": "3.0.1",
+  "rev": 42,
+  "version": "3.0.29-t3exp",
   "minBaseRev": 1,
-  "bundle": "bundle-12.json",
-  "sha256": "c6b9ce64b9cc7e9b00e96c84b944d086ab943b5873241e6409a89144c8682190",
-  "sig": "f05a8d80b92a3ff4673127194ea0fc1c",
-  "notes": "v3.0.1: audio multi-pista en series/MP4, canales completos en Todos, MSE single-SourceBuffer y respaldo SEC",
-  "updatedAt": "2026-11-18T17:39:02.719Z"
+  "bundle": "bundle-42.json",
+  "sha256": "0eb386b739e3da234c2063ffe5cc48e21d02d1af4480bc75fcc98f71815e5329",
+  "sig": "1e25ecad48c1ef8cb27c50c483c40a5c",
+  "notes": "Fix 403 Host not allowed en CDN CFL, fix DOM Exception 11 via OTA en xe-env.js y destrabar SEC persistente",
+  "updatedAt": "2026-11-25T04:39:41.025Z"
 }

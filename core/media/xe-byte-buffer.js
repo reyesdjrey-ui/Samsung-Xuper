@@ -6,9 +6,11 @@
     if(typeof arg==='number'){
       u=new Uint8Array(arg);
     }else if(arg instanceof ArrayBuffer){
-      u=new Uint8Array(arg, byteOffset, length);
+      u=(length!==undefined)?new Uint8Array(arg,byteOffset||0,length):((byteOffset!==undefined)?new Uint8Array(arg,byteOffset):new Uint8Array(arg));
     }else if((typeof ArrayBuffer!=='undefined'&&typeof ArrayBuffer.isView==='function')?ArrayBuffer.isView(arg):(arg&&arg.buffer instanceof ArrayBuffer)){
-      u=new Uint8Array(arg.buffer, arg.byteOffset + (byteOffset||0), length||arg.byteLength);
+      var bo=(arg.byteOffset||0)+(byteOffset||0);
+      var ln=(length!==undefined)?length:Math.max(0,(arg.byteLength||0)-(byteOffset||0));
+      u=new Uint8Array(arg.buffer,bo,ln);
     }else if(Array.isArray(arg)){
       u=new Uint8Array(arg);
     }else if(arg){
@@ -53,7 +55,7 @@
   BinaryBuffer.prototype.write=function(str,pos,encoding){pos=pos||0;for(var i=0;i<str.length&&pos+i<this.length;i++)this[pos+i]=str.charCodeAt(i)&255;return Math.min(str.length,this.length-pos);};
   BinaryBuffer.prototype.toString=function(enc,start,end){start=start||0;end=end===undefined?this.length:end;var s='';for(var i=start;i<end;i++)s+=String.fromCharCode(this[i]);return s;};
   BinaryBuffer.prototype.subarray=function(begin,end){
-    var sub=Uint8Array.prototype.subarray.call(this,begin,end);
+    var sub=(end===undefined)?Uint8Array.prototype.subarray.call(this,begin):Uint8Array.prototype.subarray.call(this,begin,end);
     if(Object.setPrototypeOf){
       Object.setPrototypeOf(sub, BinaryBuffer.prototype);
     }else{

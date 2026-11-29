@@ -84,18 +84,19 @@
     // 5. Seleccionar el Perfil de Motor según la generación de Tizen OS
     var engineProfile;
     if (tizenVersion <= 4.0 || isWebKitLegacy) {
+      var isRealWebKitTv = !!(isWebKitLegacy && !isEmulator);
       engineProfile = {
         id: 'engine-tizen-legacy',
-        name: 'Motor Tizen Legacy (OS 3.0 - 4.0)',
+        name: 'Motor Tizen Legacy (OS 2.3 - 4.0)',
         tier: 'legacy',
         tizenVersion: tizenVersion,
         chromiumMajor: chromiumMajor,
         isWebKitLegacy: isWebKitLegacy,
         isEmulator: isEmulator,
-        videoMode: 'fmp4-single-sb',
-        audioMode: 'webaudio-adts-closedloop',
+        videoMode: isRealWebKitTv ? 'fmp4-dual-native-sb' : 'fmp4-single-sb',
+        audioMode: isRealWebKitTv ? 'native-mse-audio' : 'webaudio-adts-closedloop',
         preferAdtsDecode: true,
-        disableDualSourceBuffer: true,
+        disableDualSourceBuffer: !isRealWebKitTv,
         raslFilter: true,
         trimAudioToVideoKey: true,
         maxBufferAheadSec: 14,

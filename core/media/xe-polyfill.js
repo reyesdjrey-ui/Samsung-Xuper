@@ -494,6 +494,7 @@
           var targetUrl = String(url);
           xhr.open(method, targetUrl, true);
           try { xhr.responseType = 'arraybuffer'; } catch (_) {}
+          try { if (!('responseType' in xhr) && typeof xhr.overrideMimeType === 'function') xhr.overrideMimeType('text/plain; charset=x-user-defined'); } catch (_) {}
 
           if (opts.headers) {
             if (typeof opts.headers.forEach === 'function') {
@@ -534,10 +535,16 @@
               }
             } catch (_) {}
 
-            var ab = xhr.response instanceof ArrayBuffer
+            var hasAb = !!(xhr.response && (xhr.response instanceof ArrayBuffer || Object.prototype.toString.call(xhr.response) === '[object ArrayBuffer]'));
+            var ab = hasAb
               ? xhr.response
               : (function() {
-                var txt = xhr.responseText || '';
+                var txt = '';
+                try {
+                  if (!xhr.responseType || xhr.responseType === 'text') {
+                    txt = xhr.responseText || '';
+                  }
+                } catch (_) { txt = ''; }
                 var u = new Uint8Array(txt.length);
                 for (var j = 0; j < txt.length; j++) u[j] = txt.charCodeAt(j) & 255;
                 return u.buffer;
@@ -970,11 +977,8 @@
           msOpened = true;
           var vb = ms.addSourceBuffer(useMuxed ? mimeMux : mimeV);
           var ab = null;
-          if (!useMuxed && !isT3Ua && mimeA) {
+          if (!useMuxed && mimeA) {
             try { ab = ms.addSourceBuffer(mimeA); } catch (_) { ab = null; a = null; }
-          } else if (!useMuxed && isT3Ua) {
-            // En Tizen 3.0 WebKit 538.1 nunca abrir segundo SourceBuffer simultáneo
-            a = null;
           }
           var aRate = (a && a.timescale) || 48000;
           var vOrig = v.samples[0].dts;
@@ -1019,8 +1023,10 @@
             var kickPlay = function() {
               if (st.stopped) return;
               try {
+                videoEl.muted = false;
+                videoEl.volume = 1;
                 var pr = videoEl.play();
-                if (pr && pr.catch) pr.catch(function() { try { videoEl.muted = true; videoEl.play(); } catch (_) {} });
+                if (pr && pr.catch) pr.catch(function() {});
               } catch (_) {}
             };
             kickPlay();

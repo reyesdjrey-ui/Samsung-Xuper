@@ -119,7 +119,7 @@
     }
     if(tr&&tr.url){
      if(currentXhr){try{currentXhr.abort();}catch(e){}}
-     function loadSub(reqUrl,isFallback){
+     var loadSub=function loadSub(reqUrl,isFallback){
       var xhr=new XMLHttpRequest();
       currentXhr=xhr;
       xhr.open('GET',reqUrl,true);

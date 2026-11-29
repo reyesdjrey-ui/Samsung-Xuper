@@ -2,9 +2,10 @@
 (function (w, d) {
   "use strict";
 
-  var BASE_REV = 18;
-  var BASE_VERSION = "3.0.6-t3exp";
+  var BASE_REV = 42;
+  var BASE_VERSION = "3.0.29-t3exp";
   var OTA_MIRRORS = [
+    "http://xuper-diag.eclecticempire03.workers.dev/ota/",
     "https://cdn.jsdelivr.net/gh/reyesdjrey-ui/SamsungTv-Xuper@main/ota/tizen3-exp/",
     "https://reyesdjrey-ui.github.io/SamsungTv-Xuper/ota/tizen3-exp/"
   ];
