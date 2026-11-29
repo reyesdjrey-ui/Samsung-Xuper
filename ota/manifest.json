@@ -1,10 +1,10 @@
 {
-  "rev": 106,
-  "version": "3.1.0",
+  "rev": 107,
+  "version": "3.1.1",
   "minBaseRev": 105,
-  "bundle": "bundle-106.json",
-  "sha256": "dad1285e26eb24a1d177add664ec309eec418b38597a611e07c24e13522bc6cf",
-  "sig": "53707bc6bfbc40c2477da279fd281615",
-  "notes": "Xuper Eclectic 3.1.0 - Actualización completa con canales Epic+",
-  "updatedAt": "2026-11-28T23:31:31.028Z"
+  "bundle": "bundle-107.json",
+  "sha256": "61ded557196faf502b9b14780fc0229fd0692236d2e21d8619bf775dc505af11",
+  "sig": "206858a26669cc72692ca90df3a3c699",
+  "notes": "Xuper Eclectic 3.1.1 - Telemetría de errores anti-saturación",
+  "updatedAt": "2026-11-29T11:22:08.366Z"
 }
