@@ -1,10 +1,10 @@
 {
-  "rev": 107,
-  "version": "3.1.1",
+  "rev": 108,
+  "version": "3.1.2",
   "minBaseRev": 105,
-  "bundle": "bundle-107.json",
-  "sha256": "61ded557196faf502b9b14780fc0229fd0692236d2e21d8619bf775dc505af11",
-  "sig": "206858a26669cc72692ca90df3a3c699",
-  "notes": "Xuper Eclectic 3.1.1 - Telemetría de errores anti-saturación",
-  "updatedAt": "2026-11-29T11:22:08.366Z"
+  "bundle": "bundle-108.json",
+  "sha256": "4a9cc09896be3583553609ffa765957425c4bced087966167e4b66deda354f73",
+  "sig": "a5078096cef6a97a65d1725e000b7483",
+  "notes": "Xuper Eclectic 3.1.2 - Diagnóstico detallado de hosts y SLB vía Oracle",
+  "updatedAt": "2026-11-29T13:34:30.587Z"
 }
