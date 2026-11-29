@@ -1,10 +1,10 @@
 {
-  "rev": 108,
-  "version": "3.1.2-exp4",
+  "rev": 109,
+  "version": "3.1.3-exp4",
   "minBaseRev": 1,
-  "bundle": "bundle-108.json",
-  "sha256": "fd078f171eaea892b98dc2d0c1bbc81165fbbe24215089c4bcbaab6511916a07",
-  "sig": "f37fe26cb27574ec7b06f74c6da47f34",
-  "notes": "exp-tizen4 rev 108: pantalla de carga post-QR, verificacion 500ms y sin eclex_bg",
-  "updatedAt": "2026-11-29T05:58:46.966Z"
+  "bundle": "bundle-109.json",
+  "sha256": "cdaddb2f3c49ecdbd24dc76efec9a4726e8b76c279b827ee9a6b4094c99a2973",
+  "sig": "e5be1ba1d064448c52d8fe5b8ced6cd3",
+  "notes": "exp-tizen4 rev 109: limpieza total de residuos viejos de stream-proxy/pulsera/VPS en Epic+",
+  "updatedAt": "2026-11-29T09:06:42.771Z"
 }

@@ -806,27 +806,6 @@ export default {
       }
     }
 
-    // Puente HTTP -> HTTPS para PlayLatam (/stream-proxy) y Epic+ (/data/epic-channels.json) en Tizen 2.x / 3.0
-    if (request.method === "GET" && (url.pathname === "/stream-proxy" || url.pathname === "/data/epic-channels.json")) {
-      try {
-        const fwdHdrs = new Headers();
-        for (const h of ["X-Eclex-Ts", "X-Eclex-Duid", "X-Eclex-Sig", "X-Eclex-Os", "X-Tg-Token", "Range", "Accept"]) {
-          const v = request.headers.get(h);
-          if (v) fwdHdrs.set(h, v);
-        }
-        const upRes = await fetch("https://api.xupereclectic.xyz" + url.pathname + url.search, {
-          method: "GET",
-          headers: fwdHdrs,
-        });
-        const respHdrs = new Headers(corsHeaders({
-          "Content-Type": upRes.headers.get("Content-Type") || "application/octet-stream",
-          "Cache-Control": upRes.headers.get("Cache-Control") || "no-store",
-        }));
-        return new Response(upRes.body, { status: upRes.status, headers: respHdrs });
-      } catch (_) {
-        return jsonResp({ ok: false, error: "playlatam_bridge_failed" }, 502);
-      }
-    }
 
     // Webhook entrante desde servidores de Telegram (sin header Origin)
     if (url.pathname === "/tv/tg-webhook" && request.method === "POST") {

@@ -578,13 +578,9 @@
       { m: 'Pixel 6a', android: '14', build: 'AP2A.240605.024', dpi: 420, fab: 420, sw: 411, sim: 1, letra: '0.90' },
       { m: 'CPH2449', android: '14', build: 'UKQ1.230924.001', dpi: 480, fab: 480, sw: 412, sim: 1, letra: '1.00' }
     ];
-    var EPIC_CHANNELS_JSON = 'https://api.xupereclectic.xyz/data/epic-channels.json';
-    var EPIC_CHANNELS_JSON_FALLBACK = 'https://tizenxuper-tv.pages.dev/data/epic-channels.json';
     var EPIC_REGISTRAR_URL = 'https://playlatam.site/registrar';
     var EPIC_CANALES_URL = 'https://playlatam.site/canales';
     var EPIC_MENU_URL = 'https://playlatam.site/menu';
-    var EPIC_PULSERA_URL = 'https://playlatam.site/iphone/pulsera';
-    var EPIC_STREAM_PROXY = 'https://api.xupereclectic.xyz/stream-proxy';
     var EPIC_TTL_MS = 20 * 60 * 60 * 1000;
     var EPIC_JSON_TTL_MS = 10 * 60 * 1000;
     var M3U_MEM_CACHE = w.__xeM3uMemCache || (w.__xeM3uMemCache = {});
@@ -675,26 +671,13 @@
       return /playlatam\.site|api\.entrada-sur\.workers\.dev|187\.127\.21\.89|84\.32\.109\.221|85\.121\.177\.8/i.test(String(url || ''));
     }
 
-    function isEpicStreamProxyUrl(url) {
-      return /(?:api\.xupereclectic\.xyz|eclex-playlatam\.eclecticempire03\.workers\.dev|tizenxuper-tv\.pages\.dev)\/stream-proxy/i.test(String(url || ''));
+    function isEpicStreamProxyUrl() {
+      return false;
     }
 
     function extractPerelmanSlugFromUrl(rawUrl) {
       var m = /\/perelman\/([a-zA-Z0-9_-]+?)(?:\.m3u8)?(?:[/?#]|$)/i.exec(String(rawUrl || ''));
       return m ? m[1].toLowerCase() : '';
-    }
-
-    function buildEpicStreamProxyUrl(rawUrl) {
-      var u = String(rawUrl || '').trim();
-      if (!u || isEpicStreamProxyUrl(u)) return u;
-      var normU = u.replace(/^https?:\/\/epictvparaiphone\.top/i, 'https://playlatam.site');
-      if (/\/perelman\/[^/?#]+$/i.test(normU) && !/\.m3u8(\?|#|$)/i.test(normU)) normU += '.m3u8';
-      var baseProxy = EPIC_STREAM_PROXY + '?cv=2&url=' + encodeURIComponent(normU);
-      var slug = extractPerelmanSlugFromUrl(normU);
-      if (slug && w.XuperRelay && typeof w.XuperRelay.signQueryUrl === 'function') {
-        return w.XuperRelay.signQueryUrl(baseProxy, 'playlatam:' + slug);
-      }
-      return baseProxy;
     }
 
     function isPortalCredExpired() {
@@ -1471,30 +1454,6 @@
       if (w.__xeSharedCanalesPromise) return w.__xeSharedCanalesPromise;
       if (typeof w.fetch !== 'function') return Promise.resolve([]);
 
-      var tryBackupJson = function () {
-        var channelsJsonUrl = (w.XuperRelay && typeof w.XuperRelay.signQueryUrl === 'function' && /(?:api\.xupereclectic\.xyz|eclex-playlatam\.eclecticempire03\.workers\.dev)/i.test(EPIC_CHANNELS_JSON))
-          ? w.XuperRelay.signQueryUrl(EPIC_CHANNELS_JSON, 'playlatam:channels')
-          : EPIC_CHANNELS_JSON;
-        return epicFetch(channelsJsonUrl, 'GET', { 'Accept': 'application/json' }, 5000)
-          .then(function (payload) {
-            var arr = extractEpicCanalesArray(payload);
-            if (arr && arr.length) return arr;
-            return epicFetch(EPIC_CHANNELS_JSON_FALLBACK, 'GET', { 'Accept': 'application/json' }, 5000)
-              .then(function (fbPayload) {
-                return extractEpicCanalesArray(fbPayload);
-              });
-          })
-          .catch(function () {
-            return epicFetch(EPIC_CHANNELS_JSON_FALLBACK, 'GET', { 'Accept': 'application/json' }, 5000)
-              .then(function (fbPayload) {
-                return extractEpicCanalesArray(fbPayload);
-              })
-              .catch(function () {
-                return [];
-              });
-          });
-      };
-
       var tryDirectCanales = function () {
         return ensureEpicAccessHeaders({ 'Accept': 'application/json' }, { includeActiveAp: true }).then(function (hdrs) {
           ensureEpicMenuHandshake().catch(function () {});
@@ -1507,10 +1466,7 @@
         });
       };
 
-      w.__xeSharedCanalesPromise = (isTizen3Device()
-        ? tryBackupJson().then(function (arr) { return (arr && arr.length) ? arr : tryDirectCanales(); })
-        : tryDirectCanales()
-      ).then(function (arr) {
+      w.__xeSharedCanalesPromise = tryDirectCanales().then(function (arr) {
         w.__xeSharedCanalesPromise = null;
         if (Array.isArray(arr) && arr.length) {
           w.__xeSharedCanalesArr = arr;
@@ -3504,12 +3460,6 @@
           if (/epictvparaiphone\.top|playlatam\.site|api\.entrada-sur\.workers\.dev/i.test(checkUrl) && /\/perelman\//i.test(checkUrl) && !isEpicStreamProxyUrl(checkUrl)) {
             var canonPerelman = String(checkUrl).replace(/^https?:\/\/epictvparaiphone\.top/i, 'https://playlatam.site');
             var mirrorPerelman = canonPerelman.replace(/^https:\/\/playlatam\.site/i, 'https://api.entrada-sur.workers.dev');
-            if (isTizen3Device()) {
-              var proxyU = buildEpicStreamProxyUrl(canonPerelman);
-              return fetchOnce(false, proxyU, {}).catch(function () {
-                return fetchOnce(false, canonPerelman, checkHdrs);
-              });
-            }
             return ensureEpicUserAgent().then(function () {
               return fetchOnce(false, canonPerelman, checkHdrs);
             }).catch(function () {
@@ -3517,12 +3467,6 @@
             });
           }
           return fetchOnce(false).catch(function (err) {
-            if (isTizen3Device() && /epictvparaiphone\.top|playlatam\.site/i.test(checkUrl) && !isEpicStreamProxyUrl(checkUrl)) {
-              var proxyU = buildEpicStreamProxyUrl(checkUrl);
-              return fetchOnce(false, proxyU, {}).catch(function (proxyErr) {
-                throw proxyErr;
-              });
-            }
             var msg = String(err && err.message || '');
             if (/HTTP\s+(403|404|410)/i.test(msg)) {
               try {
@@ -3685,18 +3629,12 @@
           if (!/\.m3u8($|\?)/i.test(cand)) cand += '.m3u8';
           if (cIdx === 0) primaryDirect = cand;
         }
-        if (/playlatam\.site\/perelman\//i.test(cand) && !isEpicStreamProxyUrl(cand)) {
-          if (isTizen3Device()) {
-            var pxFirst = buildEpicStreamProxyUrl(cand);
-            if (expandedCandidates.indexOf(pxFirst) === -1) expandedCandidates.push(pxFirst);
-            if (cIdx === 0) primaryDirect = pxFirst;
-          } else {
-            if (!(isPlaylatamHost(cand) && isPortalCredExpired()) && expandedCandidates.indexOf(cand) === -1) {
-              expandedCandidates.push(cand);
-            }
-            var mirrorCand = cand.replace(/^https:\/\/playlatam\.site/i, 'https://api.entrada-sur.workers.dev');
-            if (expandedCandidates.indexOf(mirrorCand) === -1) expandedCandidates.push(mirrorCand);
+        if (/playlatam\.site\/perelman\//i.test(cand)) {
+          if (!(isPlaylatamHost(cand) && isPortalCredExpired()) && expandedCandidates.indexOf(cand) === -1) {
+            expandedCandidates.push(cand);
           }
+          var mirrorCand = cand.replace(/^https:\/\/playlatam\.site/i, 'https://api.entrada-sur.workers.dev');
+          if (expandedCandidates.indexOf(mirrorCand) === -1) expandedCandidates.push(mirrorCand);
         }
         if (!(isPlaylatamHost(cand) && isPortalCredExpired()) && expandedCandidates.indexOf(cand) === -1) {
           expandedCandidates.push(cand);
