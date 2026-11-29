@@ -1,10 +1,10 @@
 {
-  "rev": 19,
-  "version": "3.1.0-exp3",
+  "rev": 20,
+  "version": "3.1.1-exp3",
   "minBaseRev": 1,
-  "bundle": "bundle-19.json",
-  "sha256": "b438cb72e20b47061b82f2cedc783be15b282d01660640cf0ba76688e370af89",
-  "sig": "7d67423c500095bfcd9bff949ae048c1",
-  "notes": "exp-tizen3 rev 19: Login QR Telegram + eclex-legacy-gate HTTP + SIGN_SALT v2",
-  "updatedAt": "2026-11-29T05:23:24.730Z"
+  "bundle": "bundle-20.json",
+  "sha256": "00aded6f440932000013246200846cc94510e2efec93645d52a9b648d0fb74d8",
+  "sig": "f44f583137e2bac9461133a208371c1b",
+  "notes": "exp-tizen3 rev 20: CSS completo Login QR, fix filtros Tizen 3.0, carga post-QR y sin eclex_bg",
+  "updatedAt": "2026-11-29T05:58:47.985Z"
 }

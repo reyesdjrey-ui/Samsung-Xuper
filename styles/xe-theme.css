@@ -44,7 +44,7 @@ div, section, span { outline: none; }
   position: fixed;
   left: 0; top: 0;
   width: 100vw; height: 100vh;
-  background: #050811 url(../media/ui/welcome/eclex_bg.jpg) center center / cover no-repeat !important;
+  background: radial-gradient(ellipse at 50% 18%, #0f1b2e 0%, #050811 72%) !important;
   z-index: 9999 !important;
   display: -webkit-box;
   display: -ms-flexbox;
@@ -126,7 +126,7 @@ div, section, span { outline: none; }
    ============================================================================= */
 #screen-welcome {
   display: none !important;
-  background: #000 url(../media/ui/welcome/eclex_bg.jpg) center center / cover no-repeat;
+  background: radial-gradient(ellipse at 50% 18%, #0f1b2e 0%, #050811 72%);
 }
 .welcome-name {
   position: absolute;
@@ -492,7 +492,7 @@ div, section, span { outline: none; }
   z-index: 1;
   left: 0; top: 0;
   width: 1280px; height: 720px;
-  background: url(../media/ui/common/eclex_bg_blurred.jpg) center center no-repeat;
+  background: #050811;
   background-size: cover;
   opacity: .95;
   filter: blur(6px);
@@ -2338,7 +2338,7 @@ body.cactus-av-active #player-stage,
   position: absolute;
   left: 0; top: 0;
   width: 1920px; height: 1080px;
-  background: url(../media/ui/common/eclex_bg_blurred.jpg) center center no-repeat;
+  background: #050811;
   background-size: cover;
   opacity: .5;
 }
@@ -6066,4 +6066,823 @@ html.xe-tier-modern .live-row,
 html.xe-tier-modern .pc-row,
 html.xe-tier-modern .pc-cat-pill {
   transition: transform 0.16s cubic-bezier(0.2, 0.9, 0.3, 1), opacity 0.16s ease !important;
+}
+
+
+@-webkit-keyframes splash-spin {
+  0% { -webkit-transform: rotate(0deg); transform: rotate(0deg); }
+  100% { -webkit-transform: rotate(360deg); transform: rotate(360deg); }
+}
+@keyframes splash-spin {
+  0% { -webkit-transform: rotate(0deg); transform: rotate(0deg); }
+  100% { -webkit-transform: rotate(360deg); transform: rotate(360deg); }
+}
+
+
+/* === TELEGRAM QR LOGIN SCREEN (Tizen 2.3 - 10.0) === */
+#screen-tg-login.tg-login-screen {
+  position: fixed;
+  left: 0;
+  top: 0;
+  width: 1920px;
+  height: 1080px;
+  z-index: 9500;
+  background-color: #050811;
+  color: #f8fafc;
+  overflow: hidden;
+}
+
+#screen-tg-login .tg-login-backdrop {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 1920px;
+  height: 1080px;
+  background: radial-gradient(ellipse at center, #081826 0%, #020a12 65%, #01080f 100%);
+  opacity: 0.75;
+  pointer-events: none;
+}
+
+#screen-tg-login .tg-login-shell {
+  position: relative;
+  width: 1920px;
+  height: 1080px;
+  padding: 56px 76px;
+  display: -webkit-box;
+  display: -webkit-flex;
+  display: flex;
+  -webkit-box-orient: vertical;
+  -webkit-flex-direction: column;
+  flex-direction: column;
+  -webkit-box-pack: justify;
+  -webkit-justify-content: space-between;
+  justify-content: space-between;
+  background: radial-gradient(circle at 24% 48%, rgba(56, 189, 248, 0.10) 0%, rgba(5, 8, 17, 0.92) 68%);
+}
+
+#screen-tg-login .tg-login-topbar {
+  display: -webkit-box;
+  display: -webkit-flex;
+  display: flex;
+  -webkit-box-align: center;
+  -webkit-align-items: center;
+  align-items: center;
+  -webkit-box-pack: justify;
+  -webkit-justify-content: space-between;
+  justify-content: space-between;
+  height: 76px;
+  margin-bottom: 24px;
+}
+
+#screen-tg-login .tg-login-brand {
+  display: -webkit-box;
+  display: -webkit-flex;
+  display: flex;
+  -webkit-box-align: center;
+  -webkit-align-items: center;
+  align-items: center;
+}
+
+#screen-tg-login .tg-login-logo {
+  width: 68px;
+  height: 68px;
+  object-fit: contain;
+  margin-right: 18px;
+}
+
+#screen-tg-login .tg-login-brand-name {
+  font-size: 30px;
+  font-weight: 700;
+  color: #f8fafc;
+  letter-spacing: -0.02em;
+}
+
+#screen-tg-login .tg-login-brand-ver {
+  font-size: 19px;
+  font-weight: 500;
+  color: #b8cae0;
+  margin-top: 2px;
+}
+
+#screen-tg-login .tg-login-status-pill {
+  display: -webkit-box;
+  display: -webkit-flex;
+  display: flex;
+  -webkit-box-align: center;
+  -webkit-align-items: center;
+  align-items: center;
+  padding: 12px 24px;
+  border-radius: 999px;
+  background-color: rgba(13, 21, 38, 0.92);
+  border: 1px solid rgba(56, 189, 248, 0.34);
+  font-size: 21px;
+  font-weight: 600;
+  color: #e2effd;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+}
+
+#screen-tg-login .tg-status-dot {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background-color: #38bdf8;
+  margin-right: 12px;
+}
+
+#screen-tg-login .tg-login-status-pill.is-done {
+  border-color: rgba(52, 211, 153, 0.55);
+  color: #d1fae5;
+}
+#screen-tg-login .tg-login-status-pill.is-done .tg-status-dot {
+  background-color: #34d399;
+}
+
+#screen-tg-login .tg-login-status-pill.is-error {
+  border-color: rgba(251, 146, 60, 0.55);
+  color: #ffedd5;
+}
+#screen-tg-login .tg-login-status-pill.is-error .tg-status-dot {
+  background-color: #fb923c;
+}
+
+#screen-tg-login .tg-login-stage {
+  display: -webkit-box;
+  display: -webkit-flex;
+  display: flex;
+  -webkit-box-align: stretch;
+  -webkit-align-items: stretch;
+  align-items: stretch;
+  -webkit-box-pack: justify;
+  -webkit-justify-content: space-between;
+  justify-content: space-between;
+  height: 856px;
+}
+
+#screen-tg-login .tg-login-qr-col {
+  width: 530px;
+  margin-right: 58px;
+  display: -webkit-box;
+  display: -webkit-flex;
+  display: flex;
+  -webkit-box-orient: vertical;
+  -webkit-flex-direction: column;
+  flex-direction: column;
+  -webkit-box-pack: center;
+  -webkit-justify-content: center;
+  justify-content: center;
+}
+
+#screen-tg-login .tg-qr-pedestal {
+  background-color: rgba(12, 19, 34, 0.95);
+  border: 2px solid rgba(245, 166, 35, 0.36);
+  border-radius: 28px;
+  padding: 36px 38px 32px;
+  box-shadow: 0 22px 54px rgba(0, 0, 0, 0.72);
+  text-align: center;
+}
+
+#screen-tg-login .tg-qr-box {
+  width: 316px;
+  height: 316px;
+  margin: 0 auto 22px;
+  padding: 20px;
+  border-radius: 22px;
+  background-color: #ffffff;
+  display: -webkit-box;
+  display: -webkit-flex;
+  display: flex;
+  -webkit-box-align: center;
+  -webkit-align-items: center;
+  align-items: center;
+  -webkit-box-pack: center;
+  -webkit-justify-content: center;
+  justify-content: center;
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.45);
+}
+
+#screen-tg-login .tg-qr-svg {
+  display: block;
+  width: 276px;
+  height: 276px;
+}
+
+#screen-tg-login .tg-qr-loading,
+#screen-tg-login .tg-qr-state-box {
+  width: 100%;
+  height: 100%;
+  border-radius: 16px;
+  background-color: #0b1221;
+  color: #f8fafc;
+  padding: 24px 18px;
+  display: -webkit-box;
+  display: -webkit-flex;
+  display: flex;
+  -webkit-box-orient: vertical;
+  -webkit-flex-direction: column;
+  flex-direction: column;
+  -webkit-box-align: center;
+  -webkit-align-items: center;
+  align-items: center;
+  -webkit-box-pack: center;
+  -webkit-justify-content: center;
+  justify-content: center;
+}
+
+#screen-tg-login .tg-qr-spinner {
+  width: 54px;
+  height: 54px;
+  border: 4px solid rgba(56, 189, 248, 0.22);
+  border-top-color: #38bdf8;
+  border-radius: 50%;
+  margin-bottom: 18px;
+  -webkit-animation: splash-spin 0.85s linear infinite;
+  animation: splash-spin 0.85s linear infinite;
+}
+
+#screen-tg-login .tg-qr-loading-label {
+  font-size: 21px;
+  font-weight: 600;
+  color: #d6e4f7;
+  line-height: 1.35;
+}
+
+#screen-tg-login .tg-qr-state-icon {
+  width: 66px;
+  height: 66px;
+  margin-bottom: 14px;
+  color: #fb923c;
+}
+#screen-tg-login .tg-qr-state-box.is-done .tg-qr-state-icon {
+  color: #34d399;
+}
+
+#screen-tg-login .tg-qr-state-title {
+  font-size: 25px;
+  font-weight: 700;
+  color: #f8fafc;
+  margin-bottom: 8px;
+}
+
+#screen-tg-login .tg-qr-state-sub {
+  font-size: 19px;
+  line-height: 1.38;
+  color: #c6d4e8;
+}
+
+#screen-tg-login .tg-qr-progress-track {
+  width: 100%;
+  height: 8px;
+  border-radius: 999px;
+  background-color: rgba(255, 255, 255, 0.12);
+  overflow: hidden;
+  margin-bottom: 22px;
+}
+
+#screen-tg-login .tg-qr-progress-fill {
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #38bdf8 0%, #f5a623 100%);
+  -webkit-transition: width 0.4s linear;
+  transition: width 0.4s linear;
+}
+
+#screen-tg-login .tg-qr-code-row {
+  display: -webkit-box;
+  display: -webkit-flex;
+  display: flex;
+  -webkit-box-align: center;
+  -webkit-align-items: center;
+  align-items: center;
+  -webkit-box-pack: justify;
+  -webkit-justify-content: space-between;
+  justify-content: space-between;
+  padding: 14px 22px;
+  border-radius: 16px;
+  background-color: rgba(6, 10, 20, 0.85);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  margin-bottom: 16px;
+}
+
+#screen-tg-login .tg-qr-code-caption {
+  font-size: 20px;
+  font-weight: 500;
+  color: #bfd0e6;
+}
+
+#screen-tg-login .tg-qr-code-value {
+  font-size: 31px;
+  font-weight: 700;
+  color: #f5a623;
+  letter-spacing: 0.08em;
+  font-variant-numeric: tabular-nums;
+}
+
+#screen-tg-login .tg-qr-timer-row {
+  display: -webkit-box;
+  display: -webkit-flex;
+  display: flex;
+  -webkit-box-align: center;
+  -webkit-align-items: center;
+  align-items: center;
+  -webkit-box-pack: center;
+  -webkit-justify-content: center;
+  justify-content: center;
+  font-size: 21px;
+  font-weight: 500;
+  color: #c6d4e8;
+}
+
+#screen-tg-login .tg-timer-svg {
+  width: 24px;
+  height: 24px;
+  margin-right: 10px;
+  color: #38bdf8;
+}
+
+/* Right Column */
+#screen-tg-login .tg-login-info-col {
+  -webkit-box-flex: 1;
+  -webkit-flex: 1;
+  flex: 1;
+  display: -webkit-box;
+  display: -webkit-flex;
+  display: flex;
+  -webkit-box-orient: vertical;
+  -webkit-flex-direction: column;
+  flex-direction: column;
+  -webkit-box-pack: center;
+  -webkit-justify-content: center;
+  justify-content: center;
+}
+
+#screen-tg-login .tg-login-headline {
+  font-size: 46px;
+  font-weight: 700;
+  color: #f8fafc;
+  letter-spacing: -0.025em;
+  line-height: 1.15;
+  margin-bottom: 14px;
+}
+
+#screen-tg-login .tg-login-lead {
+  font-size: 23px;
+  font-weight: 500;
+  color: #c6d4e8;
+  line-height: 1.45;
+  max-width: 980px;
+  margin-bottom: 24px;
+}
+
+#screen-tg-login .tg-login-alert {
+  padding: 16px 22px;
+  border-radius: 16px;
+  background-color: rgba(124, 45, 18, 0.45);
+  border: 1px solid rgba(251, 146, 60, 0.55);
+  color: #ffedd5;
+  font-size: 21px;
+  font-weight: 600;
+  line-height: 1.4;
+  margin-bottom: 22px;
+}
+
+#screen-tg-login .tg-steps-list {
+  margin-bottom: 22px;
+}
+
+#screen-tg-login .tg-step-row {
+  display: -webkit-box;
+  display: -webkit-flex;
+  display: flex;
+  -webkit-box-align: start;
+  -webkit-align-items: flex-start;
+  align-items: flex-start;
+  padding: 18px 22px;
+  border-radius: 18px;
+  background-color: rgba(13, 21, 38, 0.78);
+  border: 1px solid rgba(255, 255, 255, 0.10);
+  margin-bottom: 14px;
+}
+
+#screen-tg-login .tg-step-num {
+  width: 42px;
+  height: 42px;
+  border-radius: 12px;
+  background-color: rgba(56, 189, 248, 0.18);
+  border: 1px solid rgba(56, 189, 248, 0.45);
+  color: #7dd3fc;
+  font-size: 22px;
+  font-weight: 700;
+  display: -webkit-box;
+  display: -webkit-flex;
+  display: flex;
+  -webkit-box-align: center;
+  -webkit-align-items: center;
+  align-items: center;
+  -webkit-box-pack: center;
+  -webkit-justify-content: center;
+  justify-content: center;
+  margin-right: 18px;
+  -webkit-flex-shrink: 0;
+  flex-shrink: 0;
+}
+
+#screen-tg-login .tg-step-title {
+  font-size: 23px;
+  font-weight: 700;
+  color: #f8fafc;
+  margin-bottom: 4px;
+}
+
+#screen-tg-login .tg-step-desc {
+  font-size: 20px;
+  font-weight: 500;
+  color: #c6d4e8;
+  line-height: 1.4;
+}
+
+#screen-tg-login .tg-step-desc b,
+#screen-tg-login .tg-alt-code-sub b {
+  color: #f5a623;
+  font-weight: 700;
+}
+
+#screen-tg-login .tg-alt-code-box {
+  display: -webkit-box;
+  display: -webkit-flex;
+  display: flex;
+  -webkit-box-align: center;
+  -webkit-align-items: center;
+  align-items: center;
+  padding: 18px 24px;
+  border-radius: 18px;
+  background-color: rgba(18, 28, 49, 0.88);
+  border: 1px solid rgba(245, 166, 35, 0.35);
+  margin-bottom: 26px;
+}
+
+#screen-tg-login .tg-alt-code-icon {
+  width: 46px;
+  height: 46px;
+  border-radius: 12px;
+  background-color: rgba(245, 166, 35, 0.16);
+  color: #f5a623;
+  display: -webkit-box;
+  display: -webkit-flex;
+  display: flex;
+  -webkit-box-align: center;
+  -webkit-align-items: center;
+  align-items: center;
+  -webkit-box-pack: center;
+  -webkit-justify-content: center;
+  justify-content: center;
+  margin-right: 18px;
+  -webkit-flex-shrink: 0;
+  flex-shrink: 0;
+}
+
+#screen-tg-login .tg-alt-code-icon svg {
+  width: 26px;
+  height: 26px;
+}
+
+#screen-tg-login .tg-alt-code-title {
+  font-size: 22px;
+  font-weight: 700;
+  color: #f8fafc;
+  margin-bottom: 3px;
+}
+
+#screen-tg-login .tg-alt-code-sub {
+  font-size: 20px;
+  color: #c6d4e8;
+}
+
+#screen-tg-login .tg-actions-bar {
+  display: -webkit-box;
+  display: -webkit-flex;
+  display: flex;
+  -webkit-box-align: center;
+  -webkit-align-items: center;
+  align-items: center;
+}
+
+#screen-tg-login .tg-action-btn {
+  display: -webkit-box;
+  display: -webkit-flex;
+  display: flex;
+  -webkit-box-align: center;
+  -webkit-align-items: center;
+  align-items: center;
+  -webkit-box-pack: center;
+  -webkit-justify-content: center;
+  justify-content: center;
+  height: 64px;
+  padding: 0 28px;
+  margin-right: 18px;
+  border-radius: 16px;
+  background-color: rgba(16, 25, 45, 0.92);
+  border: 2px solid rgba(255, 255, 255, 0.18);
+  color: #e2effd;
+  font-family: inherit;
+  font-size: 22px;
+  font-weight: 600;
+  -webkit-transition: -webkit-transform 0.14s cubic-bezier(0.2, 0.9, 0.3, 1), border-color 0.14s ease, background-color 0.14s ease;
+  transition: transform 0.14s cubic-bezier(0.2, 0.9, 0.3, 1), border-color 0.14s ease, background-color 0.14s ease;
+}
+
+#screen-tg-login .tg-action-btn svg {
+  width: 24px;
+  height: 24px;
+  margin-right: 12px;
+}
+
+#screen-tg-login .tg-action-btn.is-focused,
+#screen-tg-login .tg-action-btn:focus {
+  background-color: #162847;
+  border-color: #f5a623;
+  color: #ffffff;
+  -webkit-transform: translateZ(0) scale(1.04);
+  transform: translateZ(0) scale(1.04);
+  box-shadow: 0 0 0 2px rgba(245, 166, 35, 0.45), 0 12px 28px rgba(0, 0, 0, 0.72);
+}
+
+/* Modals inside #screen-tg-login */
+#screen-tg-login .tg-modal-overlay {
+  position: fixed;
+  left: 0;
+  top: 0;
+  width: 1920px;
+  height: 1080px;
+  z-index: 9600;
+  background-color: rgba(4, 7, 15, 0.88);
+  display: -webkit-box;
+  display: -webkit-flex;
+  display: flex;
+  -webkit-box-align: center;
+  -webkit-align-items: center;
+  align-items: center;
+  -webkit-box-pack: center;
+  -webkit-justify-content: center;
+  justify-content: center;
+  padding: 64px 96px;
+}
+
+#screen-tg-login .tg-modal-card {
+  width: 1260px;
+  background-color: #0d1527;
+  border: 2px solid rgba(56, 189, 248, 0.38);
+  border-radius: 26px;
+  padding: 42px 48px;
+  box-shadow: 0 26px 64px rgba(0, 0, 0, 0.82);
+}
+
+#screen-tg-login .tg-modal-title {
+  font-size: 36px;
+  font-weight: 700;
+  color: #f8fafc;
+  margin-bottom: 10px;
+}
+
+#screen-tg-login .tg-modal-sub {
+  font-size: 22px;
+  color: #c6d4e8;
+  line-height: 1.42;
+  margin-bottom: 26px;
+}
+
+#screen-tg-login .tg-diag-list {
+  margin-bottom: 22px;
+}
+
+#screen-tg-login .tg-diag-running {
+  font-size: 23px;
+  color: #7dd3fc;
+  padding: 28px 0;
+}
+
+#screen-tg-login .tg-diag-row {
+  display: -webkit-box;
+  display: -webkit-flex;
+  display: flex;
+  -webkit-box-align: center;
+  -webkit-align-items: center;
+  align-items: center;
+  padding: 16px 22px;
+  border-radius: 16px;
+  background-color: rgba(7, 12, 23, 0.82);
+  border: 1px solid rgba(255, 255, 255, 0.10);
+  margin-bottom: 12px;
+}
+
+#screen-tg-login .tg-diag-badge {
+  min-width: 84px;
+  text-align: center;
+  padding: 6px 14px;
+  border-radius: 10px;
+  font-size: 18px;
+  font-weight: 700;
+  margin-right: 20px;
+  background-color: rgba(52, 211, 153, 0.18);
+  color: #6ee7b7;
+  border: 1px solid rgba(52, 211, 153, 0.45);
+}
+
+#screen-tg-login .tg-diag-row.is-warn .tg-diag-badge {
+  background-color: rgba(251, 191, 36, 0.18);
+  color: #fcd34d;
+  border-color: rgba(251, 191, 36, 0.45);
+}
+
+#screen-tg-login .tg-diag-row.is-error .tg-diag-badge {
+  background-color: rgba(248, 113, 113, 0.18);
+  color: #fca5a5;
+  border-color: rgba(248, 113, 113, 0.45);
+}
+
+#screen-tg-login .tg-diag-name {
+  font-size: 22px;
+  font-weight: 700;
+  color: #f8fafc;
+}
+
+#screen-tg-login .tg-diag-detail {
+  font-size: 20px;
+  color: #c6d4e8;
+  margin-top: 2px;
+}
+
+#screen-tg-login .tg-diag-verdict {
+  padding: 18px 24px;
+  border-radius: 16px;
+  background-color: rgba(16, 36, 58, 0.72);
+  border: 1px solid rgba(56, 189, 248, 0.42);
+  margin-bottom: 26px;
+}
+
+#screen-tg-login .tg-diag-verdict.is-error {
+  background-color: rgba(69, 26, 26, 0.65);
+  border-color: rgba(248, 113, 113, 0.5);
+}
+
+#screen-tg-login .tg-diag-verdict-title {
+  font-size: 24px;
+  font-weight: 700;
+  color: #f8fafc;
+  margin-bottom: 6px;
+}
+
+#screen-tg-login .tg-diag-verdict-desc {
+  font-size: 20px;
+  color: #d6e4f7;
+  line-height: 1.42;
+}
+
+#screen-tg-login .tg-modal-actions {
+  display: -webkit-box;
+  display: -webkit-flex;
+  display: flex;
+  -webkit-box-align: center;
+  -webkit-align-items: center;
+  align-items: center;
+}
+
+#screen-tg-login .tg-report-grid {
+  display: -webkit-box;
+  display: -webkit-flex;
+  display: flex;
+  -webkit-box-align: center;
+  -webkit-align-items: center;
+  align-items: center;
+  margin-bottom: 28px;
+}
+
+#screen-tg-login .tg-report-qr-wrap {
+  width: 266px;
+  height: 266px;
+  padding: 18px;
+  background-color: #ffffff;
+  border-radius: 20px;
+  margin-right: 32px;
+  -webkit-flex-shrink: 0;
+  flex-shrink: 0;
+}
+
+#screen-tg-login .tg-report-warn {
+  padding: 16px 20px;
+  border-radius: 14px;
+  background-color: rgba(124, 45, 18, 0.45);
+  border: 1px solid rgba(251, 146, 60, 0.5);
+  font-size: 21px;
+  color: #ffedd5;
+  line-height: 1.4;
+  margin-bottom: 18px;
+}
+
+#screen-tg-login .tg-report-meta {
+  font-size: 21px;
+  color: #c6d4e8;
+  line-height: 1.65;
+}
+
+#screen-tg-login .tg-help-items {
+  margin-bottom: 26px;
+}
+
+#screen-tg-login .tg-help-item {
+  display: -webkit-box;
+  display: -webkit-flex;
+  display: flex;
+  -webkit-box-align: start;
+  -webkit-align-items: flex-start;
+  align-items: flex-start;
+  padding: 18px 22px;
+  border-radius: 16px;
+  background-color: rgba(7, 12, 23, 0.82);
+  border: 1px solid rgba(255, 255, 255, 0.10);
+  margin-bottom: 14px;
+}
+
+
+/* === Tizen 3.0 (Chromium 47) & Tizen 2.x (WebKit 538.1) Filter Screen Fix === */
+#screen-filter .filter-layout {
+  display: -webkit-box;
+  display: -webkit-flex;
+  display: flex;
+  -webkit-box-orient: vertical;
+  -webkit-flex-direction: column;
+  flex-direction: column;
+}
+#screen-filter .filter-header {
+  display: -webkit-box;
+  display: -webkit-flex;
+  display: flex;
+  -webkit-box-align: center;
+  -webkit-align-items: center;
+  align-items: center;
+  -webkit-box-pack: justify;
+  -webkit-justify-content: space-between;
+  justify-content: space-between;
+}
+#screen-filter .filter-header-left {
+  display: -webkit-box;
+  display: -webkit-flex;
+  display: flex;
+  -webkit-box-align: center;
+  -webkit-align-items: center;
+  align-items: center;
+}
+#screen-filter .filter-header-left > * {
+  margin-right: 16px;
+}
+#screen-filter .filter-reset-btn {
+  display: -webkit-box;
+  display: -webkit-flex;
+  display: flex;
+  -webkit-box-align: center;
+  -webkit-align-items: center;
+  align-items: center;
+}
+#screen-filter .filter-reset-btn svg {
+  margin-right: 8px;
+}
+#screen-filter .filter-rows-container {
+  display: -webkit-box;
+  display: -webkit-flex;
+  display: flex;
+  -webkit-box-orient: vertical;
+  -webkit-flex-direction: column;
+  flex-direction: column;
+}
+#screen-filter .filter-row {
+  display: -webkit-box;
+  display: -webkit-flex;
+  display: flex;
+  -webkit-box-align: center;
+  -webkit-align-items: center;
+  align-items: center;
+  margin-bottom: 10px;
+}
+#screen-filter .filter-row:last-child {
+  margin-bottom: 0;
+}
+#screen-filter .filter-row-label {
+  margin-right: 14px;
+  -webkit-flex-shrink: 0;
+  flex-shrink: 0;
+}
+#screen-filter .filter-pills {
+  display: -webkit-box;
+  display: -webkit-flex;
+  display: flex;
+  -webkit-box-align: center;
+  -webkit-align-items: center;
+  align-items: center;
+  -webkit-box-flex: 1;
+  -webkit-flex: 1;
+  flex: 1;
+}
+#screen-filter .filter-pill {
+  margin-right: 10px;
+  -webkit-flex-shrink: 0;
+  flex-shrink: 0;
 }
