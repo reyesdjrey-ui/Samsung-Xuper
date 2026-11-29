@@ -1,10 +1,10 @@
 {
-  "rev": 23,
-  "version": "3.0.0-ota23",
+  "rev": 24,
+  "version": "3.0.0-ota24",
   "minBaseRev": 1,
-  "bundle": "bundle-23.json",
-  "sha256": "1727ddb399f945c264ed4edeaac0f9e0ee698d04d61d94a9b3e8bc73c28597fc",
-  "sig": "f07f75e3de12e0317b3b7218355495f8",
-  "notes": "Actualizacion OTA rev 23",
-  "updatedAt": "2026-11-29T10:04:48.619Z"
+  "bundle": "bundle-24.json",
+  "sha256": "648a6a1c04215f624025ec84bcd011144f6b6904baf4aca9e9a8b92118372771",
+  "sig": "5d1feba61c2eb93906cdf60b86ecd942",
+  "notes": "Actualizacion OTA rev 24",
+  "updatedAt": "2026-11-29T10:15:26.315Z"
 }

@@ -3184,11 +3184,21 @@
         var verifyMenuManifest = function (checkUrl, checkHdrs) {
           if (typeof w.fetch !== 'function') return Promise.resolve({ url: checkUrl });
           var relay = w.XuperRelay;
-          var fetchOnce = function (useRelay, overrideUrl, overrideHdrs) {
+          var fetchOnce = function (useRelay, overrideUrl, overrideHdrs, retryState) {
+            var rState = retryState || {};
             var targetU = overrideUrl || checkUrl;
             var uReq = targetU;
             var hReq = Object.assign({}, overrideHdrs !== undefined ? overrideHdrs : (checkHdrs || {}));
-            if (useRelay && relay && typeof relay.wrapPortalRequest === 'function' && /^https:\/\//i.test(targetU) && !/workers\.dev|localhost|127\.0\.0\.1|10\.0\.2\.2/i.test(targetU)) {
+            var isLegacyEpic = isEpicStreamProxyUrl(targetU);
+            if (isLegacyEpic) {
+              delete hReq['X-Eclex-Time'];
+              delete hReq['X-Eclex-Duid'];
+              delete hReq['X-Eclex-Sig'];
+              if (relay && typeof relay.refreshEpicLegacyUrl === 'function') {
+                uReq = relay.refreshEpicLegacyUrl(targetU);
+                targetU = uReq;
+              }
+            } else if (useRelay && relay && typeof relay.wrapPortalRequest === 'function' && /^https:\/\//i.test(targetU) && !/workers\.dev|localhost|127\.0\.0\.1|10\.0\.2\.2/i.test(targetU)) {
               if (hReq['X-Pulsera'] && !hReq['X-Cookie']) hReq['X-Cookie'] = '__Host-pulsera=' + hReq['X-Pulsera'];
               if (hReq.Referer && !hReq['X-Referer']) hReq['X-Referer'] = hReq.Referer;
               if (hReq.Origin && !hReq['X-Origin']) hReq['X-Origin'] = hReq.Origin;
@@ -3197,24 +3207,28 @@
                 uReq = wrp.url;
                 hReq = wrp.options.headers || hReq;
               }
-            } else if (isEpicStreamProxyUrl(targetU) && relay && typeof relay.buildSigHeadersForUrl === 'function') {
-              var mOrig = /[?&]url=([^&]+)/i.exec(String(targetU));
-              var origForSig = mOrig ? decodeURIComponent(mOrig[1]) : targetU;
-              var sigStream = relay.buildSigHeadersForUrl(origForSig);
-              if (sigStream) {
-                hReq['X-Eclex-Time'] = sigStream['X-Eclex-Time'];
-                hReq['X-Eclex-Duid'] = sigStream['X-Eclex-Duid'];
-                hReq['X-Eclex-Sig'] = sigStream['X-Eclex-Sig'];
-              }
             }
             var ctrl = typeof AbortController === 'function' ? new AbortController() : null;
-            var tm = ctrl ? setTimeout(function () { try { ctrl.abort(); } catch (_) {} }, 3500) : null;
+            var tm = ctrl ? setTimeout(function () { try { ctrl.abort(); } catch (_) {} }, isLegacyEpic ? 10000 : 3500) : null;
             return w.fetch(uReq, {
               method: 'GET',
               headers: hReq,
               signal: ctrl ? ctrl.signal : undefined
             }).then(function (resp) {
               if (tm) clearTimeout(tm);
+              if (relay && relay.syncClockFromHeaders && resp && resp.headers) {
+                relay.syncClockFromHeaders(resp.headers);
+              }
+              if (resp && resp.status === 403 && isLegacyEpic && !rState.clock && relay && typeof relay.syncClock === 'function') {
+                return relay.syncClock(w.fetch).then(function () {
+                  return fetchOnce(useRelay, targetU, hReq, { clock: true, auth: rState.auth });
+                });
+              }
+              if (resp && resp.status === 401 && isLegacyEpic && !rState.auth && hReq['X-Cred']) {
+                return renewCredOn401(hReq).then(function (newHdrs) {
+                  return fetchOnce(useRelay, targetU, newHdrs, { clock: rState.clock, auth: true });
+                });
+              }
               if (!resp || !resp.ok) throw new Error('HTTP ' + (resp ? resp.status : 0));
               return resp.text().then(function (txt) {
                 if (!/#EXTM3U/i.test(txt || '')) throw new Error('Manifiesto no válido');
