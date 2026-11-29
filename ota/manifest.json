@@ -1,10 +1,10 @@
 {
-  "rev": 45,
-  "version": "3.1.2-exp2x",
+  "rev": 46,
+  "version": "3.1.3-exp2x",
   "minBaseRev": 1,
-  "bundle": "bundle-45.json",
-  "sha256": "71bf9a95210770737cd55b6d3844c4fd05cbb0ea4170c7b6c3b2e4c551b6289d",
-  "sig": "caeb943dce25952e200008dae0a50290",
-  "notes": "exp-tizen2x rev 45: fachada completa Tizen 4.0+ (Mi Espacio, filtros, buscador integrado, compat WebKit 538.1) sin previsualizacion en inicio",
-  "updatedAt": "2026-11-29T07:34:52.976Z"
+  "bundle": "bundle-46.json",
+  "sha256": "641263f1f1a287953f493fbf6d82f76f76a19b33247dc624a7ab3780acc17cd0",
+  "sig": "8a8f780d1c7b50340e6b8aca1f7fbb87",
+  "notes": "exp-tizen2x rev 46: limpieza de residuos viejos de pulsera/pages.dev",
+  "updatedAt": "2026-11-29T09:06:44.658Z"
 }
