@@ -103,6 +103,7 @@ const coreMedia = [
 const shellFiles = [
   'core/shell/xe-bridge.js',
   'core/shell/xe-controller.js',
+  'store/xe-live-index.js',
   'store/xe-runtime-cfg.js'
 ];
 const storeFiles = includeStores ? [
@@ -137,7 +138,7 @@ const bundleObj = {
   rev: rev,
   version: version,
   createdAt: new Date().toISOString(),
-  scripts: orderedScripts,
+  scripts: orderedScripts.filter(function (p) { return !!filesMap[p]; }),
   files: filesMap
 };
 const bundleText = JSON.stringify(bundleObj);

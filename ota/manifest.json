@@ -1,10 +1,10 @@
 {
-  "rev": 110,
-  "version": "3.0.0-ota110",
+  "rev": 112,
+  "version": "3.0.0-ota112",
   "minBaseRev": 1,
-  "bundle": "bundle-110.json",
-  "sha256": "63365010fbb694cb9722eee41c5c8694bf913cf31ef3fe5327756f390ed84c88",
-  "sig": "c4caa81b1140c18d65a186e67d21d8f6",
-  "notes": "Actualizacion OTA rev 110",
-  "updatedAt": "2026-11-29T14:10:52.951Z"
+  "bundle": "bundle-112.json",
+  "sha256": "f9243d34916ba7239bf888b3434c9d7e3488e8c21b177c6ff3b19ee79642688f",
+  "sig": "f8b067c7312ce1af92e6ba935d8404f3",
+  "notes": "Actualizacion OTA rev 112",
+  "updatedAt": "2026-11-29T22:07:12.690Z"
 }
