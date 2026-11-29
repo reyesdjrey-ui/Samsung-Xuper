@@ -752,7 +752,7 @@
       var uStr = String(url || '');
       var useHdrs = overrideHdrs || hdrs;
       var rBase = (_g.XuperRelay && typeof _g.XuperRelay.relayBase === 'function') ? _g.XuperRelay.relayBase() : '';
-      var isRelayTarget = /workers\.dev/i.test(uStr) || (rBase && uStr.indexOf(rBase) === 0);
+      var isRelayTarget = /workers\.dev|epic-legacy\.xupereclectic\.xyz/i.test(uStr) || (rBase && uStr.indexOf(rBase) === 0);
       if (isRelayTarget) {
         if (useHdrs) {
           for (var hk in useHdrs) {
