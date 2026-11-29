@@ -55,6 +55,7 @@ files:
   - core/net/xe-net.js
   - core/net/xe-ota.js
   - core/net/xe-relay.js
+  - core/net/xe-tg-auth.js
   - core/net/xe-repository.js
   - core/shell/xe-bridge.js
   - core/shell/xe-controller.js

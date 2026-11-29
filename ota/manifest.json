@@ -1,10 +1,10 @@
 {
-  "rev": 42,
-  "version": "3.0.29-t3exp",
+  "rev": 43,
+  "version": "3.1.0-exp2x",
   "minBaseRev": 1,
-  "bundle": "bundle-42.json",
-  "sha256": "0eb386b739e3da234c2063ffe5cc48e21d02d1af4480bc75fcc98f71815e5329",
-  "sig": "1e25ecad48c1ef8cb27c50c483c40a5c",
-  "notes": "Fix 403 Host not allowed en CDN CFL, fix DOM Exception 11 via OTA en xe-env.js y destrabar SEC persistente",
-  "updatedAt": "2026-11-25T04:39:41.025Z"
+  "bundle": "bundle-43.json",
+  "sha256": "e1bd81ea11a93938114be1f594134c949f728275522650614d64466ae78ac22a",
+  "sig": "fee7ce27ac78fc99ee0092160d0a8d6a",
+  "notes": "exp-tizen2x rev 43: Login QR Telegram GIF Base64 + eclex-legacy-gate HTTP + SIGN_SALT v2",
+  "updatedAt": "2026-11-29T05:23:25.699Z"
 }
