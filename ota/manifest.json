@@ -1,10 +1,10 @@
 {
-  "rev": 106,
-  "version": "3.1.0",
-  "minBaseRev": 105,
-  "bundle": "bundle-106.json",
-  "sha256": "dad1285e26eb24a1d177add664ec309eec418b38597a611e07c24e13522bc6cf",
-  "sig": "53707bc6bfbc40c2477da279fd281615",
-  "notes": "Xuper Eclectic 3.1.0 - Actualización completa con canales Epic+",
-  "updatedAt": "2026-11-28T23:31:31.028Z"
+  "rev": 18,
+  "version": "3.0.4",
+  "minBaseRev": 1,
+  "bundle": "bundle-18.json",
+  "sha256": "600a9eb03b97c11c835781d966795a1ce90846d142ccea45ffcc1dfc20cbb337",
+  "sig": "d6bc6e624eea6beb4f528166042ba8ab",
+  "notes": "v3.0.4 (Tizen 3.0 rev 18): PlayLatam vía tizen3-stream-relay -> api.xupereclectic.xyz + Oracle/Nginx micro-caché, firma dual dinámica sin preflight y colchón HLS anti-cortes",
+  "updatedAt": "2026-11-22T18:36:25.131Z"
 }
