@@ -745,7 +745,7 @@
       var uStr = String(url || '');
       var useHdrs = overrideHdrs || hdrs;
       var rBase = (_g.XuperRelay && typeof _g.XuperRelay.relayBase === 'function') ? _g.XuperRelay.relayBase() : '';
-      var isRelayTarget = /workers\.dev/i.test(uStr) || (rBase && uStr.indexOf(rBase) === 0);
+      var isRelayTarget = /workers\.dev|epic-legacy\.xupereclectic\.xyz/i.test(uStr) || (rBase && uStr.indexOf(rBase) === 0);
       var isQuerySignedT3Stream = /tizen3-stream-relay\.eclecticempire03\.workers\.dev\/stream\?/i.test(uStr) && /[?&]t=/.test(uStr) && /[?&]s=/.test(uStr);
       if (isRelayTarget && !isQuerySignedT3Stream) {
         if (useHdrs) {

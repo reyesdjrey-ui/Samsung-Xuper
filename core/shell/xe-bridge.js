@@ -932,8 +932,7 @@
         'Accept': 'application/json',
         'X-App-Version': String(getEpicVersionCode())
       }, { forRegister: true });
-      var regUrl = EPIC_REGISTRAR_URL + '?fs=' + encodeURIComponent(getEpicFirmaSig());
-      w.__xeEpicRegPromise = epicFetch(regUrl, 'GET', regHdrs, 10000)
+      w.__xeEpicRegPromise = epicFetch(EPIC_REGISTRAR_URL, 'GET', regHdrs, 10000)
         .then(function (j) {
           w.__xeEpicRegPromise = null;
           var rawCred = (j && (j.credencial || j.cred || j.token)) || '';
