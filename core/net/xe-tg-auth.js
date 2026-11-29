@@ -7,7 +7,7 @@
   var BACKUP_FP_KEY = "xuper.tg.backup_fp_v1";
   var BOT_USERNAME = "eclextv_bot";
   var CHANNEL_INVITE_URL = "https://t.me/+HVBGfaj-DDxiYWQx";
-  var VERIFY_DELAY_MS = 8000;
+  var VERIFY_DELAY_MS = 500;
   var VERIFY_INTERVAL_MS = 1800000; // 30 min
   var CLOUD_SYNC_INTERVAL_MS = 180000; // 3 min
 
@@ -778,8 +778,21 @@
           '<div class="tg-qr-state-sub">Bienvenido, ' + (userName || "Usuario") + "</div>" +
         "</div>";
     }
-    if (timerTxt) timerTxt.textContent = "Abriendo Xuper Eclectic y sincronizando favoritos…";
+    if (timerTxt) timerTxt.textContent = "Procesando y preparando tu versión de Xuper Eclectic…";
     setStatusPill("is-done", "Sesión iniciada · " + (userName || "Usuario"));
+    try {
+      var oldOv = doc.getElementById("tg-post-login-loader");
+      if (oldOv && oldOv.parentNode) oldOv.parentNode.removeChild(oldOv);
+      var ov = doc.createElement("div");
+      ov.id = "tg-post-login-loader";
+      ov.style.cssText = "position:fixed;left:0;top:0;width:1920px;height:1080px;z-index:9900;background:#050811;display:-webkit-box;display:-webkit-flex;display:flex;-webkit-box-orient:vertical;-webkit-flex-direction:column;flex-direction:column;-webkit-box-align:center;-webkit-align-items:center;align-items:center;-webkit-box-pack:center;-webkit-justify-content:center;justify-content:center;text-align:center;";
+      ov.innerHTML =
+        '<div class="tg-qr-spinner" style="width:68px;height:68px;border:5px solid rgba(56,189,248,0.22);border-top-color:#38bdf8;border-radius:50%;margin-bottom:26px;-webkit-animation:splash-spin 0.85s linear infinite;animation:splash-spin 0.85s linear infinite;"></div>' +
+        '<div style="font-size:38px;font-weight:700;color:#ffffff;margin-bottom:12px;">¡Cuenta vinculada! Bienvenido, ' + escapeHtml(userName || "Usuario") + '</div>' +
+        '<div style="font-size:23px;color:#94a3b8;">Preparando y cargando Xuper Eclectic para tu Smart TV…</div>';
+      var scr = doc.getElementById("screen-tg-login") || doc.body;
+      if (scr) scr.appendChild(ov);
+    } catch (_) {}
   }
 
   function updateCountdownUI() {
