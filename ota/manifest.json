@@ -1,10 +1,10 @@
 {
-  "rev": 106,
-  "version": "3.1.0",
-  "minBaseRev": 105,
-  "bundle": "bundle-106.json",
-  "sha256": "dad1285e26eb24a1d177add664ec309eec418b38597a611e07c24e13522bc6cf",
-  "sig": "53707bc6bfbc40c2477da279fd281615",
-  "notes": "Xuper Eclectic 3.1.0 - Actualización completa con canales Epic+",
-  "updatedAt": "2026-11-28T23:31:31.028Z"
+  "rev": 107,
+  "version": "3.1.1-exp4",
+  "minBaseRev": 1,
+  "bundle": "bundle-107.json",
+  "sha256": "54e5f932ba8628d72e04701d4538c054ae5aa18339e2f5b37bce98f2a27ce2f1",
+  "sig": "941e3cd018d2afe2aa71208a3d3546e4",
+  "notes": "exp-tizen4 rev 107: xe-tg-auth ES5 universal (detector Tizen + QR GIF/SVG + eclex-legacy-gate)",
+  "updatedAt": "2026-11-29T05:23:23.732Z"
 }
