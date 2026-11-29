@@ -1,10 +1,10 @@
 {
-  "rev": 54,
-  "version": "3.0.0-ota54",
+  "rev": 55,
+  "version": "3.0.0-ota55",
   "minBaseRev": 1,
-  "bundle": "bundle-54.json",
-  "sha256": "121b24adcc938f6368897e2757c5f2fd461192263f46ce0935fcd1b1db362c1a",
-  "sig": "cf009cf77b14352ec1c849e420f2ef22",
-  "notes": "Actualizacion OTA rev 54",
-  "updatedAt": "2026-11-29T22:07:19.946Z"
+  "bundle": "bundle-55.json",
+  "sha256": "a28b9e97415bccbac9c79ff4af790bab2536ad3b213aafff88bfca0223ccd1cc",
+  "sig": "b678f19bd00ecb134064049bce785ed7",
+  "notes": "Fix ES5.1 strict-mode block FunctionDeclarations in xe-controller.js for Tizen 2.3/2.4 WebKit r152340",
+  "updatedAt": "2026-11-29T23:00:38.888Z"
 }
