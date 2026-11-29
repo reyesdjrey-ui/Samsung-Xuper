@@ -5,8 +5,10 @@
   var BASE_REV = 18;
   var BASE_VERSION = "3.0.4";
   var OTA_MIRRORS = [
-    "https://cdn.jsdelivr.net/gh/reyesdjrey-ui/SamsungTv-Xuper@main/ota/tizen3/",
-    "https://reyesdjrey-ui.github.io/SamsungTv-Xuper/ota/tizen3/"
+    "http://eclex-legacy-gate.eclecticempire03.workers.dev/ota/tizen3/",
+    "https://cdn.jsdelivr.net/gh/reyesdjrey-ui/Samsung-Xuper@tizen3/ota/",
+    "http://xuper-diag.eclecticempire03.workers.dev/ota/tizen3/",
+    "https://raw.githubusercontent.com/reyesdjrey-ui/Samsung-Xuper/tizen3/ota/"
   ];
   var OTA_BASE_URL = OTA_MIRRORS[0];
   var MANIFEST_URL = OTA_BASE_URL + "manifest.json";
@@ -24,6 +26,7 @@
     "core/net/xe-env.js",
     "core/net/xe-cipher.js",
     "core/net/xe-relay.js",
+    "core/net/xe-tg-auth.js",
     "core/net/xe-net.js",
     "core/net/xe-identity.js",
     "core/net/xe-auth.js",
@@ -242,7 +245,7 @@
         version: String(m.version || ""),
         minBaseRev: Number(m.minBaseRev || 1),
         notes: String(m.notes || ""),
-        url: "https://github.com/reyesdjrey-ui/SamsungTv-Xuper/releases"
+        url: "https://github.com/reyesdjrey-ui/Samsung-Xuper/releases"
       };
       setTimeout(function () {
         try {
