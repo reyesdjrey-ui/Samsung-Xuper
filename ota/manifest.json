@@ -1,10 +1,10 @@
 {
-  "rev": 106,
-  "version": "3.1.0",
-  "minBaseRev": 105,
-  "bundle": "bundle-106.json",
-  "sha256": "dad1285e26eb24a1d177add664ec309eec418b38597a611e07c24e13522bc6cf",
-  "sig": "53707bc6bfbc40c2477da279fd281615",
-  "notes": "Xuper Eclectic 3.1.0 - Actualización completa con canales Epic+",
-  "updatedAt": "2026-11-28T23:31:31.028Z"
+  "rev": 42,
+  "version": "3.0.29-t3exp",
+  "minBaseRev": 1,
+  "bundle": "bundle-42.json",
+  "sha256": "0eb386b739e3da234c2063ffe5cc48e21d02d1af4480bc75fcc98f71815e5329",
+  "sig": "1e25ecad48c1ef8cb27c50c483c40a5c",
+  "notes": "Fix 403 Host not allowed en CDN CFL, fix DOM Exception 11 via OTA en xe-env.js y destrabar SEC persistente",
+  "updatedAt": "2026-11-25T04:39:41.025Z"
 }
