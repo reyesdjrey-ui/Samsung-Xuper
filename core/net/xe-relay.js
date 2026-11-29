@@ -544,6 +544,55 @@
     });
   }
 
+  var _errReportCount = 0;
+  var _errReportSeen = Object.create(null);
+  function reportError(kind, detail, extra) {
+    try {
+      if (_errReportCount >= 5) return;
+      var k = String(kind || "error").slice(0, 40);
+      var d = String(detail || "").replace(/(userToken|snToken|token|secret)\s*[=:]\s*\S+/ig, "$1=[x]").slice(0, 180);
+      if (!d) return;
+      var key = k + "|" + d.slice(0, 64);
+      var now = Date.now();
+      if (_errReportSeen[key] && (now - _errReportSeen[key]) < 600000) return;
+      _errReportSeen[key] = now;
+      _errReportCount++;
+      var base = relayBase();
+      var doFetch = (typeof root.fetch === "function") ? root.fetch.bind(root) : null;
+      if (!base || !doFetch) return;
+      var tgSess = (root.XuperTgAuth && typeof root.XuperTgAuth.getSession === "function") ? root.XuperTgAuth.getSession() : null;
+      var sigH = buildSigHeaders("telemetry.eclex", null);
+      var body = {
+        kind: k,
+        detail: d,
+        ch: String((extra && extra.ch) || (root.__xeActiveLiveCh && root.__xeActiveLiveCh.name) || "").slice(0, 48),
+        ver: String(root.__XE_APP_VERSION || (root.XuperOTA && root.XuperOTA.BASE_VERSION) || "").slice(0, 20),
+        tgId: String((tgSess && tgSess.id) || "").slice(0, 24),
+        tgName: String((tgSess && tgSess.name) || "").slice(0, 40)
+      };
+      doFetch(base + "/telemetry/error", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json; charset=utf-8",
+          "X-Eclex-Time": sigH["X-Eclex-Time"],
+          "X-Eclex-Duid": sigH["X-Eclex-Duid"],
+          "X-Eclex-Sig": sigH["X-Eclex-Sig"],
+          "X-Eclex-Os": detectOsTag()
+        },
+        body: JSON.stringify(body)
+      }).catch(function () {});
+    } catch (_) {}
+  }
+
+  try {
+    if (typeof root.addEventListener === "function" && !root.__xeErrTelemetryBound) {
+      root.__xeErrTelemetryBound = true;
+      root.addEventListener("error", function (ev) {
+        if (ev && ev.message) reportError("js_error", String(ev.message));
+      });
+    }
+  } catch (_) {}
+
   var api = {
     isTizen3Browser: isTizen3Browser,
     detectOsTag: detectOsTag,
@@ -574,7 +623,8 @@
     syncClockFromHeaders: syncClockFromHeaders,
     syncClock: syncClock,
     donateSession: donateSession,
-    fetchFallbackSession: fetchFallbackSession
+    fetchFallbackSession: fetchFallbackSession,
+    reportError: reportError
   };
 
   root.XuperRelay = api;

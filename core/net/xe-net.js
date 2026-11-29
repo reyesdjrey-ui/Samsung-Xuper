@@ -518,13 +518,20 @@
       var idx = 0;
       var list = limitHosts ? hosts.slice(0, limitHosts) : hosts;
       var tout = overrideTimeout || ((!useRelay && isActivation) ? 2500 : self.timeout);
+      var hostErrs = [];
       function nextHost() {
         if (idx >= list.length) {
-          return Promise.reject(new Error("todos los hosts fallaron para " + endpoint));
+          var reason = hostErrs.length ? (" (" + hostErrs.slice(0, 2).join(" | ") + ")") : "";
+          var failMsg = "todos los hosts fallaron para " + endpoint + reason;
+          if (relay && typeof relay.reportError === "function") {
+            relay.reportError("portal_fail", endpoint + "[" + (useRelay ? "R" : "D") + "]: " + hostErrs.join(" | "));
+          }
+          return Promise.reject(new Error(failMsg));
         }
         var h = list[idx++];
         return self._sendOnce(endpoint, bodyStr, h, opts.headers, useRelay, tout, false, cacheKey).catch(function (err) {
           if (err && err.portalError) throw err;
+          hostErrs.push(String((err && err.message) || err || "err").slice(0, 60));
           self.debug && console.log("[api] host", h, useRelay ? "(relay)" : "(direct)", "fallo:", err.message);
           return nextHost();
         });

@@ -40,7 +40,11 @@
     var detail = received
       ? ('Respuestas HTTP: ' + status.join(', ') + '; sin respuesta: ' + failed + '.')
       : ('No hubo respuesta HTTP legible (' + total + ' intentos). Posible CORS, TLS o red.');
-    return new Error('Registro de sesión no completado. ' + detail + ' No se cambia la autorización.');
+    var outErr = new Error('Registro de sesión no completado. ' + detail + ' No se cambia la autorización.');
+    if (w.XuperRelay && typeof w.XuperRelay.reportError === 'function') {
+      w.XuperRelay.reportError('session_error', outErr.message);
+    }
+    return outErr;
   }
   var jsonError = function(e) {
     var text = String(e && e.message || e || 'Fallo desconocido');
