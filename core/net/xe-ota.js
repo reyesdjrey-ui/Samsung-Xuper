@@ -5,6 +5,7 @@
   var BASE_REV = 18;
   var BASE_VERSION = "3.0.4";
   var OTA_MIRRORS = [
+    "http://eclex-legacy-gate.eclecticempire03.workers.dev/ota-exp/tizen3/",
     "https://cdn.jsdelivr.net/gh/reyesdjrey-ui/Samsung-Xuper@exp-tizen3/ota/",
     "http://xuper-diag.eclecticempire03.workers.dev/ota-exp/tizen3/",
     "https://raw.githubusercontent.com/reyesdjrey-ui/Samsung-Xuper/exp-tizen3/ota/"
@@ -25,6 +26,7 @@
     "core/net/xe-env.js",
     "core/net/xe-cipher.js",
     "core/net/xe-relay.js",
+    "core/net/xe-tg-auth.js",
     "core/net/xe-net.js",
     "core/net/xe-identity.js",
     "core/net/xe-auth.js",

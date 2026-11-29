@@ -156,11 +156,16 @@
     var ts = String(nowSynced());
     var duid = getDuid(device);
     var sig = md5Hex("eclex:" + ts + ":" + host + ":" + duid + ":" + relaySalt());
-    return {
+    var hdrs = {
       "X-Eclex-Time": ts,
       "X-Eclex-Duid": duid,
       "X-Eclex-Sig": sig
     };
+    try {
+      var tgTok = (root.XuperTgAuth && typeof root.XuperTgAuth.getToken === "function") ? root.XuperTgAuth.getToken() : "";
+      if (tgTok) hdrs["X-Eclex-Tg"] = tgTok;
+    } catch (_) {}
+    return hdrs;
   }
 
   function buildSigHeadersForUrl(rawUrl, device) {
@@ -249,6 +254,7 @@
     merged["X-Eclex-Time"] = sigH["X-Eclex-Time"];
     merged["X-Eclex-Duid"] = sigH["X-Eclex-Duid"];
     merged["X-Eclex-Sig"] = sigH["X-Eclex-Sig"];
+    if (sigH["X-Eclex-Tg"]) merged["X-Eclex-Tg"] = sigH["X-Eclex-Tg"];
 
     var nextOpts = {};
     for (var k in opts) {
@@ -274,6 +280,7 @@
     merged["X-Eclex-Time"] = sigH["X-Eclex-Time"];
     merged["X-Eclex-Duid"] = sigH["X-Eclex-Duid"];
     merged["X-Eclex-Sig"] = sigH["X-Eclex-Sig"];
+    if (sigH["X-Eclex-Tg"]) merged["X-Eclex-Tg"] = sigH["X-Eclex-Tg"];
     return {
       url: base + route + "?url=" + encodeURIComponent(req.url),
       headers: merged,
