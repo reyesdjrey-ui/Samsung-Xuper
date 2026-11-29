@@ -1,0 +1,439 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=1920, height=1080, user-scalable=no">
+<title>Xuper Eclectic</title>
+<link rel="stylesheet" href="styles/xe-theme.css">
+<script>
+  window.__xuperErrors = [];
+  window.onerror = function(msg, url, line, col, err) {
+    var f = url ? url.split("/").pop() : "inline";
+    var text = msg + " en " + f + ":" + line;
+    if (window.__xuperErrors.length >= 20) window.__xuperErrors.shift();
+    window.__xuperErrors.push(text);
+    console.error("[Global Error]", text);
+  };
+</script>
+</head>
+<body>
+<!-- Splash Screen overlay -->
+<div id="splash-screen" class="splash-screen">
+  <div class="splash-content">
+    <div class="splash-logo-wrap">
+      <img class="splash-logo" src="icon.png" alt="Xuper Eclectic">
+    </div>
+    <div class="splash-progress-track">
+      <div class="splash-progress-fill"></div>
+    </div>
+    <div class="splash-title">Xuper Eclectic 3.0.6</div>
+  </div>
+</div>
+<div id="app">
+
+  <!-- ============================================================
+       WELCOME (Legacy fallback container - disabled)
+       ============================================================ -->
+  <section id="screen-welcome" class="screen" style="display:none !important;">
+    <div class="welcome-name">Xuper Eclectic</div>
+    <div class="welcome-version">v3.0.5</div>
+    <div class="welcome-loading"><img id="welcome-loading-img" alt="" src="media/ui/welcome/img_welcome_loading1.png"></div>
+  </section>
+
+  <!-- ============================================================
+       HOME
+       ============================================================ -->
+  <section id="screen-home" class="screen is-active">
+    <div class="live-av-mask"></div>
+    <div id="home-pages" class="home-pages"></div>
+    <div class="home-sidebar-bg"></div>
+    <div id="home-tabs" class="home-tabs"></div>
+    <div id="home-notify" class="home-notify"></div>
+    <div id="home-brand-logo" class="home-brand-logo">
+      <img src="media/ui/common/eclex_logo.png" alt="ECLEX TV">
+    </div>
+    <div id="section-preloader" class="section-preloader">
+      <div class="sp-spinner"></div>
+      <div class="sp-text">Cargando catálogo...</div>
+    </div>
+  </section>
+
+  <!-- ============================================================
+       VOD DETAILS
+       ============================================================ -->
+  <section id="screen-detail" class="screen">
+    <div class="detail-av-mask"></div>
+    <div class="detail-left" id="detail-left"></div>
+    <div class="detail-player" id="detail-player"></div>
+    <div class="detail-buttons" id="detail-buttons"></div>
+    <div class="detail-bottom scrollable" id="detail-bottom"></div>
+  </section>
+
+  <!-- ============================================================
+       SEARCH
+       ============================================================ -->
+  <section id="screen-search" class="screen">
+    <div class="search-keyboard" id="search-keyboard"></div>
+    <div class="search-hot" id="search-hot">
+      <div class="search-hot-title">Búsqueda popular</div>
+      <div class="search-hot-refresh">Actualizar</div>
+      <div class="search-hot-total">Total: <span>10</span></div>
+      <div class="search-grid scrollable" id="search-hot-grid"></div>
+    </div>
+    <div class="search-results" id="search-results">
+      <div class="search-hot-title" id="search-result-title">Resultados de búsqueda</div>
+      <div class="search-hot-total" id="search-result-total">Total: <span>0</span></div>
+      <div class="search-nav" id="search-nav"></div>
+      <div class="search-grid scrollable" id="search-result-grid"></div>
+      <div class="search-empty" id="search-empty">
+        <div class="search-empty-title">No hay resultados</div>
+        <div class="search-empty-hint h1">1. Intente nuevamente usando el nombre de la película, serie, director o actor para obtener un resultado más preciso.</div>
+        <div class="search-empty-hint h2">2. También puede buscar canales en vivo escribiendo el nombre del canal.</div>
+      </div>
+    </div>
+    <div class="search-preloader" id="search-preloader">
+      <div class="sp-spinner"></div>
+      <div class="sp-text">Buscando en el catálogo...</div>
+    </div>
+  </section>
+
+  <!-- ============================================================
+       SETTINGS
+       ============================================================ -->
+  <section id="screen-settings" class="screen">
+    <div class="settings-menu" id="settings-menu"></div>
+    <div class="settings-right" id="settings-right"></div>
+  </section>
+
+  <!-- ============================================================
+       HISTORIAL Y LISTAS (GESTIÓN DEL USUARIO / RELOJ)
+       ============================================================ -->
+  <section id="screen-history-manager" class="screen">
+    <div class="hm-layout">
+      <aside class="hm-sidebar">
+        <div class="hm-sidebar-header">
+          <div class="hm-header-icon">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 3"/></svg>
+          </div>
+          <div class="hm-header-title">Mi Espacio</div>
+        </div>
+        <nav class="hm-menu" id="hm-menu">
+          <div class="hm-tab-item focusable is-selected" data-tab="history" id="hm-tab-history">
+            <span class="hm-tab-icon ic-cyan">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 8v4l2 2"/><path d="M3.05 11a9 9 0 1 1 .5 4m-.5 5v-5h5"/></svg>
+            </span>
+            <span class="hm-tab-label">Historia</span>
+            <span class="hm-tab-count" id="hm-cnt-history">0</span>
+          </div>
+
+          <div class="hm-fav-group-label">
+            <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 17.75l-6.17 3.25 1.18-6.87-5-4.87 6.9-1 3.09-6.25 3.09 6.25 6.9 1-5 4.87 1.18 6.87z"/></svg>
+            <span>Tus Favoritos</span>
+          </div>
+
+          <div class="hm-tab-item focusable" data-tab="list" id="hm-tab-list">
+            <span class="hm-tab-icon ic-gold">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/></svg>
+            </span>
+            <span class="hm-tab-label">Mi Lista</span>
+            <span class="hm-tab-count" id="hm-cnt-list">0</span>
+          </div>
+          <div class="hm-tab-item focusable" data-tab="fav-movies" id="hm-tab-fav-movies">
+            <span class="hm-tab-icon ic-emerald">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="16" height="16" rx="2"/><path d="M8 4v16"/><path d="M16 4v16"/></svg>
+            </span>
+            <span class="hm-tab-label">Películas</span>
+            <span class="hm-tab-count" id="hm-cnt-fav-movies">0</span>
+          </div>
+          <div class="hm-tab-item focusable" data-tab="fav-series" id="hm-tab-fav-series">
+            <span class="hm-tab-icon ic-indigo">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="6" width="20" height="12" rx="2"/><path d="M7 10h2v4H7z"/><path d="M15 10h2v4h-2z"/></svg>
+            </span>
+            <span class="hm-tab-label">Series</span>
+            <span class="hm-tab-count" id="hm-cnt-fav-series">0</span>
+          </div>
+          <div class="hm-tab-item focusable" data-tab="fav-anime" id="hm-tab-fav-anime">
+            <span class="hm-tab-icon ic-violet">
+              <svg viewBox="0 0 33 33"><g transform="translate(-2.4, -1.4) scale(1.18)"><path d="M6.8 14.5L3.6 10.6l4.6.3L7.8 5.4l4.4 2.7L15.6 3l2.6 4.6 4.8-2.9-.4 5.1 4.7-.5-2.3 4.8c.5 4.8-2.4 13.8-8.6 14.2-6.2.4-9.8-8.2-9.6-13.8z" fill="currentColor"/><path d="M6.6 13.8c5.6-1.8 13.4-1.5 19 .8l-.8 5.2c-5.2-1.7-12.2-1.8-17.4-.2l-.8-5.8z" fill="#0b0b0b"/></g></svg>
+            </span>
+            <span class="hm-tab-label">Anime</span>
+            <span class="hm-tab-count" id="hm-cnt-fav-anime">0</span>
+          </div>
+          <div class="hm-tab-item focusable" data-tab="fav-channels" id="hm-tab-fav-channels">
+            <span class="hm-tab-icon ic-coral">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="7" width="18" height="13" rx="2"/><path d="M16 3l-4 4-4-4"/></svg>
+            </span>
+            <span class="hm-tab-label">Canales TV</span>
+            <span class="hm-tab-count" id="hm-cnt-fav-channels">0</span>
+          </div>
+        </nav>
+      </aside>
+
+      <main class="hm-main">
+        <header class="hm-toolbar">
+          <div class="hm-tools-title-wrap">
+            <span class="hm-section-title" id="hm-section-title">Historia</span>
+            <span class="hm-total-count" id="hm-total-count">0 títulos</span>
+          </div>
+          <div class="hm-tools-right">
+            <button class="hm-tool-btn focusable" id="hm-btn-edit">
+              <svg class="hm-tool-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l3 3l8 -8"/><path d="M20 12v6a2 2 0 0 1 -2 2h-12a2 2 0 0 1 -2 -2v-12a2 2 0 0 1 2 -2h9"/></svg>
+              <span>Seleccionar</span>
+            </button>
+            <button class="hm-tool-btn focusable danger" id="hm-btn-delete">
+              <svg class="hm-tool-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M5 7l1 12a2 2 0 0 0 2 2h8a2 2 0 0 0 2 -2l1 -12"/><path d="M9 7v-3a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v3"/></svg>
+              <span>Eliminar</span>
+            </button>
+          </div>
+        </header>
+
+        <div class="hm-grid-wrap scrollable" id="hm-grid-wrap">
+          <div class="hm-grid" id="hm-grid"></div>
+        </div>
+      </main>
+    </div>
+  </section>
+
+  <!-- ============================================================
+       FILTRO DE CONTENIDOS Y CATÁLOGO (2A Angular Dual-Column)
+       ============================================================ -->
+  <section id="screen-filter" class="screen">
+    <div class="filter-layout">
+      <!-- Encabezado de Filtros -->
+      <header class="filter-header">
+        <div class="filter-header-left">
+          <div class="filter-title-icon">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h6v6h-6z"/><path d="M14 4h6v6h-6z"/><path d="M4 14h6v6h-6z"/><path d="M17 17m-3 0a3 3 0 1 0 6 0a3 3 0 1 0 -6 0"/></svg>
+          </div>
+          <h1 class="filter-title">Filtros de Catálogo</h1>
+          <span class="filter-count" id="filter-count"></span>
+        </div>
+        <div class="filter-header-right">
+          <button class="filter-reset-btn focusable" id="filter-btn-reset">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11a8.1 8.1 0 0 0 -15.5 -2m-.5 -4v4h4"/><path d="M4 13a8.1 8.1 0 0 0 15.5 2m.5 4v-4h-4"/></svg>
+            <span>Restablecer todo</span>
+          </button>
+        </div>
+      </header>
+
+      <!-- Cuerpo: Tarjeta Dividida Izquierda + Cuadrícula Derecha -->
+      <div class="filter-body">
+        <div class="filter-split-card">
+          <div class="filter-groups-col" id="filter-groups-list"></div>
+          <div class="filter-options-col">
+            <div class="filter-options-title" id="filter-options-title">Género</div>
+            <div class="filter-options-list scrollable" id="filter-options-list"></div>
+          </div>
+        </div>
+
+        <!-- Cuadrícula de resultados (4 columnas amplias de pósters) -->
+        <div class="filter-results-container scrollable" id="filter-results-container">
+          <div class="filter-loading" id="filter-loading" style="display:none;">
+            <div class="filter-spinner"></div>
+            <div class="filter-loading-text">Cargando catálogo…</div>
+          </div>
+          <div class="filter-results-grid" id="filter-results-grid"></div>
+          <div class="filter-empty" id="filter-empty" style="display:none;">
+            <div class="filter-empty-icon">🔍</div>
+            <div class="filter-empty-text">No se encontraron títulos con los filtros seleccionados</div>
+            <div class="filter-empty-sub">Prueba cambiando o limpiando algunos filtros</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============================================================
+       FULLSCREEN LIVE / VOD PLAYER
+       ============================================================ -->
+  <section id="screen-player" class="screen">
+    <div class="player-stage" id="player-stage">
+      <div class="player-frame"></div>
+      <video id="player-video" class="player-video" preload="auto" playsinline webkit-playsinline tabindex="-1"></video>
+      <div class="player-live-loader" id="player-live-loader">
+        <div class="live-loader-backdrop"></div>
+        <div class="live-loader-content">
+          <div class="live-loader-spinner"></div>
+          <div class="live-loader-channel" id="live-loader-channel">Cargando señal…</div>
+          <div class="live-loader-hint">Conectando al canal en vivo</div>
+        </div>
+      </div>
+      <div class="player-status" id="player-status"></div>
+      <div class="player-osd-icon" id="player-osd-icon"></div>
+      <div class="live-preview-chrome" id="live-preview-chrome">
+        <div class="live-preview-chrome-name" id="live-preview-chrome-name"></div>
+        <div class="live-preview-chrome-fullscreen"></div>
+      </div>
+    </div>
+    <!-- Live TV InfoBar -->
+    <div class="player-infobar" id="player-infobar"></div>
+    <!-- VOD InfoBar -->
+    <div class="player-vod-infobar" id="player-vod-infobar">
+      <img class="vod-infobar-poster" id="vod-infobar-poster" alt="" src="media/ui/common/bg_placehoder_vertical.png">
+      <div class="vod-infobar-content">
+        <div class="vod-seekbar-row">
+          <span class="vod-time-current" id="vod-time-current">00:00:00</span>
+          <div class="vod-seekbar" id="vod-seekbar">
+            <div class="vod-seek-buffered" id="vod-seek-buffered"></div>
+            <div class="vod-seek-progress" id="vod-seek-progress"></div>
+            <div class="vod-seek-thumb" id="vod-seek-thumb"></div>
+          </div>
+          <span class="vod-time-total" id="vod-time-total">00:00:00</span>
+        </div>
+        <div class="vod-bottom-row">
+          <div class="vod-infobar-title" id="vod-infobar-title"></div>
+          <div class="vod-infobar-tips">
+            <div class="vod-tip"><img src="media/ui/common/icon_info_exit.png" alt=""><span>Salir</span></div>
+            <div class="vod-tip"><img src="media/ui/common/icon_info_ok.png" alt=""><span>Pausa/Play</span></div>
+            <div class="vod-tip"><img src="media/ui/common/icon_info_back.png" alt=""><span>-10s</span></div>
+            <div class="vod-tip"><img src="media/ui/common/icon_info_fast.png" alt=""><span>+10s</span></div>
+            <div class="vod-tip"><img src="media/ui/common/icon_info_menu.png" alt=""><span>Ajustes (Abajo)</span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <!-- VOD Subtitle Text Overlay -->
+    <div class="player-subtitles" id="player-subtitles"></div>
+    <div class="player-subtitles" id="subtitle-layer"></div>
+
+    <!-- Season/episode browser (in-player) -->
+    <div class="player-episodes" id="player-episodes">
+      <div class="pe-head">
+        <div class="pe-title" id="pe-title"></div>
+        <div class="pe-sub" id="pe-sub"></div>
+      </div>
+      <div class="pe-body">
+        <div class="pe-seasons-col" id="pe-seasons-col">
+          <div class="pe-col-label">Temporadas</div>
+          <div class="pe-seasons scrollable" id="pe-seasons"></div>
+        </div>
+        <div class="pe-episodes-col">
+          <div class="pe-col-label" id="pe-season-label">Episodios</div>
+          <div class="pe-episodes scrollable" id="pe-episodes"></div>
+        </div>
+      </div>
+      <div class="pe-hint">
+        <span class="pe-key">OK</span><span class="pe-hint-text">Reproducir</span>
+        <span class="pe-key">BACK</span><span class="pe-hint-text">Volver</span>
+      </div>
+    </div>
+
+    <!-- VOD In-Player Bottom Settings -->
+    <div class="player-playsetting-view" id="player-playsetting-view">
+      <div class="psv-scroll scrollable" id="psv-scroll">
+        <!-- SELECCIÓN -->
+        <div class="psv-row" id="psv-sec-selection">
+          <div class="psv-title">SELECCIÓN</div>
+          <div id="psv-episodes-row"></div>
+        </div>
+
+        <!-- IDIOMA -->
+        <div class="psv-row" id="psv-sec-audio">
+          <div class="psv-title">IDIOMA</div>
+          <div class="psv-grid scrollable" id="psv-audio-row">
+            <button class="psv-btn focusable psv-btn-config" id="psv-btn-config">Configuración</button>
+          </div>
+        </div>
+
+        <!-- SUBTÍTULOS -->
+        <div class="psv-row" id="psv-sec-subtitles" style="display:block;">
+          <div class="psv-title">SUBTÍTULOS</div>
+          <div class="psv-grid scrollable" id="psv-subtitles-row">
+            <button class="psv-btn focusable is-selected" id="psv-btn-sub-toggle"><span class="psv-check">✔</span>Desactivados</button>
+          </div>
+        </div>
+
+        <!-- FORMATO DE SUBTÍTULOS -->
+        <div class="psv-row" id="psv-sec-sub-style" style="display:block;">
+          <div class="psv-title">FORMATO DE SUBTÍTULOS</div>
+          <div class="psv-grid scrollable" id="psv-sub-style-row">
+            <button class="psv-btn focusable is-selected" data-style="white"><span class="psv-check">✔</span><span class="dps-color-preview white" style="margin-right:8px;">Aa</span>Blanco</button>
+            <button class="psv-btn focusable" data-style="yellow"><span class="psv-check">✔</span><span class="dps-color-preview yellow" style="margin-right:8px;">Aa</span>Amarillo</button>
+            <button class="psv-btn focusable" data-style="black"><span class="psv-check">✔</span><span class="dps-color-preview black" style="margin-right:8px;">Aa</span>Fondo negro</button>
+          </div>
+        </div>
+
+        <!-- TAMAÑO DE SUBTÍTULOS -->
+        <div class="psv-row" id="psv-sec-sub-size" style="display:block;">
+          <div class="psv-title">TAMAÑO DE SUBTÍTULOS</div>
+          <div class="psv-grid scrollable" id="psv-sub-size-row">
+            <button class="psv-btn focusable is-selected" data-size="normal"><span class="psv-check">✔</span>Normal</button>
+            <button class="psv-btn focusable" data-size="big"><span class="psv-check">✔</span>Grande</button>
+            <button class="psv-btn focusable" data-size="small"><span class="psv-check">✔</span>Pequeño</button>
+          </div>
+        </div>
+
+        <!-- FORMATO DE PANTALLA -->
+        <div class="psv-row" id="psv-sec-aspect">
+          <div class="psv-title">FORMATO DE PANTALLA</div>
+          <div class="psv-grid scrollable" id="psv-aspect-row">
+            <button class="psv-btn focusable" data-aspect="cover"><span class="psv-check">✔</span>Pantalla completa</button>
+            <button class="psv-btn focusable" data-aspect="contain"><span class="psv-check">✔</span>Normal</button>
+            <button class="psv-btn focusable" data-aspect="16-9"><span class="psv-check">✔</span>16:9</button>
+            <button class="psv-btn focusable" data-aspect="4-3"><span class="psv-check">✔</span>4:3</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="player-channels" id="player-channels"></div>
+  </section>
+
+  <!-- Modal Dialog: Ajuste de reproducir -->
+  <div class="dialog-playsettings-overlay" id="dialog-playsettings">
+    <div class="dialog-playsettings-box">
+      <div class="dps-header">Ajuste de reproducir</div>
+      <div class="dps-body scrollable">
+        <div class="dps-row" id="dps-row-audio">
+          <div class="dps-label">Audio</div>
+          <div class="dps-options scrollable" id="dps-audio-options"></div>
+        </div>
+        <div class="dps-row" id="dps-row-switch">
+          <div class="dps-label">Subtítulo</div>
+          <div class="dps-switch focusable" id="dps-sub-switch">
+            <span class="dps-switch-dot"></span>
+            <span class="dps-switch-text">OFF</span>
+          </div>
+        </div>
+        <div class="dps-row dps-sub-subrow" id="dps-row-lang">
+          <div class="dps-label">Idioma</div>
+          <div class="dps-options scrollable" id="dps-lang-options"></div>
+        </div>
+        <div class="dps-row dps-sub-subrow" id="dps-row-size">
+          <div class="dps-label">Tamaño</div>
+          <div class="dps-options" id="dps-size-options">
+            <button class="dps-btn focusable is-selected" data-size="normal">Normal</button>
+            <button class="dps-btn focusable" data-size="big">Grande</button>
+            <button class="dps-btn focusable" data-size="small">Pequeño</button>
+          </div>
+        </div>
+        <div class="dps-row dps-sub-subrow" id="dps-row-style">
+          <div class="dps-label">Formato</div>
+          <div class="dps-options" id="dps-style-options">
+            <button class="dps-btn focusable is-selected" data-style="white"><span class="dps-color-preview white">Aa</span> Blanco</button>
+            <button class="dps-btn focusable" data-style="yellow"><span class="dps-color-preview yellow">Aa</span> Amarillo</button>
+            <button class="dps-btn focusable" data-style="black"><span class="dps-color-preview black">Aa</span> Fondo negro</button>
+          </div>
+        </div>
+      </div>
+      <div class="dps-footer">
+        <button class="dps-exit-btn focusable" id="dps-btn-exit">Salida</button>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<!-- Tizen Webapis (guarded) -->
+<script src="$WEBAPIS/webapis/webapis.js" onerror="this.onerror=null;"></script>
+
+<!-- Runtime Polyfills & Vendor Libraries -->
+<script src="core/media/xe-polyfill.js"></script>
+<script src="core/media/xe-dom-shim.js"></script>
+<script src="lib/xe-hls.min.js"></script>
+<script src="lib/xe-crypto.min.js"></script>
+
+<!-- OTA Secure Boot Loader (loads updated JS/CSS from GitHub Pages with offline cache & rollback) -->
+<script src="core/net/xe-ota.js"></script>
+</body>
+</html>

@@ -1,3 +1,3 @@
-# Samsung-Xuper OTA
+# SamsungTv-Xuper
 
-Repositorio de actualizaciones OTA oficiales para **X-Eclectic (Xuper Eclectic)** en Samsung Tizen TV (4.0–10.0).
+Aplicación Samsung Smart TV (Tizen 3.0 - 10.0) con soporte No-VPN y actualizaciones automáticas **OTA** vía GitHub Pages (`ota/manifest.json`).
