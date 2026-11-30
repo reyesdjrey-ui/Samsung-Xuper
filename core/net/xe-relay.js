@@ -524,7 +524,9 @@
       var k = String(kind || "error").slice(0, 40);
       var d = String(detail || "").replace(/(userToken|snToken|token|secret)\s*[=:]\s*\S+/ig, "$1=[x]").slice(0, 180);
       if (!d) return;
-      var key = k + "|" + d.slice(0, 64);
+      if (/user aborted a request|AbortError/i.test(d)) return;
+      var dNorm = d.replace(/^TV en vivo:\s*/i, "");
+      var key = k + "|" + dNorm.slice(0, 64);
       var now = Date.now();
       if (_errReportSeen[key] && (now - _errReportSeen[key]) < 600000) return;
       _errReportSeen[key] = now;
