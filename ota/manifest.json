@@ -1,10 +1,10 @@
 {
-  "rev": 58,
-  "version": "3.0.0-ota58",
+  "rev": 59,
+  "version": "3.0.0-ota59",
   "minBaseRev": 1,
-  "bundle": "bundle-58.json",
-  "sha256": "7b343b0d7f668f3d0beecb7ee3c228c3ecb3853214346ed0cc357366935586f4",
-  "sig": "fb948d6d115f735140107700fcfb9d6d",
-  "notes": "Catalogo VOD progresivo + reintento automatico si primer arranque llega vacio",
-  "updatedAt": "2026-11-30T15:36:51.998Z"
+  "bundle": "bundle-59.json",
+  "sha256": "d3e0b918cd55d323e53ccaf283b10590beede273d8689b83dae0ec32bffdb2c9",
+  "sig": "5588b7626437f81752b381d91b5a4657",
+  "notes": "Repintar paginas VOD al llegar catalogo del portal sin tocar TV en vivo",
+  "updatedAt": "2026-11-30T15:59:06.595Z"
 }
