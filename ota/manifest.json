@@ -1,10 +1,10 @@
 {
-  "rev": 31,
-  "version": "3.0.0-ota31",
+  "rev": 32,
+  "version": "3.0.0-ota32",
   "minBaseRev": 1,
-  "bundle": "bundle-31.json",
-  "sha256": "9cb4177f4dafdfc9fe3a7e0c39023e51ce883db0cbb2c1e08efb53cf5384e63b",
-  "sig": "49555d8acfac89712cca3d7ba7f30a35",
-  "notes": "VOD CDN backup failover (rotateHost), paises sin M3U inestables (Lista M3U aparte)",
-  "updatedAt": "2026-11-30T14:14:48.703Z"
+  "bundle": "bundle-32.json",
+  "sha256": "a3709452bfefb68514bfcc12b9fb0f660d162c3d1be1fa7416381ba9050e746a",
+  "sig": "97089bab24d1485e2772ba6a3aebcc15",
+  "notes": "Catalogo VOD progresivo + reintento automatico si primer arranque llega vacio",
+  "updatedAt": "2026-11-30T15:36:48.538Z"
 }
