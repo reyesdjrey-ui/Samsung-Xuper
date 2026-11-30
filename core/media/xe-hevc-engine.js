@@ -109,6 +109,17 @@
           return request(s,num,attempt+1);
         });
       }
+      if((r.status===404||r.status===500||r.status===502||r.status===503||r.status===504)&&attempt<Math.max(3,(s.session&&s.session.hostCount?s.session.hostCount+1:3))){
+        clearTimeout(timeout);if(s.pending===ctrl)s.pending=null;
+        if(s.session&&typeof s.session.rotateHost==='function'&&s.session.hasNextHost&&s.session.hasNextHost()&&attempt<(s.session.hostCount||1)){
+          s.session.rotateHost();
+          return request(s,num,attempt+1);
+        }
+        if(s.sessionOpts&&!s._slbRetryOnce){
+          s._slbRetryOnce=true;
+          return renewSession(s).then(function(){return request(s,num,attempt+1);});
+        }
+      }
       if(r.status!==206)throw Error('El CDN respondió HTTP '+r.status+'; se requiere HTTP 206');
       return r.arrayBuffer();
     }).then(function(data){
@@ -123,6 +134,7 @@
       clearTimeout(timeout);if(s.pending===ctrl)s.pending=null;
       if(s.ended||active!==s)throw e;
       if(attempt<3){
+        if(s.session&&typeof s.session.rotateHost==='function'&&s.session.hasNextHost&&s.session.hasNextHost()){s.session.rotateHost();}
         return new Promise(function(r){setTimeout(r,500*(attempt+1));}).then(function(){
           return request(s,num,attempt+1);
         });
