@@ -1,10 +1,10 @@
 {
-  "rev": 60,
-  "version": "3.0.0-ota60",
+  "rev": 61,
+  "version": "3.0.0-ota61",
   "minBaseRev": 1,
-  "bundle": "bundle-60.json",
-  "sha256": "3c145954f0d41ec789b69188775df2a5a66285eaac2e5b7b399ef22f2708c46b",
-  "sig": "3cc59255204279e73890f4f41bb34b70",
-  "notes": "Telemetria pasiva: Tizen exacto + modelo TV, home_empty e img_fail",
-  "updatedAt": "2026-11-30T16:21:26.757Z"
+  "bundle": "bundle-61.json",
+  "sha256": "67b2ad8cc6a668f9987d17c586f486861e40c0fde60b7acc95c3c7606c5fe3ad",
+  "sig": "4aa50d4ee34173cf7902d610daffb347",
+  "notes": "Revertir repintado M() de ota116 (fix o is not a function), conservar telemetria pasiva",
+  "updatedAt": "2026-11-30T16:34:43.687Z"
 }
