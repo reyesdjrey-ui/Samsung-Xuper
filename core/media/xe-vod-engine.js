@@ -173,7 +173,16 @@
         function buildAndFetchIdxg(forceSlb) {
           return c.stream.getSlbInfo({forceRefresh:!!forceSlb}).then(function(slb){
             var session=c.stream.createCflSession('vod',{mediaCode:code,license:license,container:container},slb);
-            return httpRequest(session.idxgRequest(),true,false).then(function(index){
+            var tryIdxg = function(triesLeft) {
+              return httpRequest(session.idxgRequest(),true,false).catch(function(err){
+                if(triesLeft>0&&typeof session.rotateHost==='function'&&session.hasNextHost&&session.hasNextHost()){
+                  session.rotateHost();
+                  return tryIdxg(triesLeft-1);
+                }
+                throw err;
+              });
+            };
+            return tryIdxg(Math.max(0,(session.hostCount||1)-1)).then(function(index){
               var total = null;
               try {
                 var b = new Uint8Array(index), v = new DataView(index);
@@ -289,6 +298,11 @@
                 fetchChunk(attempt+1);
               });
             }
+          }
+          if((r.status===404||r.status===500||r.status===502||r.status===503||r.status===504)&&attempt<3&&s.session&&typeof s.session.rotateHost==='function'&&s.session.hasNextHost&&s.session.hasNextHost()){
+            s.session.rotateHost();
+            fetchChunk(attempt+1);
+            return;
           }
           if(r.status!==206)throw Error('CDN HTTP '+r.status+'; se requiere Range HTTP 206.');
           return r.arrayBuffer().then(function(data){

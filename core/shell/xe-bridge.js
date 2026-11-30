@@ -355,20 +355,19 @@
   } catch(e) {}
 
   var COUNTRY_S1_PAIR_MAP = {
-    76188: [{ id: 76188, name: 'Colombia', countryFolder: 'Colombia', m3uUrl: 'https://cdn.jsdelivr.net/gh/iptv-org/iptv@gh-pages/countries/co.m3u' }],
-    76191: [{ id: 76191, name: 'España', countryFolder: 'España', m3uUrl: 'https://cdn.jsdelivr.net/gh/iptv-org/iptv@gh-pages/countries/es.m3u' }],
-    76197: [{ id: 76197, name: 'México', countryFolder: 'México', m3uUrl: 'https://cdn.jsdelivr.net/gh/iptv-org/iptv@gh-pages/countries/mx.m3u' }],
-    76190: [{ id: 76190, name: 'Ecuador', countryFolder: 'Ecuador', m3uUrl: 'https://cdn.jsdelivr.net/gh/iptv-org/iptv@gh-pages/countries/ec.m3u' }],
-    76207: [{ id: 76207, name: 'Chile', countryFolder: 'Chile', m3uUrl: 'https://cdn.jsdelivr.net/gh/iptv-org/iptv@gh-pages/countries/cl.m3u' }],
-    76187: [{ id: 76187, name: 'Perú', countryFolder: 'Perú', m3uUrl: 'https://cdn.jsdelivr.net/gh/iptv-org/iptv@gh-pages/countries/pe.m3u' }],
-    76202: [{ id: 76202, name: 'Bolivia', countryFolder: 'Bolivia', m3uUrl: 'https://cdn.jsdelivr.net/gh/iptv-org/iptv@gh-pages/countries/bo.m3u' }],
+    76188: [{ id: 76188, name: 'Colombia', countryFolder: 'Colombia' }],
+    76191: [{ id: 76191, name: 'España', countryFolder: 'España' }],
+    76197: [{ id: 76197, name: 'México', countryFolder: 'México' }],
+    76190: [{ id: 76190, name: 'Ecuador', countryFolder: 'Ecuador' }],
+    76207: [{ id: 76207, name: 'Chile', countryFolder: 'Chile' }],
+    76187: [{ id: 76187, name: 'Perú', countryFolder: 'Perú' }],
+    76202: [{ id: 76202, name: 'Bolivia', countryFolder: 'Bolivia' }],
     76194: [{ id: 76194, name: 'Estados Unidos', countryFolder: 'USA' }]
   };
 
   function getSecondaryLiveCategories() {
     return [
-      { id: 'm3u_ar', name: 'Argentina', countryFolder: 'Argentina', m3uUrl: 'https://cdn.jsdelivr.net/gh/iptv-org/iptv@gh-pages/countries/ar.m3u', isM3u: true },
-      { id: 'm3u_gt', name: 'Guatemala', countryFolder: 'Guatemala', m3uUrl: 'https://cdn.jsdelivr.net/gh/iptv-org/iptv@gh-pages/countries/gt.m3u', isM3u: true },
+      { id: 'm3u_spa', name: 'Lista M3U', m3uUrl: 'https://cdn.jsdelivr.net/gh/iptv-org/iptv@gh-pages/languages/spa.m3u', isM3u: true },
       { id: 'addons', name: '➕ Addons M3U', isM3u: true }
     ];
   }
@@ -3506,10 +3505,12 @@
                 }
               });
             }
+            var _isEpicCh = !!(params.isEpic || /^epic/i.test(String(params.channelCode || '')) || /playlatam|perelman/i.test(String(primaryDirect || '')));
+            var _failMsg = _isEpicCh ? 'Señal deportiva no disponible (protegida o sin respuesta)' : 'Canal temporalmente sin señal';
             if (resolvedCb) {
-              if (w.__onStreamError) w.__onStreamError('Señal deportiva no disponible (protegida o sin respuesta)');
+              if (w.__onStreamError) w.__onStreamError(_failMsg);
             } else {
-              callback(new Error('Señal deportiva no disponible (protegida o sin respuesta)'), { returnValue: false, errorText: 'Señal deportiva no disponible (protegida o sin respuesta)' });
+              callback(new Error(_failMsg), { returnValue: false, errorText: _failMsg });
             }
             return;
           }
