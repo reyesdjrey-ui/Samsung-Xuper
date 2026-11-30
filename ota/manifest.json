@@ -1,10 +1,10 @@
 {
-  "rev": 55,
-  "version": "3.0.0-ota55",
+  "rev": 56,
+  "version": "3.0.0-ota56",
   "minBaseRev": 1,
-  "bundle": "bundle-55.json",
-  "sha256": "a28b9e97415bccbac9c79ff4af790bab2536ad3b213aafff88bfca0223ccd1cc",
-  "sig": "b678f19bd00ecb134064049bce785ed7",
-  "notes": "Fix ES5.1 strict-mode block FunctionDeclarations in xe-controller.js for Tizen 2.3/2.4 WebKit r152340",
-  "updatedAt": "2026-11-29T23:00:38.888Z"
+  "bundle": "bundle-56.json",
+  "sha256": "014ee0fc0dcb8531e33da8b8da185f7c76d2292e9ef6e61379ab0fc91467b431",
+  "sig": "ff588317663ea32e1cc2ff1ecafd82af",
+  "notes": "Fix v8/active direct (t.XuperDevice), Epic+ solo perelman, filtro AbortError telemetria",
+  "updatedAt": "2026-11-30T02:00:58.686Z"
 }
