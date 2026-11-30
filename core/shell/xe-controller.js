@@ -844,6 +844,14 @@ function __pumpCatalogImgQueue() {
           targetHero.src = fb;
           return;
         }
+        window.__xeHeroImgFailCnt = (window.__xeHeroImgFailCnt || 0) + 1;
+        if (window.__xeHeroImgFailCnt === 3 && window.XuperRelay && typeof window.XuperRelay.reportError === "function") {
+          try {
+            var _fUrl = String(targetHero.src || targetHero._realSrc || "");
+            var _fHost = (_fUrl.match(/^https?:\/\/([^\/]+)/i) || [])[1] || _fUrl.slice(0, 60);
+            window.XuperRelay.reportError("img_fail", "hero_3x host=" + _fHost);
+          } catch (_) {}
+        }
         this.style.display = "none";
         doneH(false);
       };
