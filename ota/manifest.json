@@ -1,10 +1,10 @@
 {
-  "rev": 32,
-  "version": "3.0.0-ota32",
+  "rev": 33,
+  "version": "3.0.0-ota33",
   "minBaseRev": 1,
-  "bundle": "bundle-32.json",
-  "sha256": "a3709452bfefb68514bfcc12b9fb0f660d162c3d1be1fa7416381ba9050e746a",
-  "sig": "97089bab24d1485e2772ba6a3aebcc15",
-  "notes": "Catalogo VOD progresivo + reintento automatico si primer arranque llega vacio",
-  "updatedAt": "2026-11-30T15:36:48.538Z"
+  "bundle": "bundle-33.json",
+  "sha256": "f1b9e9f2f156130cde45eb158e9f55c7708ae6502b5a730bbacf54a15e779afd",
+  "sig": "3afa572803a6ce306bf6a989cef45cf5",
+  "notes": "Repintar paginas VOD al llegar catalogo del portal sin tocar TV en vivo",
+  "updatedAt": "2026-11-30T15:59:03.156Z"
 }
