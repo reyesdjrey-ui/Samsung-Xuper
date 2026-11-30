@@ -189,6 +189,12 @@
           }).then(resolve, reject);
           return;
         }
+        if ((xhr.status === 404 || xhr.status === 500 || xhr.status === 502 || xhr.status === 503 || xhr.status === 504) && attempt < 3 && s.session && typeof s.session.rotateHost === 'function' && s.session.hasNextHost && s.session.hasNextHost()) {
+          done = true;
+          s.session.rotateHost();
+          fetchRange(s, start, end, attempt + 1).then(resolve, reject);
+          return;
+        }
         if (xhr.status !== 206 && xhr.status !== 200) {
           return finishErr(Error('CDN HTTP ' + xhr.status + ' al solicitar MP4'));
         }

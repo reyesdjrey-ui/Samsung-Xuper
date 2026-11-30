@@ -1,10 +1,10 @@
 {
-  "rev": 30,
-  "version": "3.0.0-ota30",
+  "rev": 31,
+  "version": "3.0.0-ota31",
   "minBaseRev": 1,
-  "bundle": "bundle-30.json",
-  "sha256": "34ce6de54f9b5e43cd19e7c9747baa77e9bc6d2cbbb52e0061e7e705bfddd7f7",
-  "sig": "230184330d3cee74793910f746ec872c",
-  "notes": "Fix v8/active direct (t.XuperDevice), Epic+ solo perelman, filtro AbortError telemetria",
-  "updatedAt": "2026-11-30T02:00:57.540Z"
+  "bundle": "bundle-31.json",
+  "sha256": "e097de25d3e8fbcb1d4b6237edf39d166a6cba8170615a8b272a398e185e4dd3",
+  "sig": "a3adee3bd7a5bd1c83c0db84b9ced59a",
+  "notes": "VOD CDN backup failover (rotateHost), paises sin M3U inestables (Lista M3U aparte)",
+  "updatedAt": "2026-11-30T14:14:49.948Z"
 }
