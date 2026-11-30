@@ -320,6 +320,11 @@
               });
             }
           }
+          if((r.status===404||r.status===500||r.status===502||r.status===503||r.status===504)&&attempt<3&&s.session&&typeof s.session.rotateHost==='function'&&s.session.hasNextHost&&s.session.hasNextHost()){
+            s.session.rotateHost();
+            fetchChunk(attempt+1);
+            return;
+          }
           if(r.status!==206)throw Error('CDN HTTP '+r.status+'; se requiere Range HTTP 206.');
           return r.arrayBuffer().then(function(data){
             var clean = (w.XuperMediaUtils&&w.XuperMediaUtils.stripPngWrapper)?w.XuperMediaUtils.stripPngWrapper(data):data;
