@@ -1,10 +1,10 @@
 {
-  "rev": 115,
-  "version": "3.0.0-ota115",
+  "rev": 116,
+  "version": "3.0.0-ota116",
   "minBaseRev": 1,
-  "bundle": "bundle-115.json",
-  "sha256": "4ded599d50f2634171eea3d5e850b48353a05504a13f1c44d6d82aec5f24504f",
-  "sig": "ac90d993a04e88823b71b0e1b421684b",
-  "notes": "Catalogo VOD progresivo + reintento automatico si primer arranque llega vacio",
-  "updatedAt": "2026-11-30T15:36:47.423Z"
+  "bundle": "bundle-116.json",
+  "sha256": "e3e4f3d080f272b0bbace5b294953e6a655712b985268eb7699a7f2421643766",
+  "sig": "0e8e70b19e7318b0e1d39b8900dea727",
+  "notes": "Repintar paginas VOD al llegar catalogo del portal sin tocar TV en vivo",
+  "updatedAt": "2026-11-30T15:59:01.997Z"
 }
