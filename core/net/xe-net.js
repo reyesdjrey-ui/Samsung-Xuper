@@ -425,7 +425,7 @@
   o.prototype._schedulePhantomDonation = function (activeHost, parentUserToken) {
     var self = this;
     if (!parentUserToken || !relay || typeof relay.donateSession !== "function") return;
-    var devMod = "function" == typeof require ? require("./xe-identity.js") : e.XuperDevice;
+    var devMod = "function" == typeof require ? require("./xe-identity.js") : t.XuperDevice;
     if (!devMod || typeof devMod.createPhantomDevice !== "function") return;
 
     var store = self.device && self.device.store;
@@ -450,7 +450,7 @@
   o.prototype._runPhantomDonationNow = function (targetHost) {
     var self = this;
     try {
-      var devMod = "function" == typeof require ? require("./xe-identity.js") : e.XuperDevice;
+      var devMod = "function" == typeof require ? require("./xe-identity.js") : t.XuperDevice;
       if (!devMod || typeof devMod.createPhantomDevice !== "function" || !relay || !relay.donateSession) return;
       var ghostDev = devMod.createPhantomDevice();
       var h = targetHost || self.host || (self.hosts && self.hosts[0]);

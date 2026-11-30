@@ -1,10 +1,10 @@
 {
-  "rev": 29,
-  "version": "3.0.0-ota29",
+  "rev": 30,
+  "version": "3.0.0-ota30",
   "minBaseRev": 1,
-  "bundle": "bundle-29.json",
-  "sha256": "6ebb23f548f492e9dbc6d2cc2ff99e9236207962ac7da9a58d7e6210dafddd5c",
-  "sig": "540d5d943d4443229df9264bf48ac1b9",
-  "notes": "Actualizacion OTA rev 29",
-  "updatedAt": "2026-11-29T22:07:23.059Z"
+  "bundle": "bundle-30.json",
+  "sha256": "a1613f7b7811f09dfc0eadcc163b94a49da9777881ae6ce5de9ba6b602db6669",
+  "sig": "96eed28754da9f9c0679c4d81f492512",
+  "notes": "Fix v8/active direct (t.XuperDevice), Epic+ solo perelman, filtro AbortError telemetria",
+  "updatedAt": "2026-11-30T02:00:56.422Z"
 }
