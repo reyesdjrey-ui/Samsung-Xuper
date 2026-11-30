@@ -1,10 +1,10 @@
 {
-  "rev": 33,
-  "version": "3.0.0-ota33",
+  "rev": 34,
+  "version": "3.0.0-ota34",
   "minBaseRev": 1,
-  "bundle": "bundle-33.json",
-  "sha256": "f1b9e9f2f156130cde45eb158e9f55c7708ae6502b5a730bbacf54a15e779afd",
-  "sig": "3afa572803a6ce306bf6a989cef45cf5",
-  "notes": "Repintar paginas VOD al llegar catalogo del portal sin tocar TV en vivo",
-  "updatedAt": "2026-11-30T15:59:03.156Z"
+  "bundle": "bundle-34.json",
+  "sha256": "0a76a7c5aedce504b8d71859aa5ad8fb15fe5adbcbb4661be72c4412c3c87e41",
+  "sig": "21a202c28dcd4e3bfe42ccc73bc218d5",
+  "notes": "Telemetria pasiva: Tizen exacto + modelo TV, home_empty e img_fail",
+  "updatedAt": "2026-11-30T16:21:24.141Z"
 }

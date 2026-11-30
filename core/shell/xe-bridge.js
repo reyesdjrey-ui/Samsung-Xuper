@@ -3886,9 +3886,15 @@
                 merged.push(localFallback[j]);
               }
             }
+            if ((!liveItems || !liveItems.length) && (rootName === 'movies' || rootName === 'series' || rootName === 'featured') && w.XuperRelay && typeof w.XuperRelay.reportError === 'function') {
+              w.XuperRelay.reportError('home_empty', rootName + ': 0 portal items (fb=' + (localFallback ? localFallback.length : 0) + ')');
+            }
             homeCache[rootName] = merged;
             return callback(null, { returnValue: true, root: rootName, items: merged });
           }).catch(function(err) {
+            if ((rootName === 'movies' || rootName === 'series' || rootName === 'featured') && w.XuperRelay && typeof w.XuperRelay.reportError === 'function') {
+              w.XuperRelay.reportError('home_empty', rootName + ' catch: ' + (err && err.message || 'err'));
+            }
             console.warn('[home live fetch fallback]', rootName, err && err.message);
             var fallback = getBundledHome(rootName);
             return callback(null, { returnValue: true, root: rootName, items: fallback });
