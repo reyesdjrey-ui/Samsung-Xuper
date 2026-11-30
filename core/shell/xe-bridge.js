@@ -1444,6 +1444,13 @@
           var list = [];
           for (var i = 0; i < (arr || []).length; i++) {
             var c = arr[i] || {};
+            var isPereItem = (
+              c.fuente === 'perelman' ||
+              c.cocina === 'perelman' ||
+              String(c.id || '').indexOf('pere-') === 0 ||
+              String(c.url || '').indexOf('/perelman/') !== -1
+            );
+            if (!isPereItem) continue;
             var chNameRaw = String(c.name || c.nombre || c.title || '').trim();
             if (!chNameRaw || !c.url) continue;
             if (c.abre === false || c.sin_nombre) continue;
