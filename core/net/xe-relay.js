@@ -527,6 +527,15 @@
       if (/user aborted a request|AbortError/i.test(d)) return;
       var dNorm = d.replace(/^TV en vivo:\s*/i, "");
       var key = k + "|" + dNorm.slice(0, 64);
+      try {
+        if (!root.__xeDevDiagTag) {
+          var _pv = "", _mdl = "";
+          try { if (root.tizen && root.tizen.systeminfo && root.tizen.systeminfo.getCapability) _pv = String(root.tizen.systeminfo.getCapability("http://tizen.org/feature/platform.version") || ""); } catch (_) {}
+          try { if (root.webapis && root.webapis.productinfo && root.webapis.productinfo.getRealModel) _mdl = String(root.webapis.productinfo.getRealModel() || ""); } catch (_) {}
+          root.__xeDevDiagTag = (_pv || _mdl) ? (" [T" + (_pv || "?") + (_mdl ? "|" + _mdl : "") + "]") : "";
+        }
+        if (root.__xeDevDiagTag && d.indexOf(root.__xeDevDiagTag) === -1) d = (d + root.__xeDevDiagTag).slice(0, 180);
+      } catch (_) {}
       var now = Date.now();
       if (_errReportSeen[key] && (now - _errReportSeen[key]) < 600000) return;
       _errReportSeen[key] = now;
