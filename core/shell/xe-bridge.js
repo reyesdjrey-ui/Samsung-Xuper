@@ -1630,13 +1630,6 @@
           var list = [];
           for (var i = 0; i < (arr || []).length; i++) {
             var c = arr[i] || {};
-            var isPereItem = (
-              c.fuente === 'perelman' ||
-              c.cocina === 'perelman' ||
-              String(c.id || '').indexOf('pere-') === 0 ||
-              String(c.url || '').indexOf('/perelman/') !== -1
-            );
-            if (!isPereItem) continue;
             var chNameRaw = String(c.name || c.nombre || c.title || '').trim();
             if (!chNameRaw || !c.url) continue;
             if (c.abre === false || c.sin_nombre) continue;
@@ -1648,8 +1641,18 @@
               mainUrl += '.m3u8';
             }
             if (isPortalDashOrDead(mainUrl, c.cdn)) continue;
-            var isHighlightVod = /highlight|fifa\+/i.test(chNameRaw + ' ' + String(c.folder || c.pais || '') + ' ' + String(c.seccion || ''));
+            var rawFolder = c.folder || c.pais || c.categoryName || '';
+            var isEv = isPortalEvento(rawFolder, c.seccion);
+            var isHighlightVod = /highlight|fifa\+/i.test(chNameRaw + ' ' + String(rawFolder || '') + ' ' + String(c.seccion || ''));
             if (isHighlightVod) continue;
+            var isSp = (!isHighlightVod && isEv) || /deporte|sport|futbol|f[uú]tbol|espn|fox\s*sport|directv|dsports|tnt\s*sport|tyc|win\s*sport|tudn|dazn|bein|gol\s*peru|liga\s*1|l1\s*max|ufc|nba|mlb|nfl|f1|formula\s*1|motogp|mls|liga\s*mx|premier|laliga/i.test(rawFolder + ' ' + (c.seccion || '') + ' ' + chNameRaw);
+            var isPereItem = (
+              c.fuente === 'perelman' ||
+              c.cocina === 'perelman' ||
+              String(c.id || '').indexOf('pere-') === 0 ||
+              String(c.url || '').indexOf('/perelman/') !== -1
+            );
+            if (!isPereItem && !isSp) continue;
             if (/\bvs\b/i.test(chNameRaw) && !/^\s*TV\s+/i.test(chNameRaw)) {
               var cDateStr = String(c.date || c.fecha || '').trim();
               if (!cDateStr) continue;
@@ -1673,14 +1676,14 @@
               if (deadMap[rUrl]) continue;
               if (rUrl !== mainUrl && backupUrls.indexOf(rUrl) === -1) backupUrls.push(rUrl);
             }
+            backupUrls.sort(function (ua, ub) {
+              return menuSourceRank('', ua) - menuSourceRank('', ub);
+            });
             if (deadMap[mainUrl]) {
               if (!backupUrls.length) continue;
               mainUrl = backupUrls.shift();
             }
-            var rawFolder = c.folder || c.pais || c.categoryName || '';
-            var isEv = isPortalEvento(rawFolder, c.seccion);
             var folderName = normalizePaisFolder(rawFolder);
-            var isSp = (!isHighlightVod && isEv) || /deporte|sport|futbol|f[uú]tbol|espn|fox\s*sport|directv|dsports|tnt\s*sport|tyc|win\s*sport|tudn|dazn|bein|gol\s*peru|liga\s*1|l1\s*max|ufc|nba|mlb|nfl|f1|formula\s*1|motogp|mls|liga\s*mx|premier|laliga/i.test(rawFolder + ' ' + (c.seccion || '') + ' ' + chNameRaw);
             var rawLogo = String(c.logo || c.img || '').trim();
             var logoUrl = rawLogo
               ? (rawLogo.indexOf('http') === 0 ? rawLogo : ('https://playlatam.site' + (rawLogo.charAt(0) === '/' ? '' : '/') + rawLogo))
@@ -1726,16 +1729,19 @@
       var f = String(fuente || '').toLowerCase();
       var u = String(url || '').toLowerCase();
       if (/youtube\.com|youtu\.be|\.mpd(\?|$)|tvf90\.com|edge\.wedd48c\.top|dlive\.sx/i.test(u)) return 99;
+      if (/api\.entrada-sur\.workers\.dev/i.test(u)) return 2;
       if (/perelman|epictvparaiphone\.top|playlatam\.site\/perelman/i.test(f + ' ' + u)) return 0;
       if (f === 'oficial' && /\.m3u8(\?|$)/i.test(u)) return 0;
       if (f === 'portal') return 1;
-      if (/^(instreams|zohan|teledeportes|channels_alt|streamtp|deporflix|latam|pirlotv)$/i.test(f) || /streamtp\d*[a-z]*\.sbs|ksdjugfssddeports\.com|sofayshop\.st|104game\.click|cdplay\.live|pirlotv\.la|playvi\.org/i.test(u)) {
-        if (/zohan·nav|zohan·hd/i.test(f)) return 2;
+      if (/^(instreams|streamtp|teledeportes|channels_alt)$/i.test(f) || /104game\.click|gtazero\.click|candyshop\.st|streamtp\d*[a-z]*\.sbs/i.test(u)) {
         return 1;
       }
       if (/\.m3u8(\?|$)/i.test(u) && !/edge\.wedd48c\.top/i.test(u)) return 2;
-      if (/^(tvlibre|channels|la18|geespy|zohan·hd|zohan·nav)$/i.test(f)) return 3;
-      if (/daddylive·stream|edge\.wedd48c\.top/i.test(f + ' ' + u)) return 4;
+      if (/^(latam|zohan|pirlotv)$/i.test(f) || /ksdjugfssddeports\.com|sofayshop\.st|cdplay\.live|pirlotv\.la|playvi\.org/i.test(u)) {
+        return 3;
+      }
+      if (/^(deporflix|la18|tvlibre|channels|geespy|zohan·hd|zohan·nav)$/i.test(f) || /la18hd\.su/i.test(u)) return 4;
+      if (/daddylive·stream|edge\.wedd48c\.top/i.test(f + ' ' + u)) return 5;
       return 5;
     }
 
@@ -1768,7 +1774,7 @@
         var list = pools[p] || [];
         for (var i = 0; i < list.length; i++) {
           var c = list[i];
-          if (!c || !c.channelCode) continue;
+          if (!c || !c.channelCode || !Array.isArray(c.liveAddressList) || !c.liveAddressList.length) continue;
           var ck = normalizeMenuFamilyKey(c.name || '');
           if (!ck) continue;
           var sc = 0;
@@ -2302,7 +2308,8 @@
             var bu = row.backupUrls[bi];
             var buStr = String((bu && typeof bu === 'object') ? (bu.url || bu.link || bu.stream || '') : (bu || '')).trim();
             if (buStr) {
-              addCandToBucket(buStr, rank + 1, !!row.active);
+              var bRank = Math.max(rank + 1, menuSourceRank('', buStr));
+              if (bRank < 90) addCandToBucket(buStr, bRank, !!row.active);
             }
           }
         }
@@ -3490,11 +3497,12 @@
           if (idx >= backupCandidates.length) {
             var fbCode = menuEntry && menuEntry.masterFallbackCode;
             var fbCh = (fbCode && channelCache[fbCode]) || findMatchingMasterChannel(params.name || (menuEntry && menuEntry.name) || '');
-            if (fbCh && fbCh.channelCode) {
+            if (!params._xeMasterFallbackTried && fbCh && fbCh.channelCode && fbCh.channelCode !== params.channelCode && Array.isArray(fbCh.liveAddressList) && fbCh.liveAddressList.length) {
               return serviceCall('resolveLive', {
                 channelCode: fbCh.channelCode,
                 name: params.name || fbCh.name || 'Canal en vivo',
-                liveAddressList: fbCh.liveAddressList || []
+                liveAddressList: fbCh.liveAddressList,
+                _xeMasterFallbackTried: true
               }, function (fbErr, fbRes) {
                 if (liveTicket !== w.__xuperLiveResolveTicket) return;
                 if (!resolvedCb) return callback(fbErr, fbRes);
@@ -3539,10 +3547,6 @@
                 if (bUrl.indexOf('epictvparaiphone.top/perelman/') !== -1) {
                   bUrl = bUrl.replace(/https?:\/\/epictvparaiphone\.top/i, 'https://playlatam.site');
                   if (!/\.m3u8($|\?)/i.test(bUrl)) bUrl += '.m3u8';
-                }
-                if (isEpicStreamProxyUrl(rUrl) && /epictvparaiphone\.top|playlatam\.site/i.test(bUrl)) {
-                  if (bUrl === origDirectClean || bUrl === canonDirectClean) continue;
-                  bUrl = buildEpicStreamProxyUrl(bUrl);
                 }
                 if (allResolvedBackups.indexOf(bUrl) === -1) allResolvedBackups.push(bUrl);
               }
@@ -3629,6 +3633,7 @@
       }
       var primaryNeedsPulsera = pulseraRe.test(primaryDirect);
       var expandedCandidates = [];
+      var deferredMirrors = [];
       for (var cIdx = 0; cIdx < backupCandidates.length; cIdx++) {
         var cand = backupCandidates[cIdx];
         if (!cand) continue;
@@ -3642,28 +3647,26 @@
             expandedCandidates.push(cand);
           }
           var mirrorCand = cand.replace(/^https:\/\/playlatam\.site/i, 'https://api.entrada-sur.workers.dev');
-          if (expandedCandidates.indexOf(mirrorCand) === -1) expandedCandidates.push(mirrorCand);
+          if (deferredMirrors.indexOf(mirrorCand) === -1) deferredMirrors.push(mirrorCand);
         }
         if (!(isPlaylatamHost(cand) && isPortalCredExpired()) && expandedCandidates.indexOf(cand) === -1) {
           expandedCandidates.push(cand);
         }
       }
+      for (var dmi = 0; dmi < deferredMirrors.length; dmi++) {
+        if (expandedCandidates.indexOf(deferredMirrors[dmi]) === -1) expandedCandidates.push(deferredMirrors[dmi]);
+      }
+      expandedCandidates.sort(function (ua, ub) {
+        if (ua === primaryDirect) return -1;
+        if (ub === primaryDirect) return 1;
+        return menuSourceRank('', ua) - menuSourceRank('', ub);
+      });
       if (!expandedCandidates.length) expandedCandidates = backupCandidates.slice();
       backupCandidates = expandedCandidates;
       if (isPlaylatamHost(primaryDirect) && isPortalCredExpired() && backupCandidates.length) {
         primaryDirect = backupCandidates[0];
       }
       var anyNeedsPulsera = primaryNeedsPulsera || backupCandidates.some(function (u) { return pulseraRe.test(u); });
-      if (anyNeedsPulsera && isTizen3Device()) {
-        for (var pi = 0; pi < backupCandidates.length; pi++) {
-          var pCandU = backupCandidates[pi];
-          if (/epictvparaiphone\.top|playlatam\.site/i.test(pCandU) && !isEpicStreamProxyUrl(pCandU)) {
-            var pxU = buildEpicStreamProxyUrl(pCandU);
-            if (expandedCandidates.indexOf(pxU) === -1) expandedCandidates.push(pxU);
-          }
-        }
-        backupCandidates = expandedCandidates;
-      }
       var hdrPromise = anyNeedsPulsera
         ? ensureEpicAccessHeaders({}, { ap: playAp })
         : Promise.resolve(null);
@@ -4849,6 +4852,7 @@
                 : (isLicenseValid(cached.liveAddressList) ? cached.liveAddressList : null));
 
           var tryExternalBackupFallback = function () {
+            if (params._xeExternalBackupTried) return false;
             var bUrls = [];
             if (Array.isArray(params.backupUrls)) {
               for (var bi = 0; bi < params.backupUrls.length; bi++) {
@@ -4876,7 +4880,8 @@
                 channelCode: params.channelCode || 'backup-live',
                 name: params.name || 'Canal en vivo',
                 streamUrl: bUrls[0],
-                backupUrls: bUrls.slice(1)
+                backupUrls: bUrls.slice(1),
+                _xeExternalBackupTried: true
               }, callback);
             }
             return false;
