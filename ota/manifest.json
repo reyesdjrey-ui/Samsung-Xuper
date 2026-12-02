@@ -1,10 +1,10 @@
 {
-  "rev": 118,
-  "version": "3.0.0-ota118",
+  "rev": 119,
+  "version": "3.0.0-ota119",
   "minBaseRev": 1,
-  "bundle": "bundle-118.json",
-  "sha256": "d9ae20d1fc67464e120a9409110a265cde12cd3c4818aebafaffa19b2aa3a8ca",
-  "sig": "e0a1dc0b423c536d5c5e48e6143f9f46",
-  "notes": "Revertir repintado M() de ota116 (fix o is not a function), conservar telemetria pasiva",
-  "updatedAt": "2026-11-30T16:34:39.196Z"
+  "bundle": "bundle-119.json",
+  "sha256": "d121a9da3f43ce41ef034818f9769e381c38c0340d267ee3bc1636e879ed0300",
+  "sig": "20423846ceb378a6775006395378f0a4",
+  "notes": "PlayLatam ESPN respaldos completos, orden por fiabilidad, cambio rapido ante traba y fix bucle infinito",
+  "updatedAt": "2026-12-02T19:32:35.743Z"
 }
