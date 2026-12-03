@@ -1,10 +1,10 @@
 {
-  "rev": 61,
-  "version": "3.0.0-ota61",
+  "rev": 62,
+  "version": "3.0.0-ota62",
   "minBaseRev": 1,
-  "bundle": "bundle-61.json",
-  "sha256": "64efe2cd323cdbe7804a0aa4ae56d8f0d5c2252be52e3f192f811c0ee0698788",
-  "sig": "e5a6ccfc9f79c90b0faed69f0572ea05",
-  "notes": "Revertir repintado M() de ota116 (fix o is not a function), conservar telemetria pasiva",
-  "updatedAt": "2026-11-30T16:34:44.808Z"
+  "bundle": "bundle-62.json",
+  "sha256": "21dbdfeb74e9628c62a2c35896bf73e881518226cf32b9c79facffdba4ef6813",
+  "sig": "79444bc54e84e89090479c23ffc982b0",
+  "notes": "Actualizacion OTA rev 62",
+  "updatedAt": "2026-12-03T13:38:35.730Z"
 }
