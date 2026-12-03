@@ -1,10 +1,10 @@
 {
-  "rev": 119,
-  "version": "3.0.0-ota119",
+  "rev": 120,
+  "version": "3.0.0-ota120",
   "minBaseRev": 1,
-  "bundle": "bundle-119.json",
-  "sha256": "d121a9da3f43ce41ef034818f9769e381c38c0340d267ee3bc1636e879ed0300",
-  "sig": "20423846ceb378a6775006395378f0a4",
-  "notes": "PlayLatam ESPN respaldos completos, orden por fiabilidad, cambio rapido ante traba y fix bucle infinito",
-  "updatedAt": "2026-12-02T19:32:35.743Z"
+  "bundle": "bundle-120.json",
+  "sha256": "9c5957d505bb72958ae4cd2b02856bb6b279206bc9dd39de96e48b6496e5d9bb",
+  "sig": "1d7fdebcce68e3d9eb39298531ebdf19",
+  "notes": "Actualizacion OTA rev 120",
+  "updatedAt": "2026-12-03T13:38:32.727Z"
 }

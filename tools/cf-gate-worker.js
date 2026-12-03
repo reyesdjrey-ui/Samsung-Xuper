@@ -1311,7 +1311,7 @@ export default {
         if (cacheReq && edgeCache && upRes.status === 200 && respBody.byteLength > 40) {
           try {
             const sample = new TextDecoder().decode(respBody.slice(0, 160));
-            const looksValid = !sample.includes("portal1000") && !sample.includes("aaa1000") && !sample.includes('"returnCode":"1') && !sample.includes('"ok":false');
+            const looksValid = !sample.includes("portal1000") && !sample.includes("portal2000") && !sample.includes("aaa1000") && !sample.includes('"returnCode":"1') && !sample.includes('"data":null') && !sample.includes('"ok":false');
             if (looksValid) {
               const toStore = new Response(respBody.slice(0), {
                 status: 200,
