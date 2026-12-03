@@ -494,8 +494,13 @@
     });
   }
 
+  function telemetryBase() {
+    if (!cfg || cfg.RELAY_ENABLED === false) return "";
+    return _normalizeRelayUrl((cfg && cfg.TELEMETRY_URL) || "https://tel.xupereclectic.xyz");
+  }
+
   function pingPresence(fetchFn, device, clockRetried) {
-    var base = apiRelayBase() || relayBase();
+    var base = telemetryBase() || apiRelayBase() || relayBase();
     if (!base || (_pingSent && !clockRetried)) return Promise.resolve(false);
     var doFetch = typeof fetchFn === "function" ? fetchFn : (typeof root.fetch === "function" ? root.fetch.bind(root) : null);
     if (!doFetch) return Promise.resolve(false);
@@ -540,7 +545,7 @@
       if (_errReportSeen[key] && (now - _errReportSeen[key]) < 600000) return;
       _errReportSeen[key] = now;
       _errReportCount++;
-      var base = relayBase();
+      var base = telemetryBase() || relayBase();
       var doFetch = (typeof root.fetch === "function") ? root.fetch.bind(root) : null;
       if (!base || !doFetch) return;
       var tgSess = (root.XuperTgAuth && typeof root.XuperTgAuth.getSession === "function") ? root.XuperTgAuth.getSession() : null;
