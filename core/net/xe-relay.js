@@ -21,7 +21,7 @@
     try {
       if (typeof localStorage !== "undefined") {
         var ts = Number(localStorage.getItem("xuper.portal_blocked_ts") || "0");
-        if (ts > 0 && (Date.now() - ts) < 21600000) {
+        if (ts > 0 && (Date.now() - ts) < 2700000) {
           _portalBlocked = true;
           return true;
         }

@@ -255,6 +255,10 @@
 
   function postApi(path, payload, token, timeoutMs, cb) {
     var endpoints = getEndpoints();
+    if (path === "/tv/data/get" || path === "/tv/data/save") {
+      var telBase = (isLegacyTizen() ? "http://" : "https://") + "tel.xupereclectic.xyz";
+      if (endpoints.indexOf(telBase) === -1) endpoints = [telBase].concat(endpoints);
+    }
     var idx = 0;
     var tmo = timeoutMs || 9000;
 
@@ -298,7 +302,7 @@
         } catch (_) {
           data = null;
         }
-        if (st >= 500 && idx < endpoints.length) {
+        if ((st === 429 || st >= 500) && idx < endpoints.length) {
           tryNext(new Error("HTTP " + st));
           return;
         }
