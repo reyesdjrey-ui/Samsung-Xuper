@@ -1,10 +1,10 @@
 {
-  "rev": 124,
-  "version": "3.0.0-ota124",
+  "rev": 125,
+  "version": "3.0.0-ota125",
   "minBaseRev": 1,
-  "bundle": "bundle-124.json",
-  "sha256": "5049a3a908b2cd8aa406a7b4d595de8cf81304e525d911e7521fed2dc2785823",
-  "sig": "bffe72c2f0f8019e56faaad3427cbca7",
-  "notes": "Mover Contenido +18 a Ajustes > Contenido adulto, restaurar barra superior y mejorar fachada/mensaje (OTA rev 124)",
-  "updatedAt": "2026-12-04T14:22:26.907Z"
+  "bundle": "bundle-125.json",
+  "sha256": "e1cb37a985d4ea99e2efa51a632b3f0ee203fd5c721f433b3d8686cdb27395d9",
+  "sig": "9d44add6d93cac8318e46b3941c37ac1",
+  "notes": "Redisenar Ajustes (quitar foco blanco sobre blanco) y armonizar fachada Contenido +18 con paleta Xuper (OTA rev 125)",
+  "updatedAt": "2026-12-04T14:42:24.231Z"
 }
