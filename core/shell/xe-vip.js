@@ -9,6 +9,7 @@
 
   var _active = false;
   var _pausedForPlayer = false;
+  var _lastBackGuardTs = 0;
   var _rootEl = null;
   var _styleInjected = false;
   var _focusEl = null;
@@ -711,6 +712,7 @@
   function open() {
     _savedMainFocus = (w.__xuper && w.__xuper.state && w.__xuper.state.focus) || null;
     _pausedForPlayer = false;
+    _lastBackGuardTs = Date.now();
     _active = true;
     var root = ensureRoot();
     root.classList.add("is-open");
@@ -754,6 +756,7 @@
   function resumeFromPlayer() {
     if (!_pausedForPlayer) return;
     _pausedForPlayer = false;
+    _lastBackGuardTs = Date.now();
     _active = true;
     if (_rootEl) _rootEl.classList.add("is-open");
     if (_focusEl && _rootEl && _rootEl.contains(_focusEl)) {
@@ -778,6 +781,10 @@
     if (code === 461 || code === 10009 || code === 27 || code === 8 || key === "Back" || key === "GoBack" || key === "Escape") {
       if (e.preventDefault) e.preventDefault();
       if (e.stopPropagation) e.stopPropagation();
+      if (e.type === "keyup") return true;
+      var nowTs = Date.now();
+      if (nowTs - _lastBackGuardTs < 450) return true;
+      _lastBackGuardTs = nowTs;
       close();
       return true;
     }

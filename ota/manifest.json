@@ -1,10 +1,10 @@
 {
-  "rev": 128,
-  "version": "3.0.0-ota128",
+  "rev": 129,
+  "version": "3.0.0-ota129",
   "minBaseRev": 1,
-  "bundle": "bundle-128.json",
-  "sha256": "a3f8d85c2cdf2594fd93e5fa0f7e4d1c186d29add1383c3bbabb84c997c8c896",
-  "sig": "e544848ef85d96c85cf65d14c4777f0e",
-  "notes": "Eliminar subtitulos falsos de demostracion (media/subs/es.vtt y en.vtt) cuando la pelicula no trae subtitulos reales (OTA rev 128)",
-  "updatedAt": "2026-12-04T15:53:01.459Z"
+  "bundle": "bundle-129.json",
+  "sha256": "d2fa3b888156cd07ea427713b9596539985cab6a01d25310bf143341b5e1530c",
+  "sig": "1fd31636bad1fe8012f49809b68f6280",
+  "notes": "Fix navegacion Atras en 3 pasos, reproduccion directa de canales +18 sin saltar a normales, y blindaje total del historial privado (OTA rev 129)",
+  "updatedAt": "2026-12-04T18:06:57.954Z"
 }
