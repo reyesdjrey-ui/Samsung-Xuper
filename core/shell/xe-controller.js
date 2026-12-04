@@ -2709,14 +2709,6 @@ function updatePsvAudio(){var row=r("psv-audio-row");if(!row)return;var wasInRow
     var avSubs=window.CactusAVPlay.getSubtitleTracks();
     for(var sIdx=0;sIdx<avSubs.length;sIdx++){var sObj=avSubs[sIdx];add({lang:sObj.name,label:ja(sObj.name||"")||("Subtítulo "+(sIdx+1)),avIndex:sObj.index});}
   }
-  var hasSpanish=false, hasEnglish=false;
-  for(var li=0;li<list.length;li++){
-    var normL=String(list[li].label||list[li].lang||"").toLowerCase();
-    if(/es|spa|castell|latino/.test(normL))hasSpanish=true;
-    if(/en|eng|ingl/.test(normL))hasEnglish=true;
-  }
-  if(!hasSpanish)add({lang:"es-lat",label:"Español Latino",url:"media/subs/es.vtt",format:"vtt"});
-  if(!hasEnglish)add({lang:"en",label:"Inglés",url:"media/subs/en.vtt",format:"vtt"});
   return list;
 }
 function toggleSubtitles(){
