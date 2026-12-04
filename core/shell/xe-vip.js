@@ -49,41 +49,42 @@
     if (_styleInjected) return;
     _styleInjected = true;
     var css = [
-      /* Top-bar +18 entry pill */
-      "#home-notify .notify-item.vip18{display:inline-block;vertical-align:top;width:60px;height:60px;line-height:56px;text-align:center;border-radius:30px;background:rgba(220,38,68,0.24);border:2px solid rgba(245,158,11,0.65);box-sizing:border-box;transition:transform 140ms ease,background-color 140ms ease,border-color 140ms ease;}",
-      "#home-notify .notify-item.vip18 .vip18-pill{font-size:19px;font-weight:800;letter-spacing:0.4px;color:#ffd166;vertical-align:middle;}",
-      "#home-notify .notify-item.vip18.is-focused{background:#dc2644 !important;border-color:#ffd166 !important;transform:translateZ(0) scale(1.1);box-shadow:0 0 18px rgba(220,38,68,0.75) !important;}",
-      "#home-notify .notify-item.vip18.is-focused .vip18-pill{color:#ffffff;}",
+      /* Settings -> Contenido adulto panel styling */
+      ".xv-settings-cr .xv-cr-desc{font-size:24px;line-height:1.55;color:#cbd5e1;max-width:1080px;margin:22px 0 24px 0;}",
+      ".xv-settings-cr .xv-cr-list{font-size:21px;line-height:1.5;color:#ffd166;background:rgba(245,158,11,0.08);border:1px solid rgba(245,158,11,0.28);border-radius:14px;padding:16px 22px;max-width:1040px;margin:0 0 32px 0;}",
+      ".xv-settings-cr .xv-cr-open-btn{display:inline-block;padding:18px 42px;border-radius:14px;background:#dc2644;border:2px solid rgba(255,209,102,0.55);color:#ffffff;font-size:25px;font-weight:800;cursor:pointer;transition:transform 140ms ease,box-shadow 140ms ease,border-color 140ms ease;}",
+      ".xv-settings-cr .xv-cr-open-btn.is-focused{background:#ef2b4d;border-color:#ffd166;transform:translateZ(0) scale(1.05);box-shadow:0 0 24px rgba(220,38,68,0.65);}",
 
-      /* Fullscreen VIP Mini-App overlay */
-      "#xe-vip-root{position:absolute;left:0;top:0;width:1920px;height:1080px;z-index:99920;background:radial-gradient(ellipse at 18% 0%,#2b0d19 0%,#0f0b12 48%,#08080c 100%);color:#f3f4f6;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;overflow:hidden;box-sizing:border-box;display:none;}",
+      /* Fullscreen Contenido +18 Mini-App overlay */
+      "#xe-vip-root{position:absolute;left:0;top:0;width:1920px;height:1080px;z-index:99920;background:radial-gradient(ellipse at 20% 0%,#260c18 0%,#0d0c14 52%,#07080d 100%);color:#f3f4f6;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;overflow:hidden;box-sizing:border-box;display:none;}",
       "#xe-vip-root.is-open{display:block;}",
 
-      /* Locked Donor Gate */
-      ".xv-gate{position:absolute;left:0;top:0;width:1920px;height:1080px;padding:72px 96px;box-sizing:border-box;display:-webkit-flex;display:flex;-webkit-align-items:center;align-items:center;-webkit-justify-content:center;justify-content:center;}",
-      ".xv-gate-card{width:1540px;background:rgba(20,16,26,0.95);border:2px solid rgba(245,158,11,0.35);border-radius:28px;padding:56px 64px;box-sizing:border-box;display:-webkit-flex;display:flex;-webkit-align-items:center;align-items:center;-webkit-justify-content:space-between;justify-content:space-between;box-shadow:0 28px 80px rgba(0,0,0,0.75);}",
-      ".xv-gate-left{width:920px;padding-right:48px;box-sizing:border-box;}",
-      ".xv-gate-badge{display:inline-block;padding:8px 18px;border-radius:999px;background:rgba(220,38,68,0.22);border:1px solid rgba(245,158,11,0.55);color:#ffd166;font-size:20px;font-weight:700;letter-spacing:1.2px;margin-bottom:22px;}",
-      ".xv-gate-title{font-size:48px;font-weight:800;color:#ffffff;line-height:1.15;margin:0 0 18px 0;}",
-      ".xv-gate-desc{font-size:24px;color:#cbd5e1;line-height:1.5;margin:0 0 28px 0;}",
-      ".xv-gate-perks{margin:0 0 28px 0;padding:0;list-style:none;}",
-      ".xv-gate-perks li{font-size:22px;color:#e2e8f0;margin-bottom:10px;}",
-      ".xv-gate-idbox{background:rgba(255,255,255,0.05);border:1px solid rgba(255,255,255,0.14);border-radius:16px;padding:18px 24px;margin-bottom:32px;display:-webkit-flex;display:flex;-webkit-align-items:center;align-items:center;-webkit-justify-content:space-between;justify-content:space-between;}",
-      ".xv-gate-idlbl{font-size:20px;color:#94a3b8;}",
+      /* Locked Donor Gate — balanced centered 10-foot card */
+      ".xv-gate{position:absolute;left:0;top:0;width:1920px;height:1080px;padding:84px 120px;box-sizing:border-box;display:-webkit-flex;display:flex;-webkit-align-items:center;align-items:center;-webkit-justify-content:center;justify-content:center;}",
+      ".xv-gate-card{width:1460px;background:rgba(17,18,28,0.96);border:2px solid rgba(245,158,11,0.34);border-radius:26px;padding:52px 58px;box-sizing:border-box;display:-webkit-flex;display:flex;-webkit-align-items:center;align-items:center;-webkit-justify-content:space-between;justify-content:space-between;box-shadow:0 32px 90px rgba(0,0,0,0.78);}",
+      ".xv-gate-left{width:850px;padding-right:44px;box-sizing:border-box;}",
+      ".xv-gate-badge{display:inline-block;padding:8px 18px;border-radius:999px;background:rgba(220,38,68,0.2);border:1px solid rgba(245,158,11,0.5);color:#ffd166;font-size:19px;font-weight:700;letter-spacing:1px;margin-bottom:20px;}",
+      ".xv-gate-title{font-size:50px;font-weight:800;color:#ffffff;line-height:1.12;margin:0 0 18px 0;letter-spacing:-0.4px;}",
+      ".xv-gate-desc{font-size:23px;color:#cbd5e1;line-height:1.55;margin:0 0 24px 0;}",
+      ".xv-gate-perks{margin:0 0 26px 0;padding:16px 22px;list-style:none;background:rgba(255,255,255,0.035);border:1px solid rgba(255,255,255,0.09);border-radius:14px;}",
+      ".xv-gate-perks li{font-size:21px;color:#e2e8f0;margin-bottom:8px;}",
+      ".xv-gate-perks li:last-child{margin-bottom:0;}",
+      ".xv-gate-idbox{background:rgba(245,158,11,0.08);border:1px solid rgba(245,158,11,0.3);border-radius:14px;padding:16px 22px;margin-bottom:26px;display:-webkit-flex;display:flex;-webkit-align-items:center;align-items:center;-webkit-justify-content:space-between;justify-content:space-between;}",
+      ".xv-gate-idlbl{font-size:20px;color:#cbd5e1;}",
       ".xv-gate-idval{font-size:32px;font-weight:800;color:#ffd166;letter-spacing:1.5px;font-family:monospace;}",
-      ".xv-gate-status{font-size:22px;color:#fbbf24;min-height:30px;margin-bottom:18px;font-weight:600;}",
+      ".xv-gate-status{font-size:21px;color:#fbbf24;min-height:28px;margin-bottom:16px;font-weight:600;}",
       ".xv-gate-actions{display:-webkit-flex;display:flex;-webkit-align-items:center;align-items:center;}",
-      ".xv-btn{display:inline-block;padding:18px 34px;border-radius:14px;font-size:23px;font-weight:700;border:2px solid transparent;cursor:pointer;margin-right:20px;transition:transform 140ms ease,border-color 140ms ease,background-color 140ms ease;}",
+      ".xv-btn{display:inline-block;padding:17px 32px;border-radius:14px;font-size:22px;font-weight:700;border:2px solid transparent;cursor:pointer;margin-right:18px;transition:transform 140ms ease,border-color 140ms ease,background-color 140ms ease;}",
       ".xv-btn-primary{background:#dc2644;color:#ffffff;border-color:rgba(255,209,102,0.45);}",
       ".xv-btn-secondary{background:rgba(255,255,255,0.09);color:#e2e8f0;border-color:rgba(255,255,255,0.18);}",
-      ".xv-btn.is-focused{transform:translateZ(0) scale(1.06);border-color:#ffd166;box-shadow:0 0 24px rgba(245,158,11,0.55);}",
+      ".xv-btn.is-focused{transform:translateZ(0) scale(1.05);border-color:#ffd166;box-shadow:0 0 24px rgba(245,158,11,0.55);}",
       ".xv-btn-primary.is-focused{background:#ef2b4d;}",
       ".xv-btn-secondary.is-focused{background:rgba(255,255,255,0.2);color:#ffffff;}",
-      ".xv-gate-right{width:420px;text-align:center;background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.12);border-radius:22px;padding:30px 26px;box-sizing:border-box;}",
-      ".xv-qr-wrap{width:300px;height:300px;margin:0 auto 18px auto;background:#ffffff;border-radius:18px;padding:14px;box-sizing:border-box;display:-webkit-flex;display:flex;-webkit-align-items:center;align-items:center;-webkit-justify-content:center;justify-content:center;}",
-      ".xv-qr-wrap svg,.xv-qr-wrap img{width:272px;height:272px;display:block;}",
+      ".xv-gate-right{width:430px;text-align:center;background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.12);border-radius:22px;padding:30px 26px;box-sizing:border-box;-webkit-flex-shrink:0;flex-shrink:0;}",
+      ".xv-qr-wrap{width:296px;height:296px;margin:0 auto 18px auto;background:#ffffff;border-radius:18px;padding:14px;box-sizing:border-box;display:-webkit-flex;display:flex;-webkit-align-items:center;align-items:center;-webkit-justify-content:center;justify-content:center;}",
+      ".xv-qr-wrap svg,.xv-qr-wrap img{width:268px;height:268px;display:block;}",
       ".xv-qr-handle{font-size:24px;font-weight:800;color:#ffd166;margin-bottom:8px;}",
-      ".xv-qr-hint{font-size:19px;color:#94a3b8;line-height:1.35;}",
+      ".xv-qr-hint{font-size:19px;color:#94a3b8;line-height:1.4;}",
 
       /* Unlocked Mini-App Shell */
       ".xv-shell{position:absolute;left:0;top:0;width:1920px;height:1080px;padding:38px 56px 36px 56px;box-sizing:border-box;display:-webkit-flex;display:flex;-webkit-flex-direction:column;flex-direction:column;}",
@@ -274,8 +275,8 @@
 
     var left = el("div", "xv-gate-left");
     left.appendChild(el("div", "xv-gate-badge", "🔒 BENEFICIO EXCLUSIVO PARA DONADORES"));
-    left.appendChild(el("h1", "xv-gate-title", "Zona VIP +18 · Xuper Eclectic"));
-    left.appendChild(el("p", "xv-gate-desc", "Esta sección es una mini-app privada exclusiva para quienes apoyan el proyecto. Se activa con tu ID de Telegram únicamente en tus televisores vinculados."));
+    left.appendChild(el("h1", "xv-gate-title", "Contenido +18"));
+    left.appendChild(el("p", "xv-gate-desc", "Este espacio es un incentivo de agradecimiento para quienes apoyan el proyecto con sus donaciones. Gracias a su aporte, Xuper Eclectic puede seguir siendo gratuita para toda la comunidad, mientras quienes donan disfrutan este beneficio exclusivo en sus televisores vinculados."));
 
     var perks = el("ul", "xv-gate-perks");
     perks.appendChild(el("li", "", "• Películas +18 con portadas (más de 56,000 títulos)"));
@@ -284,7 +285,7 @@
     left.appendChild(perks);
 
     var idBox = el("div", "xv-gate-idbox");
-    idBox.appendChild(el("div", "xv-gate-idlbl", "Tu ID de Telegram (envíalo al apoyar):"));
+    idBox.appendChild(el("div", "xv-gate-idlbl", "Tu ID de Telegram (envíalo al donar):"));
     idBox.appendChild(el("div", "xv-gate-idval", tgId));
     left.appendChild(idBox);
 
@@ -317,7 +318,7 @@
       });
     };
 
-    var btnBack = el("button", "xv-btn xv-btn-secondary xv-focusable", "Volver a Xuper");
+    var btnBack = el("button", "xv-btn xv-btn-secondary xv-focusable", "Volver");
     btnBack._activate = function () { close(); };
 
     actions.appendChild(btnVerify);
@@ -337,7 +338,7 @@
     }
     right.appendChild(qrWrap);
     right.appendChild(el("div", "xv-qr-handle", DONATE_BOT_HANDLE));
-    right.appendChild(el("div", "xv-qr-hint", "Escanea el QR con tu celular para apoyar el proyecto y activar tu acceso VIP permanente."));
+    right.appendChild(el("div", "xv-qr-hint", "Escanea el QR con tu celular para apoyar el proyecto y activar tu acceso permanente en tus TVs vinculadas."));
 
     card.appendChild(left);
     card.appendChild(right);
@@ -354,7 +355,7 @@
     var header = el("div", "xv-header");
 
     var brand = el("div", "xv-brand");
-    brand.appendChild(el("span", "xv-brand-title", "ECLEX VIP"));
+    brand.appendChild(el("span", "xv-brand-title", "Contenido"));
     brand.appendChild(el("span", "xv-brand-18", "+18"));
     brand.appendChild(el("span", "xv-brand-vip", "⭐ Donador"));
     header.appendChild(brand);
@@ -718,7 +719,7 @@
     _pausedForPlayer = false;
     if (_rootEl) _rootEl.classList.remove("is-open");
     if (w.__xuper && typeof w.__xuper.focus === "function") {
-      var backTarget = _savedMainFocus || d.querySelector("#home-notify .notify-item.vip18");
+      var backTarget = _savedMainFocus || d.querySelector(".xv-cr-open-btn");
       if (backTarget) w.__xuper.focus(backTarget);
     }
   }

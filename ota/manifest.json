@@ -1,10 +1,10 @@
 {
-  "rev": 123,
-  "version": "3.0.0-ota123",
+  "rev": 124,
+  "version": "3.0.0-ota124",
   "minBaseRev": 1,
-  "bundle": "bundle-123.json",
-  "sha256": "2d02ac32f55c856cd9ad99fb166b8d8a78a7e03a26831944cc2526c1f35a3440",
-  "sig": "d0a18e89141fac7eb9985264629a20f0",
-  "notes": "Fix alineacion boton +18 en barra superior (OTA rev 123)",
-  "updatedAt": "2026-12-04T14:03:36.944Z"
+  "bundle": "bundle-124.json",
+  "sha256": "5049a3a908b2cd8aa406a7b4d595de8cf81304e525d911e7521fed2dc2785823",
+  "sig": "bffe72c2f0f8019e56faaad3427cbca7",
+  "notes": "Mover Contenido +18 a Ajustes > Contenido adulto, restaurar barra superior y mejorar fachada/mensaje (OTA rev 124)",
+  "updatedAt": "2026-12-04T14:22:26.907Z"
 }
