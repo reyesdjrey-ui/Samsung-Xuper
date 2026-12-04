@@ -1,10 +1,10 @@
 {
-  "rev": 129,
-  "version": "3.0.0-ota129",
+  "rev": 130,
+  "version": "3.0.0-ota130",
   "minBaseRev": 1,
-  "bundle": "bundle-129.json",
-  "sha256": "d2fa3b888156cd07ea427713b9596539985cab6a01d25310bf143341b5e1530c",
-  "sig": "1fd31636bad1fe8012f49809b68f6280",
-  "notes": "Fix navegacion Atras en 3 pasos, reproduccion directa de canales +18 sin saltar a normales, y blindaje total del historial privado (OTA rev 129)",
-  "updatedAt": "2026-12-04T18:06:57.954Z"
+  "bundle": "bundle-130.json",
+  "sha256": "c99c5dca206fc2f4142675a78d7aa04c3dce82785e301c64db6490d4901da175",
+  "sig": "b4109083e7812a96cb2e3460ef594c84",
+  "notes": "Filtros +18 estilo peliculas/series (panel dividido) + zapping canales +18 (arriba/abajo) y listado interno de canales +18 (OTA rev 130)",
+  "updatedAt": "2026-12-04T18:35:25.295Z"
 }

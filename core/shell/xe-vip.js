@@ -156,6 +156,45 @@
       ".xv-live-sub{font-size:18px;font-weight:700;color:#34d399;}",
       ".xv-live-card.is-focused{transform:translateZ(0) scale(1.04);border-color:#34d399;background:rgba(16,185,129,0.18);box-shadow:0 10px 28px rgba(16,185,129,0.42);z-index:4;}",
 
+      /* Split-panel Filters layout (matches #screen-filter in Movies & Series) */
+      ".xv-filter-layout{display:-webkit-flex;display:flex;height:100%;box-sizing:border-box;overflow:hidden;}",
+      ".xv-filter-sidebar{width:360px;-webkit-flex-shrink:0;flex-shrink:0;background:rgba(13,20,36,0.92);border:1px solid rgba(148,163,184,0.16);border-radius:20px;margin-right:26px;display:-webkit-flex;display:flex;-webkit-flex-direction:column;flex-direction:column;overflow:hidden;box-sizing:border-box;}",
+      ".xv-filter-sb-head{padding:20px 24px 16px 24px;border-bottom:1px solid rgba(148,163,184,0.14);font-size:21px;font-weight:800;color:#fcd34d;letter-spacing:0.3px;-webkit-flex-shrink:0;flex-shrink:0;}",
+      ".xv-filter-sb-list{-webkit-flex:1;flex:1;overflow-y:auto;overflow-x:hidden;padding:12px 14px 20px 14px;box-sizing:border-box;}",
+      ".xv-filter-sb-list::-webkit-scrollbar{width:6px;}",
+      ".xv-filter-sb-list::-webkit-scrollbar-thumb{background:rgba(148,163,184,0.28);border-radius:3px;}",
+      ".xv-filter-opt{display:block;width:100%;text-align:left;padding:14px 18px;margin-bottom:8px;border-radius:12px;background:rgba(30,41,59,0.55);border:2px solid transparent;color:#cbd5e1;font-size:20px;font-weight:700;cursor:pointer;box-sizing:border-box;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;transition:transform 130ms ease,background-color 130ms ease,border-color 130ms ease;}",
+      ".xv-filter-opt.is-selected{background:rgba(244,63,94,0.2);border-color:rgba(244,63,94,0.65);color:#ffffff;box-shadow:inset 4px 0 0 #f43f5e;}",
+      ".xv-filter-opt.is-focused{background:linear-gradient(135deg,#e11d48 0%,#f43f5e 100%);border-color:#fde047;color:#ffffff;transform:translateZ(0) scale(1.03);}",
+      ".xv-filter-results{-webkit-flex:1;flex:1;display:-webkit-flex;display:flex;-webkit-flex-direction:column;flex-direction:column;overflow:hidden;box-sizing:border-box;}",
+      ".xv-filter-res-head{padding:4px 6px 14px 6px;font-size:22px;font-weight:700;color:#cbd5e1;-webkit-flex-shrink:0;flex-shrink:0;}",
+      ".xv-filter-res-head b{color:#fcd34d;}",
+      ".xv-filter-res-scroll{-webkit-flex:1;flex:1;overflow-y:auto;overflow-x:hidden;padding:6px 6px 36px 6px;box-sizing:border-box;}",
+      ".xv-filter-res-scroll::-webkit-scrollbar{width:8px;}",
+      ".xv-filter-res-scroll::-webkit-scrollbar-thumb{background:rgba(148,163,184,0.28);border-radius:4px;}",
+      ".xv-fcard{width:326px;height:248px;margin:0 20px 22px 0;border-radius:16px;background:#0f172a;border:3px solid rgba(148,163,184,0.12);overflow:hidden;position:relative;box-sizing:border-box;cursor:pointer;transition:transform 140ms ease,border-color 140ms ease,box-shadow 140ms ease;}",
+      ".xv-fcard.is-row-end{margin-right:0;}",
+      ".xv-fcard.is-focused{transform:translateZ(0) scale(1.05);border-color:#fde047;box-shadow:0 12px 28px rgba(244,63,94,0.45);z-index:4;}",
+
+      /* Internal +18 Live Channel Drawer Overlay (over playing video) */
+      "#xe-vip-drawer{position:absolute;left:0;top:0;width:1920px;height:1080px;z-index:99950;background:linear-gradient(90deg,rgba(6,9,18,0.94) 0%,rgba(6,9,18,0.82) 34%,rgba(6,9,18,0.15) 68%,rgba(6,9,18,0) 100%);display:none;box-sizing:border-box;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;}",
+      "#xe-vip-drawer.is-open{display:block;}",
+      ".xv-drw-panel{position:absolute;left:0;top:0;width:580px;height:1080px;background:rgba(10,15,28,0.96);border-right:1px solid rgba(244,63,94,0.35);padding:38px 28px 34px 36px;box-sizing:border-box;display:-webkit-flex;display:flex;-webkit-flex-direction:column;flex-direction:column;box-shadow:16px 0 60px rgba(0,0,0,0.75);}",
+      ".xv-drw-head{margin-bottom:18px;padding-bottom:16px;border-bottom:1px solid rgba(148,163,184,0.18);-webkit-flex-shrink:0;flex-shrink:0;}",
+      ".xv-drw-title{font-size:30px;font-weight:800;color:#ffffff;margin-bottom:6px;}",
+      ".xv-drw-sub{font-size:18px;color:#94a3b8;}",
+      ".xv-drw-sub b{color:#38bdf8;}",
+      ".xv-drw-list{-webkit-flex:1;flex:1;overflow-y:auto;overflow-x:hidden;padding-right:6px;}",
+      ".xv-drw-list::-webkit-scrollbar{width:6px;}",
+      ".xv-drw-list::-webkit-scrollbar-thumb{background:rgba(148,163,184,0.32);border-radius:3px;}",
+      ".xv-drw-row{display:-webkit-flex;display:flex;-webkit-align-items:center;align-items:center;padding:12px 16px;margin-bottom:10px;border-radius:14px;background:rgba(30,41,59,0.52);border:2px solid transparent;cursor:pointer;box-sizing:border-box;transition:transform 120ms ease,background-color 120ms ease,border-color 120ms ease;}",
+      ".xv-drw-row.is-current{background:rgba(244,63,94,0.2);border-color:rgba(244,63,94,0.55);}",
+      ".xv-drw-row.is-focused{background:linear-gradient(135deg,#e11d48 0%,#f43f5e 100%);border-color:#fde047;transform:translateZ(0) scale(1.03);}",
+      ".xv-drw-num{width:46px;font-size:20px;font-weight:800;color:#fcd34d;-webkit-flex-shrink:0;flex-shrink:0;}",
+      ".xv-drw-logo{width:54px;height:54px;border-radius:10px;background:#070a12;object-fit:contain;margin-right:16px;-webkit-flex-shrink:0;flex-shrink:0;padding:4px;box-sizing:border-box;}",
+      ".xv-drw-name{font-size:22px;font-weight:700;color:#ffffff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;-webkit-flex:1;flex:1;}",
+      ".xv-drw-now{font-size:15px;font-weight:800;color:#6ee7b7;margin-left:10px;-webkit-flex-shrink:0;flex-shrink:0;}",
+
       /* Load more & empty/loading states */
       ".xv-more-wrap{width:100%;text-align:center;padding:18px 0 10px 0;}",
       ".xv-empty{width:100%;text-align:center;padding:120px 40px;font-size:26px;color:#94a3b8;}"
@@ -205,22 +244,20 @@
     _focusEl = node;
     _focusEl.classList.add("is-focused");
     try {
-      var body = _rootEl ? _rootEl.querySelector(".xv-body") : null;
-      if (body && body.contains(node)) {
-        var top = node.offsetTop;
-        var h = node.offsetHeight;
-        if (top < body.scrollTop + 20) body.scrollTop = Math.max(0, top - 24);
-        else if (top + h > body.scrollTop + body.clientHeight - 20) {
-          body.scrollTop = top + h - body.clientHeight + 28;
-        }
-      }
-      var strip = _rootEl ? _rootEl.querySelector(".xv-filter-strip") : null;
-      if (strip && strip.contains(node)) {
-        var left = node.offsetLeft;
-        var wd = node.offsetWidth;
-        if (left < strip.scrollLeft + 20) strip.scrollLeft = Math.max(0, left - 24);
-        else if (left + wd > strip.scrollLeft + strip.clientWidth - 20) {
-          strip.scrollLeft = left + wd - strip.clientWidth + 28;
+      var scrollContainers = [
+        _rootEl ? _rootEl.querySelector(".xv-body") : null,
+        _rootEl ? _rootEl.querySelector(".xv-filter-sb-list") : null,
+        _rootEl ? _rootEl.querySelector(".xv-filter-res-scroll") : null
+      ];
+      for (var si = 0; si < scrollContainers.length; si++) {
+        var box = scrollContainers[si];
+        if (box && box.contains(node)) {
+          var top = node.offsetTop;
+          var h = node.offsetHeight;
+          if (top < box.scrollTop + 20) box.scrollTop = Math.max(0, top - 24);
+          else if (top + h > box.scrollTop + box.clientHeight - 20) {
+            box.scrollTop = top + h - box.clientHeight + 28;
+          }
         }
       }
     } catch (_) {}
@@ -493,10 +530,11 @@
         st.hasMore = !!res.hasMore;
         for (var i = 0; i < res.items.length; i++) st.items.push(res.items[i]);
       }
-      if (_activeTab === bucketKey || (_activeTab === "filters" && bucketKey === "filters")) {
-        var titleLbl = bucketKey === "movies" ? "Películas +18 · Recientes"
-          : (bucketKey === "anime" ? "Anime +18" : ("Filtro: " + _activeFilterName));
+      if (_activeTab === bucketKey) {
+        var titleLbl = bucketKey === "movies" ? "Películas +18 · Recientes" : "Anime +18";
         renderVodGrid(st, titleLbl, function () { loadVodPage(bucketKey, columnId, false); }, focusFirst);
+      } else if (_activeTab === "filters" && bucketKey === "filters") {
+        renderFilterResults(focusFirst);
       }
     });
   }
@@ -611,7 +649,7 @@
         info.appendChild(el("div", "xv-live-sub", "● EN VIVO · +18"));
         card.appendChild(info);
         card._activate = function () {
-          launchVipLive(ch);
+          launchVipLive(ch, _state.live.items, idx);
         };
         if (!firstCard) firstCard = card;
         grid.appendChild(card);
@@ -621,25 +659,81 @@
     if (focusFirst && firstCard) setFocus(firstCard);
   }
 
+  function renderFilterResults(focusFirst) {
+    var head = d.getElementById("xv-filter-res-head");
+    var scroll = d.getElementById("xv-filter-res-scroll");
+    if (!scroll) return;
+    var st = _state.filters;
+    if (head) {
+      head.innerHTML = "Categoría: <b>" + _activeFilterName + "</b> · <b>" + (st.total || st.items.length) + "</b> títulos";
+    }
+    var prevScroll = scroll.scrollTop;
+    clearEl(scroll);
+    if (!st.items.length) {
+      scroll.appendChild(el("div", "xv-empty", st.loading ? ("Cargando " + _activeFilterName + "...") : "No hay títulos disponibles en esta categoría."));
+      return;
+    }
+    var grid = el("div", "xv-grid");
+    var firstCard = null;
+    for (var i = 0; i < st.items.length; i++) {
+      (function (item, idx) {
+        var isEnd = ((idx + 1) % 4 === 0);
+        var card = el("div", "xv-fcard xv-focusable" + (isEnd ? " is-row-end" : ""));
+        var img = d.createElement("img");
+        img.className = "xv-card-img";
+        img.alt = "";
+        img.src = normImg(item.poster || item.landscape) || "media/ui/common/bg_placehoder_vertical.png";
+        img.onerror = function () {
+          if (this._fbDone) return;
+          this._fbDone = true;
+          this.src = "media/ui/common/bg_placehoder_vertical.png";
+        };
+        card.appendChild(img);
+        card.appendChild(el("div", "xv-card-tag", "+18"));
+        card.appendChild(el("div", "xv-card-title", item.title || "Video +18"));
+        card._activate = function () {
+          launchVipVod(item);
+        };
+        if (!firstCard) firstCard = card;
+        grid.appendChild(card);
+      })(st.items[i], i);
+    }
+    scroll.appendChild(grid);
+    if (st.hasMore) {
+      var moreWrap = el("div", "xv-more-wrap");
+      var moreBtn = el("button", "xv-btn xv-btn-secondary xv-focusable", st.loading ? "Cargando..." : "Cargar más (" + st.items.length + " cargados)");
+      moreBtn._activate = function () {
+        moreBtn.textContent = "Cargando más...";
+        loadVodPage("filters", _activeFilterId, false);
+      };
+      moreWrap.appendChild(moreBtn);
+      scroll.appendChild(moreWrap);
+    }
+    scroll.scrollTop = prevScroll;
+    if (focusFirst && firstCard) setFocus(firstCard);
+  }
+
   function renderFiltersTab(focusFirst) {
     var subbar = d.getElementById("xv-subbar");
     var body = d.getElementById("xv-body");
     if (!subbar || !body) return;
     clearEl(subbar);
+    clearEl(body);
 
-    function drawStrip(cats) {
-      clearEl(subbar);
-      var meta = el("div", "xv-section-meta", "");
-      meta.innerHTML = "Filtros por categoría (<b>" + cats.length + "</b>) · Seleccionada: <b>" + _activeFilterName + "</b>";
-      subbar.appendChild(meta);
+    function buildSplit(cats) {
+      clearEl(body);
+      var layout = el("div", "xv-filter-layout");
 
-      var strip = el("div", "xv-filter-strip");
-      var activeChip = null;
+      var sidebar = el("div", "xv-filter-sidebar");
+      sidebar.appendChild(el("div", "xv-filter-sb-head", "Filtros +18 (" + cats.length + ")"));
+      var sbList = el("div", "xv-filter-sb-list");
+      var activeOpt = null;
       for (var i = 0; i < cats.length; i++) {
         (function (cat) {
           var isSel = Number(cat.id) === Number(_activeFilterId);
-          var chip = el("button", "xv-chip xv-focusable" + (isSel ? " is-selected" : ""), cat.name);
-          chip._activate = function () {
+          var btn = el("button", "xv-filter-opt xv-focusable" + (isSel ? " is-selected" : ""), cat.name);
+          btn._catId = Number(cat.id);
+          btn._activate = function () {
             _activeFilterId = Number(cat.id);
             _activeFilterName = cat.name;
             _state.filters.items = [];
@@ -647,28 +741,48 @@
             _state.filters.hasMore = true;
             _state.filters.total = 0;
             _state.filters.colId = _activeFilterId;
-            drawStrip(cats);
-            var b = d.getElementById("xv-body");
-            if (b) {
-              clearEl(b);
-              b.appendChild(el("div", "xv-empty", "Cargando " + cat.name + "..."));
+            var allOpts = sbList.querySelectorAll(".xv-filter-opt");
+            for (var k = 0; k < allOpts.length; k++) {
+              allOpts[k].classList.toggle("is-selected", allOpts[k]._catId === _activeFilterId);
+            }
+            var resScroll = d.getElementById("xv-filter-res-scroll");
+            var resHead = d.getElementById("xv-filter-res-head");
+            if (resHead) resHead.innerHTML = "Categoría: <b>" + _activeFilterName + "</b>";
+            if (resScroll) {
+              clearEl(resScroll);
+              resScroll.appendChild(el("div", "xv-empty", "Cargando " + cat.name + "..."));
             }
             loadVodPage("filters", _activeFilterId, false);
           };
-          if (isSel) activeChip = chip;
-          strip.appendChild(chip);
+          if (isSel) activeOpt = btn;
+          sbList.appendChild(btn);
         })(cats[i]);
       }
-      subbar.appendChild(strip);
-      if (focusFirst && activeChip) setFocus(activeChip);
+      sidebar.appendChild(sbList);
+
+      var resCol = el("div", "xv-filter-results");
+      var resHead = el("div", "xv-filter-res-head");
+      resHead.id = "xv-filter-res-head";
+      resHead.innerHTML = "Categoría: <b>" + _activeFilterName + "</b>";
+      var resScroll = el("div", "xv-filter-res-scroll");
+      resScroll.id = "xv-filter-res-scroll";
+      resCol.appendChild(resHead);
+      resCol.appendChild(resScroll);
+
+      layout.appendChild(sidebar);
+      layout.appendChild(resCol);
+      body.appendChild(layout);
+
+      if (focusFirst && activeOpt) setFocus(activeOpt);
     }
 
     if (_state.filters.catsLoaded && _state.filters.cats.length) {
-      drawStrip(_state.filters.cats);
+      buildSplit(_state.filters.cats);
       if (_state.filters.items.length && Number(_state.filters.colId) === Number(_activeFilterId)) {
-        renderVodGrid(_state.filters, "Filtro: " + _activeFilterName, function () { loadVodPage("filters", _activeFilterId, false); }, false);
+        renderFilterResults(false);
       } else {
-        body.appendChild(el("div", "xv-empty", "Cargando " + _activeFilterName + "..."));
+        var rs = d.getElementById("xv-filter-res-scroll");
+        if (rs) rs.appendChild(el("div", "xv-empty", "Cargando " + _activeFilterName + "..."));
         loadVodPage("filters", _activeFilterId, false);
       }
       return;
@@ -684,7 +798,9 @@
         _activeFilterId = Number(cats[0].id);
         _activeFilterName = cats[0].name;
         _state.filters.colId = _activeFilterId;
-        drawStrip(cats);
+        buildSplit(cats);
+        var rs2 = d.getElementById("xv-filter-res-scroll");
+        if (rs2) rs2.appendChild(el("div", "xv-empty", "Cargando " + _activeFilterName + "..."));
         loadVodPage("filters", _activeFilterId, false);
       } else {
         clearEl(body);
@@ -701,12 +817,107 @@
     w.__xuper.playVipVod(item);
   }
 
-  function launchVipLive(ch) {
+  function launchVipLive(ch, list, idx) {
     if (!w.__xuper || typeof w.__xuper.playVipLive !== "function") return;
     _pausedForPlayer = true;
     _active = false;
     if (_rootEl) _rootEl.classList.remove("is-open");
-    w.__xuper.playVipLive(ch);
+    w.__xuper.playVipLive(ch, list || _state.live.items, typeof idx === "number" ? idx : 0);
+  }
+
+  /* ========================================================================
+   * INTERNAL +18 LIVE CHANNEL DRAWER (while playing a +18 channel fullscreen)
+   * ======================================================================== */
+  var _drawerOpen = false;
+  var _drawerEl = null;
+  var _drawerRows = [];
+  var _drawerFocusIdx = 0;
+
+  function ensureDrawer() {
+    injectStyles();
+    if (_drawerEl && _drawerEl.parentNode) return _drawerEl;
+    _drawerEl = el("div", "");
+    _drawerEl.id = "xe-vip-drawer";
+    var parent = d.getElementById("app") || d.body;
+    parent.appendChild(_drawerEl);
+    return _drawerEl;
+  }
+
+  function setDrawerFocus(idx) {
+    if (!_drawerRows.length) return;
+    var clamped = Math.max(0, Math.min(_drawerRows.length - 1, idx));
+    if (_drawerRows[_drawerFocusIdx]) _drawerRows[_drawerFocusIdx].classList.remove("is-focused");
+    _drawerFocusIdx = clamped;
+    var row = _drawerRows[_drawerFocusIdx];
+    if (row) {
+      row.classList.add("is-focused");
+      try {
+        var listEl = _drawerEl ? _drawerEl.querySelector(".xv-drw-list") : null;
+        if (listEl) {
+          var top = row.offsetTop;
+          var h = row.offsetHeight;
+          if (top < listEl.scrollTop + 16) listEl.scrollTop = Math.max(0, top - 20);
+          else if (top + h > listEl.scrollTop + listEl.clientHeight - 16) {
+            listEl.scrollTop = top + h - listEl.clientHeight + 24;
+          }
+        }
+      } catch (_) {}
+    }
+  }
+
+  function openLiveDrawer(channels, currentIdx) {
+    var list = Array.isArray(channels) && channels.length ? channels : _state.live.items;
+    if (!list || !list.length) return;
+    var drw = ensureDrawer();
+    clearEl(drw);
+    _drawerRows = [];
+    _drawerOpen = true;
+    _lastBackGuardTs = Date.now();
+
+    var panel = el("div", "xv-drw-panel");
+    var head = el("div", "xv-drw-head");
+    head.appendChild(el("div", "xv-drw-title", "TV En Vivo +18"));
+    var sub = el("div", "xv-drw-sub");
+    sub.innerHTML = "<b>" + list.length + " canales</b> · ↑↓ Navegar · OK Sintonizar · Atrás Cerrar";
+    head.appendChild(sub);
+    panel.appendChild(head);
+
+    var listBox = el("div", "xv-drw-list");
+    var curI = Math.max(0, Math.min(list.length - 1, Number(currentIdx) || 0));
+    for (var i = 0; i < list.length; i++) {
+      (function (ch, idx) {
+        var row = el("div", "xv-drw-row" + (idx === curI ? " is-current" : ""));
+        row.appendChild(el("div", "xv-drw-num", (idx + 1 < 10 ? "0" : "") + (idx + 1)));
+        var logo = d.createElement("img");
+        logo.className = "xv-drw-logo";
+        logo.alt = "";
+        logo.src = normImg(ch.logo) || "icon.png";
+        logo.onerror = function () { if (!this._fbDone) { this._fbDone = true; this.src = "icon.png"; } };
+        row.appendChild(logo);
+        row.appendChild(el("div", "xv-drw-name", ch.name || ("Canal " + (idx + 1))));
+        if (idx === curI) row.appendChild(el("div", "xv-drw-now", "▶ EN VIVO"));
+        row.onclick = function () {
+          closeLiveDrawer();
+          if (w.__xuper && typeof w.__xuper.tuneVipLiveIndex === "function") {
+            w.__xuper.tuneVipLiveIndex(idx);
+          }
+        };
+        row._idx = idx;
+        _drawerRows.push(row);
+        listBox.appendChild(row);
+      })(list[i], i);
+    }
+    panel.appendChild(listBox);
+    drw.appendChild(panel);
+    drw.classList.add("is-open");
+    _drawerFocusIdx = curI;
+    setDrawerFocus(curI);
+  }
+
+  function closeLiveDrawer() {
+    _drawerOpen = false;
+    _lastBackGuardTs = Date.now();
+    if (_drawerEl) _drawerEl.classList.remove("is-open");
   }
 
   function open() {
@@ -744,6 +955,7 @@
   }
 
   function close() {
+    if (_drawerOpen) closeLiveDrawer();
     _active = false;
     _pausedForPlayer = false;
     if (_rootEl) _rootEl.classList.remove("is-open");
@@ -754,6 +966,7 @@
   }
 
   function resumeFromPlayer() {
+    if (_drawerOpen) closeLiveDrawer();
     if (!_pausedForPlayer) return;
     _pausedForPlayer = false;
     _lastBackGuardTs = Date.now();
@@ -768,7 +981,7 @@
   }
 
   function handleKey(e) {
-    if (!_active) return false;
+    if (!_active && !_drawerOpen) return false;
     var code = e.keyCode || e.which;
     var key = e.key || "";
     if (!code && key) {
@@ -778,6 +991,34 @@
       else if (key === "ArrowDown") code = 40;
       else if (key === "Enter") code = 13;
     }
+
+    if (_drawerOpen) {
+      if (e.preventDefault) e.preventDefault();
+      if (e.stopPropagation) e.stopPropagation();
+      if (e.type === "keyup") return true;
+      if (code === 461 || code === 10009 || code === 27 || code === 8 || code === 39 || key === "Back" || key === "GoBack" || key === "Escape") {
+        var nowD = Date.now();
+        if (nowD - _lastBackGuardTs < 350) return true;
+        _lastBackGuardTs = nowD;
+        closeLiveDrawer();
+        return true;
+      }
+      if (code === 38 || code === 427) {
+        setDrawerFocus(_drawerFocusIdx - 1);
+        return true;
+      }
+      if (code === 40 || code === 428) {
+        setDrawerFocus(_drawerFocusIdx + 1);
+        return true;
+      }
+      if (code === 13) {
+        var row = _drawerRows[_drawerFocusIdx];
+        if (row && typeof row.onclick === "function") row.onclick();
+        return true;
+      }
+      return true;
+    }
+
     if (code === 461 || code === 10009 || code === 27 || code === 8 || key === "Back" || key === "GoBack" || key === "Escape") {
       if (e.preventDefault) e.preventDefault();
       if (e.stopPropagation) e.stopPropagation();
@@ -809,7 +1050,9 @@
     open: open,
     close: close,
     resumeFromPlayer: resumeFromPlayer,
-    isActive: function () { return _active; },
+    openLiveDrawer: openLiveDrawer,
+    closeLiveDrawer: closeLiveDrawer,
+    isActive: function () { return _active || _drawerOpen; },
     handleKey: handleKey
   };
 })(typeof globalThis !== "undefined" ? globalThis : window, document);
