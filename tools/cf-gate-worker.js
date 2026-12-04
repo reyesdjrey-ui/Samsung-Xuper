@@ -421,6 +421,82 @@ async function saveTgUserRecord(env, record) {
   }
 }
 
+let donorsMemCache = { map: null, cachedAt: 0 };
+
+async function loadDonorsMap(env, forceFresh) {
+  const now = Date.now();
+  if (!forceFresh && donorsMemCache.map && (now - donorsMemCache.cachedAt) < 30000) {
+    return donorsMemCache.map;
+  }
+  if (!forceFresh) {
+    const edge = await edgeCacheGetJson("tg_donors_map");
+    if (edge && typeof edge === "object") {
+      donorsMemCache = { map: edge, cachedAt: now };
+      return edge;
+    }
+  }
+  let map = {};
+  if (env && env.SESSION_POOL) {
+    try {
+      const raw = await env.SESSION_POOL.get("tg:donors");
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (parsed && typeof parsed === "object") map = parsed;
+      }
+    } catch (_) {}
+  }
+  donorsMemCache = { map, cachedAt: now };
+  await edgeCachePutJson("tg_donors_map", map, 30);
+  return map;
+}
+
+async function isDonorActive(env, tgUserId, forceFresh) {
+  const uid = String(tgUserId || "").trim();
+  if (!uid) return false;
+  const map = await loadDonorsMap(env, !!forceFresh);
+  const entry = map && map[uid];
+  return !!(entry && entry.active === true);
+}
+
+async function setDonorStatus(env, tgUserId, active, note) {
+  const uid = String(tgUserId || "").replace(/[^0-9]/g, "").trim();
+  if (!uid) return { ok: false, error: "invalid_tg_id" };
+  const map = Object.assign({}, await loadDonorsMap(env, true));
+  const rec = await loadTgUserRecord(env, uid, true);
+  const now = Date.now();
+  if (active) {
+    map[uid] = {
+      active: true,
+      addedAt: (map[uid] && map[uid].addedAt) || now,
+      updatedAt: now,
+      note: String(note || (map[uid] && map[uid].note) || "").slice(0, 80),
+      name: (rec && rec.name) || (map[uid] && map[uid].name) || "",
+      username: (rec && rec.username) || (map[uid] && map[uid].username) || "",
+    };
+  } else {
+    delete map[uid];
+  }
+  donorsMemCache = { map, cachedAt: now };
+  if (env && env.SESSION_POOL) {
+    try {
+      await env.SESSION_POOL.put("tg:donors", JSON.stringify(map));
+    } catch (_) {}
+  }
+  await edgeCachePutJson("tg_donors_map", map, 30);
+  if (rec) {
+    rec.premium = !!active;
+    await saveTgUserRecord(env, rec);
+  }
+  return {
+    ok: true,
+    tgUserId: uid,
+    active: !!active,
+    tvCount: rec && Array.isArray(rec.devices) ? rec.devices.length : 0,
+    name: (rec && rec.name) || "",
+    username: (rec && rec.username) || "",
+  };
+}
+
 async function handleTelegramWebhook(request, env, ctx, signSalt) {
   let update;
   try {
@@ -683,6 +759,62 @@ async function handleTelegramWebhook(request, env, ctx, signSalt) {
     return jsonResp({ ok: true }, 200);
   }
 
+  // Comandos de Administrador para Donadores Premium (+18 VIP)
+  if (uid === TG_ADMIN_CHAT_ID) {
+    const addMatch = /^\/(?:premium|donador)\s+(\d{5,20})(?:\s+(.+))?$/i.exec(text);
+    if (addMatch) {
+      const targetId = addMatch[1];
+      const note = (addMatch[2] || "").trim();
+      const res = await setDonorStatus(env, targetId, true, note);
+      await tgApiCall(env, "sendMessage", {
+        chat_id: chatId,
+        parse_mode: "HTML",
+        text: res.ok
+          ? "⭐ <b>Premium Donador ACTIVADO</b>\n\n" +
+            "• Telegram ID: <code>" + targetId + "</code>\n" +
+            (res.name ? "• Usuario: <b>" + res.name + "</b>" + (res.username ? " (@" + res.username + ")" : "") + "\n" : "") +
+            "• TVs conectadas: <b>" + res.tvCount + " / " + MAX_TVS_PER_USER + "</b>\n" +
+            "• Estado: <b>Permanente</b> (solo en sus TVs vinculadas)" +
+            (note ? "\n• Nota: <i>" + note + "</i>" : "")
+          : "❌ No se pudo activar el ID <code>" + targetId + "</code>.",
+      });
+      return jsonResp({ ok: true }, 200);
+    }
+    const delMatch = /^\/(?:quitarpremium|quitardonador|nopremium)\s+(\d{5,20})$/i.exec(text);
+    if (delMatch) {
+      const targetId = delMatch[1];
+      const res = await setDonorStatus(env, targetId, false, "");
+      await tgApiCall(env, "sendMessage", {
+        chat_id: chatId,
+        parse_mode: "HTML",
+        text: res.ok
+          ? "🔒 <b>Premium Donador DESACTIVADO</b>\n\n• Telegram ID: <code>" + targetId + "</code>\nSus televisores perderán el acceso +18 VIP en la próxima verificación."
+          : "❌ No se pudo desactivar el ID <code>" + targetId + "</code>.",
+      });
+      return jsonResp({ ok: true }, 200);
+    }
+    if (/^\/donadores\b/i.test(text)) {
+      const map = await loadDonorsMap(env, true);
+      const ids = Object.keys(map || {}).filter((k) => map[k] && map[k].active);
+      let bodyText = "⭐ <b>Donadores Premium Activos (" + ids.length + ")</b>\n\n";
+      if (!ids.length) {
+        bodyText += "<i>Aún no hay donadores registrados.</i>\n\nUsa <code>/premium ID_TELEGRAM</code> para activar uno.";
+      } else {
+        const lines = [];
+        for (let i = 0; i < Math.min(ids.length, 40); i++) {
+          const id = ids[i];
+          const item = map[id] || {};
+          const lbl = item.name ? (" — <b>" + item.name + "</b>" + (item.username ? " (@" + item.username + ")" : "")) : "";
+          const nt = item.note ? (" <i>[" + item.note + "]</i>") : "";
+          lines.push((i + 1) + ". <code>" + id + "</code>" + lbl + nt);
+        }
+        bodyText += lines.join("\n") + "\n\n💡 Comandos:\n• <code>/premium ID</code>\n• <code>/quitarpremium ID</code>";
+      }
+      await tgApiCall(env, "sendMessage", { chat_id: chatId, parse_mode: "HTML", text: bodyText });
+      return jsonResp({ ok: true }, 200);
+    }
+  }
+
   // Detectar código de TV por /start tv_XXXXXXXX o código escrito manualmente (XXXX-XXXX o XXXXXXXX)
   let tvCode = "";
   const startMatch = /^\/start\s+(?:tv_|login_)?([A-Za-z0-9-]{8,9})$/i.exec(text);
@@ -905,11 +1037,13 @@ export default {
             }
           }
         }
+        const isPrem = (entry.user && entry.user.id) ? await isDonorActive(env, entry.user.id, true) : false;
+        const linkedUser = Object.assign({}, entry.user || {}, { premium: !!isPrem });
         return jsonResp({
           ok: true,
           status: "linked",
           token: entry.token,
-          user: entry.user,
+          user: linkedUser,
           maxTvs: MAX_TVS_PER_USER,
         }, 200);
       }
@@ -927,8 +1061,9 @@ export default {
       try { body = await request.json(); } catch (_) {}
       const deviceId = String(body.deviceId || request.headers.get("X-Eclex-Duid") || "").trim().slice(0, 64);
       const model = String(body.model || "Samsung Smart TV").trim().slice(0, 64);
+      const forceFresh = !!body.forceFresh;
 
-      let rec = await loadTgUserRecord(env, parsed.tgUserId, false);
+      let rec = await loadTgUserRecord(env, parsed.tgUserId, forceFresh);
       if (!rec) {
         // Si el registro aún no estaba en KV pero la firma HMAC es auténtica, recrearlo
         rec = {
@@ -985,6 +1120,9 @@ export default {
         if (ctx && typeof ctx.waitUntil === "function") ctx.waitUntil(bgCheck());
       }
 
+      const deviceLinked = !!(deviceId && Array.isArray(rec.devices) && rec.devices.some((d) => d && d.deviceId === deviceId));
+      const isPrem = deviceLinked ? await isDonorActive(env, rec.tgUserId, forceFresh) : false;
+
       return jsonResp({
         ok: true,
         user: {
@@ -993,6 +1131,8 @@ export default {
           username: rec.username || "",
           tvCount: Array.isArray(rec.devices) ? rec.devices.length : 1,
           maxTvs: MAX_TVS_PER_USER,
+          premium: !!isPrem,
+          deviceLinked: deviceLinked,
         },
         channelUrl: TG_CHANNEL_INVITE,
       }, 200);
@@ -1054,8 +1194,23 @@ export default {
     }
 
     // ========================================================================
-    // PANEL EN VIVO (/admin/stats)
+    // PANEL EN VIVO (/admin/stats y /admin/premium)
     // ========================================================================
+
+    if (url.pathname === "/admin/premium" && request.method === "POST") {
+      const providedKey = String(request.headers.get("X-Eclex-Origin-Key") || url.searchParams.get("key") || "").trim();
+      if (!originKey || !providedKey || providedKey !== originKey) {
+        return jsonResp({ ok: false, error: "forbidden" }, 403);
+      }
+      let body = {};
+      try { body = await request.json(); } catch (_) {}
+      const targetId = String(body.tgUserId || body.id || "").replace(/[^0-9]/g, "").trim();
+      const active = body.active !== false;
+      const note = String(body.note || "").trim();
+      if (!targetId) return jsonResp({ ok: false, error: "invalid_tg_id" }, 400);
+      const res = await setDonorStatus(env, targetId, active, note);
+      return jsonResp(res, res.ok ? 200 : 400);
+    }
 
     if (url.pathname === "/admin/stats" && request.method === "GET") {
       const providedKey = String(request.headers.get("X-Eclex-Origin-Key") || url.searchParams.get("key") || "").trim();
@@ -1076,13 +1231,16 @@ export default {
           const bw = pc.accountBandwidth || {};
           let tgUsers = [];
           let tgChannelId = "";
+          let donorsMap = {};
           if (env && env.SESSION_POOL) {
             try {
               const rawUsers = await env.SESSION_POOL.get("tg:recent_users");
               if (rawUsers) tgUsers = JSON.parse(rawUsers) || [];
               tgChannelId = (await env.SESSION_POOL.get("tg:channel_id")) || "";
+              donorsMap = await loadDonorsMap(env, true);
             } catch (_) {}
           }
+          const donorIds = Object.keys(donorsMap || {}).filter((k) => donorsMap[k] && donorsMap[k].active);
           const fmtAgo = (sec) => {
             const s = Number(sec || 0);
             if (s < 60) return `hace ${s}s`;
@@ -1095,17 +1253,30 @@ export default {
             return `<tr><td><b>${lbl}</b></td><td><b>${(w && w.total) || 0}</b></td><td>${o.tizen4 || 0}</td><td>${o.tizen3 || 0}</td><td>${o.tizen2 || 0}</td><td>${o.legacy_unknown || 0}</td><td>${o.web || 0}</td></tr>`;
           };
           const tgRows = (Array.isArray(tgUsers) && tgUsers.length)
-            ? tgUsers.slice(0, 25).map((u, idx) =>
-                `<tr><td>${idx + 1}</td><td><code>${u.id || ""}</code></td><td><b>${u.name || "Usuario"}</b> ${u.username ? `(@${u.username})` : ""}</td><td><b>${u.tvCount || 0} / ${MAX_TVS_PER_USER}</b></td><td>${u.inChannel !== false ? '<span style="color:#3fb950">Activo</span>' : '<span style="color:#f85149">Salió del canal</span>'}</td><td>${fmtAgo(Math.floor((Date.now() - Number(u.updatedAt || Date.now())) / 1000))}</td></tr>`
-              ).join("")
-            : `<tr><td colspan="6">Los usuarios vinculados con @${TG_BOT_USERNAME} aparecerán aquí al escanear el QR</td></tr>`;
+            ? tgUsers.slice(0, 25).map((u, idx) => {
+                const uidStr = String(u.id || "");
+                const isPrem = !!(donorsMap && donorsMap[uidStr] && donorsMap[uidStr].active);
+                const premBtn = isPrem
+                  ? `<button class="btn-sm btn-gold" onclick="togglePrem('${uidStr}',false)">⭐ Donador (Quitar)</button>`
+                  : `<button class="btn-sm btn-ghost" onclick="togglePrem('${uidStr}',true)">Activar +18</button>`;
+                return `<tr><td>${idx + 1}</td><td><code>${uidStr}</code></td><td><b>${u.name || "Usuario"}</b> ${u.username ? `(@${u.username})` : ""}</td><td><b>${u.tvCount || 0} / ${MAX_TVS_PER_USER}</b></td><td>${u.inChannel !== false ? '<span style="color:#3fb950">Activo</span>' : '<span style="color:#f85149">Salió del canal</span>'}</td><td>${premBtn}</td><td>${fmtAgo(Math.floor((Date.now() - Number(u.updatedAt || Date.now())) / 1000))}</td></tr>`;
+              }).join("")
+            : `<tr><td colspan="7">Los usuarios vinculados con @${TG_BOT_USERNAME} aparecerán aquí al escanear el QR</td></tr>`;
+          const donorRows = donorIds.length
+            ? donorIds.map((id, idx) => {
+                const it = donorsMap[id] || {};
+                const added = it.addedAt ? fmtAgo(Math.floor((Date.now() - Number(it.addedAt)) / 1000)) : "-";
+                return `<tr><td>${idx + 1}</td><td><code>${id}</code></td><td><b>${it.name || "Donador"}</b> ${it.username ? `(@${it.username})` : ""}</td><td>${it.note || "-"}</td><td>${added}</td><td><button class="btn-sm btn-red" onclick="togglePrem('${id}',false)">Quitar</button></td></tr>`;
+              }).join("")
+            : `<tr><td colspan="6">Aún no hay donadores Premium activos. Usa la casilla de arriba o envía <code>/premium ID</code> al bot.</td></tr>`;
           const tvRows = (Array.isArray(c.topTvs) ? c.topTvs : []).map((t, idx) =>
             `<tr><td>${idx + 1}</td><td><code>${t.duid || ""}</code></td><td>${t.os || ""}</td><td>${t.ip ? `${t.ip} (${t.country || "-"})` : "<i>sin IP registrada aún</i>"}</td><td><b>${t.hits || 0}</b></td><td>${t.lastOp || "-"} · ${fmtAgo(t.agoSec)}</td></tr>`
           ).join("") || `<tr><td colspan="6">Sin datos aún</td></tr>`;
           const ipRows = (Array.isArray(c.topIps) && c.topIps.length ? c.topIps.map((ip, idx) =>
             `<tr><td>${idx + 1}</td><td><code>${ip.ip || ""}</code></td><td>${ip.country || "-"}</td><td>${ip.tvCount || 1}</td><td><b>${ip.hits || 0}</b></td><td>${fmtAgo(ip.agoSec)}</td></tr>`
           ).join("") : `<tr><td colspan="6">Las IPs empezarán a aparecer aquí conforme las TVs hagan su próxima petición</td></tr>`);
-          const html = `<!doctype html><html lang="es"><head><meta charset="utf-8"><title>Xuper Eclectic — Panel en Vivo</title><style>body{background:#0b0f17;color:#e6edf3;font-family:system-ui,sans-serif;padding:28px;max-width:980px;margin:0 auto}h1{font-size:22px;margin:0 0 18px;color:#58a6ff;display:flex;align-items:center;justify-content:space-between}h2{font-size:16px;margin:26px 0 10px;color:#79c0ff}.btn{background:#238636;color:#fff;border:none;border-radius:8px;padding:8px 14px;font-size:13px;font-weight:600;cursor:pointer;text-decoration:none}.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px;margin-bottom:22px}.card{background:#161b22;border:1px solid #30363d;border-radius:10px;padding:16px}.card .k{font-size:12px;color:#8b949e;text-transform:uppercase}.card .v{font-size:26px;font-weight:700;margin-top:6px;color:#3fb950}table{width:100%;border-collapse:collapse;background:#161b22;border:1px solid #30363d;border-radius:10px;overflow:hidden;margin-bottom:16px}th,td{padding:10px 14px;text-align:left;border-bottom:1px solid #21262d;font-size:14px}th{background:#21262d;color:#8b949e;font-size:12px;text-transform:uppercase}code{color:#ffa657;font-size:13px}</style></head><body><h1><span>Xuper Eclectic — Usuarios Conectados y Telegram QR</span><button class="btn" onclick="location.reload()">Actualizar datos</button></h1><div class="cards"><div class="card"><div class="k">Conectados ahora (15 min)</div><div class="v">${(c.active_15m && c.active_15m.total) || 0}</div></div><div class="card"><div class="k">Activos hoy (24 h)</div><div class="v">${(c.active_24h && c.active_24h.total) || 0}</div></div><div class="card"><div class="k">Usuarios Telegram QR</div><div class="v">${Array.isArray(tgUsers) ? tgUsers.length : 0}</div></div><div class="card"><div class="k">Proxy-Cheap (${bw.status || "ACTIVE"})</div><div class="v">${bw.usedGb != null ? bw.usedGb : 0} / ${bw.totalGb || 4} GB</div></div></div><h2>Usuarios Vinculados con @${TG_BOT_USERNAME} ${tgChannelId ? `(Canal ID: ${tgChannelId})` : "(Canal en espera de admin del bot)"}</h2><table><thead><tr><th>#</th><th>Telegram ID</th><th>Usuario</th><th>TVs Activas</th><th>Estado Canal</th><th>Última vinculación</th></tr></thead><tbody>${tgRows}</tbody></table><table><thead><tr><th>Ventana</th><th>Total TVs</th><th>Tizen 4.0+</th><th>Tizen 3.0</th><th>Tizen 2.x</th><th>App Anterior</th><th>Web</th></tr></thead><tbody>${row("Últimos 15 min", c.active_15m)}${row("Últimas 24 horas", c.active_24h)}${row("Últimos 7 días", c.active_7d)}${row("Últimos 30 días", c.active_30d)}</tbody></table><h2>Top 15 TVs que más peticiones consumen</h2><table><thead><tr><th>#</th><th>ID de TV (DUID)</th><th>Sistema</th><th>IP (País)</th><th>Peticiones</th><th>Última actividad</th></tr></thead><tbody>${tvRows}</tbody></table><h2>Top 15 IPs con más peticiones</h2><table><thead><tr><th>#</th><th>Dirección IP</th><th>País</th><th>TVs en esa IP</th><th>Total Peticiones</th><th>Última actividad</th></tr></thead><tbody>${ipRows}</tbody></table></body></html>`;
+          const safeKey = providedKey.replace(/[^a-zA-Z0-9_-]/g, "");
+          const html = `<!doctype html><html lang="es"><head><meta charset="utf-8"><title>Xuper Eclectic — Panel en Vivo</title><style>body{background:#0b0f17;color:#e6edf3;font-family:system-ui,sans-serif;padding:28px;max-width:1040px;margin:0 auto}h1{font-size:22px;margin:0 0 18px;color:#58a6ff;display:flex;align-items:center;justify-content:space-between}h2{font-size:16px;margin:26px 0 10px;color:#79c0ff}.btn{background:#238636;color:#fff;border:none;border-radius:8px;padding:8px 14px;font-size:13px;font-weight:600;cursor:pointer;text-decoration:none}.btn-sm{border:none;border-radius:6px;padding:5px 10px;font-size:12px;font-weight:600;cursor:pointer}.btn-gold{background:#b8860b;color:#fff}.btn-ghost{background:#21262d;color:#c9d1d9;border:1px solid #30363d}.btn-red{background:#da3633;color:#fff}.prem-bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;background:#161b22;border:1px solid #30363d;border-radius:10px;padding:14px;margin-bottom:18px}.prem-bar input{background:#0d1117;border:1px solid #30363d;color:#e6edf3;border-radius:6px;padding:8px 12px;font-size:14px}.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:14px;margin-bottom:22px}.card{background:#161b22;border:1px solid #30363d;border-radius:10px;padding:16px}.card .k{font-size:12px;color:#8b949e;text-transform:uppercase}.card .v{font-size:26px;font-weight:700;margin-top:6px;color:#3fb950}.card .v.gold{color:#f0b429}table{width:100%;border-collapse:collapse;background:#161b22;border:1px solid #30363d;border-radius:10px;overflow:hidden;margin-bottom:16px}th,td{padding:10px 14px;text-align:left;border-bottom:1px solid #21262d;font-size:14px}th{background:#21262d;color:#8b949e;font-size:12px;text-transform:uppercase}code{color:#ffa657;font-size:13px}</style></head><body><h1><span>Xuper Eclectic — Usuarios Conectados y Donadores VIP</span><button class="btn" onclick="location.reload()">Actualizar datos</button></h1><div class="cards"><div class="card"><div class="k">Conectados ahora (15 min)</div><div class="v">${(c.active_15m && c.active_15m.total) || 0}</div></div><div class="card"><div class="k">Activos hoy (24 h)</div><div class="v">${(c.active_24h && c.active_24h.total) || 0}</div></div><div class="card"><div class="k">Usuarios Telegram QR</div><div class="v">${Array.isArray(tgUsers) ? tgUsers.length : 0}</div></div><div class="card"><div class="k">Donadores Premium</div><div class="v gold">${donorIds.length}</div></div><div class="card"><div class="k">Proxy-Cheap (${bw.status || "ACTIVE"})</div><div class="v">${bw.usedGb != null ? bw.usedGb : 0} / ${bw.totalGb || 4} GB</div></div></div><h2>⭐ Gestión Manual de Donadores Premium (+18 VIP)</h2><div class="prem-bar"><input id="prem-id" type="text" placeholder="ID de Telegram (ej. 1037104234)" style="width:240px"><input id="prem-note" type="text" placeholder="Nota opcional (ej. Ko-fi / Estrellas)" style="width:240px"><button class="btn" onclick="addPremFromBar(true)">⭐ Activar Premium</button><button class="btn-sm btn-red" style="padding:8px 14px;font-size:13px" onclick="addPremFromBar(false)">Quitar</button><span id="prem-msg" style="font-size:13px;color:#8b949e"></span></div><table><thead><tr><th>#</th><th>Telegram ID</th><th>Usuario</th><th>Nota</th><th>Activado</th><th>Acción</th></tr></thead><tbody>${donorRows}</tbody></table><h2>Usuarios Vinculados con @${TG_BOT_USERNAME} ${tgChannelId ? `(Canal ID: ${tgChannelId})` : "(Canal en espera de admin del bot)"}</h2><table><thead><tr><th>#</th><th>Telegram ID</th><th>Usuario</th><th>TVs Activas</th><th>Estado Canal</th><th>Donador</th><th>Última vinculación</th></tr></thead><tbody>${tgRows}</tbody></table><table><thead><tr><th>Ventana</th><th>Total TVs</th><th>Tizen 4.0+</th><th>Tizen 3.0</th><th>Tizen 2.x</th><th>App Anterior</th><th>Web</th></tr></thead><tbody>${row("Últimos 15 min", c.active_15m)}${row("Últimas 24 horas", c.active_24h)}${row("Últimos 7 días", c.active_7d)}${row("Últimos 30 días", c.active_30d)}</tbody></table><h2>Top 15 TVs que más peticiones consumen</h2><table><thead><tr><th>#</th><th>ID de TV (DUID)</th><th>Sistema</th><th>IP (País)</th><th>Peticiones</th><th>Última actividad</th></tr></thead><tbody>${tvRows}</tbody></table><h2>Top 15 IPs con más peticiones</h2><table><thead><tr><th>#</th><th>Dirección IP</th><th>País</th><th>TVs en esa IP</th><th>Total Peticiones</th><th>Última actividad</th></tr></thead><tbody>${ipRows}</tbody></table><script>const ADMIN_KEY="${safeKey}";async function togglePrem(id,active,note){const msg=document.getElementById("prem-msg");if(msg)msg.textContent="Guardando...";try{const r=await fetch("/admin/premium?key="+encodeURIComponent(ADMIN_KEY),{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({tgUserId:id,active:active,note:note||""})});const j=await r.json();if(j&&j.ok){if(msg)msg.textContent=active?"✅ Activado":"🔒 Desactivado";setTimeout(()=>location.reload(),450);}else{if(msg)msg.textContent="❌ Error: "+(j&&j.error||"fallo");}}catch(e){if(msg)msg.textContent="❌ Error de red";}}function addPremFromBar(active){const id=(document.getElementById("prem-id").value||"").trim();const note=(document.getElementById("prem-note").value||"").trim();if(!id){alert("Escribe un ID de Telegram");return;}togglePrem(id,active,note);}</script></body></html>`;
           return new Response(html, {
             status: 200,
             headers: corsHeaders({ "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store" }),

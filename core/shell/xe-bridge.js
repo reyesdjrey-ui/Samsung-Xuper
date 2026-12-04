@@ -4944,6 +4944,113 @@
           });
         }
 
+        if (method === 'vipAdultCategories') {
+          if (w.__vipAdultCatsCache && (Date.now() - (w.__vipAdultCatsTs || 0)) < 3600000) {
+            return callback(null, { returnValue: true, categories: w.__vipAdultCatsCache });
+          }
+          return client.catalog.getColumnContents('masnew_adult', 1, 100).then(function (col) {
+            var kids = (col && col.childColumnList) || [];
+            var cats = [];
+            for (var i = 0; i < kids.length; i++) {
+              if (!kids[i] || !kids[i].id) continue;
+              cats.push({
+                id: Number(kids[i].id),
+                code: kids[i].code || '',
+                name: kids[i].name || kids[i].alias || ('Cat ' + kids[i].id)
+              });
+            }
+            w.__vipAdultCatsCache = cats;
+            w.__vipAdultCatsTs = Date.now();
+            callback(null, { returnValue: true, categories: cats });
+          }).catch(function (err) {
+            callback(err, { returnValue: false, errorText: String(err && err.message || err) });
+          });
+        }
+
+        if (method === 'vipAdultShelf') {
+          var colIdVip = Number((params && params.columnId) || 76302);
+          var pgNumVip = Math.max(1, Number((params && params.pageNum) || 1));
+          var pgSizeVip = Math.max(12, Math.min(48, Number((params && params.pageSize) || 30)));
+          return client.api.call(w.XuperConfig.EP.getShelveData, client.catalog._base({
+            columnId: colIdVip,
+            columnType: '2',
+            pageNum: pgNumVip,
+            pageSize: pgSizeVip,
+            encryptVersion: 0
+          })).then(function (res) {
+            var data = (res && res.data) || {};
+            var list = data.assetList || [];
+            var total = Number(data.assetListTotalSize || list.length || 0);
+            var out = [];
+            for (var i = 0; i < list.length; i++) {
+              var a = list[i];
+              if (!a || !a.contentId) continue;
+              var pUrl = a.posterUrl || (a.posterList && a.posterList[0] && a.posterList[0].fileUrl) || '';
+              var lUrl = a.landscapeUrl || pUrl;
+              out.push({
+                id: String(a.contentId),
+                contentId: String(a.contentId),
+                title: a.name || a.title || 'Sin título',
+                poster: pUrl,
+                landscape: lUrl,
+                backdrop: lUrl,
+                score: a.score || '',
+                year: a.releaseTime || a.year || '',
+                duration: a.duration || '',
+                genres: [],
+                kind: 'pelicula',
+                type: '1',
+                audience: 'adult',
+                portal: true,
+                _portal: true
+              });
+            }
+            callback(null, {
+              returnValue: true,
+              columnId: colIdVip,
+              pageNum: pgNumVip,
+              totalSize: total,
+              hasMore: (pgNumVip * pgSizeVip) < total && list.length > 0,
+              items: out
+            });
+          }).catch(function (err) {
+            callback(err, { returnValue: false, errorText: String(err && err.message || err) });
+          });
+        }
+
+        if (method === 'vipAdultLive') {
+          return fetchAllLiveColumnPages(client, 76208).then(function (list) {
+            var out = [];
+            var seen = {};
+            for (var i = 0; i < (list || []).length; i++) {
+              var c = list[i];
+              if (!c || !Array.isArray(c.liveAddressList) || !c.liveAddressList.length) continue;
+              if (c.channelCode && seen[c.channelCode]) continue;
+              if (c.channelCode) {
+                seen[c.channelCode] = true;
+                channelCache[c.channelCode] = c;
+              }
+              out.push({
+                channelCode: c.channelCode,
+                index: c.channelNumber || (out.length + 1),
+                name: c.name,
+                logo: c.posterUrl || (c.posterList && c.posterList[0] && c.posterList[0].fileUrl) || '',
+                uhd: /fhd|uhd|4k/i.test(c.name || ''),
+                fav: false,
+                now: 'En vivo +18',
+                next: '',
+                time: '',
+                audience: 'adult',
+                liveAddressList: c.liveAddressList,
+                _hasValidLic: isLicenseValid(c.liveAddressList)
+              });
+            }
+            callback(null, { returnValue: true, channels: out });
+          }).catch(function (err) {
+            callback(err, { returnValue: false, errorText: String(err && err.message || err) });
+          });
+        }
+
         callback(new Error('Método desconocido: ' + method), { returnValue: false });
       }).catch(function (err) {
         console.warn('[CactusDirect.connect rejected, using local fallback]', method, err);
