@@ -1,10 +1,10 @@
 {
-  "rev": 122,
-  "version": "3.0.0-ota122",
+  "rev": 123,
+  "version": "3.0.0-ota123",
   "minBaseRev": 1,
-  "bundle": "bundle-122.json",
-  "sha256": "c2df30b42dafdd8dc5de773fc6c92c0d9d22d658f223d03df99a608437df9453",
-  "sig": "94e7f4a71e265027891eb382c6417bbe",
-  "notes": "Mini-App VIP +18 para Donadores (Peliculas, TV En Vivo, Anime, Filtros)",
-  "updatedAt": "2026-12-04T13:59:34.009Z"
+  "bundle": "bundle-123.json",
+  "sha256": "2d02ac32f55c856cd9ad99fb166b8d8a78a7e03a26831944cc2526c1f35a3440",
+  "sig": "d0a18e89141fac7eb9985264629a20f0",
+  "notes": "Fix alineacion boton +18 en barra superior (OTA rev 123)",
+  "updatedAt": "2026-12-04T14:03:36.944Z"
 }

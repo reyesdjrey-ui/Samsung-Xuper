@@ -50,9 +50,9 @@
     _styleInjected = true;
     var css = [
       /* Top-bar +18 entry pill */
-      "#home-notify .notify-item.vip18{width:64px;height:44px;border-radius:22px;background:rgba(220,38,68,0.22);border:2px solid rgba(245,158,11,0.55);display:-webkit-flex;display:flex;-webkit-align-items:center;align-items:center;-webkit-justify-content:center;justify-content:center;margin-right:10px;transition:transform 140ms ease,background-color 140ms ease,border-color 140ms ease;}",
-      "#home-notify .notify-item.vip18 .vip18-pill{font-size:19px;font-weight:800;letter-spacing:0.5px;color:#ffd166;line-height:1;}",
-      "#home-notify .notify-item.vip18.is-focused{background:#dc2644;border-color:#ffd166;transform:translateZ(0) scale(1.12);box-shadow:0 0 18px rgba(220,38,68,0.65);}",
+      "#home-notify .notify-item.vip18{display:inline-block;vertical-align:top;width:60px;height:60px;line-height:56px;text-align:center;border-radius:30px;background:rgba(220,38,68,0.24);border:2px solid rgba(245,158,11,0.65);box-sizing:border-box;transition:transform 140ms ease,background-color 140ms ease,border-color 140ms ease;}",
+      "#home-notify .notify-item.vip18 .vip18-pill{font-size:19px;font-weight:800;letter-spacing:0.4px;color:#ffd166;vertical-align:middle;}",
+      "#home-notify .notify-item.vip18.is-focused{background:#dc2644 !important;border-color:#ffd166 !important;transform:translateZ(0) scale(1.1);box-shadow:0 0 18px rgba(220,38,68,0.75) !important;}",
       "#home-notify .notify-item.vip18.is-focused .vip18-pill{color:#ffffff;}",
 
       /* Fullscreen VIP Mini-App overlay */
