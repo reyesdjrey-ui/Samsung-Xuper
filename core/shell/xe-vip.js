@@ -74,8 +74,8 @@
       ".xv-cr-open-btn.is-focused{background:linear-gradient(135deg,#f43f5e 0%,#fb7185 100%);border-color:#fde047;transform:translateZ(0) scale(1.05);box-shadow:0 10px 30px rgba(244,63,94,0.62);}",
       ".xv-cr-note{font-size:19px;color:#94a3b8;margin-top:22px;}",
 
-      /* Fullscreen Contenido +18 Mini-App overlay (obsidian-navy with subtle ruby/violet ambient glow) */
-      "#xe-vip-root{position:absolute;left:0;top:0;width:1920px;height:1080px;z-index:99920;background:radial-gradient(circle at 18% 12%,rgba(225,29,72,0.18) 0%,rgba(15,23,42,0.96) 45%,#060912 100%);color:#f3f4f6;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;overflow:hidden;box-sizing:border-box;display:none;}",
+      /* Fullscreen Contenido +18 Mini-App overlay (solid obsidian base + subtle ruby/violet ambient glow) */
+      "#xe-vip-root{position:absolute;left:0;top:0;width:1920px;height:1080px;z-index:99920;background-color:#060912;background-image:radial-gradient(circle at 18% 12%,rgba(225,29,72,0.22) 0%,rgba(15,23,42,0.92) 48%,#060912 100%);color:#f3f4f6;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;overflow:hidden;box-sizing:border-box;display:none;}",
       "#xe-vip-root.is-open{display:block;}",
 
       /* Locked Donor Gate — balanced centered 10-foot card */

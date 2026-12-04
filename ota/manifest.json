@@ -1,10 +1,10 @@
 {
-  "rev": 126,
-  "version": "3.0.0-ota126",
+  "rev": 127,
+  "version": "3.0.0-ota127",
   "minBaseRev": 1,
-  "bundle": "bundle-126.json",
-  "sha256": "46d6dd7c656f5101b8ad3c4537596aa588064f41ac73847e8e90f5f51359fc5f",
-  "sig": "6992f5dd735a492a7b327cff9484bb71",
-  "notes": "Nuevo texto exacto + acentos de color rubi/dorado/cyan/violeta para resaltar Contenido +18 (OTA rev 126)",
-  "updatedAt": "2026-12-04T15:05:02.369Z"
+  "bundle": "bundle-127.json",
+  "sha256": "859a52fb34fb6af9858060f27e7d97fac9625e8a42fb99863297e03d8995c71d",
+  "sig": "7823b5991b6f29b8f2d21e666055970f",
+  "notes": "Fondo opaco limpio en Contenido +18 para que no se transparente el menu de Ajustes (OTA rev 127)",
+  "updatedAt": "2026-12-04T15:06:25.961Z"
 }
