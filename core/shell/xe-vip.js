@@ -49,50 +49,63 @@
     if (_styleInjected) return;
     _styleInjected = true;
     var css = [
-      /* Settings -> Contenido adulto panel (matches #screen-settings obsidian + emerald/gold palette) */
+      /* Shared +18 ruby badge */
+      ".xv-18-tag{display:inline-block;padding:4px 16px;border-radius:12px;background:linear-gradient(135deg,#e11d48 0%,#f43f5e 100%);color:#ffffff;font-size:34px;font-weight:900;letter-spacing:0.6px;vertical-align:middle;margin-left:12px;box-shadow:0 6px 22px rgba(225,29,72,0.55);}",
+
+      /* Settings -> Contenido adulto panel (obsidian navy + gold/ruby/cyan/violet accents) */
       ".xv-settings-cr{padding:64px 72px;box-sizing:border-box;}",
-      ".xv-cr-card{max-width:1180px;background:rgba(15,23,42,0.82);border:1px solid rgba(16,185,129,0.28);border-radius:24px;padding:48px 54px;box-sizing:border-box;box-shadow:0 24px 64px rgba(0,0,0,0.52);}",
-      ".xv-cr-badge{display:inline-block;padding:8px 18px;border-radius:999px;background:rgba(16,185,129,0.14);border:1px solid rgba(16,185,129,0.45);color:#6ee7b7;font-size:18px;font-weight:700;letter-spacing:0.9px;margin-bottom:20px;}",
-      ".xv-cr-title{font-size:44px;font-weight:800;color:#ffffff;line-height:1.15;margin:0 0 18px 0;letter-spacing:-0.3px;}",
+      ".xv-cr-card{max-width:1180px;background:linear-gradient(145deg,rgba(15,23,42,0.92) 0%,rgba(22,16,38,0.88) 100%);border:1px solid rgba(251,191,36,0.28);border-radius:24px;padding:46px 54px;box-sizing:border-box;box-shadow:0 24px 64px rgba(0,0,0,0.58);}",
+      ".xv-cr-badge{display:inline-block;padding:8px 18px;border-radius:999px;background:rgba(245,158,11,0.16);border:1px solid rgba(251,191,36,0.55);color:#fcd34d;font-size:18px;font-weight:800;letter-spacing:0.9px;margin-bottom:20px;}",
+      ".xv-cr-title{font-size:46px;font-weight:800;color:#ffffff;line-height:1.15;margin:0 0 18px 0;letter-spacing:-0.3px;}",
       ".xv-cr-desc{font-size:23px;line-height:1.58;color:#cbd5e1;margin:0 0 32px 0;}",
       ".xv-cr-perks{display:-webkit-flex;display:flex;-webkit-align-items:stretch;align-items:stretch;margin:0 0 36px 0;}",
-      ".xv-cr-perk{-webkit-flex:1;flex:1;background:rgba(30,41,59,0.65);border:1px solid rgba(148,163,184,0.16);border-radius:16px;padding:20px 22px;margin-right:18px;box-sizing:border-box;}",
+      ".xv-cr-perk{-webkit-flex:1;flex:1;background:rgba(15,23,42,0.78);border:1px solid rgba(148,163,184,0.18);border-top:4px solid #fb7185;border-radius:16px;padding:20px 22px;margin-right:18px;box-sizing:border-box;}",
       ".xv-cr-perk:last-child{margin-right:0;}",
-      ".xv-cr-perk-t{font-size:22px;font-weight:700;color:#ffffff;margin-bottom:6px;}",
+      ".xv-cr-perk.is-movies{border-top-color:#f43f5e;background:linear-gradient(180deg,rgba(244,63,94,0.12) 0%,rgba(15,23,42,0.82) 100%);}",
+      ".xv-cr-perk.is-live{border-top-color:#38bdf8;background:linear-gradient(180deg,rgba(56,189,248,0.12) 0%,rgba(15,23,42,0.82) 100%);}",
+      ".xv-cr-perk.is-anime{border-top-color:#c084fc;background:linear-gradient(180deg,rgba(192,132,252,0.12) 0%,rgba(15,23,42,0.82) 100%);}",
+      ".xv-cr-perk-k{display:inline-block;font-size:14px;font-weight:800;letter-spacing:1.1px;padding:3px 10px;border-radius:6px;margin-bottom:10px;}",
+      ".xv-cr-perk.is-movies .xv-cr-perk-k{background:rgba(244,63,94,0.22);color:#fda4af;}",
+      ".xv-cr-perk.is-live .xv-cr-perk-k{background:rgba(56,189,248,0.22);color:#7dd3fc;}",
+      ".xv-cr-perk.is-anime .xv-cr-perk-k{background:rgba(192,132,252,0.22);color:#e9d5ff;}",
+      ".xv-cr-perk-t{font-size:22px;font-weight:800;color:#ffffff;margin-bottom:6px;}",
       ".xv-cr-perk-s{font-size:19px;color:#94a3b8;}",
-      ".xv-cr-open-btn{display:inline-block;padding:19px 44px;border-radius:14px;background:linear-gradient(135deg,#059669 0%,#10b981 100%);border:2px solid rgba(110,231,183,0.45);color:#ffffff;font-size:24px;font-weight:800;cursor:pointer;transition:transform 140ms ease,box-shadow 140ms ease,border-color 140ms ease;}",
-      ".xv-cr-open-btn.is-focused{background:linear-gradient(135deg,#10b981 0%,#34d399 100%);border-color:#ffffff;transform:translateZ(0) scale(1.05);box-shadow:0 10px 28px rgba(16,185,129,0.55);}",
+      ".xv-cr-open-btn{display:inline-block;padding:19px 44px;border-radius:14px;background:linear-gradient(135deg,#e11d48 0%,#f43f5e 100%);border:2px solid rgba(253,224,71,0.5);color:#ffffff;font-size:24px;font-weight:800;cursor:pointer;transition:transform 140ms ease,box-shadow 140ms ease,border-color 140ms ease;}",
+      ".xv-cr-open-btn.is-focused{background:linear-gradient(135deg,#f43f5e 0%,#fb7185 100%);border-color:#fde047;transform:translateZ(0) scale(1.05);box-shadow:0 10px 30px rgba(244,63,94,0.62);}",
       ".xv-cr-note{font-size:19px;color:#94a3b8;margin-top:22px;}",
 
-      /* Fullscreen Contenido +18 Mini-App overlay (harmonized obsidian-navy + emerald + gold) */
-      "#xe-vip-root{position:absolute;left:0;top:0;width:1920px;height:1080px;z-index:99920;background:radial-gradient(circle at 75% 12%,#102038 0%,#080d18 55%,#05080f 100%);color:#f3f4f6;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;overflow:hidden;box-sizing:border-box;display:none;}",
+      /* Fullscreen Contenido +18 Mini-App overlay (obsidian-navy with subtle ruby/violet ambient glow) */
+      "#xe-vip-root{position:absolute;left:0;top:0;width:1920px;height:1080px;z-index:99920;background:radial-gradient(circle at 18% 12%,rgba(225,29,72,0.18) 0%,rgba(15,23,42,0.96) 45%,#060912 100%);color:#f3f4f6;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;overflow:hidden;box-sizing:border-box;display:none;}",
       "#xe-vip-root.is-open{display:block;}",
 
       /* Locked Donor Gate — balanced centered 10-foot card */
       ".xv-gate{position:absolute;left:0;top:0;width:1920px;height:1080px;padding:84px 120px;box-sizing:border-box;display:-webkit-flex;display:flex;-webkit-align-items:center;align-items:center;-webkit-justify-content:center;justify-content:center;}",
-      ".xv-gate-card{width:1460px;background:rgba(13,20,36,0.96);border:1px solid rgba(16,185,129,0.32);border-radius:26px;padding:52px 58px;box-sizing:border-box;display:-webkit-flex;display:flex;-webkit-align-items:center;align-items:center;-webkit-justify-content:space-between;justify-content:space-between;box-shadow:0 32px 90px rgba(0,0,0,0.78);}",
-      ".xv-gate-left{width:850px;padding-right:44px;box-sizing:border-box;}",
-      ".xv-gate-badge{display:inline-block;padding:8px 18px;border-radius:999px;background:rgba(16,185,129,0.14);border:1px solid rgba(16,185,129,0.45);color:#6ee7b7;font-size:19px;font-weight:700;letter-spacing:1px;margin-bottom:20px;}",
+      ".xv-gate-card{width:1480px;background:linear-gradient(145deg,rgba(14,20,36,0.97) 0%,rgba(22,15,34,0.97) 100%);border:1px solid rgba(251,191,36,0.34);border-radius:26px;padding:52px 58px;box-sizing:border-box;display:-webkit-flex;display:flex;-webkit-align-items:center;align-items:center;-webkit-justify-content:space-between;justify-content:space-between;box-shadow:0 32px 90px rgba(0,0,0,0.8);}",
+      ".xv-gate-left{width:865px;padding-right:44px;box-sizing:border-box;}",
+      ".xv-gate-badge{display:inline-block;padding:8px 18px;border-radius:999px;background:rgba(245,158,11,0.16);border:1px solid rgba(251,191,36,0.55);color:#fcd34d;font-size:19px;font-weight:800;letter-spacing:1px;margin-bottom:20px;}",
       ".xv-gate-title{font-size:50px;font-weight:800;color:#ffffff;line-height:1.12;margin:0 0 18px 0;letter-spacing:-0.4px;}",
       ".xv-gate-desc{font-size:23px;color:#cbd5e1;line-height:1.55;margin:0 0 24px 0;}",
-      ".xv-gate-perks{margin:0 0 26px 0;padding:16px 22px;list-style:none;background:rgba(30,41,59,0.55);border:1px solid rgba(148,163,184,0.16);border-radius:14px;}",
-      ".xv-gate-perks li{font-size:21px;color:#e2e8f0;margin-bottom:8px;}",
+      ".xv-gate-perks{margin:0 0 26px 0;padding:18px 22px;list-style:none;background:rgba(15,23,42,0.72);border:1px solid rgba(148,163,184,0.18);border-radius:16px;}",
+      ".xv-gate-perks li{font-size:21px;color:#e2e8f0;margin-bottom:10px;}",
       ".xv-gate-perks li:last-child{margin-bottom:0;}",
-      ".xv-gate-idbox{background:rgba(16,185,129,0.09);border:1px solid rgba(16,185,129,0.34);border-radius:14px;padding:16px 22px;margin-bottom:26px;display:-webkit-flex;display:flex;-webkit-align-items:center;align-items:center;-webkit-justify-content:space-between;justify-content:space-between;}",
-      ".xv-gate-idlbl{font-size:20px;color:#cbd5e1;}",
-      ".xv-gate-idval{font-size:32px;font-weight:800;color:#6ee7b7;letter-spacing:1.5px;font-family:monospace;}",
+      ".xv-dot-rose{color:#fb7185;font-weight:900;margin-right:10px;}",
+      ".xv-dot-cyan{color:#38bdf8;font-weight:900;margin-right:10px;}",
+      ".xv-dot-violet{color:#c084fc;font-weight:900;margin-right:10px;}",
+      ".xv-gate-idbox{background:rgba(245,158,11,0.1);border:1px solid rgba(251,191,36,0.42);border-radius:14px;padding:16px 22px;margin-bottom:24px;display:-webkit-flex;display:flex;-webkit-align-items:center;align-items:center;-webkit-justify-content:space-between;justify-content:space-between;}",
+      ".xv-gate-idlbl{font-size:20px;color:#e2e8f0;}",
+      ".xv-gate-idval{font-size:32px;font-weight:900;color:#fcd34d;letter-spacing:1.6px;font-family:monospace;}",
       ".xv-gate-status{font-size:21px;color:#fbbf24;min-height:28px;margin-bottom:16px;font-weight:600;}",
       ".xv-gate-actions{display:-webkit-flex;display:flex;-webkit-align-items:center;align-items:center;}",
-      ".xv-btn{display:inline-block;padding:17px 32px;border-radius:14px;font-size:22px;font-weight:700;border:2px solid transparent;cursor:pointer;margin-right:18px;transition:transform 140ms ease,border-color 140ms ease,background-color 140ms ease;}",
-      ".xv-btn-primary{background:linear-gradient(135deg,#059669 0%,#10b981 100%);color:#ffffff;border-color:rgba(110,231,183,0.45);}",
-      ".xv-btn-secondary{background:rgba(30,41,59,0.85);color:#e2e8f0;border-color:rgba(148,163,184,0.28);}",
-      ".xv-btn.is-focused{transform:translateZ(0) scale(1.05);border-color:#ffffff;box-shadow:0 10px 28px rgba(16,185,129,0.52);}",
-      ".xv-btn-primary.is-focused{background:linear-gradient(135deg,#10b981 0%,#34d399 100%);}",
-      ".xv-btn-secondary.is-focused{background:rgba(51,65,85,0.95);color:#ffffff;}",
-      ".xv-gate-right{width:430px;text-align:center;background:rgba(30,41,59,0.55);border:1px solid rgba(148,163,184,0.18);border-radius:22px;padding:30px 26px;box-sizing:border-box;-webkit-flex-shrink:0;flex-shrink:0;}",
+      ".xv-btn{display:inline-block;padding:17px 32px;border-radius:14px;font-size:22px;font-weight:800;border:2px solid transparent;cursor:pointer;margin-right:18px;transition:transform 140ms ease,border-color 140ms ease,background-color 140ms ease;}",
+      ".xv-btn-primary{background:linear-gradient(135deg,#e11d48 0%,#f43f5e 100%);color:#ffffff;border-color:rgba(253,224,71,0.5);}",
+      ".xv-btn-secondary{background:rgba(30,41,59,0.88);color:#e2e8f0;border-color:rgba(148,163,184,0.3);}",
+      ".xv-btn.is-focused{transform:translateZ(0) scale(1.05);border-color:#fde047;box-shadow:0 10px 28px rgba(244,63,94,0.58);}",
+      ".xv-btn-primary.is-focused{background:linear-gradient(135deg,#f43f5e 0%,#fb7185 100%);}",
+      ".xv-btn-secondary.is-focused{background:rgba(51,65,85,0.95);color:#ffffff;border-color:#38bdf8;box-shadow:0 8px 24px rgba(56,189,248,0.4);}",
+      ".xv-gate-right{width:430px;text-align:center;background:rgba(15,23,42,0.75);border:1px solid rgba(56,189,248,0.28);border-radius:22px;padding:30px 26px;box-sizing:border-box;-webkit-flex-shrink:0;flex-shrink:0;}",
       ".xv-qr-wrap{width:296px;height:296px;margin:0 auto 18px auto;background:#ffffff;border-radius:18px;padding:14px;box-sizing:border-box;display:-webkit-flex;display:flex;-webkit-align-items:center;align-items:center;-webkit-justify-content:center;justify-content:center;}",
       ".xv-qr-wrap svg,.xv-qr-wrap img{width:268px;height:268px;display:block;}",
-      ".xv-qr-handle{font-size:24px;font-weight:800;color:#6ee7b7;margin-bottom:8px;}",
+      ".xv-qr-handle{font-size:24px;font-weight:800;color:#38bdf8;margin-bottom:8px;}",
       ".xv-qr-hint{font-size:19px;color:#94a3b8;line-height:1.4;}",
 
       /* Unlocked Mini-App Shell */
@@ -283,14 +296,19 @@
     var card = el("div", "xv-gate-card");
 
     var left = el("div", "xv-gate-left");
-    left.appendChild(el("div", "xv-gate-badge", "🔒 BENEFICIO EXCLUSIVO PARA DONADORES"));
-    left.appendChild(el("h1", "xv-gate-title", "Contenido +18"));
-    left.appendChild(el("p", "xv-gate-desc", "Este espacio es un incentivo de agradecimiento para quienes apoyan el proyecto con sus donaciones. Gracias a su aporte, Xuper Eclectic puede seguir siendo gratuita para toda la comunidad, mientras quienes donan disfrutan este beneficio exclusivo en sus televisores vinculados."));
+    left.appendChild(el("div", "xv-gate-badge", "⭐ BENEFICIO EXCLUSIVO PARA DONADORES"));
+    var gTitle = el("h1", "xv-gate-title");
+    gTitle.innerHTML = 'Contenido <span class="xv-18-tag">+18</span>';
+    left.appendChild(gTitle);
+    left.appendChild(el("p", "xv-gate-desc", "Este espacio es un incentivo de agradecimiento exclusivo para donadores. Tu donación permite que Xuper Eclectic siga siendo gratuita para toda la comunidad y desbloquea este catálogo de forma permanente en tus televisores vinculados."));
 
     var perks = el("ul", "xv-gate-perks");
-    perks.appendChild(el("li", "", "• Películas +18 con portadas (más de 56,000 títulos)"));
-    perks.appendChild(el("li", "", "• TV En Vivo +18 (44 canales en directo)"));
-    perks.appendChild(el("li", "", "• Anime +18 (más de 3,300 títulos) y 39 categorías con filtros"));
+    var li1 = el("li", ""); li1.innerHTML = '<span class="xv-dot-rose">●</span><b>Películas +18</b> con portadas (más de 56,000 títulos)';
+    var li2 = el("li", ""); li2.innerHTML = '<span class="xv-dot-cyan">●</span><b>TV En Vivo +18</b> (44 canales en directo)';
+    var li3 = el("li", ""); li3.innerHTML = '<span class="xv-dot-violet">●</span><b>Anime +18</b> (+3,300 títulos) y <b>39 categorías</b> con filtros';
+    perks.appendChild(li1);
+    perks.appendChild(li2);
+    perks.appendChild(li3);
     left.appendChild(perks);
 
     var idBox = el("div", "xv-gate-idbox");
