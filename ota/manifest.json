@@ -1,10 +1,10 @@
 {
-  "rev": 151,
-  "version": "3.0.0-ota151",
+  "rev": 152,
+  "version": "3.0.0-ota152",
   "minBaseRev": 1,
-  "bundle": "bundle-151.json",
-  "sha256": "11407330c90da38638d4c6258959dea40abb76532d9f8fa0eb67c41d232b5785",
-  "sig": "c76fb77c0db86679fb2f57845a068e09",
-  "notes": "Mantener barra de progreso visible al pausar, extender tiempo visible a 7.5s y soportar teclas Play/Pause en AVPlay",
-  "updatedAt": "2026-12-05T08:44:24.847Z"
+  "bundle": "bundle-152.json",
+  "sha256": "9ab85bd7daad0b8dad9f6823c1bf37b98af985f937557fd511710d5ee479358c",
+  "sig": "7ad0e2bfa1380142ae6e2dbc71f55fe6",
+  "notes": "Quitar regla CSS oculta en AVPlay que tapaba #player-vod-infobar al pausar/adelantar",
+  "updatedAt": "2026-12-05T08:48:48.368Z"
 }
