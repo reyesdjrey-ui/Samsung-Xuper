@@ -1,10 +1,10 @@
 {
-  "rev": 163,
-  "version": "3.0.0-ota163",
+  "rev": 164,
+  "version": "3.0.0-ota164",
   "minBaseRev": 1,
-  "bundle": "bundle-163.json",
-  "sha256": "aa7e54289b9ef0b049c5895e68edeefc8334398f0020ee9e9a143170c24e0e50",
-  "sig": "4801a116f40cce7d6dc168b9f3b53a05",
-  "notes": "Reemplazar box-shadow 2400px en .detail-av-mask por marco border transparente real + fijar isMiniPanel() cuando #screen-detail está activo",
-  "updatedAt": "2026-12-05T11:32:12.526Z"
+  "bundle": "bundle-164.json",
+  "sha256": "d1c126939de10ce5b48b9e04434d18c8e4f9f8dc7e332b238aa993c23e7e3d7a",
+  "sig": "a0e71e7e73cf61e857768e3d1af40e17",
+  "notes": "Arreglar miniatura de Detalles en emulador Tizen 4.0 (setDisplayRect 0,0,vw,vh detrás del marco transparente .detail-av-mask)",
+  "updatedAt": "2026-12-05T11:44:04.236Z"
 }

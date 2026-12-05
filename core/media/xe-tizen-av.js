@@ -46,9 +46,15 @@
       if (!isFinite(s) || s <= 0) s = 1;
       var ox = Math.max(0, Math.round((vw - 1920 * s) / 2));
       var oy = Math.max(0, Math.round((vh - 1080 * s) / 2));
-      if (p && p.classList.contains('is-live-preview')) av.setDisplayRect(Math.round(ox + 192 * s), Math.round(oy + 140 * s), Math.round(1280 * s), Math.round(720 * s));
-      else if (isMiniPanel()) av.setDisplayRect(Math.round(ox + 1075 * s), Math.round(oy + 50 * s), Math.round(765 * s), Math.round(430 * s));
-      else av.setDisplayRect(ox, oy, Math.round(1920 * s), Math.round(1080 * s));
+      if (isTizenEmulator()) {
+        av.setDisplayRect(0, 0, vw, vh);
+      } else if (p && p.classList.contains('is-live-preview')) {
+        av.setDisplayRect(Math.round(ox + 192 * s), Math.round(oy + 140 * s), Math.round(1280 * s), Math.round(720 * s));
+      } else if (isMiniPanel()) {
+        av.setDisplayRect(Math.round(ox + 1075 * s), Math.round(oy + 50 * s), Math.round(765 * s), Math.round(430 * s));
+      } else {
+        av.setDisplayRect(ox, oy, Math.round(1920 * s), Math.round(1080 * s));
+      }
     } catch (_) {}
   }
   function syncDisplayMode() {
