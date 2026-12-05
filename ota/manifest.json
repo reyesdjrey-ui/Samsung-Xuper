@@ -1,10 +1,10 @@
 {
-  "rev": 138,
-  "version": "3.0.0-ota138",
+  "rev": 139,
+  "version": "3.0.0-ota139",
   "minBaseRev": 1,
-  "bundle": "bundle-138.json",
-  "sha256": "336b3f2822293d30936d2829b4986967d12e2ba96b0df2ff3a2a61ac503f124b",
-  "sig": "014eacf1af9ba8f29f20469d64178463",
-  "notes": "Reproducir videos H.265/HEVC en Tizen <=4 (y sin MSE HEVC) usando Samsung AVPlay nativo con fallback automático, igual que ExuTV (OTA rev 138)",
-  "updatedAt": "2026-12-05T04:51:19.127Z"
+  "bundle": "bundle-139.json",
+  "sha256": "da7251bd2513fa3e7a2d4ed677082f5f74d36f2e1ceb6866066145012c3de21a",
+  "sig": "d0aee79f1c305b7a7cea25f50bf3c3ba",
+  "notes": "Fix definitivo H.265/HEVC en Samsung AVPlay (Tizen <=4): pasar encodeFormat desde xe-vod-engine.js e inyectar headers de autorización dentro de USER_AGENT en AVPlay igual que ExuTV (OTA rev 139)",
+  "updatedAt": "2026-12-05T05:03:42.400Z"
 }

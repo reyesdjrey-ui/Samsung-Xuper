@@ -539,7 +539,7 @@
     var item=args[0];
     if(!item || (item.liveAddressList&&item.liveAddressList.length))return oldHttp(method,args);
     return prepare(item).then(function(data){
-      return {ok:true,json:function(){return Promise.resolve({data:{engine:'cactus-vod-ts',kind:'vod',container:data.container||'ts',url:'',segments:data.segments,session:data.session,sessionOpts:data.sessionOpts,subtitles:data.subtitles}});}};
+      return {ok:true,json:function(){return Promise.resolve({data:{engine:'cactus-vod-ts',kind:'vod',container:data.container||'ts',encodeFormat:data.encodeFormat||'',url:'',segments:data.segments,session:data.session,sessionOpts:data.sessionOpts,subtitles:data.subtitles}});}};
     },function(e){return {ok:false,json:function(){return Promise.resolve({error:errText(e).slice(0,240)});}};});
   };
 })(window,document);

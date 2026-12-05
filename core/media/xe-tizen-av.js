@@ -675,20 +675,25 @@
             try {
               if (typeof av.setStreamingProperty === 'function') {
                 var ua = 'Mozilla/5.0 (SMART-TV; LINUX; Tizen 6.0) AppleWebKit/537.36';
+                var cookieHdr = '';
                 var hdrLines = [];
                 if (opts.headers && typeof opts.headers === 'object') {
                   for (var hk in opts.headers) {
                     if (!Object.prototype.hasOwnProperty.call(opts.headers, hk) || !opts.headers[hk]) continue;
                     var lhk = String(hk).toLowerCase();
                     if (lhk === 'user-agent') { ua = String(opts.headers[hk]); continue; }
+                    if (lhk === 'cookie') { cookieHdr = String(opts.headers[hk]); continue; }
                     if (lhk === 'range' || lhk === 'connection' || lhk === 'host' || lhk === 'content-length') continue;
-                    hdrLines.push(hk + ': ' + opts.headers[hk]);
+                    hdrLines.push(hk + ': ' + String(opts.headers[hk]));
                   }
                 }
-                av.setStreamingProperty('USER_AGENT', ua);
-                if (hdrLines.length) {
-                  av.setStreamingProperty('CUSTOM_HEADER', hdrLines.join('\r\n'));
+                if (cookieHdr) {
+                  try { av.setStreamingProperty('COOKIE', cookieHdr); } catch (_) {}
                 }
+                // Samsung Tizen AVPlay ignora CUSTOM_HEADER: los headers de autorización (Content-Auth, Content-License, etc.)
+                // se inyectan dentro de USER_AGENT separados por \r\n (mismo método verificado en Samsung Tizen 3.0-10.0)
+                var uaWithHeaders = hdrLines.length ? (ua + '\r\n' + hdrLines.join('\r\n')) : ua;
+                av.setStreamingProperty('USER_AGENT', uaWithHeaders);
               }
             } catch (hdrErr) {
               console.warn('[AVPlay header config warn]', hdrErr);
