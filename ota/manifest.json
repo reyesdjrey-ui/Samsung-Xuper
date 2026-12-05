@@ -1,10 +1,10 @@
 {
-  "rev": 158,
-  "version": "3.0.0-ota158",
+  "rev": 159,
+  "version": "3.0.0-ota159",
   "minBaseRev": 1,
-  "bundle": "bundle-158.json",
-  "sha256": "627377cad5b4503c550197af28cdcc7d71130bc6c70990e57dce4a113ec6f002",
-  "sig": "2fb20e83a41cf26363ef2991c0c51379",
-  "notes": "Replicar ExuTV: <object> AVPlay directo en body (arregla vista previa negra en detalles), debounce 350ms al adelantar/atrasar y salto seguro con respaldo jumpForward",
-  "updatedAt": "2026-12-05T10:55:55.326Z"
+  "bundle": "bundle-159.json",
+  "sha256": "af868dc74d85d35aeeb624ea9042d01f3f020e585b3698f983e521e321a546cd",
+  "sig": "81d6964b3091bdcc91c2b2cd7bcd272f",
+  "notes": "Arreglar vista previa negra en Detalles (limpiar is-live-preview) y usar CactusMP4 MSE para MP4 H.264 (adelantar/atrasar/reanudar funcionando al 100%)",
+  "updatedAt": "2026-12-05T11:07:35.196Z"
 }
