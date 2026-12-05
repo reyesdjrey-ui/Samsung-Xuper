@@ -92,7 +92,7 @@
     st.id = "xe-vip-styles";
     st.textContent = [
       /* Tarjeta de entrada en Configuración -> Contenido adulto (diseño premium estilo Xuper) */
-      ".xv-settings-cr { position:relative; width:100%; max-width:1180px; padding:12px 0 0 0; box-sizing:border-box; }",
+      ".xv-settings-cr { position:relative; width:100%; max-width:1180px; padding:12px 0 0 0; box-sizing:border-box; font-family:-apple-system,BlinkMacSystemFont,'SF Pro Display','Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif; }",
       ".xv-cr-card { position:relative; width:100%; padding:42px 46px; border-radius:14px 28px 14px 28px; background:linear-gradient(155deg,#181e2c 0%,#101520 55%,#0c1018 100%); border:1.5px solid rgba(52,211,153,0.22); box-sizing:border-box; box-shadow:0 22px 54px rgba(0,0,0,0.55); }",
       ".xv-cr-badge { display:inline-block; padding:8px 18px; border-radius:6px 14px 6px 14px; background:rgba(16,185,129,0.16); border:1px solid rgba(52,211,153,0.45); color:#6ee7b7; font-size:19px; font-weight:800; letter-spacing:1.2px; text-transform:uppercase; margin-bottom:18px; }",
       ".xv-cr-title { font-size:44px; font-weight:800; color:#f8fafc; margin:0 0 14px 0; line-height:1.15; letter-spacing:-0.02em; }",
@@ -113,8 +113,8 @@
       ".xv-cr-open-btn.is-focused { background:linear-gradient(135deg,#059669 0%,#10b981 100%) !important; color:#ffffff !important; border-color:#ffffff !important; -webkit-transform:translateZ(0) scale(1.04); transform:translateZ(0) scale(1.04); box-shadow:0 8px 26px rgba(16,185,129,0.48) !important; }",
       ".xv-cr-note { margin-top:22px; font-size:20px; color:#94a3b8; line-height:1.4; }",
 
-      /* Contenedor principal de Contenido +18 (réplica fiel de #screen-home) */
-      "#xe-vip-root { position:fixed; left:0; top:0; width:1920px; height:1080px; z-index:9400; display:none; background:#0b0d12; color:#f5f5f7; font-family:'Figtree',-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif; overflow:hidden; }",
+      /* Contenedor principal de Contenido +18 (tipografía limpia estilo ExuTV / Apple TV) */
+      "#xe-vip-root { position:fixed; left:0; top:0; width:1920px; height:1080px; z-index:9400; display:none; background:#0b0d12; color:#f5f5f7; font-family:-apple-system,BlinkMacSystemFont,'SF Pro Display','Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif; overflow:hidden; }",
       "#xe-vip-root.is-open { display:block; }",
 
       /* Brand logo arriba a la izquierda (igual a .home-brand-logo) */
@@ -214,35 +214,57 @@
       ".xv-reset-btn.is-focused { background:linear-gradient(135deg,#059669 0%,#10b981 100%); color:#ffffff; border-color:#ffffff; -webkit-transform:translateZ(0) scale(1.05); transform:translateZ(0) scale(1.05); box-shadow:0 6px 20px rgba(16,185,129,0.45); }",
 
       /* ================================================================
-       * PANTALLA DE DETALLES CON PORTADA (Réplica fiel de #screen-detail)
+       * PANTALLA DE DETALLES ESTILO EXUTV / CINEMATOGRÁFICO + QUIZÁ TE GUSTE (+18)
        * ================================================================ */
-      "#xe-vip-detail { position:absolute; left:0; top:0; width:1920px; height:1080px; z-index:250; display:none; background:#0b0d12; overflow:hidden; }",
+      "#xe-vip-detail { position:absolute; left:0; top:0; width:1920px; height:1080px; z-index:250; display:none; background:#0b0d12; overflow:hidden; font-family:-apple-system,BlinkMacSystemFont,'SF Pro Display','Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif; }",
       "#xe-vip-detail.is-open { display:block; }",
-      ".xv-det-bg { position:absolute; left:0; top:0; width:1920px; height:1080px; object-fit:cover; opacity:0.22; }",
-      ".xv-det-vignette { position:absolute; left:0; top:0; width:1920px; height:1080px; background:linear-gradient(90deg,rgba(11,13,18,0.98) 0%,rgba(11,13,18,0.92) 56%,rgba(11,13,18,0.62) 100%), linear-gradient(180deg,rgba(11,13,18,0.35) 0%,rgba(11,13,18,0.95) 100%); }",
-      ".xv-det-left { position:absolute; left:92px; top:96px; width:1080px; z-index:5; }",
-      ".xv-det-badge { display:inline-block; padding:6px 16px; border-radius:6px 14px 6px 14px; background:rgba(16,185,129,0.16); border:1px solid rgba(52,211,153,0.45); color:#6ee7b7; font-size:19px; font-weight:800; letter-spacing:0.8px; margin-bottom:18px; }",
-      ".xv-det-titlewrap { display:-webkit-box; display:flex; -webkit-box-align:end; align-items:flex-end; }",
-      ".xv-det-title { font-size:54px; line-height:64px; font-weight:800; color:#ffffff; max-width:940px; max-height:192px; overflow:hidden; letter-spacing:-0.02em; }",
-      ".xv-det-score { padding-left:16px; padding-bottom:6px; font-size:36px; line-height:42px; font-weight:800; color:#ffaa00; white-space:nowrap; }",
-      ".xv-det-meta { margin-top:20px; font-size:27px; line-height:36px; font-weight:700; color:#94a3b8; }",
-      ".xv-det-row { margin-top:16px; font-size:26px; line-height:36px; color:#cbd5e1; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }",
-      ".xv-det-row b { color:#858d94; margin-right:10px; }",
-      ".xv-det-genres { display:-webkit-box; display:flex; flex-wrap:wrap; margin-top:20px; }",
-      ".xv-det-chip { height:38px; padding:0 16px; margin:0 10px 10px 0; font-size:22px; line-height:36px; font-weight:600; color:#e2e8f0; border:1px solid rgba(255,255,255,0.28); border-radius:999px; background:rgba(255,255,255,0.06); }",
-      ".xv-det-syn { margin-top:24px; font-size:27px; line-height:40px; color:#e2e8f0; max-width:1020px; max-height:240px; overflow:hidden; }",
-      ".xv-det-btns { margin-top:40px; display:-webkit-box; display:flex; -webkit-box-align:center; align-items:center; }",
-      ".xv-det-btn { height:72px; padding:0 40px; margin-right:24px; border-radius:8px 18px 8px 18px; background:rgba(255,255,255,0.10); border:1.5px solid rgba(255,255,255,0.20); color:#ffffff; font-size:26px; font-weight:800; display:-webkit-box; display:flex; -webkit-box-align:center; align-items:center; cursor:pointer; -webkit-transition:-webkit-transform .15s ease; transition:transform .15s ease; }",
-      ".xv-det-btn svg { width:26px; height:26px; margin-right:12px; display:block; }",
-      ".xv-det-btn.is-focused { background:linear-gradient(135deg,#059669 0%,#10b981 100%); border-color:#ffffff; color:#ffffff; -webkit-transform:translateZ(0) scale(1.05); transform:translateZ(0) scale(1.05); box-shadow:0 10px 28px rgba(16,185,129,0.48); }",
-      ".xv-det-poster-wrap { position:absolute; right:100px; top:120px; width:460px; height:670px; z-index:5; border-radius:12px 24px 12px 24px; overflow:hidden; background:#10151f; border:1.5px solid rgba(255,255,255,0.16); box-shadow:0 28px 70px rgba(0,0,0,0.82); }",
-      ".xv-det-poster { width:100%; height:100%; object-fit:cover; display:block; }",
-      ".xv-det-hint { position:absolute; left:92px; bottom:56px; font-size:22px; color:#94a3b8; z-index:5; }",
+      ".xv-det-topbar { position:absolute; left:0; top:0; width:1920px; height:76px; padding:0 54px; box-sizing:border-box; z-index:20; display:-webkit-box; display:flex; -webkit-box-align:center; align-items:center; -webkit-box-pack:justify; justify-content:space-between; background:linear-gradient(180deg,rgba(11,13,18,0.88) 0%,rgba(11,13,18,0) 100%); }",
+      ".xv-det-topbrand { display:-webkit-box; display:flex; -webkit-box-align:center; align-items:center; }",
+      ".xv-det-topbrand img { height:44px; width:auto; object-fit:contain; }",
+      ".xv-det-topbrand-tag { margin-left:10px; padding:3px 10px; border-radius:6px; background:rgba(16,185,129,0.20); border:1px solid rgba(52,211,153,0.45); color:#6ee7b7; font-size:16px; font-weight:800; letter-spacing:0.6px; }",
+      ".xv-det-topback { width:48px; height:48px; border-radius:50%; background:rgba(255,255,255,0.12); border:1.5px solid rgba(255,255,255,0.22); color:#ffffff; font-size:28px; font-weight:700; display:-webkit-box; display:flex; -webkit-box-align:center; align-items:center; -webkit-box-pack:center; justify-content:center; cursor:pointer; }",
+      ".xv-det-topback.is-focused { background:#ffffff; color:#0b0d12; border-color:#ffffff; -webkit-transform:translateZ(0) scale(1.08); transform:translateZ(0) scale(1.08); }",
+
+      /* Hero superior panorámico */
+      ".xv-det-hero { position:relative; width:1920px; height:674px; overflow:hidden; background:#0b0d12; }",
+      ".xv-det-bg { position:absolute; right:0; top:0; width:1520px; height:674px; object-fit:cover; object-position:center 22%; opacity:0.92; }",
+      ".xv-det-vignette { position:absolute; left:0; top:0; width:1920px; height:674px; background:linear-gradient(90deg,#0b0d12 0%,#0b0d12 22%,rgba(11,13,18,0.88) 42%,rgba(11,13,18,0.26) 72%,rgba(11,13,18,0.14) 100%), linear-gradient(180deg,rgba(11,13,18,0.35) 0%,rgba(11,13,18,0) 28%,rgba(11,13,18,0.72) 78%,#0b0d12 100%); }",
+      ".xv-det-left { position:absolute; left:68px; bottom:46px; width:960px; z-index:10; }",
+      ".xv-det-title { font-size:52px; line-height:1.12; font-weight:800; color:#ffffff; max-width:920px; max-height:122px; overflow:hidden; letter-spacing:-0.025em; text-shadow:0 3px 16px rgba(0,0,0,0.65); }",
+      ".xv-det-meta { margin-top:14px; font-size:23px; line-height:30px; font-weight:600; color:#cbd5e1; }",
+      ".xv-det-badges { margin-top:12px; display:-webkit-box; display:flex; -webkit-box-align:center; align-items:center; }",
+      ".xv-det-star { font-size:23px; font-weight:700; color:#f8fafc; margin-right:14px; }",
+      ".xv-det-star b { color:#fbbf24; margin-right:4px; }",
+      ".xv-det-hd { padding:2px 9px; border-radius:5px; border:1.5px solid rgba(255,255,255,0.65); color:#ffffff; font-size:16px; font-weight:800; letter-spacing:0.6px; margin-right:10px; }",
+      ".xv-det-age { padding:2px 10px; border-radius:5px; background:rgba(16,185,129,0.22); border:1px solid rgba(52,211,153,0.55); color:#6ee7b7; font-size:16px; font-weight:800; letter-spacing:0.6px; }",
+      ".xv-det-btns { margin-top:26px; display:-webkit-box; display:flex; -webkit-box-align:center; align-items:center; }",
+      ".xv-det-play { height:66px; padding:0 44px; margin-right:18px; border-radius:999px; background:rgba(255,255,255,0.16); border:2px solid rgba(255,255,255,0.34); color:#ffffff; font-size:25px; font-weight:700; display:-webkit-box; display:flex; -webkit-box-align:center; align-items:center; cursor:pointer; -webkit-transition:-webkit-transform .15s ease; transition:transform .15s ease; }",
+      ".xv-det-play svg { width:22px; height:22px; margin-right:12px; display:block; }",
+      ".xv-det-play.is-focused { background:#ffffff; border-color:#ffffff; color:#0b0d12; -webkit-transform:translateZ(0) scale(1.04); transform:translateZ(0) scale(1.04); box-shadow:0 10px 30px rgba(255,255,255,0.28); }",
+      ".xv-det-circle { width:64px; height:64px; margin-right:14px; border-radius:50%; background:rgba(255,255,255,0.12); border:1.5px solid rgba(255,255,255,0.28); color:#ffffff; font-size:26px; font-weight:700; display:-webkit-box; display:flex; -webkit-box-align:center; align-items:center; -webkit-box-pack:center; justify-content:center; cursor:pointer; -webkit-transition:-webkit-transform .15s ease; transition:transform .15s ease; }",
+      ".xv-det-circle.is-focused { background:#ffffff; border-color:#ffffff; color:#0b0d12; -webkit-transform:translateZ(0) scale(1.08); transform:translateZ(0) scale(1.08); box-shadow:0 8px 24px rgba(255,255,255,0.26); }",
+      ".xv-det-info-box { margin-top:16px; padding:14px 20px; border-radius:12px; background:rgba(15,20,30,0.92); border:1px solid rgba(255,255,255,0.16); font-size:21px; line-height:1.45; color:#e2e8f0; max-width:860px; display:none; }",
+      ".xv-det-info-box.is-open { display:block; }",
+
+      /* Fila inferior Quizá te guste (+18) */
+      ".xv-det-sim-wrap { position:absolute; left:0; top:674px; width:1920px; height:406px; padding:16px 68px 26px 68px; box-sizing:border-box; background:#0b0d12; z-index:12; display:-webkit-box; display:flex; -webkit-box-orient:vertical; flex-direction:column; }",
+      ".xv-det-sim-title { font-size:29px; font-weight:700; color:#f8fafc; letter-spacing:-0.015em; margin:0 0 18px 0; flex-shrink:0; }",
+      ".xv-det-sim-track { flex:1; display:-webkit-box; display:flex; -webkit-box-align:center; align-items:center; overflow-x:auto; overflow-y:hidden; padding:8px 6px 12px 6px; scrollbar-width:none; }",
+      ".xv-det-sim-track::-webkit-scrollbar { display:none; }",
+      ".xv-sim-card { position:relative; width:202px; height:292px; margin-right:20px; border-radius:12px; overflow:hidden; background:#141925; flex-shrink:0; cursor:pointer; border:2px solid rgba(255,255,255,0.08); box-sizing:border-box; -webkit-transition:-webkit-transform .16s ease, box-shadow .16s ease; transition:transform .16s ease, box-shadow .16s ease; }",
+      ".xv-sim-card:last-child { margin-right:0; }",
+      ".xv-sim-card img { position:absolute; left:0; top:0; width:100%; height:100%; object-fit:cover; display:block; }",
+      ".xv-sim-grad { position:absolute; left:0; right:0; bottom:0; height:118px; background:linear-gradient(180deg,rgba(11,13,18,0) 0%,rgba(11,13,18,0.88) 60%,rgba(11,13,18,0.98) 100%); }",
+      ".xv-sim-info { position:absolute; left:10px; right:10px; bottom:10px; z-index:3; }",
+      ".xv-sim-name { font-size:19px; font-weight:700; color:#ffffff; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }",
+      ".xv-sim-meta { margin-top:3px; font-size:16px; font-weight:600; color:#cbd5e1; }",
+      ".xv-sim-meta b { color:#fbbf24; }",
+      ".xv-sim-card.is-focused { -webkit-transform:translateZ(0) scale(1.06); transform:translateZ(0) scale(1.06); border-color:#ffffff; box-shadow:0 12px 30px rgba(0,0,0,0.85), 0 0 0 3px #10b981; z-index:30; }",
 
       /* ================================================================
        * LISTADO INTERNO DE CANALES +18 (Réplica exacta de #player-channels)
        * ================================================================ */
-      "#xe-vip-drawer { position:fixed; left:0; top:0; width:1320px; height:1080px; z-index:9600; display:none; background:linear-gradient(90deg,rgba(16,17,21,0.90) 0%,rgba(20,21,26,0.80) 70%,rgba(20,21,26,0.42) 88%,rgba(20,21,26,0) 100%); font-family:'Figtree',-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif; }",
+      "#xe-vip-drawer { position:fixed; left:0; top:0; width:1320px; height:1080px; z-index:9600; display:none; background:linear-gradient(90deg,rgba(16,17,21,0.90) 0%,rgba(20,21,26,0.80) 70%,rgba(20,21,26,0.42) 88%,rgba(20,21,26,0) 100%); font-family:-apple-system,BlinkMacSystemFont,'SF Pro Display','Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif; }",
       "#xe-vip-drawer.is-open { display:block; }",
       ".xv-drw-panel { position:absolute; left:0; top:0; width:1060px; height:1080px; padding:26px 48px 36px 48px; box-sizing:border-box; display:-webkit-box; display:flex; -webkit-box-orient:vertical; flex-direction:column; }",
       ".xv-drw-head { display:-webkit-box; display:flex; -webkit-box-align:baseline; align-items:baseline; -webkit-box-pack:justify; justify-content:space-between; height:64px; margin-bottom:18px; flex-shrink:0; }",
@@ -310,6 +332,13 @@
         var pr = scrollParent.getBoundingClientRect();
         if (r.top < pr.top + 18) scrollParent.scrollTop = Math.max(0, scrollParent.scrollTop - (pr.top + 28 - r.top));
         else if (r.bottom > pr.bottom - 18) scrollParent.scrollTop += (r.bottom - pr.bottom + 36);
+      }
+      var hTrack = target.closest ? target.closest(".xv-det-sim-track") : null;
+      if (hTrack) {
+        var hr = target.getBoundingClientRect();
+        var hpr = hTrack.getBoundingClientRect();
+        if (hr.left < hpr.left + 20) hTrack.scrollLeft = Math.max(0, hTrack.scrollLeft - (hpr.left + 32 - hr.left));
+        else if (hr.right > hpr.right - 20) hTrack.scrollLeft += (hr.right - hpr.right + 40);
       }
     } catch (_) {}
   }
@@ -918,90 +947,143 @@
     });
   }
 
+  function getSimilarAdultItems(currentItem) {
+    var curId = String((currentItem && (currentItem.contentId || currentItem.id)) || "");
+    var pool = [];
+    if (_activeTab === "anime" && _state.anime.items.length) pool = _state.anime.items;
+    else if (_activeTab === "filters" && _state.filters.items.length) pool = _state.filters.items;
+    else if (_state.movies.items.length) pool = _state.movies.items;
+    else if (_state.anime.items.length) pool = _state.anime.items;
+
+    var out = [];
+    var seen = {};
+    if (curId) seen[curId] = true;
+    for (var i = 0; i < pool.length && out.length < 16; i++) {
+      var it = pool[i];
+      if (!it) continue;
+      var id = String(it.contentId || it.id || "");
+      if (!id || seen[id]) continue;
+      seen[id] = true;
+      out.push(it);
+    }
+    return out;
+  }
+
   function renderDetailDom(item, isInitial) {
     if (!_detailEl) return;
     clearEl(_detailEl);
 
+    // Barra superior limpia (ECLEX TV +18 + botón Atrás circular)
+    var topbar = el("div", "xv-det-topbar");
+    var tbBrand = el("div", "xv-det-topbrand");
+    var tbImg = d.createElement("img");
+    tbImg.src = "media/ui/common/eclex_logo.png";
+    tbImg.alt = "ECLEX TV";
+    tbBrand.appendChild(tbImg);
+    tbBrand.appendChild(el("span", "xv-det-topbrand-tag", "+18"));
+    topbar.appendChild(tbBrand);
+
+    var topBack = el("div", "xv-det-topback xv-focusable", "‹");
+    topBack._activate = function () { closeVipDetail(); };
+    topBack.onclick = topBack._activate;
+    topbar.appendChild(topBack);
+    _detailEl.appendChild(topbar);
+
+    // Hero superior panorámico estilo ExuTV / Apple TV
+    var hero = el("div", "xv-det-hero");
     var bgUrl = normImg(item.backdrop || item.landscape || item.poster);
     if (bgUrl) {
       var bgImg = d.createElement("img");
       bgImg.className = "xv-det-bg";
       bgImg.alt = "";
       bgImg.src = bgUrl;
-      _detailEl.appendChild(bgImg);
+      hero.appendChild(bgImg);
     }
-    _detailEl.appendChild(el("div", "xv-det-vignette"));
+    hero.appendChild(el("div", "xv-det-vignette"));
 
     var left = el("div", "xv-det-left");
-    left.appendChild(el("div", "xv-det-badge", "CONTENIDO +18 · PRIVADO"));
-
-    var tw = el("div", "xv-det-titlewrap");
-    tw.appendChild(el("div", "xv-det-title", item.title || "Sin título"));
-    if (item.score && item.score !== "—") {
-      tw.appendChild(el("div", "xv-det-score", String(item.score)));
-    }
-    left.appendChild(tw);
+    left.appendChild(el("div", "xv-det-title", item.title || "Sin título"));
 
     var metaParts = [];
+    metaParts.push(_activeTab === "anime" ? "Anime" : "Película");
+    if (Array.isArray(item.genres) && item.genres.length) {
+      metaParts.push(String(item.genres[0]).trim());
+    } else {
+      metaParts.push("Adult");
+    }
     if (item.year && item.year !== "—") metaParts.push(String(item.year).slice(0, 4));
-    if (item.country) metaParts.push(item.country);
     if (item.duration) metaParts.push(item.duration);
-    metaParts.push("+18");
     left.appendChild(el("div", "xv-det-meta", metaParts.join("  ·  ")));
 
-    if (item.director) {
-      var rDir = el("div", "xv-det-row");
-      rDir.innerHTML = "<b>Director:</b>" + item.director;
-      left.appendChild(rDir);
+    var badges = el("div", "xv-det-badges");
+    if (item.score && item.score !== "—") {
+      var st = el("div", "xv-det-star");
+      st.innerHTML = "<b>★</b>" + String(item.score);
+      badges.appendChild(st);
     }
-    if (item.actors) {
-      var rAct = el("div", "xv-det-row");
-      rAct.innerHTML = "<b>Reparto:</b>" + item.actors;
-      left.appendChild(rAct);
-    }
+    badges.appendChild(el("div", "xv-det-hd", "HD"));
+    badges.appendChild(el("div", "xv-det-age", "+18"));
+    left.appendChild(badges);
 
-    if (Array.isArray(item.genres) && item.genres.length) {
-      var gw = el("div", "xv-det-genres");
-      for (var g = 0; g < Math.min(6, item.genres.length); g++) {
-        var gn = String(item.genres[g] || "").trim();
-        if (gn) gw.appendChild(el("div", "xv-det-chip", gn));
-      }
-      if (gw.childNodes.length) left.appendChild(gw);
-    }
-
+    var infoBox = el("div", "xv-det-info-box");
     var synText = item.synopsis || (isInitial ? "Cargando información..." : "Contenido exclusivo para adultos (+18). Presiona Reproducir para iniciar el video.");
-    var syn = el("div", "xv-det-syn", synText);
-    if (isInitial && !item.synopsis) syn.setAttribute("data-loading", "1");
-    left.appendChild(syn);
+    var extraInfo = [];
+    if (item.director) extraInfo.push("Director: " + item.director);
+    if (item.actors) extraInfo.push("Reparto: " + item.actors);
+    infoBox.textContent = extraInfo.length ? (synText + "  ·  " + extraInfo.join("  ·  ")) : synText;
 
     var btns = el("div", "xv-det-btns");
-    var playBtn = el("div", "xv-det-btn xv-focusable");
-    playBtn.innerHTML = ICONS.play + "<span>Reproducir</span>";
+    var playBtn = el("div", "xv-det-play xv-focusable");
+    playBtn.innerHTML = ICONS.play + "<span>" + (_activeTab === "anime" ? "Reproducir anime" : "Reproducir película") + "</span>";
     playBtn._activate = function () { launchVipVod(_detailItem || item); };
     playBtn.onclick = playBtn._activate;
     btns.appendChild(playBtn);
 
-    var backBtn = el("div", "xv-det-btn xv-focusable", "← Volver");
+    var infoBtn = el("div", "xv-det-circle xv-focusable", "i");
+    infoBtn._activate = function () { infoBox.classList.toggle("is-open"); };
+    infoBtn.onclick = infoBtn._activate;
+    btns.appendChild(infoBtn);
+
+    var backBtn = el("div", "xv-det-circle xv-focusable", "←");
     backBtn._activate = function () { closeVipDetail(); };
     backBtn.onclick = backBtn._activate;
     btns.appendChild(backBtn);
 
     left.appendChild(btns);
-    _detailEl.appendChild(left);
+    left.appendChild(infoBox);
+    hero.appendChild(left);
+    _detailEl.appendChild(hero);
 
-    // Portada grande a la derecha
-    var pWrap = el("div", "xv-det-poster-wrap");
-    var pImg = d.createElement("img");
-    pImg.className = "xv-det-poster";
-    pImg.alt = "";
-    pImg.src = normImg(item.poster || item.landscape) || "media/ui/common/bg_placehoder_vertical.png";
-    pImg.onerror = function () {
-      if (!this._fbDone) { this._fbDone = true; this.src = "media/ui/common/bg_placehoder_vertical.png"; }
-    };
-    pWrap.appendChild(pImg);
-    _detailEl.appendChild(pWrap);
-
-    _detailEl.appendChild(el("div", "xv-det-hint", "OK Reproducir  ·  Atrás volver al catálogo +18"));
+    // Fila inferior: Quizá te guste (100% contenido +18)
+    var simWrap = el("div", "xv-det-sim-wrap");
+    simWrap.appendChild(el("h2", "xv-det-sim-title", "Quizá te guste"));
+    var track = el("div", "xv-det-sim-track");
+    var sims = getSimilarAdultItems(item);
+    for (var s = 0; s < sims.length; s++) {
+      (function (simItem) {
+        var sc = el("div", "xv-sim-card xv-focusable");
+        var simImg = d.createElement("img");
+        simImg.alt = "";
+        simImg.src = normImg(simItem.poster || simItem.landscape) || "media/ui/common/bg_placehoder_vertical.png";
+        simImg.onerror = function () {
+          if (!this._fbDone) { this._fbDone = true; this.src = "media/ui/common/bg_placehoder_vertical.png"; }
+        };
+        sc.appendChild(simImg);
+        sc.appendChild(el("div", "xv-sim-grad"));
+        var sInfo = el("div", "xv-sim-info");
+        sInfo.appendChild(el("div", "xv-sim-name", simItem.title || "Sin título"));
+        var sMeta = el("div", "xv-sim-meta");
+        var sScore = (simItem.score && simItem.score !== "—") ? ("<b>★</b> " + simItem.score + "  ·  ") : "";
+        sMeta.innerHTML = sScore + "+18";
+        sInfo.appendChild(sMeta);
+        sc.appendChild(sInfo);
+        sc._activate = function () { openVipDetail(simItem, _savedCatalogFocus); };
+        sc.onclick = sc._activate;
+        track.appendChild(sc);
+      })(sims[s]);
+    }
+    simWrap.appendChild(track);
+    _detailEl.appendChild(simWrap);
 
     setFocus(playBtn);
   }
@@ -1196,7 +1278,7 @@
     if (_rootEl) _rootEl.classList.add("is-open");
     if (_detailOpen && _detailEl) {
       _detailEl.classList.add("is-open");
-      var playBtn = _detailEl.querySelector(".xv-det-btn");
+      var playBtn = _detailEl.querySelector(".xv-det-play");
       if (playBtn) setFocus(playBtn);
       return;
     }
