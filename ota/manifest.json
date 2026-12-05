@@ -1,10 +1,10 @@
 {
-  "rev": 167,
-  "version": "3.0.0-ota167",
+  "rev": 168,
+  "version": "3.0.0-ota168",
   "minBaseRev": 1,
-  "bundle": "bundle-167.json",
-  "sha256": "1bf7214e930ccc1a439265dec7135a9236e96ebb77ce132bf452f565dd6e939c",
-  "sig": "0c5aa2120df4d852eae914f49abfccda",
-  "notes": "Fix historial VOD: guardar inmediatamente al entrar/salir de pantalla completa usando posicion real de AVPlay, limpiar bandera VIP y refrescar boton Reanudar",
-  "updatedAt": "2026-12-05T12:58:52.938Z"
+  "bundle": "bundle-168.json",
+  "sha256": "ff294388d1a5e78e599069a7439dfaa2d156866b97c1ad59f1d7fb10ad0f9807",
+  "sig": "1631eb8fe398ab1291cbafb4ac1ddf3b",
+  "notes": "AVPlay VOD 2s buffer play/resume, candado post-seek sin rebote de barra/tiempo, debounce 220ms y ticker 500ms",
+  "updatedAt": "2026-12-05T16:56:24.024Z"
 }
