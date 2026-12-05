@@ -761,8 +761,8 @@
                 applyDisplayRect();
                 av.play();playing=true;
                 applyDisplayRect();
-                if(window.__onStreamPlaying)window.__onStreamPlaying();
                 tracks();
+                if(window.__onStreamPlaying)window.__onStreamPlaying();
                 if(audioTracks&&audioTracks.length>1){
                   var spLatIdx=-1, spEspIdx=-1, spGenericIdx=-1;
                   for(var at=0;at<audioTracks.length;at++){

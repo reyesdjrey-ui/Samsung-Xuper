@@ -3007,6 +3007,11 @@ body.cactus-av-active #screen-player.is-mini.is-live-preview .player-frame {
 #subtitle-layer.shift-up {
   bottom: 400px;
 }
+#screen-player.is-mini .player-subtitles,
+#screen-player.is-mini #subtitle-layer {
+  display: none !important;
+  visibility: hidden !important;
+}
 .player-subtitles-text {
   display: inline-block;
   padding: 6px 20px;

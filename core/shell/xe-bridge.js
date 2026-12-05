@@ -4668,9 +4668,11 @@
                 return callback(new Error(json && json.error || 'No se pudo resolver el enlace de reproducción'), { returnValue: false });
               }
               var rSubs = data.subtitles || [];
-              if (rSubs.length) {
+              if (isSeries) {
+                var epSubKey = String(sId) + ':ep:' + (Number(params.episode) || 1);
+                itemSubtitleCache[epSubKey] = rSubs;
+              } else {
                 itemSubtitleCache[String(sId)] = rSubs;
-                if (isSeries && params.seriesContentId) itemSubtitleCache[String(params.seriesContentId)] = rSubs;
               }
               var startPos = params.startTime || params.resume || (w.__resumeStartTime || 0);
               if (data.engine === 'cactus-vod-ts' && data.container === 'mp4' && w.CactusAVPlay && w.CactusAVPlay.available() && data.session && typeof data.session.mediaRequest === 'function') {
