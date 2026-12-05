@@ -1,10 +1,10 @@
 {
-  "rev": 131,
-  "version": "3.0.0-ota131",
+  "rev": 132,
+  "version": "3.0.0-ota132",
   "minBaseRev": 1,
-  "bundle": "bundle-131.json",
-  "sha256": "4683482f5a773ce87277d4dcbbf90bfe004c6610bff699abdf28d7af5dd1b758",
-  "sig": "51d02b955ef72bb5d214f72fc4a1cebd",
-  "notes": "Rediseño completo de Contenido +18 replicando fielmente el diseño de Xuper normal: barra lateral retráctil, tarjetas/colores/filtros idénticos, pantalla de detalles con portada y listado interno de canales igual a Xuper (OTA rev 131)",
-  "updatedAt": "2026-12-05T00:25:53.910Z"
+  "bundle": "bundle-132.json",
+  "sha256": "d1833cf08415d7780b5b463e2d163760586f87be7955da06d10ae84b7c187081",
+  "sig": "c996151fc974567dab24028ec2de5558",
+  "notes": "Fix reproducción VOD negra y error 'play() interrupted by pause()': eliminar doble disparo de OK/Enter entre controlador y motor VOD, ignorar AbortError en play() y bloquear propagación de OK al lanzar desde Detalles +18 (OTA rev 132)",
+  "updatedAt": "2026-12-05T01:07:23.393Z"
 }

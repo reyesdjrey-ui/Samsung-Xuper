@@ -406,12 +406,15 @@
     };
     current=state;
     state.onKey=function(ev){if(current!==state)return;
+      if(ev&&ev.defaultPrevented)return;
       var p=d.getElementById('screen-player')||d.getElementById('player');
       if(p&&p.classList.contains('is-mini'))return;
+      var dlg=d.getElementById('dialog-playsettings'),psv=d.getElementById('player-playsetting-view'),ep=d.getElementById('player-episodes');
+      if((dlg&&dlg.classList.contains('is-active'))||(psv&&psv.classList.contains('is-active'))||(ep&&ep.classList.contains('is-active')))return;
       var k=ev.keyCode||ev.which;
-      if(k===10009||k===27||k===8){return;}
-      if(k===13||k===415||k===19){if(video.paused)video.play().catch(function(){});else video.pause();return;}
-      if(k===37||k===39){try{video.currentTime=Math.max(0,Math.min(isFinite(video.duration)?video.duration:1e10,video.currentTime+(k===37?-10:10)));}catch(_){}return;}
+      if(k===10009||k===27||k===8||k===13){return;}
+      if(k===415){if(video.paused)video.play().catch(function(){});return;}
+      if(k===19){if(!video.paused)video.pause();return;}
     };
     d.addEventListener('keydown',state.onKey,false);
     return new Promise(function(resolve,reject){
@@ -498,7 +501,11 @@
       hls.on(w.Hls.Events.MANIFEST_PARSED,function(){
         var resumeSec=Number(info&&(info.startTime||info.resume)||player&&(player.startTime||player.resume)||0);
         if(resumeSec>2&&Math.abs(video.currentTime-resumeSec)>3){try{video.currentTime=resumeSec;}catch(e){}}
-        video.play().catch(function(e){fail(e);});
+        video.play().catch(function(e){
+          var m=String((e&&e.message)||e||'');
+          if((e&&e.name==='AbortError')||/interrupted by a call to pause|interrupted by a new load/i.test(m))return;
+          fail(e);
+        });
       });
     });
   }

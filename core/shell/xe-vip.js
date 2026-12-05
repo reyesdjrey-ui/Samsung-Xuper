@@ -1008,8 +1008,13 @@
   /* ========================================================================
    * REPRODUCTOR + LISTADO INTERNO DE CANALES +18 (Réplica de #player-channels)
    * ======================================================================== */
+  var _lastLaunchTs = 0;
+
   function launchVipVod(item) {
     if (!w.__xuper || typeof w.__xuper.playVipVod !== "function") return;
+    var now = Date.now();
+    if (now - _lastLaunchTs < 400) return;
+    _lastLaunchTs = now;
     _pausedForPlayer = true;
     _active = false;
     if (_rootEl) _rootEl.classList.remove("is-open");
@@ -1018,6 +1023,9 @@
 
   function launchVipLive(ch, list, idx) {
     if (!w.__xuper || typeof w.__xuper.playVipLive !== "function") return;
+    var now = Date.now();
+    if (now - _lastLaunchTs < 400) return;
+    _lastLaunchTs = now;
     _pausedForPlayer = true;
     _active = false;
     if (_rootEl) _rootEl.classList.remove("is-open");
@@ -1239,12 +1247,14 @@
 
     if (e.type === "keyup") return true;
 
-    if (code === 37) { if (e.preventDefault) e.preventDefault(); moveFocus("left"); return true; }
-    if (code === 38) { if (e.preventDefault) e.preventDefault(); moveFocus("up"); return true; }
-    if (code === 39) { if (e.preventDefault) e.preventDefault(); moveFocus("right"); return true; }
-    if (code === 40) { if (e.preventDefault) e.preventDefault(); moveFocus("down"); return true; }
+    if (code === 37) { if (e.preventDefault) e.preventDefault(); if (e.stopPropagation) e.stopPropagation(); moveFocus("left"); return true; }
+    if (code === 38) { if (e.preventDefault) e.preventDefault(); if (e.stopPropagation) e.stopPropagation(); moveFocus("up"); return true; }
+    if (code === 39) { if (e.preventDefault) e.preventDefault(); if (e.stopPropagation) e.stopPropagation(); moveFocus("right"); return true; }
+    if (code === 40) { if (e.preventDefault) e.preventDefault(); if (e.stopPropagation) e.stopPropagation(); moveFocus("down"); return true; }
     if (code === 13) {
       if (e.preventDefault) e.preventDefault();
+      if (e.stopPropagation) e.stopPropagation();
+      if (e.stopImmediatePropagation) e.stopImmediatePropagation();
       if (_focusEl && typeof _focusEl._activate === "function") _focusEl._activate();
       return true;
     }
