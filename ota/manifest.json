@@ -1,10 +1,10 @@
 {
-  "rev": 166,
-  "version": "3.0.0-ota166",
+  "rev": 167,
+  "version": "3.0.0-ota167",
   "minBaseRev": 1,
-  "bundle": "bundle-166.json",
-  "sha256": "b4c8f4fc5ea6d3792eda5f9729d1296fe7ae6c09a08fd0bf5b81c55e30ca67ca",
-  "sig": "bc0f12019ab92ca72560c3d77d1e90a9",
-  "notes": "Detalle original: sin Director/Actores en vista principal, sinopsis expandida a 5 lineas, boton Info reemplazando Notificaciones con modal completo",
-  "updatedAt": "2026-12-05T12:48:45.766Z"
+  "bundle": "bundle-167.json",
+  "sha256": "1bf7214e930ccc1a439265dec7135a9236e96ebb77ce132bf452f565dd6e939c",
+  "sig": "0c5aa2120df4d852eae914f49abfccda",
+  "notes": "Fix historial VOD: guardar inmediatamente al entrar/salir de pantalla completa usando posicion real de AVPlay, limpiar bandera VIP y refrescar boton Reanudar",
+  "updatedAt": "2026-12-05T12:58:52.938Z"
 }
