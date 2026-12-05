@@ -1,10 +1,10 @@
 {
-  "rev": 136,
-  "version": "3.0.0-ota136",
+  "rev": 137,
+  "version": "3.0.0-ota137",
   "minBaseRev": 1,
-  "bundle": "bundle-136.json",
-  "sha256": "8003bad0d366f0ae4c31ab267bb84a22942bd502ad2e84fff49ccf2a512dfccb",
-  "sig": "ce29ec5bc43f420d5a45a62d21202270",
-  "notes": "Colapso automático del panel de categorías en Filtros +18 al navegar a las portadas (igual que Filtros de Xuper normal, expandiendo a 5 columnas) (OTA rev 136)",
-  "updatedAt": "2026-12-05T04:31:01.613Z"
+  "bundle": "bundle-137.json",
+  "sha256": "56f52dab8cc4cb488a4bb1c737892683ea642b858daf679077d61f4a6d181951",
+  "sig": "51e7a40be409bff072241baea368a13d",
+  "notes": "Panel de Filtros +18 colapsa a barra vertical delgada con flecha (54px) liberando espacio para 5 portadas grandes por fila (OTA rev 137)",
+  "updatedAt": "2026-12-05T04:38:54.161Z"
 }
