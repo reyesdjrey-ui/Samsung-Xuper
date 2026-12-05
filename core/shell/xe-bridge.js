@@ -4675,28 +4675,30 @@
                 itemSubtitleCache[String(sId)] = rSubs;
               }
               var startPos = params.startTime || params.resume || (w.__resumeStartTime || 0);
-              if (data.engine === 'cactus-vod-ts' && (data.container === 'ts' || data.container === 'mp4') && w.CactusAVPlay && w.CactusAVPlay.available() && data.session && typeof data.session.mediaRequest === 'function') {
-                var mp4AvReq = null;
-                try {
-                  var mrMp4 = data.session.mediaRequest();
-                  if (mrMp4 && mrMp4.url) {
-                    var qMp4 = mrMp4.url.indexOf('?');
-                    var cleanMp4Url = qMp4 > 0 ? mrMp4.url.slice(0, qMp4) : mrMp4.url;
-                    var qMp4Str = qMp4 > 0 ? mrMp4.url.slice(qMp4 + 1) : '';
-                    var mp4Hdrs = {};
-                    if (mrMp4.headers && typeof mrMp4.headers === 'object') {
-                      for (var mk in mrMp4.headers) {
-                        if (Object.prototype.hasOwnProperty.call(mrMp4.headers, mk) && !/^range$/i.test(mk)) {
-                          mp4Hdrs[mk] = mrMp4.headers[mk];
+              if (data.engine === 'cactus-vod-ts' && (data.container === 'ts' || data.container === 'mp4') && w.CactusAVPlay && w.CactusAVPlay.available() && (data.avplayReq || (data.session && typeof data.session.mediaRequest === 'function'))) {
+                var mp4AvReq = data.avplayReq || null;
+                if (!mp4AvReq) {
+                  try {
+                    var mrMp4 = data.session.mediaRequest();
+                    if (mrMp4 && mrMp4.url) {
+                      var qMp4 = mrMp4.url.indexOf('?');
+                      var cleanMp4Url = qMp4 > 0 ? mrMp4.url.slice(0, qMp4) : mrMp4.url;
+                      var qMp4Str = qMp4 > 0 ? mrMp4.url.slice(qMp4 + 1) : '';
+                      var mp4Hdrs = {};
+                      if (mrMp4.headers && typeof mrMp4.headers === 'object') {
+                        for (var mk in mrMp4.headers) {
+                          if (Object.prototype.hasOwnProperty.call(mrMp4.headers, mk) && !/^range$/i.test(mk)) {
+                            mp4Hdrs[mk] = mrMp4.headers[mk];
+                          }
                         }
                       }
+                      if (qMp4Str && !mp4Hdrs['Content-Auth']) mp4Hdrs['Content-Auth'] = '/vod/?' + qMp4Str;
+                      mp4AvReq = { url: cleanMp4Url, headers: mp4Hdrs };
                     }
-                    if (qMp4Str && !mp4Hdrs['Content-Auth']) mp4Hdrs['Content-Auth'] = '/vod/?' + qMp4Str;
-                    mp4AvReq = { url: cleanMp4Url, headers: mp4Hdrs };
-                  }
-                } catch (_) {}
+                  } catch (_) {}
+                }
                 if (mp4AvReq) {
-                  console.log('[xe-bridge] MP4 H.264 -> Samsung AVPlay nativo (arranque instantáneo sin trabar JS):', mp4AvReq.url);
+                  console.log('[xe-bridge] VOD -> Samsung AVPlay nativo (arranque instantáneo + seek nativo):', mp4AvReq.url);
                   w.CactusAVPlay.start({
                     url: mp4AvReq.url,
                     headers: mp4AvReq.headers,

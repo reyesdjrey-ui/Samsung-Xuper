@@ -207,6 +207,73 @@
         var params=c.stream.constructor.parseParams ? c.stream.constructor.parseParams(license) : {};
         var code=params.media_code||m.contentId;
         var container=String(m.videoFormat||'ts').toLowerCase()==='mp4'?'mp4':'ts';
+        var hasAvPlay = !!(w.CactusAVPlay && typeof w.CactusAVPlay.available === 'function' && w.CactusAVPlay.available());
+        function buildDirectAvPlayReq(slb, mediaCode, lic, ext) {
+          var list = (slb && slb.cdn_list) || [];
+          var picked = null;
+          for (var ci = 0; ci < list.length; ci++) {
+            var x = list[ci];
+            if (!x || x.tag !== 'vod' || !x.url_list || !x.url_list.length) continue;
+            var freeU = null;
+            for (var ui = 0; ui < x.url_list.length; ui++) {
+              if (x.url_list[ui] && x.url_list[ui].tag === 'free' && x.url_list[ui].url) { freeU = x.url_list[ui].url; break; }
+            }
+            if (!freeU) freeU = x.url_list[0] && x.url_list[0].url;
+            if (!freeU) continue;
+            if (/sign_type=goog|link=google/i.test(freeU)) {
+              picked = { host: x.main_addr || x.spared_addr, auth: freeU };
+              break;
+            }
+          }
+          if (!picked || !picked.host) return null;
+          var cleanHost = String(picked.host).replace(/^https?:\/\//i, '').replace(/\/+$/, '');
+          return {
+            url: 'http://' + cleanHost + '/vod/' + mediaCode + '_media.' + ext,
+            headers: {
+              'Content-Auth': picked.auth,
+              'Content-License': lic,
+              'User-Agent': 'Ranger/4.9.4-17294ac0',
+              'App': 'com.android.msandroid',
+              'App-Version': '49920'
+            }
+          };
+        }
+        if (hasAvPlay) {
+          return c.stream.getSlbInfo({forceRefresh:false}).then(function(slb){
+            var avReq = buildDirectAvPlayReq(slb, code, license, container);
+            if (avReq) {
+              var cflFallback = null;
+              try { cflFallback = c.stream.createCflSession('vod', {mediaCode:code, license:license, container:container}, slb); } catch(_) {}
+              return {
+                container: container,
+                encodeFormat: String(m.encodeFormat||'').toLowerCase(),
+                segments: [],
+                session: cflFallback,
+                avplayReq: avReq,
+                sessionOpts: {mediaCode:code, license:license, container:container},
+                subtitles: w.CactusTracks ? w.CactusTracks.collectSelected(meta,m,item) : []
+              };
+            }
+            return null;
+          }).then(function(directRes){
+            if (directRes) return directRes;
+            if(container==='mp4'){
+              if(!w.CactusMP4)throw Error('Esta variante necesita acceso MP4 directo autorizado; el adaptador actual admite variantes TS.');
+              return c.stream.getSlbInfo({forceRefresh:false}).then(function(slb){
+                var mp4Session=c.stream.createCflSession('vod',{mediaCode:code,license:license,container:'mp4'},slb);
+                return {
+                  container:'mp4',
+                  encodeFormat:String(m.encodeFormat||'').toLowerCase(),
+                  segments:[],
+                  session:mp4Session,
+                  sessionOpts:{mediaCode:code,license:license,container:'mp4'},
+                  subtitles:w.CactusTracks?w.CactusTracks.collectSelected(meta,m,item):[]
+                };
+              });
+            }
+            return buildAndFetchIdxg(false).catch(function(){ return buildAndFetchIdxg(true); });
+          });
+        }
         if(container==='mp4'){
           if(!w.CactusMP4)throw Error('Esta variante necesita acceso MP4 directo autorizado; el adaptador actual admite variantes TS.');
           function buildMp4Session(forceSlb){

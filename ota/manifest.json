@@ -1,10 +1,10 @@
 {
-  "rev": 160,
-  "version": "3.0.0-ota160",
+  "rev": 161,
+  "version": "3.0.0-ota161",
   "minBaseRev": 1,
-  "bundle": "bundle-160.json",
-  "sha256": "34b741c2ef50ac8971c8b1673a531fd9358db2f4617a365558e8b51618eae953",
-  "sig": "879dfe182cf5f474a632a197db39df4f",
-  "notes": "Igualar 100% a ExuTV: priorizar TS/H.265 1080p directo en Samsung AVPlay hardware (arranque 1s + seekTo instantáneo + vista previa en Detalles)",
-  "updatedAt": "2026-12-05T11:13:19.028Z"
+  "bundle": "bundle-161.json",
+  "sha256": "276f6d39b0036b68c704da4e89cba8dcea5d476b60886494fa3905ea1a2de157",
+  "sig": "7ff90fbe9d85d174a25f5df482f00bed",
+  "notes": "Usar CDN SLB sign_type=goog (mismo de ExuTV) directo en AVPlay sin descargar .idxg: arranque en 1s, duración real y seekTo instantáneo",
+  "updatedAt": "2026-12-05T11:18:16.020Z"
 }
