@@ -1,10 +1,10 @@
 {
-  "rev": 139,
-  "version": "3.0.0-ota139",
+  "rev": 140,
+  "version": "3.0.0-ota140",
   "minBaseRev": 1,
-  "bundle": "bundle-139.json",
-  "sha256": "da7251bd2513fa3e7a2d4ed677082f5f74d36f2e1ceb6866066145012c3de21a",
-  "sig": "d0aee79f1c305b7a7cea25f50bf3c3ba",
-  "notes": "Fix definitivo H.265/HEVC en Samsung AVPlay (Tizen <=4): pasar encodeFormat desde xe-vod-engine.js e inyectar headers de autorización dentro de USER_AGENT en AVPlay igual que ExuTV (OTA rev 139)",
-  "updatedAt": "2026-12-05T05:03:42.400Z"
+  "bundle": "bundle-140.json",
+  "sha256": "3fabd6815b5b444de9fc7c088533f76bc112d98e5be492fb8b79104b48332557",
+  "sig": "700729b3bd99aec6dac8014ace691d72",
+  "notes": "Fix AVPlay PLAYER_ERROR_NOT_SUPPORTED_FORMAT (URL limpia .ts sin query string + Content-Auth header igual a ExuTV) y ocultar definitivamente barra HUD antigua de CactusAVPlay (OTA rev 140)",
+  "updatedAt": "2026-12-05T05:09:48.478Z"
 }

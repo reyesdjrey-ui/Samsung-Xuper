@@ -159,6 +159,8 @@
     if(focus&&btns[selected]&&!btns[selected].disabled){try{btns[selected].focus();}catch(e){}}
   }
   function showHUD(focus){
+    // Xuper Eclectic ya usa su propia barra VOD (#player-vod-infobar); ocultar siempre el HUD antiguo
+    if(el('player-vod-infobar')){if(ui)ui.hidden=true;return;}
     if(!active||isMiniPanel()||isLive)return;
     ui.hidden=false;panel.classList.remove('idle');
     if(focus){if(btns[selected]&&btns[selected].disabled)selected=0;highlight(true);}else highlight(false);

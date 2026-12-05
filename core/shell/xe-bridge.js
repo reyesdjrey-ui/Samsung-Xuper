@@ -4678,6 +4678,9 @@
                 try {
                   var mr = sess.mediaRequest();
                   if (!mr || !mr.url) return null;
+                  var qIdx = mr.url.indexOf('?');
+                  var cleanUrl = qIdx > 0 ? mr.url.slice(0, qIdx) : mr.url;
+                  var qStr = qIdx > 0 ? mr.url.slice(qIdx + 1) : '';
                   var hdrs = {};
                   if (mr.headers && typeof mr.headers === 'object') {
                     for (var hk in mr.headers) {
@@ -4686,7 +4689,10 @@
                       }
                     }
                   }
-                  return { url: mr.url, headers: hdrs };
+                  if (qStr && !hdrs['Content-Auth']) {
+                    hdrs['Content-Auth'] = '/vod/?' + qStr;
+                  }
+                  return { url: cleanUrl, headers: hdrs };
                 } catch (_) { return null; }
               };
               if (data.engine === 'cactus-vod-ts' && w.CactusVODBrowser) {
