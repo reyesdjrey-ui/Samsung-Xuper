@@ -1,10 +1,10 @@
 {
-  "rev": 165,
-  "version": "3.0.0-ota165",
+  "rev": 166,
+  "version": "3.0.0-ota166",
   "minBaseRev": 1,
-  "bundle": "bundle-165.json",
-  "sha256": "e68a5af3c53d668fca8a0c2e039b1981b966de72ee4ac38b092473a5d0b2300f",
-  "sig": "78c515f7dfe5bbfb08231ba08cc9b673",
-  "notes": "Corregir nombre de función isX86Emulator en applyDisplayRect (arregla pantalla negra en miniatura y pantalla completa)",
-  "updatedAt": "2026-12-05T11:50:05.909Z"
+  "bundle": "bundle-166.json",
+  "sha256": "b4c8f4fc5ea6d3792eda5f9729d1296fe7ae6c09a08fd0bf5b81c55e30ca67ca",
+  "sig": "bc0f12019ab92ca72560c3d77d1e90a9",
+  "notes": "Detalle original: sin Director/Actores en vista principal, sinopsis expandida a 5 lineas, boton Info reemplazando Notificaciones con modal completo",
+  "updatedAt": "2026-12-05T12:48:45.766Z"
 }

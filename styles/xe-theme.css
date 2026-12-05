@@ -1168,7 +1168,8 @@ body.cactus-av-active #screen-detail .detail-ts {
 .detail-synopsis {
   position: relative;
   margin-top: 18px;
-  height: 74px;
+  height: auto;
+  max-height: 182px;
   overflow: hidden;
 }
 .detail-synopsis .label {
@@ -1185,7 +1186,7 @@ body.cactus-av-active #screen-detail .detail-ts {
   line-height: 36px;
   color: #ffffff;
   text-indent: 140px;               /* 7 x 20px tab stops prepended by the APK */
-  max-height: 72px;
+  max-height: 180px;
   overflow: hidden;
 }
 /* mTextUpdate: gold "T10-E73". */
@@ -7612,4 +7613,181 @@ html.xe-tier-modern .pc-cat-pill {
   background-color: rgba(7, 12, 23, 0.82);
   border: 1px solid rgba(255, 255, 255, 0.10);
   margin-bottom: 14px;
+}
+
+/* ============================================================================
+   MODAL DE INFORMACIÓN EN DETALLES (Estilo nativo Xuper Eclectic, Tizen 4.0+)
+   ============================================================================ */
+.dialog-detail-info-overlay {
+  position: fixed;
+  left: 0;
+  top: 0;
+  width: 1920px;
+  height: 1080px;
+  background: rgba(0, 0, 0, 0.78);
+  display: none;
+  z-index: 80;
+}
+.dialog-detail-info-overlay.is-active {
+  display: block;
+}
+.dialog-detail-info-box {
+  position: absolute;
+  left: 50%;
+  top: 90px;
+  margin-left: -580px;
+  width: 1160px;
+  height: 900px;
+  background: #26282c;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 12px;
+  overflow: hidden;
+  display: -webkit-box;
+  display: -ms-flexbox;
+  display: flex;
+  -webkit-box-orient: vertical;
+  -ms-flex-direction: column;
+  flex-direction: column;
+  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.85);
+}
+.ddi-header {
+  height: 82px;
+  line-height: 82px;
+  text-align: center;
+  font-size: 34px;
+  font-weight: bold;
+  color: #ffffff;
+  background: #2a2b2d;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+  -ms-flex-negative: 0;
+  flex-shrink: 0;
+}
+.ddi-body {
+  padding: 34px 56px 24px 56px;
+  overflow-y: auto;
+  -webkit-box-flex: 1;
+  -ms-flex: 1;
+  flex: 1;
+}
+.ddi-body::-webkit-scrollbar {
+  display: none;
+}
+.ddi-title-row {
+  display: -webkit-box;
+  display: -ms-flexbox;
+  display: flex;
+  -webkit-box-align: baseline;
+  -ms-flex-align: baseline;
+  align-items: baseline;
+  margin-bottom: 12px;
+}
+.ddi-title {
+  font-size: 40px;
+  line-height: 48px;
+  font-weight: bold;
+  color: #ffffff;
+  margin-right: 18px;
+}
+.ddi-score {
+  font-size: 32px;
+  line-height: 40px;
+  font-weight: bold;
+  color: #ffaa00;
+  white-space: nowrap;
+}
+.ddi-meta {
+  font-size: 26px;
+  line-height: 34px;
+  color: #9ca3af;
+  margin-bottom: 18px;
+}
+.ddi-genres {
+  margin-bottom: 24px;
+}
+.ddi-chip {
+  display: inline-block;
+  height: 36px;
+  line-height: 34px;
+  padding: 0 14px;
+  margin-right: 10px;
+  margin-bottom: 8px;
+  font-size: 24px;
+  color: #ffffff;
+  border: 1px solid #c4c4c4;
+  border-radius: 999px;
+}
+.ddi-row {
+  display: -webkit-box;
+  display: -ms-flexbox;
+  display: flex;
+  -webkit-box-align: start;
+  -ms-flex-align: start;
+  align-items: flex-start;
+  margin-bottom: 16px;
+  font-size: 26px;
+  line-height: 36px;
+}
+.ddi-label {
+  width: 175px;
+  font-weight: bold;
+  color: #858d94;
+  -ms-flex-negative: 0;
+  flex-shrink: 0;
+}
+.ddi-val {
+  color: #e5e7eb;
+  -webkit-box-flex: 1;
+  -ms-flex: 1;
+  flex: 1;
+  word-wrap: break-word;
+}
+.ddi-synopsis-block {
+  margin-top: 22px;
+  padding-top: 20px;
+  border-top: 1px solid rgba(255, 255, 255, 0.1);
+}
+.ddi-synopsis-block .ddi-label {
+  width: auto;
+  margin-bottom: 10px;
+  font-size: 26px;
+  line-height: 34px;
+}
+.ddi-synopsis-text {
+  font-size: 26px;
+  line-height: 38px;
+  color: #ffffff;
+  word-wrap: break-word;
+}
+.ddi-footer {
+  height: 104px;
+  display: -webkit-box;
+  display: -ms-flexbox;
+  display: flex;
+  -webkit-box-align: center;
+  -ms-flex-align: center;
+  align-items: center;
+  -webkit-box-pack: center;
+  -ms-flex-pack: center;
+  justify-content: center;
+  background: #2a2b2d;
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+  -ms-flex-negative: 0;
+  flex-shrink: 0;
+}
+.ddi-close-btn {
+  width: 260px;
+  height: 62px;
+  line-height: 60px;
+  text-align: center;
+  font-size: 28px;
+  font-weight: bold;
+  color: #ffffff;
+  background: rgba(102, 102, 102, 0.8);
+  border: 2px solid transparent;
+  border-radius: 8px;
+}
+.ddi-close-btn.is-focused {
+  background: linear-gradient(135deg, #059669 0%, #10b981 100%);
+  border-color: #ffffff;
+  box-shadow: 0 0 18px rgba(255, 255, 255, 0.5);
 }
