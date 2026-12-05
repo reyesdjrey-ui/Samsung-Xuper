@@ -1,10 +1,10 @@
 {
-  "rev": 144,
-  "version": "3.0.0-ota144",
+  "rev": 145,
+  "version": "3.0.0-ota145",
   "minBaseRev": 1,
-  "bundle": "bundle-144.json",
-  "sha256": "abb727627e57e9070b309922c1be37199e0321d8831ae305f8daac666345ec2a",
-  "sig": "5a8fac9c195c94e66430573fcfec333a",
-  "notes": "Acelerar arranque de películas 1080p en TVs modernas (priorizar TS/.idxg instantáneo sobre moov de MP4) y proteger setDisplayRect en AVPlay durante prepareAsync (OTA rev 144)",
-  "updatedAt": "2026-12-05T06:04:53.317Z"
+  "bundle": "bundle-145.json",
+  "sha256": "d62b1fc91336c57a168db02e0b217f7b191bfdaefd8bf563817a1510fb82900e",
+  "sig": "66e112dc4c083fdc3eef2a4371a8f6df",
+  "notes": "Reproducir MP4 H.264 vía Samsung AVPlay nativo (arranque instantáneo en ~1.5s sin congelar el navegador parseando moov) con fallback automático a CactusMP4 (OTA rev 145)",
+  "updatedAt": "2026-12-05T06:09:36.446Z"
 }
