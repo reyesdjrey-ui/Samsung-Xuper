@@ -119,8 +119,9 @@
       msCls.isTypeSupported('video/mp4; codecs="hvc1.1.6.L93.B0"') ||
       msCls.isTypeSupported('video/mp4; codecs="hev1.1.6.L93.B0"')
     ));
+    var hasAvPlay = !!(w.CactusAVPlay && typeof w.CactusAVPlay.available === 'function' && w.CactusAVPlay.available());
     var isLegacy = !!(d.documentElement && d.documentElement.classList && d.documentElement.classList.contains('xe-tier-legacy'));
-    var preferH264 = isLegacy || !mseHevcOk;
+    var preferH264 = !hasAvPlay && (isLegacy || !mseHevcOk);
 
     var all = [];
     var qList = [];
@@ -144,11 +145,13 @@
             // Auto: priorizar máxima resolución (1080p > 720p > 480p)
             score += (2160 - q);
           }
-          // Compatibilidad y velocidad de arranque:
-          // - En Tizen <=4 / sin MSE HEVC: priorizar H.264 (reproduce sin pantalla negra)
-          // - En TVs modernas con MSE HEVC: priorizar TS (.idxg, arranque instantáneo sin esperar moov de MP4)
+          // Compatibilidad, velocidad de arranque y seek instantáneo (igual que ExuTV):
+          // - Con Samsung AVPlay hardware (Tizen 4-10): priorizar TS (H.265/H.264) porque arranca en 1s y soporta seekTo nativo instantáneo
+          // - Sin AVPlay y sin MSE HEVC: priorizar H.264
           if (preferH264) {
             score += isH264 ? 0 : (isH265 ? 5000 : 200);
+          } else if (hasAvPlay) {
+            score += (fmt === 'ts' ? 0 : 80) + (isH265 ? 0 : (isH264 ? 5 : 120));
           } else {
             score += (fmt === 'ts' ? 0 : 40) + (isH264 ? 0 : (isH265 ? 10 : 120));
           }

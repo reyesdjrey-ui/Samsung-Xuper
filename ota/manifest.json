@@ -1,10 +1,10 @@
 {
-  "rev": 159,
-  "version": "3.0.0-ota159",
+  "rev": 160,
+  "version": "3.0.0-ota160",
   "minBaseRev": 1,
-  "bundle": "bundle-159.json",
-  "sha256": "af868dc74d85d35aeeb624ea9042d01f3f020e585b3698f983e521e321a546cd",
-  "sig": "81d6964b3091bdcc91c2b2cd7bcd272f",
-  "notes": "Arreglar vista previa negra en Detalles (limpiar is-live-preview) y usar CactusMP4 MSE para MP4 H.264 (adelantar/atrasar/reanudar funcionando al 100%)",
-  "updatedAt": "2026-12-05T11:07:35.196Z"
+  "bundle": "bundle-160.json",
+  "sha256": "34b741c2ef50ac8971c8b1673a531fd9358db2f4617a365558e8b51618eae953",
+  "sig": "879dfe182cf5f474a632a197db39df4f",
+  "notes": "Igualar 100% a ExuTV: priorizar TS/H.265 1080p directo en Samsung AVPlay hardware (arranque 1s + seekTo instantáneo + vista previa en Detalles)",
+  "updatedAt": "2026-12-05T11:13:19.028Z"
 }

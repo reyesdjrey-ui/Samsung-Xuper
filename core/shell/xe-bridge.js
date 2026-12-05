@@ -4675,7 +4675,7 @@
                 itemSubtitleCache[String(sId)] = rSubs;
               }
               var startPos = params.startTime || params.resume || (w.__resumeStartTime || 0);
-              if (data.engine === 'cactus-vod-ts' && data.container === 'mp4' && !w.CactusVODBrowser && w.CactusAVPlay && w.CactusAVPlay.available() && data.session && typeof data.session.mediaRequest === 'function') {
+              if (data.engine === 'cactus-vod-ts' && (data.container === 'ts' || data.container === 'mp4') && w.CactusAVPlay && w.CactusAVPlay.available() && data.session && typeof data.session.mediaRequest === 'function') {
                 var mp4AvReq = null;
                 try {
                   var mrMp4 = data.session.mediaRequest();
