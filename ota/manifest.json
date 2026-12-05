@@ -1,10 +1,10 @@
 {
-  "rev": 176,
-  "version": "3.0.0-ota176",
+  "rev": 177,
+  "version": "3.0.0-ota177",
   "minBaseRev": 1,
-  "bundle": "bundle-176.json",
-  "sha256": "ae37c70f18cec881bdd8d463d2d1daeefc9a8fcd9e36fc98cf01919b19aef0d7",
-  "sig": "b66f97e7fb22dfd9b51e0cf44726caba",
-  "notes": "Fix bug de boton Atras bloqueado en Detalles tras cambiar de temporada (limpiar estado de dropdown Ut incondicionalmente)",
-  "updatedAt": "2026-12-05T19:16:00.759Z"
+  "bundle": "bundle-177.json",
+  "sha256": "7902550a37144c8d2ef4c4c72ae43869df00b69a2cbf21546dd84398c5f979ed",
+  "sig": "8da6a9f0e904911cb4a4451794a6fcda",
+  "notes": "Busqueda en tiempo real letra a letra: muestra los 8 posters mas relevantes/buscados al instante sin robar foco del teclado y expande hasta 50 resultados al bajar",
+  "updatedAt": "2026-12-05T19:42:48.783Z"
 }
