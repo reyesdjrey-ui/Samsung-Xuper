@@ -1,10 +1,10 @@
 {
-  "rev": 175,
-  "version": "3.0.0-ota175",
+  "rev": 176,
+  "version": "3.0.0-ota176",
   "minBaseRev": 1,
-  "bundle": "bundle-175.json",
-  "sha256": "5569dbee47a66477fdab58e65e6ff44cb29e9c16967b5312041ce81003ec3a85",
-  "sig": "794c9ad960f2f6c3c1cee9f9143d73b6",
-  "notes": "Control Parental +18: pedir PIN por defecto en cada ingreso a Contenido +18 y limpiar borde verde residual del boton Entrar",
-  "updatedAt": "2026-12-05T18:39:08.585Z"
+  "bundle": "bundle-176.json",
+  "sha256": "ae37c70f18cec881bdd8d463d2d1daeefc9a8fcd9e36fc98cf01919b19aef0d7",
+  "sig": "b66f97e7fb22dfd9b51e0cf44726caba",
+  "notes": "Fix bug de boton Atras bloqueado en Detalles tras cambiar de temporada (limpiar estado de dropdown Ut incondicionalmente)",
+  "updatedAt": "2026-12-05T19:16:00.759Z"
 }
