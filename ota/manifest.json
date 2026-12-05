@@ -1,10 +1,10 @@
 {
-  "rev": 132,
-  "version": "3.0.0-ota132",
+  "rev": 133,
+  "version": "3.0.0-ota133",
   "minBaseRev": 1,
-  "bundle": "bundle-132.json",
-  "sha256": "d1833cf08415d7780b5b463e2d163760586f87be7955da06d10ae84b7c187081",
-  "sig": "c996151fc974567dab24028ec2de5558",
-  "notes": "Fix reproducción VOD negra y error 'play() interrupted by pause()': eliminar doble disparo de OK/Enter entre controlador y motor VOD, ignorar AbortError en play() y bloquear propagación de OK al lanzar desde Detalles +18 (OTA rev 132)",
-  "updatedAt": "2026-12-05T01:07:23.393Z"
+  "bundle": "bundle-133.json",
+  "sha256": "39bf0cc4287920d5492963a8e96510d983e629fdc2cf3c50cf460f7f96de8e2e",
+  "sig": "8844df7c5f312a48fe9a044334237bca",
+  "notes": "Aumentar tamaño de letra en Filtros de Catálogo (Xuper normal y Contenido +18) para mejor lectura a distancia en TV (OTA rev 133)",
+  "updatedAt": "2026-12-05T02:01:46.477Z"
 }
