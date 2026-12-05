@@ -1047,10 +1047,15 @@ body.xe-live-preview-active #screen-home {
 .detail-av-mask {
   display: none;
   position: absolute;
-  left: 1075px; top: 50px;
-  width: 765px; height: 430px;
-  background: transparent;
-  box-shadow: 0 0 0 2400px #000000;
+  left: 0; top: 0;
+  width: 1920px; height: 1080px;
+  box-sizing: border-box;
+  background: transparent !important;
+  border-top: 50px solid #000000;
+  border-right: 80px solid #000000;
+  border-bottom: 600px solid #000000;
+  border-left: 1075px solid #000000;
+  box-shadow: none !important;
   pointer-events: none;
   z-index: 1;
 }

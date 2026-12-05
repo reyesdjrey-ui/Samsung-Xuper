@@ -30,10 +30,11 @@
     return h ? h + ':' + f(m) + ':' + f(s) : m + ':' + f(s);
   }
   function isMiniPanel() {
+    var det = document.getElementById('screen-detail');
+    if (det && det.classList.contains('is-active')) return true;
     var p = panel || el('screen-player') || el('player');
     if (p && p.classList.contains('is-mini')) return true;
-    var det = document.getElementById('screen-detail');
-    return !!(det && det.classList.contains('is-active') && (!p || !p.classList.contains('is-active')));
+    return false;
   }
   function applyDisplayRect() {
     if (!av || !active || preparingSession !== 0) return;

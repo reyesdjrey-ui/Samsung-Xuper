@@ -1,10 +1,10 @@
 {
-  "rev": 162,
-  "version": "3.0.0-ota162",
+  "rev": 163,
+  "version": "3.0.0-ota163",
   "minBaseRev": 1,
-  "bundle": "bundle-162.json",
-  "sha256": "f4ea223e0f03177303bb571c4785d87e8c57302efb71d74481af5c60121d57e0",
-  "sig": "5d9de74a2934543ad99310e52a669578",
-  "notes": "Reenviar avplayReq (CDN SLB sign_type=goog) en respuesta play() para activar arranque 1s y seekTo instantáneo",
-  "updatedAt": "2026-12-05T11:21:26.740Z"
+  "bundle": "bundle-163.json",
+  "sha256": "aa7e54289b9ef0b049c5895e68edeefc8334398f0020ee9e9a143170c24e0e50",
+  "sig": "4801a116f40cce7d6dc168b9f3b53a05",
+  "notes": "Reemplazar box-shadow 2400px en .detail-av-mask por marco border transparente real + fijar isMiniPanel() cuando #screen-detail está activo",
+  "updatedAt": "2026-12-05T11:32:12.526Z"
 }
