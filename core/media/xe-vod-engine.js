@@ -192,6 +192,14 @@
       if(!c.stream || typeof fnSign !== 'function') throw Error('Falta el módulo de transporte original.');
       w.signO3 = fnSign;
       return columnOptions(c,item).then(function(o){
+        var prefQ = 'auto';
+        try { prefQ = String(w.__xePreferredQuality || (w.localStorage && w.localStorage.getItem('xuper.preferredQuality')) || 'auto').toLowerCase(); } catch (_) {}
+        // Por defecto (Auto) en Películas/Series normales: usar masnew (100% audios originales y subtítulos sincronizados).
+        // Usar masmobile únicamente en Contenido +18 (para H.264 compatible en Tizen 3/4/10) o cuando el usuario elige manualmente 1080p/480p.
+        var wantMobile = !!(item && item.audience === 'adult') || prefQ === '1080p' || prefQ === '480p';
+        if (!wantMobile) {
+          return c.stream.startPlayVOD(item.contentId, o);
+        }
         var mobOpts = Object.assign({}, o, { useMobile: true });
         return c.stream.startPlayVOD(item.contentId, mobOpts).then(function(meta){
           try { movieFrom(meta); return meta; } catch (_) { return c.stream.startPlayVOD(item.contentId, o); }

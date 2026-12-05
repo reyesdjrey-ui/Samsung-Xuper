@@ -1,10 +1,10 @@
 {
-  "rev": 145,
-  "version": "3.0.0-ota145",
+  "rev": 146,
+  "version": "3.0.0-ota146",
   "minBaseRev": 1,
-  "bundle": "bundle-145.json",
-  "sha256": "d62b1fc91336c57a168db02e0b217f7b191bfdaefd8bf563817a1510fb82900e",
-  "sig": "66e112dc4c083fdc3eef2a4371a8f6df",
-  "notes": "Reproducir MP4 H.264 vía Samsung AVPlay nativo (arranque instantáneo en ~1.5s sin congelar el navegador parseando moov) con fallback automático a CactusMP4 (OTA rev 145)",
-  "updatedAt": "2026-12-05T06:09:36.446Z"
+  "bundle": "bundle-146.json",
+  "sha256": "35335c2c8739c75f7dc09ac5f78144a2ae773c357a51c44f2ec1b014f4bbdd41",
+  "sig": "f79fe035508a07c16ebe2acf44257942",
+  "notes": "Restaurar masnew por defecto (Auto) en Películas y Series normales para preservar todos los audios y subtítulos sincronizados; usar masmobile (H.264) en Contenido +18 y al elegir manualmente 1080p/480p (OTA rev 146)",
+  "updatedAt": "2026-12-05T06:32:07.900Z"
 }
