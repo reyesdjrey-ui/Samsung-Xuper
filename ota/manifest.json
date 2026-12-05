@@ -1,10 +1,10 @@
 {
-  "rev": 164,
-  "version": "3.0.0-ota164",
+  "rev": 165,
+  "version": "3.0.0-ota165",
   "minBaseRev": 1,
-  "bundle": "bundle-164.json",
-  "sha256": "d1c126939de10ce5b48b9e04434d18c8e4f9f8dc7e332b238aa993c23e7e3d7a",
-  "sig": "a0e71e7e73cf61e857768e3d1af40e17",
-  "notes": "Arreglar miniatura de Detalles en emulador Tizen 4.0 (setDisplayRect 0,0,vw,vh detrás del marco transparente .detail-av-mask)",
-  "updatedAt": "2026-12-05T11:44:04.236Z"
+  "bundle": "bundle-165.json",
+  "sha256": "e68a5af3c53d668fca8a0c2e039b1981b966de72ee4ac38b092473a5d0b2300f",
+  "sig": "78c515f7dfe5bbfb08231ba08cc9b673",
+  "notes": "Corregir nombre de función isX86Emulator en applyDisplayRect (arregla pantalla negra en miniatura y pantalla completa)",
+  "updatedAt": "2026-12-05T11:50:05.909Z"
 }

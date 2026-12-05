@@ -46,7 +46,7 @@
       if (!isFinite(s) || s <= 0) s = 1;
       var ox = Math.max(0, Math.round((vw - 1920 * s) / 2));
       var oy = Math.max(0, Math.round((vh - 1080 * s) / 2));
-      if (isTizenEmulator()) {
+      if (isX86Emulator()) {
         av.setDisplayRect(0, 0, vw, vh);
       } else if (p && p.classList.contains('is-live-preview')) {
         av.setDisplayRect(Math.round(ox + 192 * s), Math.round(oy + 140 * s), Math.round(1280 * s), Math.round(720 * s));
