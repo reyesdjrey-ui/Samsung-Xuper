@@ -1,10 +1,10 @@
 {
-  "rev": 170,
-  "version": "3.0.0-ota170",
+  "rev": 171,
+  "version": "3.0.0-ota171",
   "minBaseRev": 1,
-  "bundle": "bundle-170.json",
-  "sha256": "01e45d1838eb61ed8492c48600162351c8bfec03aac6192e05bf036ae8e32229",
-  "sig": "e8ec4b63735a7929139d2e97d6051a61",
-  "notes": "Sincronizacion instantanea barra/numeros/video al adelantar: liberar busy en cuanto AVPlay aterriza en el nuevo frame",
-  "updatedAt": "2026-12-05T17:01:54.799Z"
+  "bundle": "bundle-171.json",
+  "sha256": "0caddd640b8417a2a122b92801fc65b12176d7c76f31332da340a21a4b7bfc05",
+  "sig": "1e8ae0bac3cc66e6e9ae4bedb02277bc",
+  "notes": "Hold-to-scrub fluido al mantener Derecha/Izquierda: sin localStorage ni seekTo a mitad de arrastre, aceleracion progresiva (+10s/+30s/+60s) y commit instantaneo al soltar (keyup)",
+  "updatedAt": "2026-12-05T17:18:13.578Z"
 }
