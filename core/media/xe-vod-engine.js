@@ -144,11 +144,13 @@
             // Auto: priorizar máxima resolución (1080p > 720p > 480p)
             score += (2160 - q);
           }
-          // Compatibilidad de códec: H.264 siempre funciona en Tizen 3, 4 y 10
+          // Compatibilidad y velocidad de arranque:
+          // - En Tizen <=4 / sin MSE HEVC: priorizar H.264 (reproduce sin pantalla negra)
+          // - En TVs modernas con MSE HEVC: priorizar TS (.idxg, arranque instantáneo sin esperar moov de MP4)
           if (preferH264) {
             score += isH264 ? 0 : (isH265 ? 5000 : 200);
           } else {
-            score += isH264 ? 0 : (isH265 ? 40 : 120);
+            score += (fmt === 'ts' ? 0 : 40) + (isH264 ? 0 : (isH265 ? 10 : 120));
           }
           if (fmt === 'mp4' && !w.CactusMP4) score += 9000;
           all.push({ movie: m, score: score });

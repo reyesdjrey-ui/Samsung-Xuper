@@ -1,10 +1,10 @@
 {
-  "rev": 143,
-  "version": "3.0.0-ota143",
+  "rev": 144,
+  "version": "3.0.0-ota144",
   "minBaseRev": 1,
-  "bundle": "bundle-143.json",
-  "sha256": "848d33512d3ba93a065c151f30fb494946e450c0fd9bd447fe8960a734365202",
-  "sig": "c55aecce9336755c2964b99de01ff5da",
-  "notes": "Activar soporte multi-calidad masmobile (1080p/720p/480p H.264 con fallback automático a masnew) y conectar botón Resolución en Detalles (Auto/1080p/720p/480p) (OTA rev 143)",
-  "updatedAt": "2026-12-05T05:58:18.506Z"
+  "bundle": "bundle-144.json",
+  "sha256": "abb727627e57e9070b309922c1be37199e0321d8831ae305f8daac666345ec2a",
+  "sig": "5a8fac9c195c94e66430573fcfec333a",
+  "notes": "Acelerar arranque de películas 1080p en TVs modernas (priorizar TS/.idxg instantáneo sobre moov de MP4) y proteger setDisplayRect en AVPlay durante prepareAsync (OTA rev 144)",
+  "updatedAt": "2026-12-05T06:04:53.317Z"
 }

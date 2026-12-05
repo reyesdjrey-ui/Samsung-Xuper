@@ -35,7 +35,7 @@
     return !!(det && det.classList.contains('is-active') && (!p || !p.classList.contains('is-active')));
   }
   function applyDisplayRect() {
-    if (!av || !active) return;
+    if (!av || !active || preparingSession !== 0) return;
     try {
       var p = panel || el('screen-player') || el('player');
       var vw = window.innerWidth || 1920;
