@@ -38,9 +38,12 @@
     if (!av || !active) return;
     try {
       var p = panel || el('screen-player') || el('player');
-      if (p && p.classList.contains('is-live-preview')) av.setDisplayRect(192, 140, 1280, 720);
-      else if (isMiniPanel()) av.setDisplayRect(1075, 50, 765, 430);
-      else av.setDisplayRect(0, 0, 1920, 1080);
+      var vw = window.innerWidth || 1920;
+      var vh = window.innerHeight || 1080;
+      var sx = vw / 1920, sy = vh / 1080;
+      if (p && p.classList.contains('is-live-preview')) av.setDisplayRect(Math.round(192 * sx), Math.round(140 * sy), Math.round(1280 * sx), Math.round(720 * sy));
+      else if (isMiniPanel()) av.setDisplayRect(Math.round(1075 * sx), Math.round(50 * sy), Math.round(765 * sx), Math.round(430 * sy));
+      else av.setDisplayRect(0, 0, vw, vh);
     } catch (_) {}
   }
   function syncDisplayMode() {

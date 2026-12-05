@@ -1,10 +1,10 @@
 {
-  "rev": 140,
-  "version": "3.0.0-ota140",
+  "rev": 141,
+  "version": "3.0.0-ota141",
   "minBaseRev": 1,
-  "bundle": "bundle-140.json",
-  "sha256": "3fabd6815b5b444de9fc7c088533f76bc112d98e5be492fb8b79104b48332557",
-  "sig": "700729b3bd99aec6dac8014ace691d72",
-  "notes": "Fix AVPlay PLAYER_ERROR_NOT_SUPPORTED_FORMAT (URL limpia .ts sin query string + Content-Auth header igual a ExuTV) y ocultar definitivamente barra HUD antigua de CactusAVPlay (OTA rev 140)",
-  "updatedAt": "2026-12-05T05:09:48.478Z"
+  "bundle": "bundle-141.json",
+  "sha256": "958f89c4c02c3d9cc4767c4263ad4acd437c473bf5e57f54314d70727d997099",
+  "sig": "23c9126aece57ed99bc0708c29f67e67",
+  "notes": "Ocultar .player-frame y #player-video cuando Samsung AVPlay está activo (estaban tapando el video en pantalla completa) + ajustar rectángulo AVPlay a resolución real de pantalla (OTA rev 141)",
+  "updatedAt": "2026-12-05T05:22:27.715Z"
 }

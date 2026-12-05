@@ -2376,6 +2376,12 @@ body.cactus-av-active #player-stage,
   background: transparent !important;
   background-color: transparent !important;
 }
+body.cactus-av-active .player-frame,
+body.cactus-av-active #player-video,
+#screen-player.cactus-av-active .player-frame,
+#screen-player.cactus-av-active #player-video {
+  display: none !important;
+}
 #cactus-native-video {
   position: absolute !important;
   left: 0 !important;
