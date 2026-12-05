@@ -1,10 +1,10 @@
 {
-  "rev": 154,
-  "version": "3.0.0-ota154",
+  "rev": 155,
+  "version": "3.0.0-ota155",
   "minBaseRev": 1,
-  "bundle": "bundle-154.json",
-  "sha256": "db0374fbb8f63dd0b9a2507d20f279a465df0d4c40f2aa7f5789a489e1c1b337",
-  "sig": "311345c18a393cd5b4fab03dd2445d0d",
-  "notes": "Restaurar auto-ocultado exacto de 5s en barra VOD (+18 igual a películas y series normales)",
-  "updatedAt": "2026-12-05T09:17:44.667Z"
+  "bundle": "bundle-155.json",
+  "sha256": "ba9181d8cde7675ddc8629ffbd2961526945bcf7d5241fbb33b829bd8064b7d5",
+  "sig": "aaf4e2f543ac5ac8ac8d76932c41b1fa",
+  "notes": "Quitar reinicio infinito del temporizador de la barra en __onStreamPlaying (ejecutar solo una vez al iniciar)",
+  "updatedAt": "2026-12-05T09:21:44.424Z"
 }
