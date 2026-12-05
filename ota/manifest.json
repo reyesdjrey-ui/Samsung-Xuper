@@ -1,10 +1,10 @@
 {
-  "rev": 130,
-  "version": "3.0.0-ota130",
+  "rev": 131,
+  "version": "3.0.0-ota131",
   "minBaseRev": 1,
-  "bundle": "bundle-130.json",
-  "sha256": "c99c5dca206fc2f4142675a78d7aa04c3dce82785e301c64db6490d4901da175",
-  "sig": "b4109083e7812a96cb2e3460ef594c84",
-  "notes": "Filtros +18 estilo peliculas/series (panel dividido) + zapping canales +18 (arriba/abajo) y listado interno de canales +18 (OTA rev 130)",
-  "updatedAt": "2026-12-04T18:35:25.295Z"
+  "bundle": "bundle-131.json",
+  "sha256": "4683482f5a773ce87277d4dcbbf90bfe004c6610bff699abdf28d7af5dd1b758",
+  "sig": "51d02b955ef72bb5d214f72fc4a1cebd",
+  "notes": "Rediseño completo de Contenido +18 replicando fielmente el diseño de Xuper normal: barra lateral retráctil, tarjetas/colores/filtros idénticos, pantalla de detalles con portada y listado interno de canales igual a Xuper (OTA rev 131)",
+  "updatedAt": "2026-12-05T00:25:53.910Z"
 }

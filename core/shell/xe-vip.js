@@ -1,28 +1,59 @@
-/* Xuper Eclectic - Mini-App VIP +18 Exclusiva para Donadores (Tizen 4.0 - 10.0 ES5) */
+/* ============================================================================
+ * Xuper Eclectic — Contenido +18 (Réplica fiel del diseño Xuper Eclectic)
+ * - Barra lateral izquierda retráctil igual a .home-tabs de Xuper normal
+ * - Paleta oscura/esmeralda, tipografía Figtree y bordes angulares idénticos
+ * - Tarjetas de pósters (282x404) idénticas a Películas y Series
+ * - Pantalla de Detalles con portada grande, metadatos y sinopsis real
+ * - Filtros de Catálogo +18 idénticos a #screen-filter (tarjeta angular + grid)
+ * - Listado interno de canales +18 idéntico a #player-channels (.pc-row)
+ * - 100% aislado del historial, favoritos y canales normales
+ * - Compatible con Tizen 4.0–10.0 (ES5, sin gap en flex, sin aspect-ratio)
+ * ============================================================================ */
 (function (w, d) {
   "use strict";
 
-  var DONATE_BOT_URL = "https://t.me/donacion_eclextv_bot";
-  var DONATE_BOT_HANDLE = "@donacion_eclextv_bot";
-  var COL_MOVIES = 76302;
-  var COL_ANIME = 76326;
+  var ADULT_MOVIES_COL = 76302; // Recentes (56,303 películas +18)
+  var ADULT_ANIME_COL = 76326;  // Anime +18 (3,390 títulos)
 
   var _active = false;
   var _pausedForPlayer = false;
-  var _lastBackGuardTs = 0;
+  var _activeTab = "movies"; // live | movies | anime | filters
   var _rootEl = null;
-  var _styleInjected = false;
+  var _sidebarBgEl = null;
+  var _tabsEl = null;
+  var _pagesEl = null;
+  var _detailEl = null;
+  var _detailOpen = false;
+  var _detailItem = null;
+  var _savedCatalogFocus = null;
   var _focusEl = null;
   var _savedMainFocus = null;
-  var _activeTab = "movies"; // movies | live | anime | filters
-  var _activeFilterId = COL_MOVIES;
-  var _activeFilterName = "Recentes";
-  var _verifiedThisOpen = false;
+  var _lastBackGuardTs = 0;
+
+  var _activeFilterId = ADULT_MOVIES_COL;
+  var _activeFilterName = "Recientes";
+
   var _state = {
-    movies: { items: [], page: 0, hasMore: true, loading: false, total: 0 },
-    anime: { items: [], page: 0, hasMore: true, loading: false, total: 0 },
-    live: { items: [], loaded: false, loading: false },
-    filters: { cats: [], catsLoaded: false, items: [], page: 0, hasMore: true, loading: false, total: 0, colId: COL_MOVIES }
+    live: { loaded: false, loading: false, items: [] },
+    movies: { loaded: false, loading: false, page: 0, hasMore: true, total: 0, items: [] },
+    anime: { loaded: false, loading: false, page: 0, hasMore: true, total: 0, items: [] },
+    filters: { catsLoaded: false, cats: [], loading: false, page: 0, hasMore: true, total: 0, colId: 0, items: [] }
+  };
+
+  /* Drawer interno de canales +18 */
+  var _drawerOpen = false;
+  var _drawerEl = null;
+  var _drawerRows = [];
+  var _drawerFocusIdx = 0;
+
+  var ICONS = {
+    live: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="7" width="18" height="13" rx="2"/><path d="M16 3l-4 4-4-4"/></svg>',
+    movies: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="16" height="16" rx="2"/><path d="M8 4v16"/><path d="M16 4v16"/></svg>',
+    anime: '<svg viewBox="0 0 33 33"><g transform="translate(-2.4, -1.4) scale(1.18)"><path d="M6.8 14.5L3.6 10.6l4.6.3L7.8 5.4l4.4 2.7L15.6 3l2.6 4.6 4.8-2.9-.4 5.1 4.7-.5-2.3 4.8c.5 4.8-2.4 13.8-8.6 14.2-6.2.4-9.8-8.2-9.6-13.8z" fill="currentColor"/><path d="M6.6 13.8c5.6-1.8 13.4-1.5 19 .8l-.8 5.2c-5.2-1.7-12.2-1.8-17.4-.2l-.8-5.8z" fill="#0b0d12"/></g></svg>',
+    filters: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h6v6h-6z"/><path d="M14 4h6v6h-6z"/><path d="M4 14h6v6h-6z"/><path d="M17 17m-3 0a3 3 0 1 0 6 0a3 3 0 1 0 -6 0"/></svg>',
+    exit: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"/><polyline points="10 17 15 12 10 7"/><line x1="15" y1="12" x2="3" y2="12"/></svg>',
+    reset: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11a8.1 8.1 0 0 0 -15.5 -2m-.5 -4v4h4"/><path d="M4 13a8.1 8.1 0 0 0 15.5 2m.5 4v-4h-4"/></svg>',
+    play: '<svg viewBox="0 0 24 24" fill="currentColor"><polygon points="6,4 20,12 6,20"/></svg>'
   };
 
   function el(tag, cls, text) {
@@ -37,173 +68,203 @@
     while (node.firstChild) node.removeChild(node.firstChild);
   }
 
-  function normImg(src) {
-    if (!src) return "";
-    var s = String(src);
-    if (/^https?:\/\/[^\/]+\.xyz\/public\/images\//i.test(s)) {
-      return s.replace(/^https?:\/\/[^\/]+/i, "https://joqotx.p27i1en9.com");
+  function bridgeCall(method, params, cb) {
+    if (w.__xuper && typeof w.__xuper.service === "function") {
+      w.__xuper.service(method, params || {}, cb);
+    } else if (w.XuperService && typeof w.XuperService.call === "function") {
+      w.XuperService.call(method, params || {}, cb);
+    } else {
+      cb(new Error("Servicio no disponible"), null);
     }
+  }
+
+  function normImg(url) {
+    if (!url) return "";
+    var s = String(url);
+    if (s.indexOf("http://") === 0 || s.indexOf("https://") === 0) return s;
+    if (s.indexOf("//") === 0) return "https:" + s;
     return s;
   }
 
   function injectStyles() {
-    if (_styleInjected) return;
-    _styleInjected = true;
-    var css = [
-      /* Shared +18 ruby badge */
-      ".xv-18-tag{display:inline-block;padding:4px 16px;border-radius:12px;background:linear-gradient(135deg,#e11d48 0%,#f43f5e 100%);color:#ffffff;font-size:34px;font-weight:900;letter-spacing:0.6px;vertical-align:middle;margin-left:12px;box-shadow:0 6px 22px rgba(225,29,72,0.55);}",
-
-      /* Settings -> Contenido adulto panel (obsidian navy + gold/ruby/cyan/violet accents) */
-      ".xv-settings-cr{padding:64px 72px;box-sizing:border-box;}",
-      ".xv-cr-card{max-width:1180px;background:linear-gradient(145deg,rgba(15,23,42,0.92) 0%,rgba(22,16,38,0.88) 100%);border:1px solid rgba(251,191,36,0.28);border-radius:24px;padding:46px 54px;box-sizing:border-box;box-shadow:0 24px 64px rgba(0,0,0,0.58);}",
-      ".xv-cr-badge{display:inline-block;padding:8px 18px;border-radius:999px;background:rgba(245,158,11,0.16);border:1px solid rgba(251,191,36,0.55);color:#fcd34d;font-size:18px;font-weight:800;letter-spacing:0.9px;margin-bottom:20px;}",
-      ".xv-cr-title{font-size:46px;font-weight:800;color:#ffffff;line-height:1.15;margin:0 0 18px 0;letter-spacing:-0.3px;}",
-      ".xv-cr-desc{font-size:23px;line-height:1.58;color:#cbd5e1;margin:0 0 32px 0;}",
-      ".xv-cr-perks{display:-webkit-flex;display:flex;-webkit-align-items:stretch;align-items:stretch;margin:0 0 36px 0;}",
-      ".xv-cr-perk{-webkit-flex:1;flex:1;background:rgba(15,23,42,0.78);border:1px solid rgba(148,163,184,0.18);border-top:4px solid #fb7185;border-radius:16px;padding:20px 22px;margin-right:18px;box-sizing:border-box;}",
-      ".xv-cr-perk:last-child{margin-right:0;}",
-      ".xv-cr-perk.is-movies{border-top-color:#f43f5e;background:linear-gradient(180deg,rgba(244,63,94,0.12) 0%,rgba(15,23,42,0.82) 100%);}",
-      ".xv-cr-perk.is-live{border-top-color:#38bdf8;background:linear-gradient(180deg,rgba(56,189,248,0.12) 0%,rgba(15,23,42,0.82) 100%);}",
-      ".xv-cr-perk.is-anime{border-top-color:#c084fc;background:linear-gradient(180deg,rgba(192,132,252,0.12) 0%,rgba(15,23,42,0.82) 100%);}",
-      ".xv-cr-perk-k{display:inline-block;font-size:14px;font-weight:800;letter-spacing:1.1px;padding:3px 10px;border-radius:6px;margin-bottom:10px;}",
-      ".xv-cr-perk.is-movies .xv-cr-perk-k{background:rgba(244,63,94,0.22);color:#fda4af;}",
-      ".xv-cr-perk.is-live .xv-cr-perk-k{background:rgba(56,189,248,0.22);color:#7dd3fc;}",
-      ".xv-cr-perk.is-anime .xv-cr-perk-k{background:rgba(192,132,252,0.22);color:#e9d5ff;}",
-      ".xv-cr-perk-t{font-size:22px;font-weight:800;color:#ffffff;margin-bottom:6px;}",
-      ".xv-cr-perk-s{font-size:19px;color:#94a3b8;}",
-      ".xv-cr-open-btn{display:inline-block;padding:19px 44px;border-radius:14px;background:linear-gradient(135deg,#e11d48 0%,#f43f5e 100%);border:2px solid rgba(253,224,71,0.5);color:#ffffff;font-size:24px;font-weight:800;cursor:pointer;transition:transform 140ms ease,box-shadow 140ms ease,border-color 140ms ease;}",
-      ".xv-cr-open-btn.is-focused{background:linear-gradient(135deg,#f43f5e 0%,#fb7185 100%);border-color:#fde047;transform:translateZ(0) scale(1.05);box-shadow:0 10px 30px rgba(244,63,94,0.62);}",
-      ".xv-cr-note{font-size:19px;color:#94a3b8;margin-top:22px;}",
-
-      /* Fullscreen Contenido +18 Mini-App overlay (solid obsidian base + subtle ruby/violet ambient glow) */
-      "#xe-vip-root{position:absolute;left:0;top:0;width:1920px;height:1080px;z-index:99920;background-color:#060912;background-image:radial-gradient(circle at 18% 12%,rgba(225,29,72,0.22) 0%,rgba(15,23,42,0.92) 48%,#060912 100%);color:#f3f4f6;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;overflow:hidden;box-sizing:border-box;display:none;}",
-      "#xe-vip-root.is-open{display:block;}",
-
-      /* Locked Donor Gate — balanced centered 10-foot card */
-      ".xv-gate{position:absolute;left:0;top:0;width:1920px;height:1080px;padding:84px 120px;box-sizing:border-box;display:-webkit-flex;display:flex;-webkit-align-items:center;align-items:center;-webkit-justify-content:center;justify-content:center;}",
-      ".xv-gate-card{width:1480px;background:linear-gradient(145deg,rgba(14,20,36,0.97) 0%,rgba(22,15,34,0.97) 100%);border:1px solid rgba(251,191,36,0.34);border-radius:26px;padding:52px 58px;box-sizing:border-box;display:-webkit-flex;display:flex;-webkit-align-items:center;align-items:center;-webkit-justify-content:space-between;justify-content:space-between;box-shadow:0 32px 90px rgba(0,0,0,0.8);}",
-      ".xv-gate-left{width:865px;padding-right:44px;box-sizing:border-box;}",
-      ".xv-gate-badge{display:inline-block;padding:8px 18px;border-radius:999px;background:rgba(245,158,11,0.16);border:1px solid rgba(251,191,36,0.55);color:#fcd34d;font-size:19px;font-weight:800;letter-spacing:1px;margin-bottom:20px;}",
-      ".xv-gate-title{font-size:50px;font-weight:800;color:#ffffff;line-height:1.12;margin:0 0 18px 0;letter-spacing:-0.4px;}",
-      ".xv-gate-desc{font-size:23px;color:#cbd5e1;line-height:1.55;margin:0 0 24px 0;}",
-      ".xv-gate-perks{margin:0 0 26px 0;padding:18px 22px;list-style:none;background:rgba(15,23,42,0.72);border:1px solid rgba(148,163,184,0.18);border-radius:16px;}",
-      ".xv-gate-perks li{font-size:21px;color:#e2e8f0;margin-bottom:10px;}",
-      ".xv-gate-perks li:last-child{margin-bottom:0;}",
-      ".xv-dot-rose{color:#fb7185;font-weight:900;margin-right:10px;}",
-      ".xv-dot-cyan{color:#38bdf8;font-weight:900;margin-right:10px;}",
-      ".xv-dot-violet{color:#c084fc;font-weight:900;margin-right:10px;}",
-      ".xv-gate-idbox{background:rgba(245,158,11,0.1);border:1px solid rgba(251,191,36,0.42);border-radius:14px;padding:16px 22px;margin-bottom:24px;display:-webkit-flex;display:flex;-webkit-align-items:center;align-items:center;-webkit-justify-content:space-between;justify-content:space-between;}",
-      ".xv-gate-idlbl{font-size:20px;color:#e2e8f0;}",
-      ".xv-gate-idval{font-size:32px;font-weight:900;color:#fcd34d;letter-spacing:1.6px;font-family:monospace;}",
-      ".xv-gate-status{font-size:21px;color:#fbbf24;min-height:28px;margin-bottom:16px;font-weight:600;}",
-      ".xv-gate-actions{display:-webkit-flex;display:flex;-webkit-align-items:center;align-items:center;}",
-      ".xv-btn{display:inline-block;padding:17px 32px;border-radius:14px;font-size:22px;font-weight:800;border:2px solid transparent;cursor:pointer;margin-right:18px;transition:transform 140ms ease,border-color 140ms ease,background-color 140ms ease;}",
-      ".xv-btn-primary{background:linear-gradient(135deg,#e11d48 0%,#f43f5e 100%);color:#ffffff;border-color:rgba(253,224,71,0.5);}",
-      ".xv-btn-secondary{background:rgba(30,41,59,0.88);color:#e2e8f0;border-color:rgba(148,163,184,0.3);}",
-      ".xv-btn.is-focused{transform:translateZ(0) scale(1.05);border-color:#fde047;box-shadow:0 10px 28px rgba(244,63,94,0.58);}",
-      ".xv-btn-primary.is-focused{background:linear-gradient(135deg,#f43f5e 0%,#fb7185 100%);}",
-      ".xv-btn-secondary.is-focused{background:rgba(51,65,85,0.95);color:#ffffff;border-color:#38bdf8;box-shadow:0 8px 24px rgba(56,189,248,0.4);}",
-      ".xv-gate-right{width:430px;text-align:center;background:rgba(15,23,42,0.75);border:1px solid rgba(56,189,248,0.28);border-radius:22px;padding:30px 26px;box-sizing:border-box;-webkit-flex-shrink:0;flex-shrink:0;}",
-      ".xv-qr-wrap{width:296px;height:296px;margin:0 auto 18px auto;background:#ffffff;border-radius:18px;padding:14px;box-sizing:border-box;display:-webkit-flex;display:flex;-webkit-align-items:center;align-items:center;-webkit-justify-content:center;justify-content:center;}",
-      ".xv-qr-wrap svg,.xv-qr-wrap img{width:268px;height:268px;display:block;}",
-      ".xv-qr-handle{font-size:24px;font-weight:800;color:#38bdf8;margin-bottom:8px;}",
-      ".xv-qr-hint{font-size:19px;color:#94a3b8;line-height:1.4;}",
-
-      /* Unlocked Mini-App Shell */
-      ".xv-shell{position:absolute;left:0;top:0;width:1920px;height:1080px;padding:38px 56px 36px 56px;box-sizing:border-box;display:-webkit-flex;display:flex;-webkit-flex-direction:column;flex-direction:column;}",
-      ".xv-header{height:78px;display:-webkit-flex;display:flex;-webkit-align-items:center;align-items:center;-webkit-justify-content:space-between;justify-content:space-between;margin-bottom:22px;-webkit-flex-shrink:0;flex-shrink:0;}",
-      ".xv-brand{display:-webkit-flex;display:flex;-webkit-align-items:center;align-items:center;}",
-      ".xv-brand-title{font-size:32px;font-weight:800;color:#ffffff;letter-spacing:0.4px;margin-right:12px;}",
-      ".xv-brand-18{padding:5px 14px;border-radius:10px;background:#e11d48;color:#ffffff;font-size:22px;font-weight:900;margin-right:14px;}",
-      ".xv-brand-vip{padding:5px 14px;border-radius:999px;background:rgba(16,185,129,0.18);border:1px solid rgba(16,185,129,0.5);color:#6ee7b7;font-size:18px;font-weight:700;}",
-      ".xv-tabs{display:-webkit-flex;display:flex;-webkit-align-items:center;align-items:center;}",
-      ".xv-tab{padding:13px 26px;border-radius:14px;background:rgba(30,41,59,0.72);border:2px solid rgba(148,163,184,0.14);color:#cbd5e1;font-size:22px;font-weight:700;margin-right:14px;cursor:pointer;transition:transform 140ms ease,background-color 140ms ease,border-color 140ms ease;}",
-      ".xv-tab.is-selected{background:rgba(16,185,129,0.2);border-color:rgba(16,185,129,0.65);color:#ffffff;}",
-      ".xv-tab.is-focused{background:linear-gradient(135deg,#059669 0%,#10b981 100%);border-color:#ffffff;color:#ffffff;transform:translateZ(0) scale(1.06);box-shadow:0 0 22px rgba(16,185,129,0.55);}",
-      ".xv-exit-btn{padding:12px 24px;border-radius:14px;background:rgba(30,41,59,0.78);border:2px solid rgba(148,163,184,0.2);color:#e2e8f0;font-size:21px;font-weight:700;cursor:pointer;transition:transform 140ms ease,border-color 140ms ease,background-color 140ms ease;}",
-      ".xv-exit-btn.is-focused{background:rgba(51,65,85,0.95);border-color:#6ee7b7;color:#ffffff;transform:translateZ(0) scale(1.06);}",
-
-      /* Subbar / Filters strip */
-      ".xv-subbar{margin-bottom:18px;-webkit-flex-shrink:0;flex-shrink:0;}",
-      ".xv-section-meta{font-size:21px;color:#94a3b8;margin-bottom:8px;}",
-      ".xv-section-meta b{color:#6ee7b7;}",
-      ".xv-filter-strip{display:-webkit-flex;display:flex;-webkit-flex-wrap:nowrap;flex-wrap:nowrap;overflow-x:auto;overflow-y:hidden;padding:6px 4px 10px 4px;}",
-      ".xv-filter-strip::-webkit-scrollbar{display:none;}",
-      ".xv-chip{-webkit-flex-shrink:0;flex-shrink:0;padding:11px 22px;border-radius:999px;background:rgba(30,41,59,0.75);border:2px solid rgba(148,163,184,0.16);color:#cbd5e1;font-size:20px;font-weight:700;margin-right:12px;cursor:pointer;transition:transform 130ms ease,border-color 130ms ease,background-color 130ms ease;}",
-      ".xv-chip.is-selected{background:rgba(16,185,129,0.2);border-color:rgba(16,185,129,0.68);color:#6ee7b7;}",
-      ".xv-chip.is-focused{background:linear-gradient(135deg,#059669 0%,#10b981 100%);border-color:#ffffff;color:#ffffff;transform:translateZ(0) scale(1.06);}",
-
-      /* Scrollable Content Grid */
-      ".xv-body{-webkit-flex:1;flex:1;overflow-y:auto;overflow-x:hidden;padding:10px 8px 40px 8px;box-sizing:border-box;}",
-      ".xv-body::-webkit-scrollbar{width:8px;}",
-      ".xv-body::-webkit-scrollbar-thumb{background:rgba(148,163,184,0.28);border-radius:4px;}",
-      ".xv-grid{display:-webkit-flex;display:flex;-webkit-flex-wrap:wrap;flex-wrap:wrap;}",
-
-      /* Movie / Anime Poster Cards (5 per row inside 1792px) */
-      ".xv-card{width:332px;height:252px;margin:0 22px 24px 0;border-radius:16px;background:#0f172a;border:3px solid rgba(148,163,184,0.12);overflow:hidden;position:relative;box-sizing:border-box;cursor:pointer;transition:transform 140ms ease,border-color 140ms ease,box-shadow 140ms ease;}",
-      ".xv-card.is-row-end{margin-right:0;}",
-      ".xv-card-img{width:100%;height:190px;object-fit:cover;display:block;background:#1e293b;}",
-      ".xv-card-title{position:absolute;left:0;right:0;bottom:0;height:62px;padding:8px 14px;box-sizing:border-box;background:#0b1222;font-size:20px;font-weight:600;color:#f1f5f9;line-height:1.22;overflow:hidden;}",
-      ".xv-card-tag{position:absolute;top:10px;right:10px;padding:4px 10px;border-radius:8px;background:rgba(225,29,72,0.92);color:#ffffff;font-size:16px;font-weight:800;}",
-      ".xv-card.is-focused{transform:translateZ(0) scale(1.05);border-color:#34d399;box-shadow:0 12px 30px rgba(16,185,129,0.42);z-index:4;}",
-
-      /* Live Channel Cards (4 per row inside 1792px) */
-      ".xv-live-card{width:426px;height:142px;margin:0 22px 22px 0;border-radius:16px;background:rgba(15,23,42,0.9);border:3px solid rgba(148,163,184,0.14);padding:18px 20px;box-sizing:border-box;display:-webkit-flex;display:flex;-webkit-align-items:center;align-items:center;cursor:pointer;transition:transform 140ms ease,border-color 140ms ease,box-shadow 140ms ease;}",
-      ".xv-live-card.is-row-end{margin-right:0;}",
-      ".xv-live-logo{width:104px;height:104px;border-radius:14px;background:#070a12;object-fit:contain;margin-right:20px;-webkit-flex-shrink:0;flex-shrink:0;padding:6px;box-sizing:border-box;}",
-      ".xv-live-info{overflow:hidden;-webkit-flex:1;flex:1;}",
-      ".xv-live-name{font-size:24px;font-weight:700;color:#ffffff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-bottom:8px;}",
-      ".xv-live-sub{font-size:18px;font-weight:700;color:#34d399;}",
-      ".xv-live-card.is-focused{transform:translateZ(0) scale(1.04);border-color:#34d399;background:rgba(16,185,129,0.18);box-shadow:0 10px 28px rgba(16,185,129,0.42);z-index:4;}",
-
-      /* Split-panel Filters layout (matches #screen-filter in Movies & Series) */
-      ".xv-filter-layout{display:-webkit-flex;display:flex;height:100%;box-sizing:border-box;overflow:hidden;}",
-      ".xv-filter-sidebar{width:360px;-webkit-flex-shrink:0;flex-shrink:0;background:rgba(13,20,36,0.92);border:1px solid rgba(148,163,184,0.16);border-radius:20px;margin-right:26px;display:-webkit-flex;display:flex;-webkit-flex-direction:column;flex-direction:column;overflow:hidden;box-sizing:border-box;}",
-      ".xv-filter-sb-head{padding:20px 24px 16px 24px;border-bottom:1px solid rgba(148,163,184,0.14);font-size:21px;font-weight:800;color:#fcd34d;letter-spacing:0.3px;-webkit-flex-shrink:0;flex-shrink:0;}",
-      ".xv-filter-sb-list{-webkit-flex:1;flex:1;overflow-y:auto;overflow-x:hidden;padding:12px 14px 20px 14px;box-sizing:border-box;}",
-      ".xv-filter-sb-list::-webkit-scrollbar{width:6px;}",
-      ".xv-filter-sb-list::-webkit-scrollbar-thumb{background:rgba(148,163,184,0.28);border-radius:3px;}",
-      ".xv-filter-opt{display:block;width:100%;text-align:left;padding:14px 18px;margin-bottom:8px;border-radius:12px;background:rgba(30,41,59,0.55);border:2px solid transparent;color:#cbd5e1;font-size:20px;font-weight:700;cursor:pointer;box-sizing:border-box;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;transition:transform 130ms ease,background-color 130ms ease,border-color 130ms ease;}",
-      ".xv-filter-opt.is-selected{background:rgba(244,63,94,0.2);border-color:rgba(244,63,94,0.65);color:#ffffff;box-shadow:inset 4px 0 0 #f43f5e;}",
-      ".xv-filter-opt.is-focused{background:linear-gradient(135deg,#e11d48 0%,#f43f5e 100%);border-color:#fde047;color:#ffffff;transform:translateZ(0) scale(1.03);}",
-      ".xv-filter-results{-webkit-flex:1;flex:1;display:-webkit-flex;display:flex;-webkit-flex-direction:column;flex-direction:column;overflow:hidden;box-sizing:border-box;}",
-      ".xv-filter-res-head{padding:4px 6px 14px 6px;font-size:22px;font-weight:700;color:#cbd5e1;-webkit-flex-shrink:0;flex-shrink:0;}",
-      ".xv-filter-res-head b{color:#fcd34d;}",
-      ".xv-filter-res-scroll{-webkit-flex:1;flex:1;overflow-y:auto;overflow-x:hidden;padding:6px 6px 36px 6px;box-sizing:border-box;}",
-      ".xv-filter-res-scroll::-webkit-scrollbar{width:8px;}",
-      ".xv-filter-res-scroll::-webkit-scrollbar-thumb{background:rgba(148,163,184,0.28);border-radius:4px;}",
-      ".xv-fcard{width:326px;height:248px;margin:0 20px 22px 0;border-radius:16px;background:#0f172a;border:3px solid rgba(148,163,184,0.12);overflow:hidden;position:relative;box-sizing:border-box;cursor:pointer;transition:transform 140ms ease,border-color 140ms ease,box-shadow 140ms ease;}",
-      ".xv-fcard.is-row-end{margin-right:0;}",
-      ".xv-fcard.is-focused{transform:translateZ(0) scale(1.05);border-color:#fde047;box-shadow:0 12px 28px rgba(244,63,94,0.45);z-index:4;}",
-
-      /* Internal +18 Live Channel Drawer Overlay (over playing video) */
-      "#xe-vip-drawer{position:absolute;left:0;top:0;width:1920px;height:1080px;z-index:99950;background:linear-gradient(90deg,rgba(6,9,18,0.94) 0%,rgba(6,9,18,0.82) 34%,rgba(6,9,18,0.15) 68%,rgba(6,9,18,0) 100%);display:none;box-sizing:border-box;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;}",
-      "#xe-vip-drawer.is-open{display:block;}",
-      ".xv-drw-panel{position:absolute;left:0;top:0;width:580px;height:1080px;background:rgba(10,15,28,0.96);border-right:1px solid rgba(244,63,94,0.35);padding:38px 28px 34px 36px;box-sizing:border-box;display:-webkit-flex;display:flex;-webkit-flex-direction:column;flex-direction:column;box-shadow:16px 0 60px rgba(0,0,0,0.75);}",
-      ".xv-drw-head{margin-bottom:18px;padding-bottom:16px;border-bottom:1px solid rgba(148,163,184,0.18);-webkit-flex-shrink:0;flex-shrink:0;}",
-      ".xv-drw-title{font-size:30px;font-weight:800;color:#ffffff;margin-bottom:6px;}",
-      ".xv-drw-sub{font-size:18px;color:#94a3b8;}",
-      ".xv-drw-sub b{color:#38bdf8;}",
-      ".xv-drw-list{-webkit-flex:1;flex:1;overflow-y:auto;overflow-x:hidden;padding-right:6px;}",
-      ".xv-drw-list::-webkit-scrollbar{width:6px;}",
-      ".xv-drw-list::-webkit-scrollbar-thumb{background:rgba(148,163,184,0.32);border-radius:3px;}",
-      ".xv-drw-row{display:-webkit-flex;display:flex;-webkit-align-items:center;align-items:center;padding:12px 16px;margin-bottom:10px;border-radius:14px;background:rgba(30,41,59,0.52);border:2px solid transparent;cursor:pointer;box-sizing:border-box;transition:transform 120ms ease,background-color 120ms ease,border-color 120ms ease;}",
-      ".xv-drw-row.is-current{background:rgba(244,63,94,0.2);border-color:rgba(244,63,94,0.55);}",
-      ".xv-drw-row.is-focused{background:linear-gradient(135deg,#e11d48 0%,#f43f5e 100%);border-color:#fde047;transform:translateZ(0) scale(1.03);}",
-      ".xv-drw-num{width:46px;font-size:20px;font-weight:800;color:#fcd34d;-webkit-flex-shrink:0;flex-shrink:0;}",
-      ".xv-drw-logo{width:54px;height:54px;border-radius:10px;background:#070a12;object-fit:contain;margin-right:16px;-webkit-flex-shrink:0;flex-shrink:0;padding:4px;box-sizing:border-box;}",
-      ".xv-drw-name{font-size:22px;font-weight:700;color:#ffffff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;-webkit-flex:1;flex:1;}",
-      ".xv-drw-now{font-size:15px;font-weight:800;color:#6ee7b7;margin-left:10px;-webkit-flex-shrink:0;flex-shrink:0;}",
-
-      /* Load more & empty/loading states */
-      ".xv-more-wrap{width:100%;text-align:center;padding:18px 0 10px 0;}",
-      ".xv-empty{width:100%;text-align:center;padding:120px 40px;font-size:26px;color:#94a3b8;}"
-    ].join("\n");
+    if (d.getElementById("xe-vip-styles")) return;
     var st = d.createElement("style");
     st.id = "xe-vip-styles";
-    st.type = "text/css";
-    st.textContent = css;
-    (d.head || d.documentElement).appendChild(st);
+    st.textContent = [
+      /* Tarjeta de entrada en Configuración -> Contenido adulto (mismo estilo Xuper normal) */
+      ".xv-settings-cr { position:relative; width:100%; max-width:980px; margin:20px 0 0 0; padding:38px 42px; border-radius:12px 24px 12px 24px; background:linear-gradient(180deg,#181c26 0%,#10141e 100%); border:1.5px solid rgba(255,255,255,0.12); box-sizing:border-box; box-shadow:0 18px 44px rgba(0,0,0,0.45); }",
+      ".xv-cr-badge { display:inline-block; padding:6px 16px; border-radius:6px 14px 6px 14px; background:rgba(16,185,129,0.16); border:1px solid rgba(52,211,153,0.4); color:#6ee7b7; font-size:18px; font-weight:800; letter-spacing:1.2px; text-transform:uppercase; margin-bottom:16px; }",
+      ".xv-cr-title { font-size:36px; font-weight:800; color:#f8fafc; margin:0 0 12px 0; line-height:1.15; letter-spacing:-0.02em; }",
+      ".xv-cr-desc { font-size:23px; color:#cbd5e1; line-height:1.45; margin:0 0 28px 0; max-width:860px; }",
+      ".xv-cr-open-btn { display:inline-block; padding:16px 36px; border-radius:8px 18px 8px 18px; background:rgba(255,255,255,0.08); border:1.5px solid rgba(255,255,255,0.22); color:#ffffff; font-size:24px; font-weight:800; cursor:pointer; -webkit-transition:-webkit-transform .15s ease; transition:transform .15s ease; }",
+      ".xv-cr-open-btn.is-focused { background:linear-gradient(135deg,#059669 0%,#10b981 100%) !important; color:#ffffff !important; border-color:#ffffff !important; -webkit-transform:translateZ(0) scale(1.04); transform:translateZ(0) scale(1.04); box-shadow:0 8px 24px rgba(16,185,129,0.45) !important; }",
+      ".xv-cr-note { margin-top:20px; font-size:20px; color:#94a3b8; line-height:1.4; }",
+
+      /* Contenedor principal de Contenido +18 (réplica fiel de #screen-home) */
+      "#xe-vip-root { position:fixed; left:0; top:0; width:1920px; height:1080px; z-index:9400; display:none; background:#0b0d12; color:#f5f5f7; font-family:'Figtree',-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif; overflow:hidden; }",
+      "#xe-vip-root.is-open { display:block; }",
+
+      /* Brand logo arriba a la izquierda (igual a .home-brand-logo) */
+      ".xv-brand { position:absolute; left:52px; top:28px; height:76px; z-index:120; pointer-events:none; display:-webkit-box; display:flex; -webkit-box-align:center; align-items:center; }",
+      ".xv-brand img { height:68px; width:auto; object-fit:contain; }",
+      ".xv-brand-pill { margin-left:14px; padding:5px 14px; border-radius:6px 14px 6px 14px; background:rgba(16,185,129,0.16); border:1px solid rgba(52,211,153,0.45); color:#6ee7b7; font-size:19px; font-weight:800; letter-spacing:0.8px; }",
+
+      /* Fondo degradado cuando se expande la barra lateral (igual a .home-sidebar-bg) */
+      ".xv-sidebar-bg { position:absolute; left:0; top:0; width:560px; height:1080px; background:linear-gradient(90deg,rgba(11,13,18,0.98) 0%,rgba(11,13,18,0.92) 55%,rgba(11,13,18,0) 100%); z-index:95; opacity:0; pointer-events:none; -webkit-transition:opacity .18s ease; transition:opacity .18s ease; }",
+      ".xv-sidebar-bg.is-on { opacity:1; }",
+
+      /* Barra lateral izquierda retráctil (idéntica a .home-tabs) */
+      ".xv-tabs { position:absolute; left:0; top:160px; width:354px; height:560px; z-index:100; display:-webkit-box; display:flex; -webkit-box-orient:vertical; flex-direction:column; }",
+      ".xv-tabs.is-collapsed { width:110px; }",
+      ".xv-tab-item { position:relative; height:80px; width:331px; z-index:102; flex-shrink:0; cursor:pointer; }",
+      ".xv-tabs.is-collapsed .xv-tab-item { width:110px; }",
+      ".xv-tab-pill { position:absolute; left:40px; top:-2px; width:291px; height:81px; border-radius:12px; background:linear-gradient(90deg,#059669 0%,#10b981 58%,#34d399 100%); box-shadow:0 6px 22px rgba(16,185,129,0.38); display:none; }",
+      ".xv-tab-item.is-focused .xv-tab-pill { display:block; }",
+      ".xv-tab-icon { position:absolute; left:78px; top:23px; width:33px; height:33px; color:#8e95a3; }",
+      ".xv-tab-icon svg { width:33px; height:33px; display:block; }",
+      ".xv-tab-item.is-selected .xv-tab-icon { color:#10b981; }",
+      ".xv-tab-item.is-focused .xv-tab-icon { color:#ffffff; }",
+      ".xv-tab-title { position:absolute; left:121px; top:0; width:200px; height:80px; font-size:29px; font-weight:600; letter-spacing:-0.015em; line-height:80px; text-align:left; color:#b9b9b9; white-space:nowrap; overflow:hidden; }",
+      ".xv-tab-item.is-selected .xv-tab-title { color:#ffffff; font-weight:700; }",
+      ".xv-tab-item.is-focused .xv-tab-title { color:#ffffff; font-weight:700; }",
+      ".xv-tabs.is-collapsed .xv-tab-title { display:none; }",
+      ".xv-tabs.is-collapsed .xv-tab-pill { display:none; }",
+      ".xv-tab-sep { width:56px; height:1px; background:rgba(255,255,255,0.1); margin:16px 0 16px 68px; }",
+
+      /* Área de páginas principal (a la derecha de la barra colapsada) */
+      ".xv-pages { position:absolute; left:126px; top:0; right:0; bottom:0; overflow:hidden; box-sizing:border-box; }",
+      ".xv-page-wrap { width:100%; height:100%; padding:36px 52px 24px 24px; box-sizing:border-box; display:-webkit-box; display:flex; -webkit-box-orient:vertical; flex-direction:column; }",
+
+      /* Encabezado de sección (idéntico a .filter-header) */
+      ".xv-sec-header { display:-webkit-box; display:flex; -webkit-box-align:center; align-items:center; -webkit-box-pack:justify; justify-content:space-between; height:60px; margin-bottom:22px; flex-shrink:0; }",
+      ".xv-sec-head-left { display:-webkit-box; display:flex; -webkit-box-align:center; align-items:center; }",
+      ".xv-sec-icon { width:34px; height:34px; margin-right:16px; color:#34d399; display:-webkit-box; display:flex; -webkit-box-align:center; align-items:center; -webkit-box-pack:center; justify-content:center; }",
+      ".xv-sec-icon svg { width:100%; height:100%; display:block; }",
+      ".xv-sec-title { font-size:36px; font-weight:800; color:#ffffff; margin:0; letter-spacing:-0.02em; }",
+      ".xv-sec-count { margin-left:18px; padding:6px 18px; border-radius:6px 14px 6px 14px; background:rgba(16,185,129,0.16); border:1px solid rgba(52,211,153,0.4); color:#6ee7b7; font-size:20px; font-weight:700; }",
+
+      /* Scroll de catálogo */
+      ".xv-scroll { flex:1; overflow-y:auto; overflow-x:hidden; padding:12px 12px 48px 12px; box-sizing:border-box; scrollbar-width:none; }",
+      ".xv-scroll::-webkit-scrollbar { display:none; }",
+
+      /* Cuadrícula de pósters (5 columnas exactas estilo Xuper normal .poster) */
+      ".xv-grid { display:-webkit-box; display:flex; flex-wrap:wrap; }",
+      ".xv-card { position:relative; width:306px; height:432px; margin:0 26px 28px 0; border-radius:8px 18px 8px 18px; background:#10151f; overflow:hidden; cursor:pointer; box-sizing:border-box; -webkit-transition:-webkit-transform .18s ease, box-shadow .18s ease; transition:transform .18s ease, box-shadow .18s ease; }",
+      ".xv-card:nth-child(5n) { margin-right:0; }",
+      ".xv-card .p-img { position:absolute; left:0; top:0; width:100%; height:calc(100% - 48px); object-fit:cover; background:#10151f; display:block; }",
+      ".xv-card .p-title { position:absolute; left:0; right:0; bottom:0; height:48px; padding:0 14px; font-size:22px; line-height:48px; font-weight:600; color:#e5e7eb; background:#10151f; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; text-align:center; }",
+      ".xv-card.is-focused { -webkit-transform:translateZ(0) scale(1.045); transform:translateZ(0) scale(1.045); z-index:40; box-shadow:0 12px 28px rgba(0,0,0,0.72), 0 0 0 3.5px #10b981; }",
+      ".xv-card.is-focused .p-title { color:#ffffff; background:#151d2b; }",
+
+      /* Cuadrícula de canales en vivo (estilo Xuper normal .pc-row en tarjetas limpias) */
+      ".xv-live-grid { display:-webkit-box; display:flex; flex-wrap:wrap; }",
+      ".xv-ch-card { position:relative; width:394px; height:106px; margin:0 22px 20px 0; padding:0 22px; border-radius:8px 18px 8px 18px; background:linear-gradient(180deg,#181c26 0%,#10141e 100%); border:1.5px solid rgba(255,255,255,0.10); display:-webkit-box; display:flex; -webkit-box-align:center; align-items:center; box-sizing:border-box; cursor:pointer; -webkit-transition:-webkit-transform .16s ease; transition:transform .16s ease; }",
+      ".xv-ch-card:nth-child(4n) { margin-right:0; }",
+      ".xv-ch-card.is-focused { background:linear-gradient(90deg,rgba(14,110,62,0.88) 0%,rgba(10,56,36,0.78) 100%); border-color:#34d399; -webkit-transform:translateZ(0) scale(1.03); transform:translateZ(0) scale(1.03); box-shadow:0 10px 26px rgba(0,0,0,0.55); z-index:20; }",
+      ".xv-ch-num { width:48px; font-size:26px; font-weight:700; color:#f5a623; margin-right:12px; flex-shrink:0; font-variant-numeric:tabular-nums; }",
+      ".xv-ch-logo { width:68px; height:48px; object-fit:contain; margin-right:16px; flex-shrink:0; }",
+      ".xv-ch-info { flex:1; min-width:0; }",
+      ".xv-ch-name { font-size:23px; font-weight:700; color:#f5f5f7; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }",
+      ".xv-ch-sub { display:inline-block; margin-top:4px; padding:2px 10px; border-radius:999px; background:rgba(48,209,88,0.15); border:1px solid rgba(48,209,88,0.35); color:#4ade80; font-size:14px; font-weight:700; letter-spacing:0.4px; }",
+
+      /* Botón cargar más */
+      ".xv-more-wrap { width:100%; text-align:center; padding:12px 0 36px 0; }",
+      ".xv-more-btn { display:inline-block; padding:14px 40px; border-radius:8px 18px 8px 18px; background:rgba(255,255,255,0.08); border:1.5px solid rgba(255,255,255,0.18); color:#e2e8f0; font-size:22px; font-weight:700; cursor:pointer; }",
+      ".xv-more-btn.is-focused { background:linear-gradient(135deg,#059669 0%,#10b981 100%); color:#ffffff; border-color:#ffffff; -webkit-transform:translateZ(0) scale(1.05); transform:translateZ(0) scale(1.05); box-shadow:0 6px 20px rgba(16,185,129,0.45); }",
+
+      /* ================================================================
+       * FILTROS DE CATÁLOGO +18 (Réplica exacta de #screen-filter)
+       * ================================================================ */
+      ".xv-flt-body { display:-webkit-box; display:flex; flex:1; overflow:hidden; }",
+      ".xv-flt-card { width:340px; height:100%; margin-right:30px; border-radius:12px 24px 12px 24px; overflow:hidden; border:1.5px solid rgba(255,255,255,0.16); background:rgba(24,27,34,0.92); box-shadow:0 20px 50px rgba(0,0,0,0.55); display:-webkit-box; display:flex; -webkit-box-orient:vertical; flex-direction:column; flex-shrink:0; box-sizing:border-box; padding:18px 16px; }",
+      ".xv-flt-col-title { font-size:18px; font-weight:800; color:#7dd3fc; text-transform:uppercase; letter-spacing:0.8px; padding:4px 8px 12px 8px; border-bottom:1px solid rgba(255,255,255,0.08); margin-bottom:10px; flex-shrink:0; }",
+      ".xv-flt-list { flex:1; overflow-y:auto; overflow-x:hidden; scrollbar-width:none; padding:2px 2px 12px 2px; }",
+      ".xv-flt-list::-webkit-scrollbar { display:none; }",
+      ".xv-flt-pill { width:100%; padding:12px 14px; margin-bottom:8px; border-radius:6px 14px 6px 14px; background:rgba(255,255,255,0.025); border:1px solid rgba(255,255,255,0.06); color:#cbd5e1; font-size:20px; font-weight:700; cursor:pointer; display:-webkit-box; display:flex; -webkit-box-align:center; align-items:center; -webkit-box-pack:justify; justify-content:space-between; box-sizing:border-box; -webkit-transition:-webkit-transform .14s ease; transition:transform .14s ease; }",
+      ".xv-flt-pill-lbl { white-space:nowrap; overflow:hidden; text-overflow:ellipsis; flex:1; }",
+      ".xv-flt-pill-chk { display:none; width:22px; height:22px; margin-left:8px; border-radius:4px 8px 4px 8px; background:#34d399; color:#021208; font-size:14px; font-weight:800; -webkit-box-align:center; align-items:center; -webkit-box-pack:center; justify-content:center; flex-shrink:0; }",
+      ".xv-flt-pill.is-selected { background:rgba(255,255,255,0.06); border-color:rgba(255,255,255,0.14); color:#ffffff; }",
+      ".xv-flt-pill.is-selected .xv-flt-pill-chk { display:-webkit-box; display:flex; }",
+      ".xv-flt-pill.is-focused { background:linear-gradient(135deg,#059669 0%,#10b981 100%); color:#ffffff; border-color:#ffffff; -webkit-transform:translateZ(0) scale(1.03); transform:translateZ(0) scale(1.03); box-shadow:0 6px 18px rgba(16,185,129,0.4); }",
+      ".xv-flt-pill.is-selected.is-focused .xv-flt-pill-chk { background:#021208; color:#34d399; }",
+      ".xv-flt-res-wrap { flex:1; height:100%; overflow-y:auto; overflow-x:hidden; padding:10px 10px 44px 10px; box-sizing:border-box; scrollbar-width:none; }",
+      ".xv-flt-res-wrap::-webkit-scrollbar { display:none; }",
+      ".xv-flt-grid { display:-webkit-box; display:flex; flex-wrap:wrap; }",
+      ".xv-fcard { position:relative; width:306px; height:430px; margin:0 24px 26px 0; border-radius:8px 18px 8px 18px; background:#10151f; overflow:hidden; cursor:pointer; box-sizing:border-box; -webkit-transition:-webkit-transform .18s ease, box-shadow .18s ease; transition:transform .18s ease, box-shadow .18s ease; }",
+      ".xv-fcard:nth-child(4n) { margin-right:0; }",
+      ".xv-fcard .p-img { position:absolute; left:0; top:0; width:100%; height:calc(100% - 46px); object-fit:cover; background:#10151f; display:block; }",
+      ".xv-fcard .p-title { position:absolute; left:0; right:0; bottom:0; height:46px; padding:0 12px; font-size:21px; line-height:46px; font-weight:600; color:#e5e7eb; background:#10151f; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; text-align:center; }",
+      ".xv-fcard.is-focused { -webkit-transform:translateZ(0) scale(1.04); transform:translateZ(0) scale(1.04); z-index:40; box-shadow:0 12px 28px rgba(0,0,0,0.72), 0 0 0 3.5px #10b981; }",
+      ".xv-fcard.is-focused .p-title { color:#ffffff; background:#151d2b; }",
+      ".xv-reset-btn { background:rgba(255,255,255,0.08); border:1.5px solid rgba(255,255,255,0.16); border-radius:8px 18px 8px 18px; color:#e2e8f0; font-size:21px; font-weight:700; padding:12px 24px; cursor:pointer; display:-webkit-box; display:flex; -webkit-box-align:center; align-items:center; }",
+      ".xv-reset-btn svg { width:22px; height:22px; margin-right:10px; display:block; }",
+      ".xv-reset-btn.is-focused { background:linear-gradient(135deg,#059669 0%,#10b981 100%); color:#ffffff; border-color:#ffffff; -webkit-transform:translateZ(0) scale(1.05); transform:translateZ(0) scale(1.05); box-shadow:0 6px 20px rgba(16,185,129,0.45); }",
+
+      /* ================================================================
+       * PANTALLA DE DETALLES CON PORTADA (Réplica fiel de #screen-detail)
+       * ================================================================ */
+      "#xe-vip-detail { position:absolute; left:0; top:0; width:1920px; height:1080px; z-index:250; display:none; background:#0b0d12; overflow:hidden; }",
+      "#xe-vip-detail.is-open { display:block; }",
+      ".xv-det-bg { position:absolute; left:0; top:0; width:1920px; height:1080px; object-fit:cover; opacity:0.22; }",
+      ".xv-det-vignette { position:absolute; left:0; top:0; width:1920px; height:1080px; background:linear-gradient(90deg,rgba(11,13,18,0.98) 0%,rgba(11,13,18,0.92) 56%,rgba(11,13,18,0.62) 100%), linear-gradient(180deg,rgba(11,13,18,0.35) 0%,rgba(11,13,18,0.95) 100%); }",
+      ".xv-det-left { position:absolute; left:92px; top:96px; width:1080px; z-index:5; }",
+      ".xv-det-badge { display:inline-block; padding:6px 16px; border-radius:6px 14px 6px 14px; background:rgba(16,185,129,0.16); border:1px solid rgba(52,211,153,0.45); color:#6ee7b7; font-size:19px; font-weight:800; letter-spacing:0.8px; margin-bottom:18px; }",
+      ".xv-det-titlewrap { display:-webkit-box; display:flex; -webkit-box-align:end; align-items:flex-end; }",
+      ".xv-det-title { font-size:54px; line-height:64px; font-weight:800; color:#ffffff; max-width:940px; max-height:192px; overflow:hidden; letter-spacing:-0.02em; }",
+      ".xv-det-score { padding-left:16px; padding-bottom:6px; font-size:36px; line-height:42px; font-weight:800; color:#ffaa00; white-space:nowrap; }",
+      ".xv-det-meta { margin-top:20px; font-size:27px; line-height:36px; font-weight:700; color:#94a3b8; }",
+      ".xv-det-row { margin-top:16px; font-size:26px; line-height:36px; color:#cbd5e1; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }",
+      ".xv-det-row b { color:#858d94; margin-right:10px; }",
+      ".xv-det-genres { display:-webkit-box; display:flex; flex-wrap:wrap; margin-top:20px; }",
+      ".xv-det-chip { height:38px; padding:0 16px; margin:0 10px 10px 0; font-size:22px; line-height:36px; font-weight:600; color:#e2e8f0; border:1px solid rgba(255,255,255,0.28); border-radius:999px; background:rgba(255,255,255,0.06); }",
+      ".xv-det-syn { margin-top:24px; font-size:27px; line-height:40px; color:#e2e8f0; max-width:1020px; max-height:240px; overflow:hidden; }",
+      ".xv-det-btns { margin-top:40px; display:-webkit-box; display:flex; -webkit-box-align:center; align-items:center; }",
+      ".xv-det-btn { height:72px; padding:0 40px; margin-right:24px; border-radius:8px 18px 8px 18px; background:rgba(255,255,255,0.10); border:1.5px solid rgba(255,255,255,0.20); color:#ffffff; font-size:26px; font-weight:800; display:-webkit-box; display:flex; -webkit-box-align:center; align-items:center; cursor:pointer; -webkit-transition:-webkit-transform .15s ease; transition:transform .15s ease; }",
+      ".xv-det-btn svg { width:26px; height:26px; margin-right:12px; display:block; }",
+      ".xv-det-btn.is-focused { background:linear-gradient(135deg,#059669 0%,#10b981 100%); border-color:#ffffff; color:#ffffff; -webkit-transform:translateZ(0) scale(1.05); transform:translateZ(0) scale(1.05); box-shadow:0 10px 28px rgba(16,185,129,0.48); }",
+      ".xv-det-poster-wrap { position:absolute; right:100px; top:120px; width:460px; height:670px; z-index:5; border-radius:12px 24px 12px 24px; overflow:hidden; background:#10151f; border:1.5px solid rgba(255,255,255,0.16); box-shadow:0 28px 70px rgba(0,0,0,0.82); }",
+      ".xv-det-poster { width:100%; height:100%; object-fit:cover; display:block; }",
+      ".xv-det-hint { position:absolute; left:92px; bottom:56px; font-size:22px; color:#94a3b8; z-index:5; }",
+
+      /* ================================================================
+       * LISTADO INTERNO DE CANALES +18 (Réplica exacta de #player-channels)
+       * ================================================================ */
+      "#xe-vip-drawer { position:fixed; left:0; top:0; width:1320px; height:1080px; z-index:9600; display:none; background:linear-gradient(90deg,rgba(16,17,21,0.90) 0%,rgba(20,21,26,0.80) 70%,rgba(20,21,26,0.42) 88%,rgba(20,21,26,0) 100%); font-family:'Figtree',-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif; }",
+      "#xe-vip-drawer.is-open { display:block; }",
+      ".xv-drw-panel { position:absolute; left:0; top:0; width:1060px; height:1080px; padding:26px 48px 36px 48px; box-sizing:border-box; display:-webkit-box; display:flex; -webkit-box-orient:vertical; flex-direction:column; }",
+      ".xv-drw-head { display:-webkit-box; display:flex; -webkit-box-align:baseline; align-items:baseline; -webkit-box-pack:justify; justify-content:space-between; height:64px; margin-bottom:18px; flex-shrink:0; }",
+      ".xv-drw-title { font-size:40px; font-weight:700; letter-spacing:-0.6px; color:#f5f5f7; text-shadow:0 2px 6px rgba(0,0,0,0.7); }",
+      ".xv-drw-sub { font-size:22px; font-weight:600; color:#94a3b8; }",
+      ".xv-drw-sub b { color:#34d399; }",
+      ".xv-drw-list { flex:1; overflow-y:auto; overflow-x:hidden; padding:4px 8px 24px 0; scrollbar-width:none; }",
+      ".xv-drw-list::-webkit-scrollbar { display:none; }",
+      ".xv-drw-row { position:relative; width:100%; height:80px; margin-bottom:8px; padding:0 22px; border:1.5px solid transparent; border-bottom:1px solid rgba(255,255,255,0.08); background:transparent; display:-webkit-box; display:flex; -webkit-box-align:center; align-items:center; box-sizing:border-box; cursor:pointer; -webkit-transition:-webkit-transform .14s ease; transition:transform .14s ease; }",
+      ".xv-drw-row.is-current { border-radius:14px; background:rgba(48,209,88,0.08); border:1px solid rgba(48,209,88,0.24); }",
+      ".xv-drw-row.is-focused { border-radius:14px; background:linear-gradient(90deg,rgba(14,110,62,0.86) 0%,rgba(10,56,36,0.70) 100%); border:1.5px solid #34d399; box-shadow:inset 0 1px 0 rgba(255,255,255,0.16), 0 4px 12px rgba(0,0,0,0.36); -webkit-transform:translateZ(0) scale(1.01); transform:translateZ(0) scale(1.01); }",
+      ".xv-drw-logo-box { width:72px; height:46px; margin-right:18px; flex-shrink:0; display:-webkit-box; display:flex; -webkit-box-align:center; align-items:center; -webkit-box-pack:center; justify-content:center; }",
+      ".xv-drw-logo { max-width:100%; max-height:100%; object-fit:contain; }",
+      ".xv-drw-num { width:64px; margin-right:16px; flex-shrink:0; font-size:32px; line-height:44px; font-weight:600; color:#f5a623; font-variant-numeric:tabular-nums; text-shadow:0 1px 3px rgba(0,0,0,0.7); }",
+      ".xv-drw-name { flex:1; min-width:0; font-size:31px; line-height:42px; font-weight:500; color:#f5f5f7; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; text-shadow:0 1px 3px rgba(0,0,0,0.7); }",
+      ".xv-drw-row.is-focused .xv-drw-name, .xv-drw-row.is-current .xv-drw-name { color:#ffffff; font-weight:600; }",
+      ".xv-drw-now { display:-webkit-inline-box; display:inline-flex; -webkit-box-align:center; align-items:center; padding:5px 12px; margin-left:14px; border-radius:999px; background:rgba(48,209,88,0.16); border:1px solid rgba(48,209,88,0.36); color:#4ade80; font-size:16px; font-weight:700; letter-spacing:0.5px; flex-shrink:0; }",
+      ".xv-drw-dot { display:inline-block; width:8px; height:8px; border-radius:50%; background:#30d158; margin-right:7px; }",
+
+      /* Pantalla de bloqueo para usuarios no donadores (mismo estilo oscuro/esmeralda Xuper) */
+      ".xv-lock-wrap { width:1920px; height:1080px; display:-webkit-box; display:flex; -webkit-box-align:center; align-items:center; -webkit-box-pack:center; justify-content:center; padding:60px; box-sizing:border-box; }",
+      ".xv-lock-card { width:1120px; padding:56px 64px; border-radius:12px 24px 12px 24px; background:linear-gradient(180deg,#181c26 0%,#10141e 100%); border:1.5px solid rgba(255,255,255,0.14); box-shadow:0 28px 80px rgba(0,0,0,0.75); }",
+      ".xv-lock-badge { display:inline-block; padding:8px 18px; border-radius:6px 14px 6px 14px; background:rgba(16,185,129,0.16); border:1px solid rgba(52,211,153,0.45); color:#6ee7b7; font-size:19px; font-weight:800; letter-spacing:1.2px; text-transform:uppercase; margin-bottom:20px; }",
+      ".xv-lock-title { font-size:44px; font-weight:800; color:#ffffff; margin:0 0 18px 0; line-height:1.15; letter-spacing:-0.02em; }",
+      ".xv-lock-desc { font-size:25px; color:#e2e8f0; line-height:1.55; margin:0 0 26px 0; }",
+      ".xv-lock-box { padding:24px 28px; border-radius:8px 18px 8px 18px; background:rgba(255,255,255,0.04); border:1px solid rgba(255,255,255,0.10); margin-bottom:26px; }",
+      ".xv-lock-box-title { font-size:20px; font-weight:800; color:#34d399; text-transform:uppercase; letter-spacing:1px; margin-bottom:10px; }",
+      ".xv-lock-box-text { font-size:23px; color:#f1f5f9; line-height:1.5; }",
+      ".xv-lock-err { font-size:21px; color:#fca5a5; margin-bottom:18px; }",
+      ".xv-lock-btn { display:inline-block; padding:16px 38px; border-radius:8px 18px 8px 18px; background:rgba(255,255,255,0.10); border:1.5px solid rgba(255,255,255,0.22); color:#ffffff; font-size:24px; font-weight:800; cursor:pointer; }",
+      ".xv-lock-btn.is-focused { background:linear-gradient(135deg,#059669 0%,#10b981 100%); border-color:#ffffff; -webkit-transform:translateZ(0) scale(1.05); transform:translateZ(0) scale(1.05); box-shadow:0 8px 24px rgba(16,185,129,0.45); }",
+
+      ".xv-empty { padding:80px 30px; text-align:center; font-size:26px; color:#94a3b8; width:100%; }"
+    ].join("\n");
+    d.head.appendChild(st);
   }
 
   function ensureRoot() {
@@ -213,566 +274,557 @@
     _rootEl.id = "xe-vip-root";
     var parent = d.getElementById("app") || d.body;
     parent.appendChild(_rootEl);
-    _rootEl.addEventListener("click", function (ev) {
-      var target = ev.target;
-      while (target && target !== _rootEl) {
-        if (target.classList && target.classList.contains("xv-focusable")) {
-          setFocus(target);
-          if (typeof target._activate === "function") target._activate();
-          break;
-        }
-        target = target.parentNode;
-      }
-    });
     return _rootEl;
+  }
+
+  function syncSidebarState(target) {
+    if (!_tabsEl || !_sidebarBgEl) return;
+    var inTabs = !!(target && _tabsEl.contains(target));
+    _tabsEl.classList.toggle("is-collapsed", !inTabs);
+    _sidebarBgEl.classList.toggle("is-on", inTabs);
+  }
+
+  function setFocus(target) {
+    if (!target) return;
+    if (_focusEl && _focusEl !== target) _focusEl.classList.remove("is-focused");
+    _focusEl = target;
+    _focusEl.classList.add("is-focused");
+    if (!_detailOpen) syncSidebarState(target);
+    try {
+      var scrollParent = target.closest ? target.closest(".xv-scroll, .xv-flt-list, .xv-flt-res-wrap") : null;
+      if (scrollParent) {
+        var r = target.getBoundingClientRect();
+        var pr = scrollParent.getBoundingClientRect();
+        if (r.top < pr.top + 18) scrollParent.scrollTop = Math.max(0, scrollParent.scrollTop - (pr.top + 28 - r.top));
+        else if (r.bottom > pr.bottom - 18) scrollParent.scrollTop += (r.bottom - pr.bottom + 36);
+      }
+    } catch (_) {}
   }
 
   function getFocusableList() {
     if (!_rootEl) return [];
-    var all = _rootEl.querySelectorAll(".xv-focusable");
+    var scope = (_detailOpen && _detailEl) ? _detailEl : _rootEl;
+    var nodes = scope.querySelectorAll(".xv-focusable");
     var out = [];
-    for (var i = 0; i < all.length; i++) {
-      var r = all[i].getBoundingClientRect();
-      if (r.width > 1 && r.height > 1) out.push(all[i]);
+    for (var i = 0; i < nodes.length; i++) {
+      var n = nodes[i];
+      if (!n || n.offsetParent === null) continue;
+      if (!_detailOpen && _detailEl && _detailEl.contains(n)) continue;
+      var rect = n.getBoundingClientRect();
+      if (rect.width > 1 && rect.height > 1) out.push(n);
     }
     return out;
-  }
-
-  function setFocus(node) {
-    if (!node) return;
-    if (_focusEl && _focusEl !== node) _focusEl.classList.remove("is-focused");
-    _focusEl = node;
-    _focusEl.classList.add("is-focused");
-    try {
-      var scrollContainers = [
-        _rootEl ? _rootEl.querySelector(".xv-body") : null,
-        _rootEl ? _rootEl.querySelector(".xv-filter-sb-list") : null,
-        _rootEl ? _rootEl.querySelector(".xv-filter-res-scroll") : null
-      ];
-      for (var si = 0; si < scrollContainers.length; si++) {
-        var box = scrollContainers[si];
-        if (box && box.contains(node)) {
-          var top = node.offsetTop;
-          var h = node.offsetHeight;
-          if (top < box.scrollTop + 20) box.scrollTop = Math.max(0, top - 24);
-          else if (top + h > box.scrollTop + box.clientHeight - 20) {
-            box.scrollTop = top + h - box.clientHeight + 28;
-          }
-        }
-      }
-    } catch (_) {}
   }
 
   function moveFocus(dir) {
     var list = getFocusableList();
     if (!list.length) return;
-    if (!_focusEl || list.indexOf(_focusEl) === -1) {
+    if (!_focusEl || list.indexOf(_focusEl) < 0) {
       setFocus(list[0]);
       return;
     }
+
+    // Si estamos en la barra lateral izquierda: arriba/abajo solo dentro de la barra; derecha salta al contenido
+    if (!_detailOpen && _tabsEl && _tabsEl.contains(_focusEl)) {
+      var tabNodes = _tabsEl.querySelectorAll(".xv-focusable");
+      var tabIdx = -1;
+      for (var t = 0; t < tabNodes.length; t++) if (tabNodes[t] === _focusEl) tabIdx = t;
+      if (dir === "up" && tabIdx > 0) { setFocus(tabNodes[tabIdx - 1]); return; }
+      if (dir === "down" && tabIdx < tabNodes.length - 1) { setFocus(tabNodes[tabIdx + 1]); return; }
+      if (dir === "right" && _pagesEl) {
+        var firstContent = _pagesEl.querySelector(".xv-focusable");
+        if (firstContent) { setFocus(firstContent); return; }
+      }
+      return;
+    }
+
     var cur = _focusEl.getBoundingClientRect();
     var cx = cur.left + cur.width / 2;
     var cy = cur.top + cur.height / 2;
     var best = null;
-    var bestScore = 1e12;
+    var bestScore = 1e9;
+    var inPages = !!(!_detailOpen && _pagesEl && _pagesEl.contains(_focusEl));
+
     for (var i = 0; i < list.length; i++) {
-      var cand = list[i];
-      if (cand === _focusEl) continue;
-      var cr = cand.getBoundingClientRect();
-      var tx = cr.left + cr.width / 2;
-      var ty = cr.top + cr.height / 2;
-      var dx = tx - cx;
-      var dy = ty - cy;
-      var primary = 0;
-      var secondary = 0;
-      var aligned = false;
+      var elItem = list[i];
+      if (elItem === _focusEl) continue;
+      // Desde el contenido solo se puede entrar a la barra lateral yendo hacia la izquierda
+      if (inPages && _tabsEl && _tabsEl.contains(elItem) && dir !== "left") continue;
+      var r = elItem.getBoundingClientRect();
+      var dx = (r.left + r.width / 2) - cx;
+      var dy = (r.top + r.height / 2) - cy;
+      var primary = 0, ortho = 0, overlap = false;
       if (dir === "left") {
-        if (dx >= -6) continue;
-        primary = Math.max(0, cur.left - cr.right);
-        secondary = Math.abs(dy);
-        aligned = (cr.bottom > cur.top + 4 && cr.top < cur.bottom - 4);
+        if (dx > -6) continue;
+        primary = Math.max(0, cur.left - r.right);
+        ortho = Math.abs(dy);
+        overlap = r.bottom > cur.top + 4 && r.top < cur.bottom - 4;
       } else if (dir === "right") {
-        if (dx <= 6) continue;
-        primary = Math.max(0, cr.left - cur.right);
-        secondary = Math.abs(dy);
-        aligned = (cr.bottom > cur.top + 4 && cr.top < cur.bottom - 4);
+        if (dx < 6) continue;
+        primary = Math.max(0, r.left - cur.right);
+        ortho = Math.abs(dy);
+        overlap = r.bottom > cur.top + 4 && r.top < cur.bottom - 4;
       } else if (dir === "up") {
-        if (dy >= -6) continue;
-        primary = Math.max(0, cur.top - cr.bottom);
-        secondary = Math.abs(dx);
-        aligned = (cr.right > cur.left + 4 && cr.left < cur.right - 4);
-      } else {
-        if (dy <= 6) continue;
-        primary = Math.max(0, cr.top - cur.bottom);
-        secondary = Math.abs(dx);
-        aligned = (cr.right > cur.left + 4 && cr.left < cur.right - 4);
+        if (dy > -6) continue;
+        primary = Math.max(0, cur.top - r.bottom);
+        ortho = Math.abs(dx);
+        overlap = r.right > cur.left + 4 && r.left < cur.right - 4;
+      } else if (dir === "down") {
+        if (dy < 6) continue;
+        primary = Math.max(0, r.top - cur.bottom);
+        ortho = Math.abs(dx);
+        overlap = r.right > cur.left + 4 && r.left < cur.right - 4;
       }
-      var score = primary + secondary * 2.2 + (aligned ? 0 : 420);
+      var score = primary + ortho * 2.2 + (overlap ? 0 : 420);
       if (score < bestScore) {
         bestScore = score;
-        best = cand;
+        best = elItem;
       }
     }
-    if (best) setFocus(best);
-  }
 
-  function bridgeCall(method, params, cb) {
-    if (w.XuperTizenBridge && typeof w.XuperTizenBridge.call === "function") {
-      w.XuperTizenBridge.call(method, params || {}, cb);
-    } else {
-      cb(new Error("Puente no disponible"), null);
+    if (best) {
+      setFocus(best);
+    } else if (dir === "left" && inPages && _tabsEl) {
+      // Volver a la pestaña activa en la barra lateral izquierda
+      var selTab = _tabsEl.querySelector(".xv-tab-item.is-selected") || _tabsEl.querySelector(".xv-tab-item");
+      if (selTab) setFocus(selTab);
     }
   }
 
-  function renderLockedGate(statusMsg) {
+  /* ========================================================================
+   * PANTALLA DE BLOQUEO (NO DONADOR)
+   * ======================================================================== */
+  function renderLockedGate(extraMsg) {
     var root = ensureRoot();
     clearEl(root);
-    var sess = (w.XuperTgAuth && w.XuperTgAuth.getSession) ? w.XuperTgAuth.getSession() : null;
-    var tgId = (sess && sess.id) ? String(sess.id) : "No vinculado";
+    _tabsEl = null;
+    _sidebarBgEl = null;
+    _pagesEl = null;
+    _detailEl = null;
+    _detailOpen = false;
 
-    var wrap = el("div", "xv-gate");
-    var card = el("div", "xv-gate-card");
+    var wrap = el("div", "xv-lock-wrap");
+    var card = el("div", "xv-lock-card");
+    card.appendChild(el("div", "xv-lock-badge", "Acceso Exclusivo Donadores"));
+    card.appendChild(el("h1", "xv-lock-title", "Contenido exclusivo para donadores"));
+    card.appendChild(el("p", "xv-lock-desc", "Esta sección está reservada únicamente para personas que apoyan el proyecto y ayudan a mantener los servidores en funcionamiento."));
 
-    var left = el("div", "xv-gate-left");
-    left.appendChild(el("div", "xv-gate-badge", "⭐ BENEFICIO EXCLUSIVO PARA DONADORES"));
-    var gTitle = el("h1", "xv-gate-title");
-    gTitle.innerHTML = 'Contenido <span class="xv-18-tag">+18</span>';
-    left.appendChild(gTitle);
-    left.appendChild(el("p", "xv-gate-desc", "Este espacio es un incentivo de agradecimiento exclusivo para donadores. Tu donación permite que Xuper Eclectic siga siendo gratuita para toda la comunidad y desbloquea este catálogo de forma permanente en tus televisores vinculados."));
+    var box = el("div", "xv-lock-box");
+    box.appendChild(el("div", "xv-lock-box-title", "¿Cómo apoyar y activar tu acceso?"));
+    box.appendChild(el("div", "xv-lock-box-text", "Este contenido es exclusivo para donadores. Puedes donar desde 2 USD con un pago único y podrás disfrutar de este contenido. Entra al bot de Telegram @eclextv_bot y escribe /donar."));
+    card.appendChild(box);
 
-    var perks = el("ul", "xv-gate-perks");
-    var li1 = el("li", ""); li1.innerHTML = '<span class="xv-dot-rose">●</span><b>Películas +18</b> con portadas (más de 56,000 títulos)';
-    var li2 = el("li", ""); li2.innerHTML = '<span class="xv-dot-cyan">●</span><b>TV En Vivo +18</b> (44 canales en directo)';
-    var li3 = el("li", ""); li3.innerHTML = '<span class="xv-dot-violet">●</span><b>Anime +18</b> (+3,300 títulos) y <b>39 categorías</b> con filtros';
-    perks.appendChild(li1);
-    perks.appendChild(li2);
-    perks.appendChild(li3);
-    left.appendChild(perks);
+    if (extraMsg) card.appendChild(el("div", "xv-lock-err", extraMsg));
 
-    var idBox = el("div", "xv-gate-idbox");
-    idBox.appendChild(el("div", "xv-gate-idlbl", "Tu ID de Telegram (envíalo al donar):"));
-    idBox.appendChild(el("div", "xv-gate-idval", tgId));
-    left.appendChild(idBox);
+    var closeBtn = el("div", "xv-lock-btn xv-focusable", "Volver a Configuración");
+    closeBtn._activate = function () { close(); };
+    closeBtn.onclick = closeBtn._activate;
+    card.appendChild(closeBtn);
 
-    var statusEl = el("div", "xv-gate-status", statusMsg || "");
-    left.appendChild(statusEl);
-
-    var actions = el("div", "xv-gate-actions");
-    var btnVerify = el("button", "xv-btn xv-btn-primary xv-focusable", "⭐ Ya soy donador · Verificar");
-    btnVerify._activate = function () {
-      statusEl.textContent = "Verificando tu cuenta de donador en el servidor...";
-      if (!w.XuperTgAuth || typeof w.XuperTgAuth.refreshSession !== "function") {
-        statusEl.textContent = "No se pudo verificar la sesión en este momento.";
-        return;
-      }
-      w.XuperTgAuth.refreshSession(function (err, info) {
-        if (!_active) return;
-        if (info && info.revoked) {
-          statusEl.textContent = info.reason || "Tu sesión fue cerrada. Vuelve a vincular tu TV.";
-          return;
-        }
-        if (info && info.premium) {
-          renderUnlockedShell();
-          return;
-        }
-        if (err) {
-          statusEl.textContent = "Error de conexión al verificar. Intenta de nuevo.";
-        } else {
-          statusEl.textContent = "Tu ID (" + tgId + ") aún no figura como donador activo en este televisor.";
-        }
-      });
-    };
-
-    var btnBack = el("button", "xv-btn xv-btn-secondary xv-focusable", "Volver");
-    btnBack._activate = function () { close(); };
-
-    actions.appendChild(btnVerify);
-    actions.appendChild(btnBack);
-    left.appendChild(actions);
-
-    var right = el("div", "xv-gate-right");
-    var qrWrap = el("div", "xv-qr-wrap");
-    try {
-      if (w.XuperTgAuth && typeof w.XuperTgAuth.createQrSvgMarkup === "function") {
-        qrWrap.innerHTML = w.XuperTgAuth.createQrSvgMarkup(DONATE_BOT_URL, 7);
-      } else {
-        qrWrap.textContent = DONATE_BOT_HANDLE;
-      }
-    } catch (_) {
-      qrWrap.textContent = DONATE_BOT_HANDLE;
-    }
-    right.appendChild(qrWrap);
-    right.appendChild(el("div", "xv-qr-handle", DONATE_BOT_HANDLE));
-    right.appendChild(el("div", "xv-qr-hint", "Escanea el QR con tu celular para apoyar el proyecto y activar tu acceso permanente en tus TVs vinculadas."));
-
-    card.appendChild(left);
-    card.appendChild(right);
     wrap.appendChild(card);
     root.appendChild(wrap);
-    setFocus(btnVerify);
+    setFocus(closeBtn);
   }
 
+  /* ========================================================================
+   * SHELL PRINCIPAL (Réplica de #screen-home con barra lateral izquierda)
+   * ======================================================================== */
   function renderUnlockedShell() {
     var root = ensureRoot();
     clearEl(root);
+    _detailOpen = false;
+    _detailItem = null;
 
-    var shell = el("div", "xv-shell");
-    var header = el("div", "xv-header");
-
+    // Logo superior izquierdo igual a .home-brand-logo
     var brand = el("div", "xv-brand");
-    brand.appendChild(el("span", "xv-brand-title", "Contenido"));
-    brand.appendChild(el("span", "xv-brand-18", "+18"));
-    brand.appendChild(el("span", "xv-brand-vip", "⭐ Donador"));
-    header.appendChild(brand);
+    var bImg = d.createElement("img");
+    bImg.src = "media/ui/common/eclex_logo.png";
+    bImg.alt = "ECLEX TV";
+    brand.appendChild(bImg);
+    brand.appendChild(el("span", "xv-brand-pill", "+18"));
+    root.appendChild(brand);
 
-    var tabsWrap = el("div", "xv-tabs");
-    var tabDefs = [
-      { id: "movies", label: "Películas +18" },
-      { id: "live", label: "TV En Vivo +18" },
-      { id: "anime", label: "Anime +18" },
-      { id: "filters", label: "Filtros" }
+    // Área de páginas a la derecha
+    _pagesEl = el("div", "xv-pages");
+    root.appendChild(_pagesEl);
+
+    // Fondo degradado de la barra lateral
+    _sidebarBgEl = el("div", "xv-sidebar-bg");
+    root.appendChild(_sidebarBgEl);
+
+    // Barra lateral izquierda retráctil (.xv-tabs)
+    _tabsEl = el("div", "xv-tabs is-collapsed");
+    var tabsDef = [
+      { id: "live", label: "En Vivo", icon: ICONS.live },
+      { id: "movies", label: "Películas", icon: ICONS.movies },
+      { id: "anime", label: "Anime", icon: ICONS.anime },
+      { id: "filters", label: "Filtros", icon: ICONS.filters }
     ];
-    var tabBtns = {};
-    for (var i = 0; i < tabDefs.length; i++) {
-      (function (td) {
-        var tb = el("button", "xv-tab xv-focusable" + (_activeTab === td.id ? " is-selected" : ""), td.label);
-        tb._tabId = td.id;
-        tb._activate = function () {
-          selectTab(td.id, true);
+
+    for (var i = 0; i < tabsDef.length; i++) {
+      (function (t) {
+        var item = el("div", "xv-tab-item xv-focusable" + (_activeTab === t.id ? " is-selected" : ""));
+        item.setAttribute("data-tab", t.id);
+        item.appendChild(el("div", "xv-tab-pill"));
+        var ic = el("div", "xv-tab-icon");
+        ic.innerHTML = t.icon;
+        item.appendChild(ic);
+        item.appendChild(el("div", "xv-tab-title", t.label));
+        item._activate = function () {
+          switchTab(t.id, true);
         };
-        tabBtns[td.id] = tb;
-        tabsWrap.appendChild(tb);
-      })(tabDefs[i]);
+        item.onclick = item._activate;
+        _tabsEl.appendChild(item);
+      })(tabsDef[i]);
     }
-    header.appendChild(tabsWrap);
 
-    var exitBtn = el("button", "xv-exit-btn xv-focusable", "✕ Salir a Xuper");
-    exitBtn._activate = function () { close(); };
-    header.appendChild(exitBtn);
+    _tabsEl.appendChild(el("div", "xv-tab-sep"));
 
-    var subbar = el("div", "xv-subbar");
-    subbar.id = "xv-subbar";
+    var exitItem = el("div", "xv-tab-item xv-focusable");
+    exitItem.appendChild(el("div", "xv-tab-pill"));
+    var eic = el("div", "xv-tab-icon");
+    eic.innerHTML = ICONS.exit;
+    exitItem.appendChild(eic);
+    exitItem.appendChild(el("div", "xv-tab-title", "Salir"));
+    exitItem._activate = function () { close(); };
+    exitItem.onclick = exitItem._activate;
+    _tabsEl.appendChild(exitItem);
 
-    var body = el("div", "xv-body");
-    body.id = "xv-body";
+    root.appendChild(_tabsEl);
 
-    shell.appendChild(header);
-    shell.appendChild(subbar);
-    shell.appendChild(body);
-    root.appendChild(shell);
+    // Contenedor de la pantalla de detalles con portada
+    _detailEl = el("div", "");
+    _detailEl.id = "xe-vip-detail";
+    root.appendChild(_detailEl);
 
-    selectTab(_activeTab, false);
-    if (tabBtns[_activeTab]) setFocus(tabBtns[_activeTab]);
+    switchTab(_activeTab, true);
   }
 
-  function updateTabHeaderSelection() {
-    if (!_rootEl) return;
-    var tabs = _rootEl.querySelectorAll(".xv-tab");
-    for (var i = 0; i < tabs.length; i++) {
-      tabs[i].classList.toggle("is-selected", tabs[i]._tabId === _activeTab);
+  function switchTab(tabId, focusContent) {
+    _activeTab = tabId;
+    if (_tabsEl) {
+      var tabEls = _tabsEl.querySelectorAll(".xv-tab-item[data-tab]");
+      for (var i = 0; i < tabEls.length; i++) {
+        tabEls[i].classList.toggle("is-selected", tabEls[i].getAttribute("data-tab") === tabId);
+      }
     }
+    if (tabId === "movies") renderVodTab("movies", ADULT_MOVIES_COL, "Películas +18", ICONS.movies, focusContent);
+    else if (tabId === "anime") renderVodTab("anime", ADULT_ANIME_COL, "Anime +18", ICONS.anime, focusContent);
+    else if (tabId === "live") renderLiveTab(focusContent);
+    else if (tabId === "filters") renderFiltersTab(focusContent);
   }
 
-  function selectTab(tabId, focusContent) {
-    _activeTab = tabId || "movies";
-    updateTabHeaderSelection();
-    var subbar = d.getElementById("xv-subbar");
-    var body = d.getElementById("xv-body");
-    clearEl(subbar);
-    clearEl(body);
-
-    if (_activeTab === "movies") {
-      if (_state.movies.items.length) {
-        renderVodGrid(_state.movies, "Películas +18 · Recientes", function () { loadVodPage("movies", COL_MOVIES, false); }, focusContent);
-      } else {
-        body.appendChild(el("div", "xv-empty", "Cargando Películas +18..."));
-        loadVodPage("movies", COL_MOVIES, focusContent);
-      }
-      return;
-    }
-
-    if (_activeTab === "anime") {
-      if (_state.anime.items.length) {
-        renderVodGrid(_state.anime, "Anime +18", function () { loadVodPage("anime", COL_ANIME, false); }, focusContent);
-      } else {
-        body.appendChild(el("div", "xv-empty", "Cargando Anime +18..."));
-        loadVodPage("anime", COL_ANIME, focusContent);
-      }
-      return;
-    }
-
-    if (_activeTab === "live") {
-      if (_state.live.loaded) {
-        renderLiveGrid(focusContent);
-      } else {
-        body.appendChild(el("div", "xv-empty", "Cargando canales TV En Vivo +18..."));
-        loadLiveChannels(focusContent);
-      }
-      return;
-    }
-
-    if (_activeTab === "filters") {
-      renderFiltersTab(focusContent);
-    }
-  }
-
+  /* ========================================================================
+   * CARGA DE CATÁLOGOS VOD (Películas / Anime / Filtros)
+   * ======================================================================== */
   function loadVodPage(bucketKey, columnId, focusFirst) {
     var st = _state[bucketKey];
-    if (!st || st.loading) return;
+    if (st.loading) return;
     st.loading = true;
-    var nextPage = (st.page || 0) + 1;
+    var nextPage = st.page + 1;
+
     bridgeCall("vipAdultShelf", { columnId: columnId, pageNum: nextPage, pageSize: 30 }, function (err, res) {
       st.loading = false;
       if (!_active) return;
-      if (!err && res && res.returnValue && Array.isArray(res.items)) {
-        st.page = nextPage;
-        st.total = Number(res.totalSize || st.total || res.items.length);
-        st.hasMore = !!res.hasMore;
-        for (var i = 0; i < res.items.length; i++) st.items.push(res.items[i]);
+      if (err || !res || !res.returnValue) {
+        if (bucketKey === "filters") renderFilterResults(false);
+        else if (bucketKey === _activeTab) renderVodGrid(bucketKey, columnId, focusFirst);
+        return;
       }
-      if (_activeTab === bucketKey) {
-        var titleLbl = bucketKey === "movies" ? "Películas +18 · Recientes" : "Anime +18";
-        renderVodGrid(st, titleLbl, function () { loadVodPage(bucketKey, columnId, false); }, focusFirst);
-      } else if (_activeTab === "filters" && bucketKey === "filters") {
-        renderFilterResults(focusFirst);
+      var items = Array.isArray(res.items) ? res.items : [];
+      st.page = nextPage;
+      st.loaded = true;
+      st.hasMore = !!res.hasMore && items.length > 0;
+      st.total = Number(res.totalSize || items.length || 0);
+      for (var i = 0; i < items.length; i++) st.items.push(items[i]);
+
+      if (bucketKey === "filters" && _activeTab === "filters") {
+        renderFilterResults(false);
+      } else if (bucketKey === _activeTab) {
+        renderVodGrid(bucketKey, columnId, focusFirst);
       }
     });
   }
 
-  function renderVodGrid(st, label, onLoadMore, focusFirst) {
-    var subbar = d.getElementById("xv-subbar");
-    var body = d.getElementById("xv-body");
-    if (!body) return;
-    if (_activeTab !== "filters" && subbar) {
-      clearEl(subbar);
-      var meta = el("div", "xv-section-meta", "");
-      meta.innerHTML = label + " · <b>" + (st.total || st.items.length) + "</b> títulos disponibles";
-      subbar.appendChild(meta);
-    }
-    var prevScroll = body.scrollTop;
-    clearEl(body);
+  function makePosterCard(item, cardClass) {
+    var card = el("div", cardClass + " xv-focusable");
+    var img = d.createElement("img");
+    img.className = "p-img";
+    img.alt = "";
+    img.src = normImg(item.poster || item.landscape) || "media/ui/common/bg_placehoder_vertical.png";
+    img.onerror = function () {
+      if (!this._fbDone) {
+        this._fbDone = true;
+        this.src = "media/ui/common/bg_placehoder_vertical.png";
+      }
+    };
+    card.appendChild(img);
+    card.appendChild(el("div", "p-title", item.title || "Sin título"));
+    card._activate = function () { openVipDetail(item, card); };
+    card.onclick = card._activate;
+    return card;
+  }
 
+  function renderVodTab(bucketKey, columnId, title, iconSvg, focusFirst) {
+    if (!_pagesEl) return;
+    clearEl(_pagesEl);
+    var wrap = el("div", "xv-page-wrap");
+
+    var head = el("div", "xv-sec-header");
+    var hl = el("div", "xv-sec-head-left");
+    var ic = el("div", "xv-sec-icon");
+    ic.innerHTML = iconSvg;
+    hl.appendChild(ic);
+    hl.appendChild(el("h1", "xv-sec-title", title));
+    var cnt = el("span", "xv-sec-count", _state[bucketKey].total ? (_state[bucketKey].total + " títulos") : "Cargando...");
+    cnt.id = "xv-vod-count";
+    hl.appendChild(cnt);
+    head.appendChild(hl);
+    wrap.appendChild(head);
+
+    var scroll = el("div", "xv-scroll");
+    scroll.id = "xv-vod-scroll";
+    wrap.appendChild(scroll);
+    _pagesEl.appendChild(wrap);
+
+    var st = _state[bucketKey];
+    if (!st.loaded && !st.loading) {
+      scroll.appendChild(el("div", "xv-empty", "Cargando catálogo..."));
+      loadVodPage(bucketKey, columnId, focusFirst);
+    } else {
+      renderVodGrid(bucketKey, columnId, focusFirst);
+    }
+  }
+
+  function renderVodGrid(bucketKey, columnId, focusFirst) {
+    var scroll = d.getElementById("xv-vod-scroll");
+    if (!scroll) return;
+    var st = _state[bucketKey];
+    var cntEl = d.getElementById("xv-vod-count");
+    if (cntEl && st.total) cntEl.textContent = st.total + " títulos";
+
+    clearEl(scroll);
     if (!st.items.length) {
-      body.appendChild(el("div", "xv-empty", "No se pudieron cargar títulos en esta sección. Intenta de nuevo."));
+      scroll.appendChild(el("div", "xv-empty", st.loading ? "Cargando catálogo..." : "No se encontraron títulos disponibles en este momento."));
       return;
     }
 
     var grid = el("div", "xv-grid");
     var firstCard = null;
     for (var i = 0; i < st.items.length; i++) {
-      (function (item, idx) {
-        var isEnd = ((idx + 1) % 5 === 0);
-        var card = el("div", "xv-card xv-focusable" + (isEnd ? " is-row-end" : ""));
-        var img = d.createElement("img");
-        img.className = "xv-card-img";
-        img.alt = "";
-        img.src = normImg(item.poster || item.landscape) || "media/ui/common/bg_placehoder_vertical.png";
-        img.onerror = function () {
-          if (this._fbDone) return;
-          this._fbDone = true;
-          this.src = "media/ui/common/bg_placehoder_vertical.png";
-        };
-        card.appendChild(img);
-        card.appendChild(el("div", "xv-card-tag", "+18"));
-        card.appendChild(el("div", "xv-card-title", item.title || "Video +18"));
-        card._activate = function () {
-          launchVipVod(item);
-        };
-        if (!firstCard) firstCard = card;
-        grid.appendChild(card);
-      })(st.items[i], i);
+      var card = makePosterCard(st.items[i], "xv-card");
+      if (!firstCard) firstCard = card;
+      grid.appendChild(card);
     }
-    body.appendChild(grid);
+    scroll.appendChild(grid);
 
     if (st.hasMore) {
-      var moreWrap = el("div", "xv-more-wrap");
-      var moreBtn = el("button", "xv-btn xv-btn-secondary xv-focusable", st.loading ? "Cargando..." : "Cargar más títulos (" + st.items.length + " cargados)");
-      moreBtn._activate = function () {
-        moreBtn.textContent = "Cargando más...";
-        onLoadMore();
-      };
-      moreWrap.appendChild(moreBtn);
-      body.appendChild(moreWrap);
+      var mw = el("div", "xv-more-wrap");
+      var mb = el("div", "xv-more-btn xv-focusable", "Cargar más títulos (" + st.items.length + " / " + st.total + ")");
+      mb._activate = function () { loadVodPage(bucketKey, columnId, false); };
+      mb.onclick = mb._activate;
+      mw.appendChild(mb);
+      scroll.appendChild(mw);
     }
-    body.scrollTop = prevScroll;
+
     if (focusFirst && firstCard) setFocus(firstCard);
   }
 
-  function loadLiveChannels(focusFirst) {
-    if (_state.live.loading) return;
-    _state.live.loading = true;
-    bridgeCall("vipAdultLive", {}, function (err, res) {
-      _state.live.loading = false;
-      _state.live.loaded = true;
-      if (!err && res && res.returnValue && Array.isArray(res.channels)) {
-        _state.live.items = res.channels;
-      }
-      if (_active && _activeTab === "live") {
+  /* ========================================================================
+   * TV EN VIVO +18 (44 canales)
+   * ======================================================================== */
+  function renderLiveTab(focusFirst) {
+    if (!_pagesEl) return;
+    clearEl(_pagesEl);
+    var wrap = el("div", "xv-page-wrap");
+
+    var head = el("div", "xv-sec-header");
+    var hl = el("div", "xv-sec-head-left");
+    var ic = el("div", "xv-sec-icon");
+    ic.innerHTML = ICONS.live;
+    hl.appendChild(ic);
+    hl.appendChild(el("h1", "xv-sec-title", "TV En Vivo +18"));
+    var cnt = el("span", "xv-sec-count", _state.live.items.length ? (_state.live.items.length + " canales") : "Cargando...");
+    cnt.id = "xv-live-count";
+    hl.appendChild(cnt);
+    head.appendChild(hl);
+    wrap.appendChild(head);
+
+    var scroll = el("div", "xv-scroll");
+    scroll.id = "xv-live-scroll";
+    wrap.appendChild(scroll);
+    _pagesEl.appendChild(wrap);
+
+    if (!_state.live.loaded && !_state.live.loading) {
+      _state.live.loading = true;
+      scroll.appendChild(el("div", "xv-empty", "Cargando canales en vivo +18..."));
+      bridgeCall("vipAdultLive", {}, function (err, res) {
+        _state.live.loading = false;
+        if (!_active || _activeTab !== "live") return;
+        if (!err && res && res.returnValue && Array.isArray(res.channels)) {
+          _state.live.items = res.channels;
+          _state.live.loaded = true;
+        }
         renderLiveGrid(focusFirst);
-      }
-    });
+      });
+    } else {
+      renderLiveGrid(focusFirst);
+    }
   }
 
   function renderLiveGrid(focusFirst) {
-    var subbar = d.getElementById("xv-subbar");
-    var body = d.getElementById("xv-body");
-    if (!body) return;
-    if (subbar) {
-      clearEl(subbar);
-      var meta = el("div", "xv-section-meta", "");
-      meta.innerHTML = "TV En Vivo +18 · <b>" + _state.live.items.length + "</b> canales en directo";
-      subbar.appendChild(meta);
-    }
-    clearEl(body);
+    var scroll = d.getElementById("xv-live-scroll");
+    if (!scroll) return;
+    var cnt = d.getElementById("xv-live-count");
+    if (cnt && _state.live.items.length) cnt.textContent = _state.live.items.length + " canales";
+    clearEl(scroll);
+
     if (!_state.live.items.length) {
-      body.appendChild(el("div", "xv-empty", "No hay canales +18 disponibles en este momento."));
+      scroll.appendChild(el("div", "xv-empty", "No se pudieron cargar los canales en vivo +18."));
       return;
     }
-    var grid = el("div", "xv-grid");
+
+    var grid = el("div", "xv-live-grid");
     var firstCard = null;
     for (var i = 0; i < _state.live.items.length; i++) {
       (function (ch, idx) {
-        var isEnd = ((idx + 1) % 4 === 0);
-        var card = el("div", "xv-live-card xv-focusable" + (isEnd ? " is-row-end" : ""));
+        var card = el("div", "xv-ch-card xv-focusable");
+        card.appendChild(el("div", "xv-ch-num", (idx + 1 < 10 ? "0" : "") + (idx + 1)));
         var logo = d.createElement("img");
-        logo.className = "xv-live-logo";
+        logo.className = "xv-ch-logo";
         logo.alt = "";
         logo.src = normImg(ch.logo) || "icon.png";
-        logo.onerror = function () {
-          if (this._fbDone) return;
-          this._fbDone = true;
-          this.src = "icon.png";
-        };
+        logo.onerror = function () { if (!this._fbDone) { this._fbDone = true; this.src = "icon.png"; } };
         card.appendChild(logo);
-        var info = el("div", "xv-live-info");
-        info.appendChild(el("div", "xv-live-name", ch.name || "Canal +18"));
-        info.appendChild(el("div", "xv-live-sub", "● EN VIVO · +18"));
+        var info = el("div", "xv-ch-info");
+        info.appendChild(el("div", "xv-ch-name", ch.name || ("Canal " + (idx + 1))));
+        info.appendChild(el("div", "xv-ch-sub", "● EN VIVO"));
         card.appendChild(info);
-        card._activate = function () {
-          launchVipLive(ch, _state.live.items, idx);
-        };
+        card._activate = function () { launchVipLive(ch, _state.live.items, idx); };
+        card.onclick = card._activate;
         if (!firstCard) firstCard = card;
         grid.appendChild(card);
       })(_state.live.items[i], i);
     }
-    body.appendChild(grid);
+    scroll.appendChild(grid);
     if (focusFirst && firstCard) setFocus(firstCard);
   }
 
+  /* ========================================================================
+   * FILTROS DE CATÁLOGO +18 (Réplica exacta de #screen-filter)
+   * ======================================================================== */
   function renderFilterResults(focusFirst) {
-    var head = d.getElementById("xv-filter-res-head");
-    var scroll = d.getElementById("xv-filter-res-scroll");
-    if (!scroll) return;
+    var resWrap = d.getElementById("xv-flt-res-wrap");
+    if (!resWrap) return;
+    var cnt = d.getElementById("xv-flt-count");
     var st = _state.filters;
-    if (head) {
-      head.innerHTML = "Categoría: <b>" + _activeFilterName + "</b> · <b>" + (st.total || st.items.length) + "</b> títulos";
-    }
-    var prevScroll = scroll.scrollTop;
-    clearEl(scroll);
+    if (cnt) cnt.textContent = st.total ? (st.total + " títulos · " + _activeFilterName) : _activeFilterName;
+
+    clearEl(resWrap);
     if (!st.items.length) {
-      scroll.appendChild(el("div", "xv-empty", st.loading ? ("Cargando " + _activeFilterName + "...") : "No hay títulos disponibles en esta categoría."));
+      resWrap.appendChild(el("div", "xv-empty", st.loading ? ("Cargando " + _activeFilterName + "...") : "No se encontraron títulos en esta categoría."));
       return;
     }
-    var grid = el("div", "xv-grid");
+
+    var grid = el("div", "xv-flt-grid");
     var firstCard = null;
     for (var i = 0; i < st.items.length; i++) {
-      (function (item, idx) {
-        var isEnd = ((idx + 1) % 4 === 0);
-        var card = el("div", "xv-fcard xv-focusable" + (isEnd ? " is-row-end" : ""));
-        var img = d.createElement("img");
-        img.className = "xv-card-img";
-        img.alt = "";
-        img.src = normImg(item.poster || item.landscape) || "media/ui/common/bg_placehoder_vertical.png";
-        img.onerror = function () {
-          if (this._fbDone) return;
-          this._fbDone = true;
-          this.src = "media/ui/common/bg_placehoder_vertical.png";
-        };
-        card.appendChild(img);
-        card.appendChild(el("div", "xv-card-tag", "+18"));
-        card.appendChild(el("div", "xv-card-title", item.title || "Video +18"));
-        card._activate = function () {
-          launchVipVod(item);
-        };
-        if (!firstCard) firstCard = card;
-        grid.appendChild(card);
-      })(st.items[i], i);
+      var card = makePosterCard(st.items[i], "xv-fcard");
+      if (!firstCard) firstCard = card;
+      grid.appendChild(card);
     }
-    scroll.appendChild(grid);
+    resWrap.appendChild(grid);
+
     if (st.hasMore) {
-      var moreWrap = el("div", "xv-more-wrap");
-      var moreBtn = el("button", "xv-btn xv-btn-secondary xv-focusable", st.loading ? "Cargando..." : "Cargar más (" + st.items.length + " cargados)");
-      moreBtn._activate = function () {
-        moreBtn.textContent = "Cargando más...";
-        loadVodPage("filters", _activeFilterId, false);
-      };
-      moreWrap.appendChild(moreBtn);
-      scroll.appendChild(moreWrap);
+      var mw = el("div", "xv-more-wrap");
+      var mb = el("div", "xv-more-btn xv-focusable", "Cargar más de " + _activeFilterName + " (" + st.items.length + " / " + st.total + ")");
+      mb._activate = function () { loadVodPage("filters", _activeFilterId, false); };
+      mb.onclick = mb._activate;
+      mw.appendChild(mb);
+      resWrap.appendChild(mw);
     }
-    scroll.scrollTop = prevScroll;
     if (focusFirst && firstCard) setFocus(firstCard);
   }
 
   function renderFiltersTab(focusFirst) {
-    var subbar = d.getElementById("xv-subbar");
-    var body = d.getElementById("xv-body");
-    if (!subbar || !body) return;
-    clearEl(subbar);
-    clearEl(body);
+    if (!_pagesEl) return;
+    clearEl(_pagesEl);
+    var wrap = el("div", "xv-page-wrap");
+
+    var head = el("div", "xv-sec-header");
+    var hl = el("div", "xv-sec-head-left");
+    var ic = el("div", "xv-sec-icon");
+    ic.innerHTML = ICONS.filters;
+    hl.appendChild(ic);
+    hl.appendChild(el("h1", "xv-sec-title", "Filtros de Catálogo +18"));
+    var cnt = el("span", "xv-sec-count", _activeFilterName);
+    cnt.id = "xv-flt-count";
+    hl.appendChild(cnt);
+    head.appendChild(hl);
+
+    var resetBtn = el("div", "xv-reset-btn xv-focusable");
+    resetBtn.innerHTML = ICONS.reset + "<span>Restablecer</span>";
+    resetBtn._activate = function () {
+      if (_state.filters.cats.length) {
+        var c0 = _state.filters.cats[0];
+        selectFilterCat(Number(c0.id), c0.name);
+      }
+    };
+    resetBtn.onclick = resetBtn._activate;
+    head.appendChild(resetBtn);
+    wrap.appendChild(head);
+
+    var body = el("div", "xv-flt-body");
+    body.id = "xv-flt-body";
+    wrap.appendChild(body);
+    _pagesEl.appendChild(wrap);
+
+    function selectFilterCat(catId, catName) {
+      _activeFilterId = Number(catId);
+      _activeFilterName = catName;
+      _state.filters.items = [];
+      _state.filters.page = 0;
+      _state.filters.hasMore = true;
+      _state.filters.total = 0;
+      _state.filters.colId = _activeFilterId;
+      var pills = body.querySelectorAll(".xv-flt-pill");
+      for (var k = 0; k < pills.length; k++) {
+        pills[k].classList.toggle("is-selected", pills[k]._catId === _activeFilterId);
+      }
+      var rw = d.getElementById("xv-flt-res-wrap");
+      if (rw) {
+        clearEl(rw);
+        rw.appendChild(el("div", "xv-empty", "Cargando " + catName + "..."));
+      }
+      loadVodPage("filters", _activeFilterId, false);
+    }
 
     function buildSplit(cats) {
       clearEl(body);
-      var layout = el("div", "xv-filter-layout");
-
-      var sidebar = el("div", "xv-filter-sidebar");
-      sidebar.appendChild(el("div", "xv-filter-sb-head", "Filtros +18 (" + cats.length + ")"));
-      var sbList = el("div", "xv-filter-sb-list");
+      var card = el("div", "xv-flt-card");
+      card.appendChild(el("div", "xv-flt-col-title", "Categorías (" + cats.length + ")"));
+      var listEl = el("div", "xv-flt-list");
       var activeOpt = null;
       for (var i = 0; i < cats.length; i++) {
         (function (cat) {
           var isSel = Number(cat.id) === Number(_activeFilterId);
-          var btn = el("button", "xv-filter-opt xv-focusable" + (isSel ? " is-selected" : ""), cat.name);
-          btn._catId = Number(cat.id);
-          btn._activate = function () {
-            _activeFilterId = Number(cat.id);
-            _activeFilterName = cat.name;
-            _state.filters.items = [];
-            _state.filters.page = 0;
-            _state.filters.hasMore = true;
-            _state.filters.total = 0;
-            _state.filters.colId = _activeFilterId;
-            var allOpts = sbList.querySelectorAll(".xv-filter-opt");
-            for (var k = 0; k < allOpts.length; k++) {
-              allOpts[k].classList.toggle("is-selected", allOpts[k]._catId === _activeFilterId);
-            }
-            var resScroll = d.getElementById("xv-filter-res-scroll");
-            var resHead = d.getElementById("xv-filter-res-head");
-            if (resHead) resHead.innerHTML = "Categoría: <b>" + _activeFilterName + "</b>";
-            if (resScroll) {
-              clearEl(resScroll);
-              resScroll.appendChild(el("div", "xv-empty", "Cargando " + cat.name + "..."));
-            }
-            loadVodPage("filters", _activeFilterId, false);
-          };
-          if (isSel) activeOpt = btn;
-          sbList.appendChild(btn);
+          var pill = el("div", "xv-flt-pill xv-focusable" + (isSel ? " is-selected" : ""));
+          pill._catId = Number(cat.id);
+          pill.appendChild(el("span", "xv-flt-pill-lbl", cat.name));
+          pill.appendChild(el("span", "xv-flt-pill-chk", "✓"));
+          pill._activate = function () { selectFilterCat(cat.id, cat.name); };
+          pill.onclick = pill._activate;
+          if (isSel) activeOpt = pill;
+          listEl.appendChild(pill);
         })(cats[i]);
       }
-      sidebar.appendChild(sbList);
+      card.appendChild(listEl);
 
-      var resCol = el("div", "xv-filter-results");
-      var resHead = el("div", "xv-filter-res-head");
-      resHead.id = "xv-filter-res-head";
-      resHead.innerHTML = "Categoría: <b>" + _activeFilterName + "</b>";
-      var resScroll = el("div", "xv-filter-res-scroll");
-      resScroll.id = "xv-filter-res-scroll";
-      resCol.appendChild(resHead);
-      resCol.appendChild(resScroll);
+      var resWrap = el("div", "xv-flt-res-wrap");
+      resWrap.id = "xv-flt-res-wrap";
 
-      layout.appendChild(sidebar);
-      layout.appendChild(resCol);
-      body.appendChild(layout);
-
+      body.appendChild(card);
+      body.appendChild(resWrap);
       if (focusFirst && activeOpt) setFocus(activeOpt);
     }
 
@@ -781,14 +833,14 @@
       if (_state.filters.items.length && Number(_state.filters.colId) === Number(_activeFilterId)) {
         renderFilterResults(false);
       } else {
-        var rs = d.getElementById("xv-filter-res-scroll");
-        if (rs) rs.appendChild(el("div", "xv-empty", "Cargando " + _activeFilterName + "..."));
+        var rw0 = d.getElementById("xv-flt-res-wrap");
+        if (rw0) rw0.appendChild(el("div", "xv-empty", "Cargando " + _activeFilterName + "..."));
         loadVodPage("filters", _activeFilterId, false);
       }
       return;
     }
 
-    body.appendChild(el("div", "xv-empty", "Cargando las categorías +18..."));
+    body.appendChild(el("div", "xv-empty", "Cargando categorías de catálogo +18..."));
     bridgeCall("vipAdultCategories", {}, function (err, res) {
       if (!_active || _activeTab !== "filters") return;
       var cats = (!err && res && res.returnValue && Array.isArray(res.categories)) ? res.categories : [];
@@ -799,8 +851,8 @@
         _activeFilterName = cats[0].name;
         _state.filters.colId = _activeFilterId;
         buildSplit(cats);
-        var rs2 = d.getElementById("xv-filter-res-scroll");
-        if (rs2) rs2.appendChild(el("div", "xv-empty", "Cargando " + _activeFilterName + "..."));
+        var rw1 = d.getElementById("xv-flt-res-wrap");
+        if (rw1) rw1.appendChild(el("div", "xv-empty", "Cargando " + _activeFilterName + "..."));
         loadVodPage("filters", _activeFilterId, false);
       } else {
         clearEl(body);
@@ -809,6 +861,153 @@
     });
   }
 
+  /* ========================================================================
+   * PANTALLA DE DETALLES CON PORTADA (Réplica de #screen-detail)
+   * ======================================================================== */
+  function openVipDetail(item, sourceCard) {
+    if (!item || !_detailEl) return;
+    _savedCatalogFocus = sourceCard || _focusEl;
+    _detailItem = item;
+    _detailOpen = true;
+    _lastBackGuardTs = Date.now();
+
+    renderDetailDom(item, true);
+    _detailEl.classList.add("is-open");
+
+    // Cargar metadatos reales (sinopsis, puntuación, año, reparto, géneros) del portal
+    bridgeCall("detail", { contentId: item.contentId || item.id, type: "1" }, function (err, res) {
+      if (!_detailOpen || !_detailItem || String(_detailItem.contentId || _detailItem.id) !== String(item.contentId || item.id)) return;
+      if (!err && res && res.item) {
+        var dItem = res.item;
+        var merged = {};
+        for (var k in item) if (item.hasOwnProperty(k)) merged[k] = item[k];
+        if (dItem.title) merged.title = dItem.title;
+        if (dItem.score && dItem.score !== "—") merged.score = dItem.score;
+        if (dItem.year && dItem.year !== "—") merged.year = dItem.year;
+        if (dItem.duration) merged.duration = dItem.duration;
+        if (dItem.country) merged.country = dItem.country;
+        if (dItem.director) merged.director = dItem.director;
+        if (dItem.actors) merged.actors = dItem.actors;
+        if (dItem.synopsis) merged.synopsis = dItem.synopsis;
+        if (Array.isArray(dItem.genres) && dItem.genres.length) merged.genres = dItem.genres;
+        if (dItem.poster) merged.poster = dItem.poster;
+        if (dItem.backdrop) merged.backdrop = dItem.backdrop;
+        merged.audience = "adult";
+        _detailItem = merged;
+        renderDetailDom(merged, false);
+      } else {
+        var synEl = _detailEl.querySelector(".xv-det-syn");
+        if (synEl && synEl.getAttribute("data-loading") === "1") {
+          synEl.textContent = "Contenido exclusivo para adultos (+18). Presiona Reproducir para iniciar el video.";
+          synEl.removeAttribute("data-loading");
+        }
+      }
+    });
+  }
+
+  function renderDetailDom(item, isInitial) {
+    if (!_detailEl) return;
+    clearEl(_detailEl);
+
+    var bgUrl = normImg(item.backdrop || item.landscape || item.poster);
+    if (bgUrl) {
+      var bgImg = d.createElement("img");
+      bgImg.className = "xv-det-bg";
+      bgImg.alt = "";
+      bgImg.src = bgUrl;
+      _detailEl.appendChild(bgImg);
+    }
+    _detailEl.appendChild(el("div", "xv-det-vignette"));
+
+    var left = el("div", "xv-det-left");
+    left.appendChild(el("div", "xv-det-badge", "CONTENIDO +18 · PRIVADO"));
+
+    var tw = el("div", "xv-det-titlewrap");
+    tw.appendChild(el("div", "xv-det-title", item.title || "Sin título"));
+    if (item.score && item.score !== "—") {
+      tw.appendChild(el("div", "xv-det-score", String(item.score)));
+    }
+    left.appendChild(tw);
+
+    var metaParts = [];
+    if (item.year && item.year !== "—") metaParts.push(String(item.year).slice(0, 4));
+    if (item.country) metaParts.push(item.country);
+    if (item.duration) metaParts.push(item.duration);
+    metaParts.push("+18");
+    left.appendChild(el("div", "xv-det-meta", metaParts.join("  ·  ")));
+
+    if (item.director) {
+      var rDir = el("div", "xv-det-row");
+      rDir.innerHTML = "<b>Director:</b>" + item.director;
+      left.appendChild(rDir);
+    }
+    if (item.actors) {
+      var rAct = el("div", "xv-det-row");
+      rAct.innerHTML = "<b>Reparto:</b>" + item.actors;
+      left.appendChild(rAct);
+    }
+
+    if (Array.isArray(item.genres) && item.genres.length) {
+      var gw = el("div", "xv-det-genres");
+      for (var g = 0; g < Math.min(6, item.genres.length); g++) {
+        var gn = String(item.genres[g] || "").trim();
+        if (gn) gw.appendChild(el("div", "xv-det-chip", gn));
+      }
+      if (gw.childNodes.length) left.appendChild(gw);
+    }
+
+    var synText = item.synopsis || (isInitial ? "Cargando información..." : "Contenido exclusivo para adultos (+18). Presiona Reproducir para iniciar el video.");
+    var syn = el("div", "xv-det-syn", synText);
+    if (isInitial && !item.synopsis) syn.setAttribute("data-loading", "1");
+    left.appendChild(syn);
+
+    var btns = el("div", "xv-det-btns");
+    var playBtn = el("div", "xv-det-btn xv-focusable");
+    playBtn.innerHTML = ICONS.play + "<span>Reproducir</span>";
+    playBtn._activate = function () { launchVipVod(_detailItem || item); };
+    playBtn.onclick = playBtn._activate;
+    btns.appendChild(playBtn);
+
+    var backBtn = el("div", "xv-det-btn xv-focusable", "← Volver");
+    backBtn._activate = function () { closeVipDetail(); };
+    backBtn.onclick = backBtn._activate;
+    btns.appendChild(backBtn);
+
+    left.appendChild(btns);
+    _detailEl.appendChild(left);
+
+    // Portada grande a la derecha
+    var pWrap = el("div", "xv-det-poster-wrap");
+    var pImg = d.createElement("img");
+    pImg.className = "xv-det-poster";
+    pImg.alt = "";
+    pImg.src = normImg(item.poster || item.landscape) || "media/ui/common/bg_placehoder_vertical.png";
+    pImg.onerror = function () {
+      if (!this._fbDone) { this._fbDone = true; this.src = "media/ui/common/bg_placehoder_vertical.png"; }
+    };
+    pWrap.appendChild(pImg);
+    _detailEl.appendChild(pWrap);
+
+    _detailEl.appendChild(el("div", "xv-det-hint", "OK Reproducir  ·  Atrás volver al catálogo +18"));
+
+    setFocus(playBtn);
+  }
+
+  function closeVipDetail() {
+    _detailOpen = false;
+    _lastBackGuardTs = Date.now();
+    if (_detailEl) _detailEl.classList.remove("is-open");
+    if (_savedCatalogFocus && _rootEl && _rootEl.contains(_savedCatalogFocus)) {
+      setFocus(_savedCatalogFocus);
+    } else {
+      var list = getFocusableList();
+      if (list.length) setFocus(list[0]);
+    }
+  }
+
+  /* ========================================================================
+   * REPRODUCTOR + LISTADO INTERNO DE CANALES +18 (Réplica de #player-channels)
+   * ======================================================================== */
   function launchVipVod(item) {
     if (!w.__xuper || typeof w.__xuper.playVipVod !== "function") return;
     _pausedForPlayer = true;
@@ -824,14 +1023,6 @@
     if (_rootEl) _rootEl.classList.remove("is-open");
     w.__xuper.playVipLive(ch, list || _state.live.items, typeof idx === "number" ? idx : 0);
   }
-
-  /* ========================================================================
-   * INTERNAL +18 LIVE CHANNEL DRAWER (while playing a +18 channel fullscreen)
-   * ======================================================================== */
-  var _drawerOpen = false;
-  var _drawerEl = null;
-  var _drawerRows = [];
-  var _drawerFocusIdx = 0;
 
   function ensureDrawer() {
     injectStyles();
@@ -878,7 +1069,7 @@
     var head = el("div", "xv-drw-head");
     head.appendChild(el("div", "xv-drw-title", "TV En Vivo +18"));
     var sub = el("div", "xv-drw-sub");
-    sub.innerHTML = "<b>" + list.length + " canales</b> · ↑↓ Navegar · OK Sintonizar · Atrás Cerrar";
+    sub.innerHTML = "<b>" + list.length + " canales</b>  ·  ↑↓ Navegar  ·  OK Sintonizar";
     head.appendChild(sub);
     panel.appendChild(head);
 
@@ -887,22 +1078,27 @@
     for (var i = 0; i < list.length; i++) {
       (function (ch, idx) {
         var row = el("div", "xv-drw-row" + (idx === curI ? " is-current" : ""));
-        row.appendChild(el("div", "xv-drw-num", (idx + 1 < 10 ? "0" : "") + (idx + 1)));
+        var lBox = el("div", "xv-drw-logo-box");
         var logo = d.createElement("img");
         logo.className = "xv-drw-logo";
         logo.alt = "";
         logo.src = normImg(ch.logo) || "icon.png";
         logo.onerror = function () { if (!this._fbDone) { this._fbDone = true; this.src = "icon.png"; } };
-        row.appendChild(logo);
+        lBox.appendChild(logo);
+        row.appendChild(lBox);
+        row.appendChild(el("div", "xv-drw-num", (idx + 1 < 10 ? "0" : "") + (idx + 1)));
         row.appendChild(el("div", "xv-drw-name", ch.name || ("Canal " + (idx + 1))));
-        if (idx === curI) row.appendChild(el("div", "xv-drw-now", "▶ EN VIVO"));
+        if (idx === curI) {
+          var badge = el("div", "xv-drw-now");
+          badge.innerHTML = '<span class="xv-drw-dot"></span>EN VIVO';
+          row.appendChild(badge);
+        }
         row.onclick = function () {
           closeLiveDrawer();
           if (w.__xuper && typeof w.__xuper.tuneVipLiveIndex === "function") {
             w.__xuper.tuneVipLiveIndex(idx);
           }
         };
-        row._idx = idx;
         _drawerRows.push(row);
         listBox.appendChild(row);
       })(list[i], i);
@@ -920,9 +1116,13 @@
     if (_drawerEl) _drawerEl.classList.remove("is-open");
   }
 
+  /* ========================================================================
+   * CICLO DE VIDA Y TECLADO / CONTROL REMOTO
+   * ======================================================================== */
   function open() {
     _savedMainFocus = (w.__xuper && w.__xuper.state && w.__xuper.state.focus) || null;
     _pausedForPlayer = false;
+    _detailOpen = false;
     _lastBackGuardTs = Date.now();
     _active = true;
     var root = ensureRoot();
@@ -935,7 +1135,6 @@
       renderLockedGate("");
     }
 
-    // Verificación silenciosa en tiempo real contra gate.xupereclectic.xyz (valida ID + TV conectada)
     if (w.XuperTgAuth && typeof w.XuperTgAuth.refreshSession === "function") {
       w.XuperTgAuth.refreshSession(function (err, info) {
         if (!_active || _pausedForPlayer) return;
@@ -956,8 +1155,10 @@
 
   function close() {
     if (_drawerOpen) closeLiveDrawer();
+    _detailOpen = false;
     _active = false;
     _pausedForPlayer = false;
+    if (_detailEl) _detailEl.classList.remove("is-open");
     if (_rootEl) _rootEl.classList.remove("is-open");
     if (w.__xuper && typeof w.__xuper.focus === "function") {
       var backTarget = _savedMainFocus || d.querySelector(".xv-cr-open-btn");
@@ -972,6 +1173,12 @@
     _lastBackGuardTs = Date.now();
     _active = true;
     if (_rootEl) _rootEl.classList.add("is-open");
+    if (_detailOpen && _detailEl) {
+      _detailEl.classList.add("is-open");
+      var playBtn = _detailEl.querySelector(".xv-det-btn");
+      if (playBtn) setFocus(playBtn);
+      return;
+    }
     if (_focusEl && _rootEl && _rootEl.contains(_focusEl)) {
       setFocus(_focusEl);
     } else {
@@ -992,6 +1199,7 @@
       else if (key === "Enter") code = 13;
     }
 
+    // 1. Drawer interno de canales +18 abierto sobre el reproductor
     if (_drawerOpen) {
       if (e.preventDefault) e.preventDefault();
       if (e.stopPropagation) e.stopPropagation();
@@ -1003,14 +1211,8 @@
         closeLiveDrawer();
         return true;
       }
-      if (code === 38 || code === 427) {
-        setDrawerFocus(_drawerFocusIdx - 1);
-        return true;
-      }
-      if (code === 40 || code === 428) {
-        setDrawerFocus(_drawerFocusIdx + 1);
-        return true;
-      }
+      if (code === 38 || code === 427) { setDrawerFocus(_drawerFocusIdx - 1); return true; }
+      if (code === 40 || code === 428) { setDrawerFocus(_drawerFocusIdx + 1); return true; }
       if (code === 13) {
         var row = _drawerRows[_drawerFocusIdx];
         if (row && typeof row.onclick === "function") row.onclick();
@@ -1019,6 +1221,7 @@
       return true;
     }
 
+    // 2. Botón Atrás (paso a paso: Detalle -> Catálogo +18 -> Configuración)
     if (code === 461 || code === 10009 || code === 27 || code === 8 || key === "Back" || key === "GoBack" || key === "Escape") {
       if (e.preventDefault) e.preventDefault();
       if (e.stopPropagation) e.stopPropagation();
@@ -1026,9 +1229,16 @@
       var nowTs = Date.now();
       if (nowTs - _lastBackGuardTs < 450) return true;
       _lastBackGuardTs = nowTs;
-      close();
+      if (_detailOpen) {
+        closeVipDetail();
+      } else {
+        close();
+      }
       return true;
     }
+
+    if (e.type === "keyup") return true;
+
     if (code === 37) { if (e.preventDefault) e.preventDefault(); moveFocus("left"); return true; }
     if (code === 38) { if (e.preventDefault) e.preventDefault(); moveFocus("up"); return true; }
     if (code === 39) { if (e.preventDefault) e.preventDefault(); moveFocus("right"); return true; }
@@ -1041,7 +1251,6 @@
     return false;
   }
 
-  // Inyectar estilos del botón +18 en la barra superior apenas cargue el módulo
   try {
     injectStyles();
   } catch (_) {}
