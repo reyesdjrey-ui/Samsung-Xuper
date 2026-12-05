@@ -1,10 +1,10 @@
 {
-  "rev": 155,
-  "version": "3.0.0-ota155",
+  "rev": 156,
+  "version": "3.0.0-ota156",
   "minBaseRev": 1,
-  "bundle": "bundle-155.json",
-  "sha256": "ba9181d8cde7675ddc8629ffbd2961526945bcf7d5241fbb33b829bd8064b7d5",
-  "sig": "aaf4e2f543ac5ac8ac8d76932c41b1fa",
-  "notes": "Quitar reinicio infinito del temporizador de la barra en __onStreamPlaying (ejecutar solo una vez al iniciar)",
-  "updatedAt": "2026-12-05T09:21:44.424Z"
+  "bundle": "bundle-156.json",
+  "sha256": "b390260fd3fc0a3331f18c3e521ede98fd5df3a5193c42229c877a2c050943f9",
+  "sig": "44376aaeb09182896815157fdbdd8587",
+  "notes": "Corregir PLAYER_ERROR_INVALID_STATE al adelantar/atrasar en AVPlay (esperar buffering + pausa/salto/play)",
+  "updatedAt": "2026-12-05T10:39:17.741Z"
 }
