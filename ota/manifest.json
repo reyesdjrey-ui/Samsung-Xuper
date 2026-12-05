@@ -1,10 +1,10 @@
 {
-  "rev": 172,
-  "version": "3.0.0-ota172",
+  "rev": 173,
+  "version": "3.0.0-ota173",
   "minBaseRev": 1,
-  "bundle": "bundle-172.json",
-  "sha256": "025870cb0a5844cc7c9b4a95628372fe33029135ef20a2f161185d0168d4fc4e",
-  "sig": "a6f5acd2ffc686a15595d65076e6e46c",
-  "notes": "Prevenir Resource Allocation Failure (Video_Scaler_0): liberar AVPlay en beforeunload/pagehide, reutilizar objeto AVPlay unico y liberar <video> antes de abrir AVPlay",
-  "updatedAt": "2026-12-05T17:24:40.071Z"
+  "bundle": "bundle-173.json",
+  "sha256": "7781880e37a64338537fd7e017faac3b3b5ab4e9a68dc62b4366c48e7155430d",
+  "sig": "af0f878d6100aa12f96d53c305b84c31",
+  "notes": "+18 rediseño rojo rubi suave: paleta roja en todo +18, boton Reproducir estilo categoria (6px 16px), iconos exclusivos por apartado y scroll infinito automatico sin Cargar mas",
+  "updatedAt": "2026-12-05T18:11:30.811Z"
 }
