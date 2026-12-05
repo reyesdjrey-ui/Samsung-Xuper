@@ -1,10 +1,10 @@
 {
-  "rev": 174,
-  "version": "3.0.0-ota174",
+  "rev": 175,
+  "version": "3.0.0-ota175",
   "minBaseRev": 1,
-  "bundle": "bundle-174.json",
-  "sha256": "c9524ef740df29928e20263cd3a7a2138ccadd8252f4c39a070fa369dd216e54",
-  "sig": "64a804c9fc74b2cb25216255d5d7c358",
-  "notes": "Control Parental +18 con PIN inicial 2027, teclado numerico TV rojo rubi suave, cambio de PIN en 3 pasos, frecuencia de bloqueo y restablecimiento seguro",
-  "updatedAt": "2026-12-05T18:23:21.340Z"
+  "bundle": "bundle-175.json",
+  "sha256": "5569dbee47a66477fdab58e65e6ff44cb29e9c16967b5312041ce81003ec3a85",
+  "sig": "794c9ad960f2f6c3c1cee9f9143d73b6",
+  "notes": "Control Parental +18: pedir PIN por defecto en cada ingreso a Contenido +18 y limpiar borde verde residual del boton Entrar",
+  "updatedAt": "2026-12-05T18:39:08.585Z"
 }
