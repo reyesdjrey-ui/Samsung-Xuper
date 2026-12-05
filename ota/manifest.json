@@ -1,10 +1,10 @@
 {
-  "rev": 150,
-  "version": "3.0.0-ota150",
+  "rev": 151,
+  "version": "3.0.0-ota151",
   "minBaseRev": 1,
-  "bundle": "bundle-150.json",
-  "sha256": "95be32567572f15498e9f2c5d734977c8c650a4e4802cbbba34db74dc1f996fd",
-  "sig": "a3cf4ef580128851919619635ab05ac8",
-  "notes": "Arreglar adelantar/atrasar, pausa y barra de progreso en +18 y VOD nativo + quitar avisos duplicados de carga",
-  "updatedAt": "2026-12-05T08:37:24.003Z"
+  "bundle": "bundle-151.json",
+  "sha256": "11407330c90da38638d4c6258959dea40abb76532d9f8fa0eb67c41d232b5785",
+  "sig": "c76fb77c0db86679fb2f57845a068e09",
+  "notes": "Mantener barra de progreso visible al pausar, extender tiempo visible a 7.5s y soportar teclas Play/Pause en AVPlay",
+  "updatedAt": "2026-12-05T08:44:24.847Z"
 }
