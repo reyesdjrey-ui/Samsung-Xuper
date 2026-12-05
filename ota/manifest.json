@@ -1,10 +1,10 @@
 {
-  "rev": 156,
-  "version": "3.0.0-ota156",
+  "rev": 157,
+  "version": "3.0.0-ota157",
   "minBaseRev": 1,
-  "bundle": "bundle-156.json",
-  "sha256": "b390260fd3fc0a3331f18c3e521ede98fd5df3a5193c42229c877a2c050943f9",
-  "sig": "44376aaeb09182896815157fdbdd8587",
-  "notes": "Corregir PLAYER_ERROR_INVALID_STATE al adelantar/atrasar en AVPlay (esperar buffering + pausa/salto/play)",
-  "updatedAt": "2026-12-05T10:39:17.741Z"
+  "bundle": "bundle-157.json",
+  "sha256": "2ef4c14b759bb62b8fe985e9c605c27a1fcd82363fb701beb90650b0be8dd8fd",
+  "sig": "c7cde9aaa4ba9a95968e8beab76edfc2",
+  "notes": "Replicar lógica exacta de ExuTV para AVPlay: seek de reanudación en estado READY antes de play(), reintentos sin pausar y syncDisplayRect tras buffering",
+  "updatedAt": "2026-12-05T10:45:48.205Z"
 }
