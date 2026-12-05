@@ -1,10 +1,10 @@
 {
-  "rev": 135,
-  "version": "3.0.0-ota135",
+  "rev": 136,
+  "version": "3.0.0-ota136",
   "minBaseRev": 1,
-  "bundle": "bundle-135.json",
-  "sha256": "d249485fe81df58bdcd26b883ef62807af8a0e5b859568caeced6c55fdab716d",
-  "sig": "6335a70e368793c5ced72a1b9833f2d7",
-  "notes": "Rediseño cinematográfico de Detalles +18 estilo ExuTV (hero panorámico, botón cápsula Reproducir, botones circulares y fila 'Quizá te guste' 100% +18) + tipografía limpia aplicada a toda la sección +18 (OTA rev 135)",
-  "updatedAt": "2026-12-05T04:20:48.146Z"
+  "bundle": "bundle-136.json",
+  "sha256": "8003bad0d366f0ae4c31ab267bb84a22942bd502ad2e84fff49ccf2a512dfccb",
+  "sig": "ce29ec5bc43f420d5a45a62d21202270",
+  "notes": "Colapso automático del panel de categorías en Filtros +18 al navegar a las portadas (igual que Filtros de Xuper normal, expandiendo a 5 columnas) (OTA rev 136)",
+  "updatedAt": "2026-12-05T04:31:01.613Z"
 }
