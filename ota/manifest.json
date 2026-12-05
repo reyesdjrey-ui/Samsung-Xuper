@@ -1,10 +1,10 @@
 {
-  "rev": 168,
-  "version": "3.0.0-ota168",
+  "rev": 169,
+  "version": "3.0.0-ota169",
   "minBaseRev": 1,
-  "bundle": "bundle-168.json",
-  "sha256": "ff294388d1a5e78e599069a7439dfaa2d156866b97c1ad59f1d7fb10ad0f9807",
-  "sig": "1631eb8fe398ab1291cbafb4ac1ddf3b",
-  "notes": "AVPlay VOD 2s buffer play/resume, candado post-seek sin rebote de barra/tiempo, debounce 220ms y ticker 500ms",
-  "updatedAt": "2026-12-05T16:56:24.024Z"
+  "bundle": "bundle-169.json",
+  "sha256": "e05efb5fd9ee8b3af2a11dd153b58b1fc11a04876c86b3c1dd59fadb822ffd83",
+  "sig": "9eb323c3eb03aef9eab2818f5df1a692",
+  "notes": "Desbloqueo inmediato de barra post-seek al aterrizar en keyframe TS (sin congelar 2.5s ni rebotar)",
+  "updatedAt": "2026-12-05T17:00:31.672Z"
 }
