@@ -1,10 +1,10 @@
 {
-  "rev": 173,
-  "version": "3.0.0-ota173",
+  "rev": 174,
+  "version": "3.0.0-ota174",
   "minBaseRev": 1,
-  "bundle": "bundle-173.json",
-  "sha256": "7781880e37a64338537fd7e017faac3b3b5ab4e9a68dc62b4366c48e7155430d",
-  "sig": "af0f878d6100aa12f96d53c305b84c31",
-  "notes": "+18 rediseño rojo rubi suave: paleta roja en todo +18, boton Reproducir estilo categoria (6px 16px), iconos exclusivos por apartado y scroll infinito automatico sin Cargar mas",
-  "updatedAt": "2026-12-05T18:11:30.811Z"
+  "bundle": "bundle-174.json",
+  "sha256": "c9524ef740df29928e20263cd3a7a2138ccadd8252f4c39a070fa369dd216e54",
+  "sig": "64a804c9fc74b2cb25216255d5d7c358",
+  "notes": "Control Parental +18 con PIN inicial 2027, teclado numerico TV rojo rubi suave, cambio de PIN en 3 pasos, frecuencia de bloqueo y restablecimiento seguro",
+  "updatedAt": "2026-12-05T18:23:21.340Z"
 }

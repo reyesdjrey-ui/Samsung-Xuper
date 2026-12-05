@@ -46,6 +46,51 @@
   var _drawerRows = [];
   var _drawerFocusIdx = 0;
 
+  /* Control Parental / PIN +18 */
+  var PIN_STORAGE_KEY = "xuper_parental_pin_v1";
+  var PIN_MODE_KEY = "xuper_parental_mode_v1"; // "session" (primera vez al abrir app) | "always"
+  var DEFAULT_PIN = "2027";
+  var _pinUnlockedSession = false;
+  var _pinModeActive = false;
+  var _pinKeyHandler = null;
+  var _parentalPanelRefresh = null;
+
+  function getSavedPin() {
+    try {
+      var p = w.localStorage && w.localStorage.getItem(PIN_STORAGE_KEY);
+      if (p && /^\d{4}$/.test(p)) return p;
+    } catch (_) {}
+    return DEFAULT_PIN;
+  }
+  function isDefaultPin() {
+    return getSavedPin() === DEFAULT_PIN;
+  }
+  function saveCustomPin(pinStr) {
+    try {
+      if (w.localStorage && /^\d{4}$/.test(pinStr)) {
+        w.localStorage.setItem(PIN_STORAGE_KEY, pinStr);
+      }
+    } catch (_) {}
+    _pinUnlockedSession = false;
+  }
+  function getPinMode() {
+    try {
+      var m = w.localStorage && w.localStorage.getItem(PIN_MODE_KEY);
+      if (m === "always" || m === "session") return m;
+    } catch (_) {}
+    return "session";
+  }
+  function setPinMode(m) {
+    try {
+      if (w.localStorage) w.localStorage.setItem(PIN_MODE_KEY, m === "always" ? "always" : "session");
+    } catch (_) {}
+    if (m === "always") _pinUnlockedSession = false;
+  }
+  function needsPinGate() {
+    if (getPinMode() === "always") return true;
+    return !_pinUnlockedSession;
+  }
+
   var ICONS = {
     /* Íconos exclusivos de +18 (diferenciados visualmente de la app normal) */
     live: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2c2.8 3.2 5 6.1 5 9.2A5 5 0 0 1 7 11.2C7 8.1 9.2 5.2 12 2z"/><circle cx="12" cy="12" r="2" fill="currentColor" stroke="none"/><path d="M4.5 18.5c2.2 1.8 4.8 2.5 7.5 2.5s5.3-.7 7.5-2.5"/></svg>',
@@ -300,6 +345,56 @@
       ".xv-lock-err { font-size:21px; color:#fca5a5; margin-bottom:18px; }",
       ".xv-lock-btn { display:inline-block; padding:16px 38px; border-radius:6px 16px 6px 16px; background:rgba(255,255,255,0.10); border:1.5px solid rgba(251,113,133,0.28); color:#ffffff; font-size:24px; font-weight:800; cursor:pointer; }",
       ".xv-lock-btn.is-focused { background:linear-gradient(135deg,#9f1239 0%,#e11d48 100%); border-color:#ffffff; border-top:3px solid #fda4af; -webkit-transform:translateZ(0) scale(1.05); transform:translateZ(0) scale(1.05); box-shadow:0 8px 24px rgba(225,29,72,0.45); }",
+
+      /* ================================================================
+       * CONTROL PARENTAL Y PANTALLA DE PIN +18 (Rojo rubí suave, 10-foot TV)
+       * ================================================================ */
+      ".xv-pin-wrap { width:1920px; height:1080px; display:-webkit-box; display:flex; -webkit-box-align:center; align-items:center; -webkit-box-pack:center; justify-content:center; padding:60px; box-sizing:border-box; background:radial-gradient(circle at 22% 24%,rgba(159,18,57,0.20) 0%,rgba(11,13,18,0.96) 55%,#0b0d12 100%); }",
+      ".xv-pin-card { width:1200px; padding:50px 58px; border-radius:14px 28px 14px 28px; background:linear-gradient(155deg,#1d1419 0%,#120f15 58%,#0d0c11 100%); border:1.5px solid rgba(251,113,133,0.30); box-shadow:0 30px 90px rgba(0,0,0,0.82); display:-webkit-box; display:flex; -webkit-box-align:center; align-items:center; -webkit-box-pack:justify; justify-content:space-between; box-sizing:border-box; }",
+      ".xv-pin-left { width:620px; padding-right:42px; box-sizing:border-box; }",
+      ".xv-pin-badge { display:-webkit-inline-box; display:inline-flex; -webkit-box-align:center; align-items:center; padding:7px 16px; border-radius:6px 14px 6px 14px; background:rgba(225,29,72,0.18); border:1px solid rgba(251,113,133,0.48); color:#fda4af; font-size:18px; font-weight:800; letter-spacing:1.2px; text-transform:uppercase; margin-bottom:18px; }",
+      ".xv-pin-badge svg { width:20px; height:20px; margin-right:9px; display:block; }",
+      ".xv-pin-title { font-size:44px; font-weight:800; color:#ffffff; margin:0 0 12px 0; line-height:1.14; letter-spacing:-0.02em; }",
+      ".xv-pin-sub { font-size:23px; color:#cbd5e1; line-height:1.45; margin:0 0 28px 0; }",
+      ".xv-pin-steps { display:-webkit-box; display:flex; margin-bottom:22px; }",
+      ".xv-pin-step { padding:5px 14px; margin-right:10px; border-radius:6px 12px 6px 12px; background:rgba(255,255,255,0.05); border:1px solid rgba(255,255,255,0.10); color:#94a3b8; font-size:17px; font-weight:700; }",
+      ".xv-pin-step.is-now { background:rgba(225,29,72,0.22); border-color:rgba(251,113,133,0.65); color:#ffffff; }",
+      ".xv-pin-step.is-done { background:rgba(16,185,129,0.16); border-color:rgba(52,211,153,0.45); color:#6ee7b7; }",
+      ".xv-pin-boxes { display:-webkit-box; display:flex; -webkit-box-align:center; align-items:center; margin-bottom:22px; }",
+      ".xv-pin-box { width:92px; height:98px; margin-right:18px; border-radius:8px 18px 8px 18px; background:rgba(255,255,255,0.05); border:2px solid rgba(255,255,255,0.16); display:-webkit-box; display:flex; -webkit-box-align:center; align-items:center; -webkit-box-pack:center; justify-content:center; font-size:42px; font-weight:800; color:#ffffff; box-sizing:border-box; }",
+      ".xv-pin-box:last-child { margin-right:0; }",
+      ".xv-pin-box.is-current { border-color:#f43f5e; background:rgba(225,29,72,0.12); box-shadow:0 0 20px rgba(225,29,72,0.28); }",
+      ".xv-pin-box.is-filled { border-color:rgba(251,113,133,0.65); background:rgba(225,29,72,0.18); }",
+      ".xv-pin-box.is-error { border-color:#ef4444; background:rgba(239,68,68,0.22); }",
+      ".xv-pin-dot { width:22px; height:22px; border-radius:50%; background:#ffffff; box-shadow:0 0 12px rgba(253,164,175,0.85); }",
+      ".xv-pin-msg { min-height:32px; font-size:21px; font-weight:600; color:#fda4af; margin-bottom:16px; }",
+      ".xv-pin-msg.is-ok { color:#6ee7b7; }",
+      ".xv-pin-hint { padding:12px 18px; border-radius:8px 16px 8px 16px; background:rgba(255,255,255,0.04); border:1px solid rgba(255,255,255,0.10); font-size:19px; color:#94a3b8; line-height:1.4; margin-bottom:22px; }",
+      ".xv-pin-hint b { color:#fda4af; }",
+      ".xv-pin-cancel { display:inline-block; padding:14px 32px; border-radius:6px 16px 6px 16px; background:rgba(255,255,255,0.08); border:1.5px solid rgba(255,255,255,0.18); color:#e2e8f0; font-size:22px; font-weight:700; cursor:pointer; }",
+      ".xv-pin-cancel.is-focused { background:linear-gradient(135deg,#9f1239 0%,#e11d48 100%); color:#ffffff; border-color:#ffffff; border-top:3px solid #fda4af; -webkit-transform:translateZ(0) scale(1.04); transform:translateZ(0) scale(1.04); box-shadow:0 8px 22px rgba(225,29,72,0.45); }",
+
+      /* Teclado numérico 3x4 para TV */
+      ".xv-pin-pad { width:380px; flex-shrink:0; }",
+      ".xv-pin-row { display:-webkit-box; display:flex; margin-bottom:14px; }",
+      ".xv-pin-row:last-child { margin-bottom:0; }",
+      ".xv-pin-key { width:116px; height:78px; margin-right:14px; border-radius:6px 16px 6px 16px; background:rgba(255,255,255,0.07); border:1.5px solid rgba(255,255,255,0.14); color:#ffffff; font-size:32px; font-weight:800; display:-webkit-box; display:flex; -webkit-box-align:center; align-items:center; -webkit-box-pack:center; justify-content:center; cursor:pointer; box-sizing:border-box; -webkit-transition:-webkit-transform .12s ease; transition:transform .12s ease; }",
+      ".xv-pin-key:last-child { margin-right:0; }",
+      ".xv-pin-key.is-fn { font-size:24px; color:#fda4af; background:rgba(225,29,72,0.12); border-color:rgba(251,113,133,0.28); }",
+      ".xv-pin-key.is-focused { background:linear-gradient(135deg,#9f1239 0%,#e11d48 100%) !important; color:#ffffff !important; border:1.5px solid #ffffff !important; border-top:3.5px solid #fda4af !important; -webkit-transform:translateZ(0) scale(1.06); transform:translateZ(0) scale(1.06); box-shadow:0 8px 24px rgba(225,29,72,0.48); }",
+
+      /* Panel de Control Parental dentro de Configuración */
+      ".xv-par-wrap { position:relative; width:100%; max-width:1180px; padding:12px 0 0 0; box-sizing:border-box; font-family:-apple-system,BlinkMacSystemFont,'SF Pro Display','Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif; }",
+      ".xv-par-card { width:100%; padding:42px 46px; border-radius:14px 28px 14px 28px; background:linear-gradient(155deg,#20151b 0%,#141016 55%,#0e0c11 100%); border:1.5px solid rgba(251,113,133,0.28); box-sizing:border-box; box-shadow:0 22px 54px rgba(0,0,0,0.55); }",
+      ".xv-par-stats { display:-webkit-box; display:flex; width:100%; margin:0 0 32px 0; box-sizing:border-box; }",
+      ".xv-par-stat { flex:1; padding:22px 26px; margin-right:18px; border-radius:10px 20px 10px 20px; background:rgba(255,255,255,0.04); border:1.5px solid rgba(255,255,255,0.10); border-top:3px solid #e11d48; box-sizing:border-box; }",
+      ".xv-par-stat:last-child { margin-right:0; border-top-color:#fb7185; }",
+      ".xv-par-stat-k { font-size:17px; font-weight:800; letter-spacing:1.1px; text-transform:uppercase; color:#fda4af; margin-bottom:8px; }",
+      ".xv-par-stat-v { font-size:27px; font-weight:800; color:#ffffff; margin-bottom:6px; }",
+      ".xv-par-stat-s { font-size:19px; color:#94a3b8; line-height:1.35; }",
+      ".xv-par-actions { display:-webkit-box; display:flex; flex-wrap:wrap; -webkit-box-align:center; align-items:center; }",
+      ".xv-par-btn { display:inline-block; padding:18px 34px; margin-right:18px; margin-bottom:12px; border-radius:6px 16px 6px 16px; background:rgba(255,255,255,0.08); border:1.5px solid rgba(251,113,133,0.30); color:#ffffff; font-size:24px; font-weight:800; cursor:pointer; -webkit-transition:-webkit-transform .15s ease; transition:transform .15s ease; }",
+      ".xv-par-btn.is-focused { background:linear-gradient(135deg,#9f1239 0%,#e11d48 100%) !important; color:#ffffff !important; border-color:#ffffff !important; border-top:3.5px solid #fda4af !important; -webkit-transform:translateZ(0) scale(1.04); transform:translateZ(0) scale(1.04); box-shadow:0 8px 26px rgba(225,29,72,0.48) !important; }",
 
       ".xv-empty { padding:80px 30px; text-align:center; font-size:26px; color:#94a3b8; width:100%; }"
     ].join("\n");
@@ -1328,9 +1423,254 @@
   }
 
   /* ========================================================================
-   * CICLO DE VIDA Y TECLADO / CONTROL REMOTO
+   * PANTALLA DE PIN PARENTAL (+18) Y PANEL EN CONFIGURACIÓN -> CONTROL PARENTAL
    * ======================================================================== */
-  function open() {
+  var LOCK_SHIELD_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l7 4v5c0 4.5-3 8.2-7 9.5C8 20.2 5 16.5 5 12V7l7-4z"/><rect x="9.5" y="11" width="5" height="4.5" rx="1"/><path d="M10.5 11V9.5a1.5 1.5 0 0 1 3 0V11"/></svg>';
+
+  function renderPinScreen(opts) {
+    var root = ensureRoot();
+    clearEl(root);
+    _detailOpen = false;
+    _detailItem = null;
+    _pinModeActive = true;
+
+    var mode = opts.mode || "unlock"; // "unlock" | "change" | "reset"
+    var step = 0; // change: 0=actual, 1=nuevo, 2=confirmar; unlock/reset: 0=actual
+    var digits = "";
+    var newPinDraft = "";
+
+    var wrap = el("div", "xv-pin-wrap");
+    var card = el("div", "xv-pin-card");
+    var left = el("div", "xv-pin-left");
+
+    var badge = el("div", "xv-pin-badge");
+    badge.innerHTML = LOCK_SHIELD_SVG + "<span>" + (mode === "unlock" ? "Control Parental · +18" : "Seguridad · Control Parental") + "</span>";
+    left.appendChild(badge);
+
+    var titleEl = el("h1", "xv-pin-title", "");
+    var subEl = el("div", "xv-pin-sub", "");
+    left.appendChild(titleEl);
+    left.appendChild(subEl);
+
+    var stepsEl = null;
+    if (mode === "change") {
+      stepsEl = el("div", "xv-pin-steps");
+      left.appendChild(stepsEl);
+    }
+
+    var boxesWrap = el("div", "xv-pin-boxes");
+    var boxEls = [];
+    for (var b = 0; b < 4; b++) {
+      var bx = el("div", "xv-pin-box");
+      boxesWrap.appendChild(bx);
+      boxEls.push(bx);
+    }
+    left.appendChild(boxesWrap);
+
+    var msgEl = el("div", "xv-pin-msg", "");
+    left.appendChild(msgEl);
+
+    if (isDefaultPin()) {
+      var hint = el("div", "xv-pin-hint");
+      hint.innerHTML = "PIN inicial predeterminado: <b>2027</b> · Puedes personalizarlo en <b>Configuración › Control parental</b>.";
+      left.appendChild(hint);
+    }
+
+    var cancelBtn = el("div", "xv-pin-cancel xv-focusable", "Cancelar");
+    cancelBtn._activate = function () {
+      _pinModeActive = false;
+      _pinKeyHandler = null;
+      if (typeof opts.onCancel === "function") opts.onCancel();
+      else close();
+    };
+    cancelBtn.onclick = cancelBtn._activate;
+    left.appendChild(cancelBtn);
+    card.appendChild(left);
+
+    /* Teclado numérico 3x4 */
+    var pad = el("div", "xv-pin-pad");
+    var rows = [
+      ["1", "2", "3"],
+      ["4", "5", "6"],
+      ["7", "8", "9"],
+      ["⌫", "0", "✓"]
+    ];
+    var firstKeyEl = null;
+
+    function updateStepCopy() {
+      if (mode === "unlock") {
+        titleEl.textContent = "Acceso restringido +18";
+        subEl.textContent = "Ingresa tu PIN de 4 dígitos con las flechas o los números del control remoto.";
+      } else if (mode === "reset") {
+        titleEl.textContent = "Restablecer PIN a 2027";
+        subEl.textContent = "Por seguridad, ingresa tu PIN actual de 4 dígitos para confirmar.";
+      } else {
+        if (step === 0) {
+          titleEl.textContent = "Cambiar PIN parental";
+          subEl.textContent = "Paso 1: Ingresa tu PIN actual de 4 dígitos.";
+        } else if (step === 1) {
+          titleEl.textContent = "Crea tu nuevo PIN";
+          subEl.textContent = "Paso 2: Elige una nueva contraseña de 4 dígitos.";
+        } else {
+          titleEl.textContent = "Confirma tu nuevo PIN";
+          subEl.textContent = "Paso 3: Vuelve a escribir los 4 dígitos para confirmar.";
+        }
+        if (stepsEl) {
+          clearEl(stepsEl);
+          var lbls = ["1. Actual", "2. Nuevo", "3. Confirmar"];
+          for (var si = 0; si < lbls.length; si++) {
+            var cls = "xv-pin-step" + (si === step ? " is-now" : (si < step ? " is-done" : ""));
+            stepsEl.appendChild(el("span", cls, lbls[si]));
+          }
+        }
+      }
+    }
+
+    function refreshBoxes(isErr) {
+      for (var i = 0; i < 4; i++) {
+        var bxEl = boxEls[i];
+        clearEl(bxEl);
+        bxEl.className = "xv-pin-box" + (isErr ? " is-error" : (i < digits.length ? " is-filled" : (i === digits.length ? " is-current" : "")));
+        if (i < digits.length) {
+          bxEl.appendChild(el("div", "xv-pin-dot"));
+        }
+      }
+    }
+
+    function showPinError(txt) {
+      msgEl.className = "xv-pin-msg";
+      msgEl.textContent = txt;
+      refreshBoxes(true);
+      setTimeout(function () {
+        digits = "";
+        refreshBoxes(false);
+      }, 420);
+    }
+
+    function evaluatePin() {
+      if (digits.length < 4) {
+        msgEl.className = "xv-pin-msg";
+        msgEl.textContent = "Completa los 4 dígitos.";
+        return;
+      }
+      var curSaved = getSavedPin();
+      if (mode === "unlock") {
+        if (digits === curSaved) {
+          _pinUnlockedSession = true;
+          _pinModeActive = false;
+          _pinKeyHandler = null;
+          msgEl.className = "xv-pin-msg is-ok";
+          msgEl.textContent = "✓ Acceso concedido";
+          setTimeout(function () {
+            if (typeof opts.onSuccess === "function") opts.onSuccess();
+          }, 180);
+        } else {
+          showPinError("PIN incorrecto. Inténtalo de nuevo.");
+        }
+      } else if (mode === "reset") {
+        if (digits === curSaved) {
+          saveCustomPin(DEFAULT_PIN);
+          _pinModeActive = false;
+          _pinKeyHandler = null;
+          if (typeof opts.onSuccess === "function") opts.onSuccess();
+        } else {
+          showPinError("PIN actual incorrecto.");
+        }
+      } else if (mode === "change") {
+        if (step === 0) {
+          if (digits === curSaved) {
+            step = 1;
+            digits = "";
+            msgEl.className = "xv-pin-msg is-ok";
+            msgEl.textContent = "✓ PIN actual verificado";
+            updateStepCopy();
+            refreshBoxes(false);
+          } else {
+            showPinError("PIN actual incorrecto.");
+          }
+        } else if (step === 1) {
+          newPinDraft = digits;
+          step = 2;
+          digits = "";
+          msgEl.className = "xv-pin-msg";
+          msgEl.textContent = "";
+          updateStepCopy();
+          refreshBoxes(false);
+        } else {
+          if (digits === newPinDraft) {
+            saveCustomPin(newPinDraft);
+            _pinModeActive = false;
+            _pinKeyHandler = null;
+            msgEl.className = "xv-pin-msg is-ok";
+            msgEl.textContent = "✓ Nueva contraseña guardada";
+            setTimeout(function () {
+              if (typeof opts.onSuccess === "function") opts.onSuccess();
+            }, 220);
+          } else {
+            step = 1;
+            newPinDraft = "";
+            showPinError("Los PIN no coinciden. Escribe el nuevo PIN otra vez.");
+            updateStepCopy();
+          }
+        }
+      }
+    }
+
+    function pushDigit(ch) {
+      if (ch === "⌫") {
+        if (digits.length > 0) {
+          digits = digits.slice(0, -1);
+          msgEl.textContent = "";
+          refreshBoxes(false);
+        }
+        return;
+      }
+      if (ch === "✓") {
+        evaluatePin();
+        return;
+      }
+      if (/^\d$/.test(ch) && digits.length < 4) {
+        digits += ch;
+        msgEl.textContent = "";
+        refreshBoxes(false);
+        if (digits.length === 4) {
+          setTimeout(evaluatePin, 140);
+        }
+      }
+    }
+
+    for (var ri = 0; ri < rows.length; ri++) {
+      var rowEl = el("div", "xv-pin-row");
+      for (var ci = 0; ci < rows[ri].length; ci++) {
+        (function (ch) {
+          var isFn = (ch === "⌫" || ch === "✓");
+          var keyBtn = el("div", "xv-pin-key xv-focusable" + (isFn ? " is-fn" : ""), ch);
+          if (ch === "1" && !firstKeyEl) firstKeyEl = keyBtn;
+          keyBtn._activate = function () { pushDigit(ch); };
+          keyBtn.onclick = keyBtn._activate;
+          rowEl.appendChild(keyBtn);
+        })(rows[ri][ci]);
+      }
+      pad.appendChild(rowEl);
+    }
+
+    card.appendChild(pad);
+    wrap.appendChild(card);
+    root.appendChild(wrap);
+
+    _pinKeyHandler = function (code, key) {
+      if (code >= 48 && code <= 57) { pushDigit(String(code - 48)); return true; }
+      if (code >= 96 && code <= 105) { pushDigit(String(code - 96)); return true; }
+      if (/^\d$/.test(key)) { pushDigit(key); return true; }
+      return false;
+    };
+
+    updateStepCopy();
+    refreshBoxes(false);
+    if (firstKeyEl) setFocus(firstKeyEl);
+  }
+
+  function openPinFlow(mode, onDone) {
     _savedMainFocus = (w.__xuper && w.__xuper.state && w.__xuper.state.focus) || null;
     _pausedForPlayer = false;
     _detailOpen = false;
@@ -1338,10 +1678,123 @@
     _active = true;
     var root = ensureRoot();
     root.classList.add("is-open");
+    renderPinScreen({
+      mode: mode,
+      onSuccess: function () {
+        close();
+        if (typeof _parentalPanelRefresh === "function") _parentalPanelRefresh();
+        if (typeof onDone === "function") onDone(true);
+      },
+      onCancel: function () {
+        close();
+        if (typeof onDone === "function") onDone(false);
+      }
+    });
+  }
+
+  function buildParentalPanel(toastFn) {
+    injectStyles();
+    var panel = el("div", "settings-panel xv-par-wrap");
+    var card = el("div", "xv-par-card");
+    panel.appendChild(card);
+
+    function paint() {
+      clearEl(card);
+      var isDef = isDefaultPin();
+      var mode = getPinMode();
+
+      card.appendChild(el("div", "xv-cr-badge", "Seguridad · Control Parental"));
+      var title = el("div", "xv-cr-title");
+      title.innerHTML = 'Control Parental <span class="xv-18-tag">+18</span>';
+      card.appendChild(title);
+      card.appendChild(el("div", "xv-cr-desc", "Protege el acceso a la sección de contenido adulto (+18) con un PIN de 4 dígitos. La primera vez la contraseña inicial es 2027 y puedes cambiarla cuando quieras."));
+
+      var stats = el("div", "xv-par-stats");
+      var s1 = el("div", "xv-par-stat");
+      s1.appendChild(el("div", "xv-par-stat-k", "Estado de contraseña"));
+      s1.appendChild(el("div", "xv-par-stat-v", isDef ? "Inicial (2027)" : "Personalizada (••••)"));
+      s1.appendChild(el("div", "xv-par-stat-s", isDef ? "Usa el PIN 2027 la primera vez o cámbialo por el tuyo." : "Tu PIN personalizado está activo y protegido."));
+      stats.appendChild(s1);
+
+      var s2 = el("div", "xv-par-stat");
+      s2.appendChild(el("div", "xv-par-stat-k", "Frecuencia de bloqueo"));
+      s2.appendChild(el("div", "xv-par-stat-v", mode === "always" ? "Pedir siempre" : "Al iniciar la app"));
+      s2.appendChild(el("div", "xv-par-stat-s", mode === "always" ? "Solicita el PIN cada vez que alguien entra a +18." : "Solicita el PIN la primera vez que entras en esta sesión."));
+      stats.appendChild(s2);
+      card.appendChild(stats);
+
+      var actions = el("div", "xv-par-actions");
+
+      var btnChange = el("div", "xv-par-btn focusable", isDef ? "Cambiar PIN inicial (2027)" : "Cambiar contraseña (PIN)");
+      btnChange._activate = function () {
+        openPinFlow("change", function (ok) {
+          if (ok && typeof toastFn === "function") toastFn("✓ Contraseña parental actualizada");
+        });
+      };
+      btnChange.onclick = btnChange._activate;
+      actions.appendChild(btnChange);
+
+      var btnMode = el("div", "xv-par-btn focusable", mode === "always" ? "Frecuencia: Pedir siempre" : "Frecuencia: Al iniciar la app");
+      btnMode._activate = function () {
+        var next = getPinMode() === "always" ? "session" : "always";
+        setPinMode(next);
+        paint();
+        var nextBtns = card.querySelectorAll(".xv-par-btn");
+        if (nextBtns[1] && w.__xuper && typeof w.__xuper.focus === "function") w.__xuper.focus(nextBtns[1]);
+        if (typeof toastFn === "function") {
+          toastFn(next === "always" ? "Bloqueo: pedirá el PIN en cada ingreso" : "Bloqueo: pedirá el PIN al iniciar la app");
+        }
+      };
+      btnMode.onclick = btnMode._activate;
+      actions.appendChild(btnMode);
+
+      if (!isDef) {
+        var btnReset = el("div", "xv-par-btn focusable", "Restablecer a 2027");
+        btnReset._activate = function () {
+          openPinFlow("reset", function (ok) {
+            if (ok && typeof toastFn === "function") toastFn("PIN restablecido a 2027");
+          });
+        };
+        btnReset.onclick = btnReset._activate;
+        actions.appendChild(btnReset);
+      }
+
+      card.appendChild(actions);
+    }
+
+    _parentalPanelRefresh = paint;
+    paint();
+    return panel;
+  }
+
+  /* ========================================================================
+   * CICLO DE VIDA Y TECLADO / CONTROL REMOTO
+   * ======================================================================== */
+  function open() {
+    _savedMainFocus = (w.__xuper && w.__xuper.state && w.__xuper.state.focus) || null;
+    _pausedForPlayer = false;
+    _detailOpen = false;
+    _pinModeActive = false;
+    _pinKeyHandler = null;
+    _lastBackGuardTs = Date.now();
+    _active = true;
+    var root = ensureRoot();
+    root.classList.add("is-open");
 
     var isPrem = !!(w.XuperTgAuth && typeof w.XuperTgAuth.isPremium === "function" && w.XuperTgAuth.isPremium());
+    function enterContentOrPin() {
+      if (needsPinGate()) {
+        renderPinScreen({
+          mode: "unlock",
+          onSuccess: function () { renderUnlockedShell(); },
+          onCancel: function () { close(); }
+        });
+      } else {
+        renderUnlockedShell();
+      }
+    }
     if (isPrem) {
-      renderUnlockedShell();
+      enterContentOrPin();
     } else {
       renderLockedGate("");
     }
@@ -1350,13 +1803,15 @@
       w.XuperTgAuth.refreshSession(function (err, info) {
         if (!_active || _pausedForPlayer) return;
         if (info && info.revoked) {
+          _pinModeActive = false;
           renderLockedGate(info.reason || "Tu sesión fue cerrada o esta TV fue desvinculada.");
           return;
         }
         if (info && typeof info.premium === "boolean") {
           if (info.premium && !isPrem) {
-            renderUnlockedShell();
+            enterContentOrPin();
           } else if (!info.premium && isPrem) {
+            _pinModeActive = false;
             renderLockedGate("Tu acceso Premium fue desactivado en el servidor.");
           }
         }
@@ -1367,6 +1822,8 @@
   function close() {
     if (_drawerOpen) closeLiveDrawer();
     _detailOpen = false;
+    _pinModeActive = false;
+    _pinKeyHandler = null;
     _active = false;
     _pausedForPlayer = false;
     if (_detailEl) _detailEl.classList.remove("is-open");
@@ -1450,6 +1907,14 @@
 
     if (e.type === "keyup") return true;
 
+    if (_pinModeActive && typeof _pinKeyHandler === "function") {
+      if (_pinKeyHandler(code, key)) {
+        if (e.preventDefault) e.preventDefault();
+        if (e.stopPropagation) e.stopPropagation();
+        return true;
+      }
+    }
+
     if (code === 37) { if (e.preventDefault) e.preventDefault(); if (e.stopPropagation) e.stopPropagation(); moveFocus("left"); return true; }
     if (code === 38) { if (e.preventDefault) e.preventDefault(); if (e.stopPropagation) e.stopPropagation(); moveFocus("up"); return true; }
     if (code === 39) { if (e.preventDefault) e.preventDefault(); if (e.stopPropagation) e.stopPropagation(); moveFocus("right"); return true; }
@@ -1474,6 +1939,8 @@
     resumeFromPlayer: resumeFromPlayer,
     openLiveDrawer: openLiveDrawer,
     closeLiveDrawer: closeLiveDrawer,
+    buildParentalPanel: buildParentalPanel,
+    openPinFlow: openPinFlow,
     isActive: function () { return _active || _drawerOpen; },
     handleKey: handleKey
   };
