@@ -91,14 +91,27 @@
     var st = d.createElement("style");
     st.id = "xe-vip-styles";
     st.textContent = [
-      /* Tarjeta de entrada en Configuración -> Contenido adulto (mismo estilo Xuper normal) */
-      ".xv-settings-cr { position:relative; width:100%; max-width:980px; margin:20px 0 0 0; padding:38px 42px; border-radius:12px 24px 12px 24px; background:linear-gradient(180deg,#181c26 0%,#10141e 100%); border:1.5px solid rgba(255,255,255,0.12); box-sizing:border-box; box-shadow:0 18px 44px rgba(0,0,0,0.45); }",
-      ".xv-cr-badge { display:inline-block; padding:6px 16px; border-radius:6px 14px 6px 14px; background:rgba(16,185,129,0.16); border:1px solid rgba(52,211,153,0.4); color:#6ee7b7; font-size:18px; font-weight:800; letter-spacing:1.2px; text-transform:uppercase; margin-bottom:16px; }",
-      ".xv-cr-title { font-size:36px; font-weight:800; color:#f8fafc; margin:0 0 12px 0; line-height:1.15; letter-spacing:-0.02em; }",
-      ".xv-cr-desc { font-size:23px; color:#cbd5e1; line-height:1.45; margin:0 0 28px 0; max-width:860px; }",
-      ".xv-cr-open-btn { display:inline-block; padding:16px 36px; border-radius:8px 18px 8px 18px; background:rgba(255,255,255,0.08); border:1.5px solid rgba(255,255,255,0.22); color:#ffffff; font-size:24px; font-weight:800; cursor:pointer; -webkit-transition:-webkit-transform .15s ease; transition:transform .15s ease; }",
-      ".xv-cr-open-btn.is-focused { background:linear-gradient(135deg,#059669 0%,#10b981 100%) !important; color:#ffffff !important; border-color:#ffffff !important; -webkit-transform:translateZ(0) scale(1.04); transform:translateZ(0) scale(1.04); box-shadow:0 8px 24px rgba(16,185,129,0.45) !important; }",
-      ".xv-cr-note { margin-top:20px; font-size:20px; color:#94a3b8; line-height:1.4; }",
+      /* Tarjeta de entrada en Configuración -> Contenido adulto (diseño premium estilo Xuper) */
+      ".xv-settings-cr { position:relative; width:100%; max-width:1180px; padding:12px 0 0 0; box-sizing:border-box; }",
+      ".xv-cr-card { position:relative; width:100%; padding:42px 46px; border-radius:14px 28px 14px 28px; background:linear-gradient(155deg,#181e2c 0%,#101520 55%,#0c1018 100%); border:1.5px solid rgba(52,211,153,0.22); box-sizing:border-box; box-shadow:0 22px 54px rgba(0,0,0,0.55); }",
+      ".xv-cr-badge { display:inline-block; padding:8px 18px; border-radius:6px 14px 6px 14px; background:rgba(16,185,129,0.16); border:1px solid rgba(52,211,153,0.45); color:#6ee7b7; font-size:19px; font-weight:800; letter-spacing:1.2px; text-transform:uppercase; margin-bottom:18px; }",
+      ".xv-cr-title { font-size:44px; font-weight:800; color:#f8fafc; margin:0 0 14px 0; line-height:1.15; letter-spacing:-0.02em; }",
+      ".xv-18-tag { display:inline-block; padding:2px 14px; margin-left:8px; border-radius:8px 14px 8px 14px; background:linear-gradient(135deg,#059669 0%,#10b981 100%); color:#ffffff; font-size:34px; font-weight:900; vertical-align:middle; }",
+      ".xv-cr-desc { font-size:24px; color:#cbd5e1; line-height:1.5; margin:0 0 28px 0; max-width:1020px; }",
+      ".xv-cr-perks { display:-webkit-box; display:flex; width:100%; margin:0 0 32px 0; box-sizing:border-box; }",
+      ".xv-cr-perk { flex:1; padding:22px 24px; margin-right:18px; border-radius:10px 20px 10px 20px; background:rgba(255,255,255,0.04); border:1.5px solid rgba(255,255,255,0.10); box-sizing:border-box; }",
+      ".xv-cr-perk:last-child { margin-right:0; }",
+      ".xv-cr-perk.is-movies { border-top:3px solid #10b981; background:linear-gradient(180deg,rgba(16,185,129,0.10) 0%,rgba(255,255,255,0.03) 100%); }",
+      ".xv-cr-perk.is-live { border-top:3px solid #38bdf8; background:linear-gradient(180deg,rgba(56,189,248,0.10) 0%,rgba(255,255,255,0.03) 100%); }",
+      ".xv-cr-perk.is-anime { border-top:3px solid #f5a623; background:linear-gradient(180deg,rgba(245,166,35,0.10) 0%,rgba(255,255,255,0.03) 100%); }",
+      ".xv-cr-perk-k { font-size:17px; font-weight:800; letter-spacing:1.2px; text-transform:uppercase; margin-bottom:8px; color:#6ee7b7; }",
+      ".xv-cr-perk.is-live .xv-cr-perk-k { color:#7dd3fc; }",
+      ".xv-cr-perk.is-anime .xv-cr-perk-k { color:#fbbf24; }",
+      ".xv-cr-perk-t { font-size:25px; font-weight:800; color:#ffffff; margin-bottom:6px; }",
+      ".xv-cr-perk-s { font-size:19px; color:#94a3b8; line-height:1.35; }",
+      ".xv-cr-open-btn { display:inline-block; padding:18px 42px; border-radius:8px 18px 8px 18px; background:rgba(255,255,255,0.08); border:1.5px solid rgba(255,255,255,0.24); color:#ffffff; font-size:26px; font-weight:800; cursor:pointer; -webkit-transition:-webkit-transform .15s ease; transition:transform .15s ease; }",
+      ".xv-cr-open-btn.is-focused { background:linear-gradient(135deg,#059669 0%,#10b981 100%) !important; color:#ffffff !important; border-color:#ffffff !important; -webkit-transform:translateZ(0) scale(1.04); transform:translateZ(0) scale(1.04); box-shadow:0 8px 26px rgba(16,185,129,0.48) !important; }",
+      ".xv-cr-note { margin-top:22px; font-size:20px; color:#94a3b8; line-height:1.4; }",
 
       /* Contenedor principal de Contenido +18 (réplica fiel de #screen-home) */
       "#xe-vip-root { position:fixed; left:0; top:0; width:1920px; height:1080px; z-index:9400; display:none; background:#0b0d12; color:#f5f5f7; font-family:'Figtree',-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif; overflow:hidden; }",

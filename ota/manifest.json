@@ -1,10 +1,10 @@
 {
-  "rev": 133,
-  "version": "3.0.0-ota133",
+  "rev": 134,
+  "version": "3.0.0-ota134",
   "minBaseRev": 1,
-  "bundle": "bundle-133.json",
-  "sha256": "39bf0cc4287920d5492963a8e96510d983e629fdc2cf3c50cf460f7f96de8e2e",
-  "sig": "8844df7c5f312a48fe9a044334237bca",
-  "notes": "Aumentar tamaño de letra en Filtros de Catálogo (Xuper normal y Contenido +18) para mejor lectura a distancia en TV (OTA rev 133)",
-  "updatedAt": "2026-12-05T02:01:46.477Z"
+  "bundle": "bundle-134.json",
+  "sha256": "185bda64a1ca9d0ce80f581fe763c0dd12b9f9f3b4b9a5a79e514a9bb2e0a986",
+  "sig": "342b24b78ab468d828693b5ae2b512f9",
+  "notes": "Restaurar diseño de las 3 tarjetas de beneficios en Configuración -> Contenido adulto (OTA rev 134)",
+  "updatedAt": "2026-12-05T02:30:37.660Z"
 }
