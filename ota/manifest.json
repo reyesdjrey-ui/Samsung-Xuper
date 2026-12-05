@@ -1,10 +1,10 @@
 {
-  "rev": 146,
-  "version": "3.0.0-ota146",
+  "rev": 147,
+  "version": "3.0.0-ota147",
   "minBaseRev": 1,
-  "bundle": "bundle-146.json",
-  "sha256": "35335c2c8739c75f7dc09ac5f78144a2ae773c357a51c44f2ec1b014f4bbdd41",
-  "sig": "f79fe035508a07c16ebe2acf44257942",
-  "notes": "Restaurar masnew por defecto (Auto) en Películas y Series normales para preservar todos los audios y subtítulos sincronizados; usar masmobile (H.264) en Contenido +18 y al elegir manualmente 1080p/480p (OTA rev 146)",
-  "updatedAt": "2026-12-05T06:32:07.900Z"
+  "bundle": "bundle-147.json",
+  "sha256": "87ca11103751ce795a9c4dd15e9a5310755e7e6339fb4b9d40fa254ded0785d7",
+  "sig": "7fdca98fcb866eae3a5eb6891eb79f0c",
+  "notes": "Restaurar masmobile global y botón Resolución tal como estaban en OTA 145 (OTA rev 147)",
+  "updatedAt": "2026-12-05T06:50:07.318Z"
 }
