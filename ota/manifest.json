@@ -1,10 +1,10 @@
 {
-  "rev": 149,
-  "version": "3.0.0-ota149",
+  "rev": 150,
+  "version": "3.0.0-ota150",
   "minBaseRev": 1,
-  "bundle": "bundle-149.json",
-  "sha256": "4cbe04d880142f620c1ace3204675f832aa86762d66060af2ab868f4b32c3ec1",
-  "sig": "cca3d0b06649a86bf707fe7f546886b9",
-  "notes": "Blindar ruta sin cookies: evitar salto innecesario a SEC cuando falla el intento móvil",
-  "updatedAt": "2026-12-05T08:18:11.839Z"
+  "bundle": "bundle-150.json",
+  "sha256": "95be32567572f15498e9f2c5d734977c8c650a4e4802cbbba34db74dc1f996fd",
+  "sig": "a3cf4ef580128851919619635ab05ac8",
+  "notes": "Arreglar adelantar/atrasar, pausa y barra de progreso en +18 y VOD nativo + quitar avisos duplicados de carga",
+  "updatedAt": "2026-12-05T08:37:24.003Z"
 }
