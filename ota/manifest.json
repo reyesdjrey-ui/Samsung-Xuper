@@ -1,10 +1,10 @@
 {
-  "rev": 153,
-  "version": "3.0.0-ota153",
+  "rev": 154,
+  "version": "3.0.0-ota154",
   "minBaseRev": 1,
-  "bundle": "bundle-153.json",
-  "sha256": "fa045084281722c329c9533f655ff60506a64407b557bffbb03c6ef67d9c0081",
-  "sig": "6d68637db63350c0fc30aaf78268fb07",
-  "notes": "Auto-ocultar barra VOD al iniciar reproducción en +18/AVPlay (solo fija cuando está pausado)",
-  "updatedAt": "2026-12-05T09:14:28.168Z"
+  "bundle": "bundle-154.json",
+  "sha256": "db0374fbb8f63dd0b9a2507d20f279a465df0d4c40f2aa7f5789a489e1c1b337",
+  "sig": "311345c18a393cd5b4fab03dd2445d0d",
+  "notes": "Restaurar auto-ocultado exacto de 5s en barra VOD (+18 igual a películas y series normales)",
+  "updatedAt": "2026-12-05T09:17:44.667Z"
 }
