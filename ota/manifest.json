@@ -1,10 +1,10 @@
 {
-  "rev": 141,
-  "version": "3.0.0-ota141",
+  "rev": 142,
+  "version": "3.0.0-ota142",
   "minBaseRev": 1,
-  "bundle": "bundle-141.json",
-  "sha256": "958f89c4c02c3d9cc4767c4263ad4acd437c473bf5e57f54314d70727d997099",
-  "sig": "23c9126aece57ed99bc0708c29f67e67",
-  "notes": "Ocultar .player-frame y #player-video cuando Samsung AVPlay está activo (estaban tapando el video en pantalla completa) + ajustar rectángulo AVPlay a resolución real de pantalla (OTA rev 141)",
-  "updatedAt": "2026-12-05T05:22:27.715Z"
+  "bundle": "bundle-142.json",
+  "sha256": "adbcf65366800db9877878e404cd7f0ff93b4f177aa1a91e2f4c6bde736a0067",
+  "sig": "bee9ab2af7181a7a796b688d2ea9dd8f",
+  "notes": "Restaurar flujo intacto de reproducción VOD normal en xe-bridge.js + corregir playVipVod (+18) para quitar modo mini-preview al reproducir en pantalla completa (verificado en vivo 1280x720 en Tizen 10) (OTA rev 142)",
+  "updatedAt": "2026-12-05T05:31:08.780Z"
 }
