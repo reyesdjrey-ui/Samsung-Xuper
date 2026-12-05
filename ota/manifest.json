@@ -1,10 +1,10 @@
 {
-  "rev": 161,
-  "version": "3.0.0-ota161",
+  "rev": 162,
+  "version": "3.0.0-ota162",
   "minBaseRev": 1,
-  "bundle": "bundle-161.json",
-  "sha256": "276f6d39b0036b68c704da4e89cba8dcea5d476b60886494fa3905ea1a2de157",
-  "sig": "7ff90fbe9d85d174a25f5df482f00bed",
-  "notes": "Usar CDN SLB sign_type=goog (mismo de ExuTV) directo en AVPlay sin descargar .idxg: arranque en 1s, duración real y seekTo instantáneo",
-  "updatedAt": "2026-12-05T11:18:16.020Z"
+  "bundle": "bundle-162.json",
+  "sha256": "f4ea223e0f03177303bb571c4785d87e8c57302efb71d74481af5c60121d57e0",
+  "sig": "5d9de74a2934543ad99310e52a669578",
+  "notes": "Reenviar avplayReq (CDN SLB sign_type=goog) en respuesta play() para activar arranque 1s y seekTo instantáneo",
+  "updatedAt": "2026-12-05T11:21:26.740Z"
 }
