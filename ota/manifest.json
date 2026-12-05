@@ -1,10 +1,10 @@
 {
-  "rev": 137,
-  "version": "3.0.0-ota137",
+  "rev": 138,
+  "version": "3.0.0-ota138",
   "minBaseRev": 1,
-  "bundle": "bundle-137.json",
-  "sha256": "56f52dab8cc4cb488a4bb1c737892683ea642b858daf679077d61f4a6d181951",
-  "sig": "51e7a40be409bff072241baea368a13d",
-  "notes": "Panel de Filtros +18 colapsa a barra vertical delgada con flecha (54px) liberando espacio para 5 portadas grandes por fila (OTA rev 137)",
-  "updatedAt": "2026-12-05T04:38:54.161Z"
+  "bundle": "bundle-138.json",
+  "sha256": "336b3f2822293d30936d2829b4986967d12e2ba96b0df2ff3a2a61ac503f124b",
+  "sig": "014eacf1af9ba8f29f20469d64178463",
+  "notes": "Reproducir videos H.265/HEVC en Tizen <=4 (y sin MSE HEVC) usando Samsung AVPlay nativo con fallback automático, igual que ExuTV (OTA rev 138)",
+  "updatedAt": "2026-12-05T04:51:19.127Z"
 }

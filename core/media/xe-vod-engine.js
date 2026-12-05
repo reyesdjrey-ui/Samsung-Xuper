@@ -161,6 +161,7 @@
               }
               return {
                 container:'mp4',
+                encodeFormat:String(m.encodeFormat||'').toLowerCase(),
                 segments:[],
                 session:mp4Session,
                 sessionOpts:{mediaCode:code,license:license,container:'mp4'},
@@ -195,6 +196,8 @@
                 }
               } catch(_) {}
               return {
+                container:container,
+                encodeFormat:String(m.encodeFormat||'').toLowerCase(),
                 segments:inspectIdxg(index,total),
                 session:session,
                 sessionOpts:{mediaCode:code,license:license,container:container},

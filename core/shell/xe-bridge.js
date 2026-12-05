@@ -4673,7 +4673,56 @@
                 if (isSeries && params.seriesContentId) itemSubtitleCache[String(params.seriesContentId)] = rSubs;
               }
               var startPos = params.startTime || params.resume || (w.__resumeStartTime || 0);
+              var buildAvVodReq = function (sess) {
+                if (!sess || typeof sess.mediaRequest !== 'function') return null;
+                try {
+                  var mr = sess.mediaRequest();
+                  if (!mr || !mr.url) return null;
+                  var hdrs = {};
+                  if (mr.headers && typeof mr.headers === 'object') {
+                    for (var hk in mr.headers) {
+                      if (Object.prototype.hasOwnProperty.call(mr.headers, hk) && !/^range$/i.test(hk)) {
+                        hdrs[hk] = mr.headers[hk];
+                      }
+                    }
+                  }
+                  return { url: mr.url, headers: hdrs };
+                } catch (_) { return null; }
+              };
               if (data.engine === 'cactus-vod-ts' && w.CactusVODBrowser) {
+                var isHevcVod = /265|hevc|hvc1|hev1/i.test(String(data.encodeFormat || ''));
+                var msCls = w.MediaSource || w.WebKitMediaSource;
+                var mseHevcOk = !!(msCls && msCls.isTypeSupported && (
+                  msCls.isTypeSupported('video/mp4; codecs="hvc1.1.6.L93.B0"') ||
+                  msCls.isTypeSupported('video/mp4; codecs="hev1.1.6.L93.B0"')
+                ));
+                var isLegacyTier = !!(d.documentElement && d.documentElement.classList && d.documentElement.classList.contains('xe-tier-legacy'));
+                var avVodReq = (w.CactusAVPlay && w.CactusAVPlay.available()) ? buildAvVodReq(data.session) : null;
+                if (isHevcVod && (!mseHevcOk || isLegacyTier) && avVodReq) {
+                  console.log('[xe-bridge] HEVC VOD en Tizen <=4 / sin MSE HEVC -> usando AVPlay nativo');
+                  w.CactusAVPlay.start({
+                    url: avVodReq.url,
+                    headers: avVodReq.headers,
+                    title: params.title || 'Reproducción',
+                    kind: 'vod',
+                    subtitles: data.subtitles || [],
+                    startTime: startPos,
+                    resume: startPos
+                  }).catch(function (err) {
+                    console.error('[CactusAVPlay HEVC VOD error]', err);
+                    var errStr = String(err && err.message || err || '');
+                    if (!/cancelad/i.test(errStr) && w.__onStreamError) w.__onStreamError(errStr);
+                  });
+                  return callback(null, {
+                    returnValue: true,
+                    proxyPath: '__cactus_avplay__',
+                    url: '__cactus_avplay__',
+                    mime: 'video/mp2t',
+                    duration: data.duration || 0,
+                    subtitles: data.subtitles || [],
+                    data: data
+                  });
+                }
                 w.CactusVODBrowser.start(data, {
                   title: params.title || 'Reproducción',
                   resume: startPos,
@@ -4685,6 +4734,23 @@
                   var errStr = String(err && err.message || err || '');
                   if (!/cancelad/i.test(errStr)) {
                     console.error('[CactusVODBrowser error]', err);
+                    if (avVodReq && w.CactusAVPlay && w.CactusAVPlay.available()) {
+                      console.warn('[xe-bridge] Fallback automático a CactusAVPlay tras fallo de CactusVODBrowser');
+                      try { w.CactusVODBrowser.stop(); } catch (_) {}
+                      w.CactusAVPlay.start({
+                        url: avVodReq.url,
+                        headers: avVodReq.headers,
+                        title: params.title || 'Reproducción',
+                        kind: 'vod',
+                        subtitles: data.subtitles || [],
+                        startTime: startPos,
+                        resume: startPos
+                      }).catch(function (avErr) {
+                        var avErrStr = String(avErr && avErr.message || avErr || '');
+                        if (!/cancelad/i.test(avErrStr) && w.__onStreamError) w.__onStreamError(avErrStr);
+                      });
+                      return;
+                    }
                     if (w.__onStreamError) w.__onStreamError(errStr);
                   }
                 });
