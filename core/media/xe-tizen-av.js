@@ -805,7 +805,7 @@
               },
               onbufferingprogress:function(){},
               onbufferingcomplete:function(){if(my===session){isBuffering=false;applyDisplayRect();if(toast)toast.hidden=true;if(initialSeekMs>0){var rMs=initialSeekMs;initialSeekMs=0;busy=false;seekAbsolute(rMs);}else if(seekAfterBuffer!==null){var sMs=seekAfterBuffer;seekAfterBuffer=null;clearTimeout(seekTimeout);seekTicket++;busy=false;seekAbsolute(sMs);}if(window.__onStreamPlaying)window.__onStreamPlaying();}},
-              oncurrentplaytime:function(t){if(my===session){isBuffering=false;var curT=Number(t)||0;if(!busy){if(seekLockUntil>Date.now()){if(Math.abs(curT-seekFromMs)>2500||Math.abs(curT-seekLockTarget)<=4500){seekLockUntil=0;updateProgress(curT);}}else{seekLockUntil=0;updateProgress(curT);}}if(curT>0&&window.__onStreamPlaying)window.__onStreamPlaying();}},
+              oncurrentplaytime:function(t){if(my===session){isBuffering=false;var curT=Number(t)||0;if(busy&&curT>0&&Math.abs(curT-seekFromMs)>2500){busy=false;clearTimeout(seekTimeout);seekAfterBuffer=null;seekLockUntil=0;var nxtQ=queuedSeek;queuedSeek=null;updateProgress(curT);if(nxtQ!==null&&Math.abs(nxtQ-curT)>2500)seekAbsolute(nxtQ);}else if(!busy){if(seekLockUntil>Date.now()){if(Math.abs(curT-seekFromMs)>2500||Math.abs(curT-seekLockTarget)<=4500){seekLockUntil=0;updateProgress(curT);}}else{seekLockUntil=0;updateProgress(curT);}}if(curT>0&&window.__onStreamPlaying)window.__onStreamPlaying();}},
               onstreamcompleted:function(){if(my===session){playing=false;if(isLive)return;updateActions();showHUD(false);
                 if(duration>0&&lastPosition<duration-15000){showToast('La reproducción se interrumpió antes del final. Puedes retomarla.',5000);return;}
                 if(window.CactusProgress)window.CactusProgress.completed();
@@ -1061,7 +1061,7 @@
     seekAbsolute:seekAbsolute,
     isSeeking:function(){return !!(busy||queuedSeek!==null);},
     getTargetPosition:function(){return (queuedSeek!==null?queuedSeek:(busy?seekTarget:lastPosition))/1000;},
-    getCurrentPosition:function(){if(queuedSeek!==null)return queuedSeek/1000;if(busy)return seekTarget/1000;var rawMs=Number(safely(function(){return av.getCurrentTime();},lastPosition))||0;if(seekLockUntil>Date.now()){if(Math.abs(rawMs-seekFromMs)>2500||Math.abs(rawMs-seekLockTarget)<=4500){seekLockUntil=0;return rawMs/1000;}return seekLockTarget/1000;}return rawMs/1000;},
+    getCurrentPosition:function(){if(queuedSeek!==null)return queuedSeek/1000;var rawMs=Number(safely(function(){return av.getCurrentTime();},lastPosition))||0;if(busy){if(rawMs>0&&Math.abs(rawMs-seekFromMs)>2500){busy=false;clearTimeout(seekTimeout);seekAfterBuffer=null;seekLockUntil=0;return rawMs/1000;}return seekTarget/1000;}if(seekLockUntil>Date.now()){if(Math.abs(rawMs-seekFromMs)>2500||Math.abs(rawMs-seekLockTarget)<=4500){seekLockUntil=0;return rawMs/1000;}return seekLockTarget/1000;}return rawMs/1000;},
     tracks:tracks,
     getAudioTracks:function(){try{tracks();}catch(e){}return audioTracks.slice();},
     getSubtitleTracks:function(){try{tracks();}catch(e){}return subtitleTracks.slice();},

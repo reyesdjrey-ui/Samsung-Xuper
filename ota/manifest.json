@@ -1,10 +1,10 @@
 {
-  "rev": 169,
-  "version": "3.0.0-ota169",
+  "rev": 170,
+  "version": "3.0.0-ota170",
   "minBaseRev": 1,
-  "bundle": "bundle-169.json",
-  "sha256": "e05efb5fd9ee8b3af2a11dd153b58b1fc11a04876c86b3c1dd59fadb822ffd83",
-  "sig": "9eb323c3eb03aef9eab2818f5df1a692",
-  "notes": "Desbloqueo inmediato de barra post-seek al aterrizar en keyframe TS (sin congelar 2.5s ni rebotar)",
-  "updatedAt": "2026-12-05T17:00:31.672Z"
+  "bundle": "bundle-170.json",
+  "sha256": "01e45d1838eb61ed8492c48600162351c8bfec03aac6192e05bf036ae8e32229",
+  "sig": "e8ec4b63735a7929139d2e97d6051a61",
+  "notes": "Sincronizacion instantanea barra/numeros/video al adelantar: liberar busy en cuanto AVPlay aterriza en el nuevo frame",
+  "updatedAt": "2026-12-05T17:01:54.799Z"
 }
