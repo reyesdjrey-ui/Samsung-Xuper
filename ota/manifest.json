@@ -1,10 +1,10 @@
 {
-  "rev": 152,
-  "version": "3.0.0-ota152",
+  "rev": 153,
+  "version": "3.0.0-ota153",
   "minBaseRev": 1,
-  "bundle": "bundle-152.json",
-  "sha256": "9ab85bd7daad0b8dad9f6823c1bf37b98af985f937557fd511710d5ee479358c",
-  "sig": "7ad0e2bfa1380142ae6e2dbc71f55fe6",
-  "notes": "Quitar regla CSS oculta en AVPlay que tapaba #player-vod-infobar al pausar/adelantar",
-  "updatedAt": "2026-12-05T08:48:48.368Z"
+  "bundle": "bundle-153.json",
+  "sha256": "fa045084281722c329c9533f655ff60506a64407b557bffbb03c6ef67d9c0081",
+  "sig": "6d68637db63350c0fc30aaf78268fb07",
+  "notes": "Auto-ocultar barra VOD al iniciar reproducción en +18/AVPlay (solo fija cuando está pausado)",
+  "updatedAt": "2026-12-05T09:14:28.168Z"
 }

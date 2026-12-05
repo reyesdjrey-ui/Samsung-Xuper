@@ -972,7 +972,7 @@
     stop:stop,
     pause:toggle,
     toggle:toggle,
-    isPaused:function(){return !playing;},
+    isPaused:function(){return state()==='PAUSED';},
     getDuration:function(){return duration>0?duration/1000:0;},
     seek:seekBy,
     seekAbsolute:seekAbsolute,
