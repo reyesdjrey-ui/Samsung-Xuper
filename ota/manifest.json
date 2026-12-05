@@ -1,10 +1,10 @@
 {
-  "rev": 148,
-  "version": "3.0.0-ota148",
+  "rev": 149,
+  "version": "3.0.0-ota149",
   "minBaseRev": 1,
-  "bundle": "bundle-148.json",
-  "sha256": "bb563a4b4487413017bd3c7935c783cae0058c6daecf0c357c23f865a2be140c",
-  "sig": "16c96dcfc8ed9c121a6903db7282b7af",
-  "notes": "Limpiar subtítulos entre títulos/capítulos, ocultar en vista previa y refrescar audios reales al iniciar",
-  "updatedAt": "2026-12-05T07:31:49.196Z"
+  "bundle": "bundle-149.json",
+  "sha256": "4cbe04d880142f620c1ace3204675f832aa86762d66060af2ab868f4b32c3ec1",
+  "sig": "cca3d0b06649a86bf707fe7f546886b9",
+  "notes": "Blindar ruta sin cookies: evitar salto innecesario a SEC cuando falla el intento móvil",
+  "updatedAt": "2026-12-05T08:18:11.839Z"
 }
