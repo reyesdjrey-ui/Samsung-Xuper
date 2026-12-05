@@ -41,10 +41,13 @@
       var p = panel || el('screen-player') || el('player');
       var vw = window.innerWidth || 1920;
       var vh = window.innerHeight || 1080;
-      var sx = vw / 1920, sy = vh / 1080;
-      if (p && p.classList.contains('is-live-preview')) av.setDisplayRect(Math.round(192 * sx), Math.round(140 * sy), Math.round(1280 * sx), Math.round(720 * sy));
-      else if (isMiniPanel()) av.setDisplayRect(Math.round(1075 * sx), Math.round(50 * sy), Math.round(765 * sx), Math.round(430 * sy));
-      else av.setDisplayRect(0, 0, vw, vh);
+      var s = Math.min(vw / 1920, vh / 1080);
+      if (!isFinite(s) || s <= 0) s = 1;
+      var ox = Math.max(0, Math.round((vw - 1920 * s) / 2));
+      var oy = Math.max(0, Math.round((vh - 1080 * s) / 2));
+      if (p && p.classList.contains('is-live-preview')) av.setDisplayRect(Math.round(ox + 192 * s), Math.round(oy + 140 * s), Math.round(1280 * s), Math.round(720 * s));
+      else if (isMiniPanel()) av.setDisplayRect(Math.round(ox + 1075 * s), Math.round(oy + 50 * s), Math.round(765 * s), Math.round(430 * s));
+      else av.setDisplayRect(ox, oy, Math.round(1920 * s), Math.round(1080 * s));
     } catch (_) {}
   }
   function syncDisplayMode() {
@@ -244,7 +247,7 @@
     function onFail(retriesLeft,err){
       if(!stillMine()||finished)return;
       var msg=errorText(err);
-      if((isBuffering||/INVALID_STATE|invalidstate/i.test(msg))&&seekAfterBuffer===null){
+      if(isBuffering&&seekAfterBuffer===null){
         seekAfterBuffer=target;
         return;
       }
@@ -256,6 +259,13 @@
           }
         },(4-retriesLeft)*220);
         return;
+      }
+      var curMs=Number(safely(function(){return av.getCurrentTime();},lastPosition))||0;
+      var delta=target-curMs;
+      if(delta>500&&typeof av.jumpForward==='function'){
+        try{av.jumpForward(delta,function(){if(stillMine())finish();},function(e2){finish(e2);});return;}catch(_){}
+      }else if(delta<-500&&typeof av.jumpBackward==='function'){
+        try{av.jumpBackward(Math.abs(delta),function(){if(stillMine())finish();},function(e2){finish(e2);});return;}catch(_){}
       }
       finish(err);
     }
@@ -697,9 +707,12 @@
             obj.id='cactus-native-video';
             obj.type='application/avplayer';
           }
-          obj.style.cssText='position:absolute;top:0;right:0;bottom:0;left:0;width:100%;height:100%;z-index:0;';
+          obj.style.cssText='position:fixed;top:0;left:0;width:100%;height:100%;z-index:0;pointer-events:none;';
+          obj.tabIndex=-1;
         }
-        if(obj.parentNode!==stage)stage.insertBefore(obj,stage.firstChild);
+        if(obj.parentNode!==document.body){
+          document.body.insertBefore(obj,document.body.firstChild);
+        }
         obj.style.display='block';
         var spinner=el('vspin');if(spinner)spinner.hidden=false;
         var title=el('cactus-osd-title');if(title)title.textContent=opts.title||'Cactus TV';
