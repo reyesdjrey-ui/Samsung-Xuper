@@ -1,10 +1,10 @@
 {
-  "rev": 171,
-  "version": "3.0.0-ota171",
+  "rev": 172,
+  "version": "3.0.0-ota172",
   "minBaseRev": 1,
-  "bundle": "bundle-171.json",
-  "sha256": "0caddd640b8417a2a122b92801fc65b12176d7c76f31332da340a21a4b7bfc05",
-  "sig": "1e8ae0bac3cc66e6e9ae4bedb02277bc",
-  "notes": "Hold-to-scrub fluido al mantener Derecha/Izquierda: sin localStorage ni seekTo a mitad de arrastre, aceleracion progresiva (+10s/+30s/+60s) y commit instantaneo al soltar (keyup)",
-  "updatedAt": "2026-12-05T17:18:13.578Z"
+  "bundle": "bundle-172.json",
+  "sha256": "025870cb0a5844cc7c9b4a95628372fe33029135ef20a2f161185d0168d4fc4e",
+  "sig": "a6f5acd2ffc686a15595d65076e6e46c",
+  "notes": "Prevenir Resource Allocation Failure (Video_Scaler_0): liberar AVPlay en beforeunload/pagehide, reutilizar objeto AVPlay unico y liberar <video> antes de abrir AVPlay",
+  "updatedAt": "2026-12-05T17:24:40.071Z"
 }

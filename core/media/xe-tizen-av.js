@@ -662,8 +662,7 @@
       }
     }
     active=false;playing=false;busy=false;isBuffering=false;initialSeekMs=0;seekAfterBuffer=null;seekTicket++;seekLockUntil=0;seekLockTarget=0;isLive=false;mode='';duration=0;menu=null;
-    if(!wasLive&&obj&&obj.parentNode){obj.parentNode.removeChild(obj);obj=null;}
-    else if(obj)obj.style.display='none';
+    if(obj)obj.style.display='none';
     if(ui)ui.hidden=true;if(pop)pop.hidden=true;if(toast)toast.hidden=true;
     panel=el('screen-player')||el('player');if(panel){panel.classList.remove('cactus-av-active');panel.classList.remove('cactus-av-live');panel.classList.remove('idle');}
     try{document.documentElement.classList.remove('cactus-av-active');document.documentElement.classList.remove('modal-open');document.body.classList.remove('cactus-av-active');}catch(_){}
@@ -710,7 +709,7 @@
         }
         panel.classList.add('cactus-av-active');panel.classList.toggle('cactus-av-live',!!isLive);panel.classList.remove('idle');
         try{document.documentElement.classList.add('cactus-av-active');document.body.classList.add('cactus-av-active');}catch(_){}
-        var old=el('player-video')||el('video');if(old)old.style.display='none';
+        var old=el('player-video')||el('video');if(old){try{old.pause();}catch(_){}try{if(old.getAttribute('src')){old.removeAttribute('src');old.load();}}catch(_){}old.style.display='none';}
         var stage=el('player-stage')||panel;
         if(!obj||!obj.parentNode){
           obj=el('cactus-native-video');
@@ -1002,6 +1001,15 @@
   function init(){
     registerMediaKeys();
     var btn=el('cactus-avplay-test');if(btn){btn.onclick=function(){start({url:SAMPLE,title:'Prueba técnica AVPlay · Big Buck Bunny',kind:'vod',onError:function(e){diagnostics(errorText(e));}}).catch(function(e){diagnostics(errorText(e));});};}
+    var releaseAll=function(){
+      if(av){
+        try{var st=state();if(st==='PLAYING'||st==='PAUSED'||st==='READY')av.stop();}catch(_){}
+        try{if(state()!=='NONE')av.close();}catch(_){}
+      }
+      active=false;playing=false;
+    };
+    window.addEventListener('beforeunload',releaseAll);
+    window.addEventListener('pagehide',releaseAll);
     document.addEventListener('visibilitychange',function(){
       if(document.hidden){
         if(active&&av){
