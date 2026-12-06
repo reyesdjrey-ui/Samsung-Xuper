@@ -1,10 +1,10 @@
 {
-  "rev": 190,
-  "version": "3.0.0-ota190",
+  "rev": 191,
+  "version": "3.0.0-ota191",
   "minBaseRev": 1,
-  "bundle": "bundle-190.json",
-  "sha256": "d18e5b6edfd2127fc7e14745386d3986b06d8548797033e95c3c483e8c63747f",
-  "sig": "b9780a804aaee863227c77e8e32c2cef",
-  "notes": "Control Parental: ocultar PIN inicial 2027 (referir al canal de Telegram), pedir PIN para cambiar frecuencia de bloqueo y agregar guia visual explicando cada modo",
-  "updatedAt": "2026-12-06T07:43:37.023Z"
+  "bundle": "bundle-191.json",
+  "sha256": "d310fa9bbd6ce33423b28c8046c12281165fc35b67a8e67563b4d906d453a55a",
+  "sig": "735edf930342f3a9aa68463ac69cbd57",
+  "notes": "Pantalla bloqueo donadores +18: boton Ir a donar, montos ( USD Ko-fi / 100 Estrellas Telegram) y codigos QR de Telegram y Ko-fi lado a lado",
+  "updatedAt": "2026-12-06T08:20:18.765Z"
 }
