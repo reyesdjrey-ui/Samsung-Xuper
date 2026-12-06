@@ -1,10 +1,10 @@
 {
-  "rev": 193,
-  "version": "3.0.0-ota193",
+  "rev": 194,
+  "version": "3.0.0-ota194",
   "minBaseRev": 1,
-  "bundle": "bundle-193.json",
-  "sha256": "4b8456d514ac28aa7460e345ab281ed39c93900ded906be449c614385f626029",
-  "sig": "2d925f1f570a7046f50f991558d75942",
-  "notes": "Badges donadores en dorado (Contenido +18 y bloqueo) y tarjeta Telegram con QR en Ayuda y comunidad",
-  "updatedAt": "2026-12-06T08:37:45.737Z"
+  "bundle": "bundle-194.json",
+  "sha256": "1f166106612085fa438f5c88578feddf5692a8e2bdff56a85e63db7952d232c7",
+  "sig": "153633842802c946ed748ba81efefdbe",
+  "notes": "Pantalla donadores +18: boton Ya done - Enviar captura con ventana paso a paso y QR de @donacion_eclextv_bot",
+  "updatedAt": "2026-12-06T09:00:36.904Z"
 }
