@@ -1,10 +1,10 @@
 {
-  "rev": 183,
-  "version": "3.0.0-ota183",
+  "rev": 184,
+  "version": "3.0.0-ota184",
   "minBaseRev": 1,
-  "bundle": "bundle-183.json",
-  "sha256": "018e3fb346cc6cb4457e364ead24def548abaf23de152eecb6039995e7509488",
-  "sig": "f29344491cb9f4d9fcbf7ce0d8a3a43d",
-  "notes": "Portadas de Historial y Favoritos (en Configuracion y Gestor) identicas al estilo de Filtros: mas grandes y simetricas, texto centrado 24px sobre #10151f y linea de minuto/episodio centrada debajo",
-  "updatedAt": "2026-12-06T06:19:28.610Z"
+  "bundle": "bundle-184.json",
+  "sha256": "bd34d89c69ecc17365d2648608ee85736b74a81fa692459c43fa71cc8b16599d",
+  "sig": "422c8ff2b86ee592d8a45b08575371a3",
+  "notes": "Mi Espacio (Gestor de Historial): ajuste de margenes para 5 portadas completas por fila sin achicarlas, y menu izquierdo mas grande en mayusculas (MI ESPACIO hasta CANALES TV)",
+  "updatedAt": "2026-12-06T06:36:19.728Z"
 }
