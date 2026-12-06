@@ -2368,6 +2368,10 @@ body.cactus-av-active #screen-detail .detail-ts {
   -webkit-transform: translateY(-4px);
   transform: translateY(-4px);
 }
+.fb-card.tg-card.is-focused {
+  border-color: #38bdf8;
+  box-shadow: 0 16px 42px rgba(56, 189, 248, 0.28), 0 0 0 2px rgba(56, 189, 248, 0.6);
+}
 .fb-card.kofi-card.is-focused {
   border-color: #fbbf24;
   box-shadow: 0 16px 42px rgba(245, 158, 11, 0.28), 0 0 0 2px rgba(251, 191, 36, 0.6);
@@ -2385,6 +2389,11 @@ body.cactus-av-active #screen-detail .detail-ts {
   background: rgba(255, 255, 255, 0.16);
   border: 1px solid rgba(255, 255, 255, 0.45);
   color: #ffffff;
+}
+.fb-badge.tg {
+  background: rgba(56, 189, 248, 0.18);
+  border: 1px solid rgba(56, 189, 248, 0.48);
+  color: #7dd3fc;
 }
 .fb-badge.kofi {
   background: rgba(245, 158, 11, 0.16);
@@ -2415,7 +2424,8 @@ body.cactus-av-active #screen-detail .detail-ts {
   border-radius: 16px;
   box-shadow: 0 8px 26px rgba(0, 0, 0, 0.55);
 }
-.fb-qr-box img {
+.fb-qr-box img,
+.fb-qr-box svg {
   width: 100%;
   height: 100%;
   display: block;
@@ -2430,6 +2440,11 @@ body.cactus-av-active #screen-detail .detail-ts {
   background: rgba(255, 255, 255, 0.14);
   border: 1px solid rgba(255, 255, 255, 0.38);
   color: #ffffff;
+}
+.fb-url-pill.tg {
+  background: rgba(56, 189, 248, 0.16);
+  border-color: rgba(56, 189, 248, 0.45);
+  color: #7dd3fc;
 }
 .fb-url-pill.kofi {
   background: rgba(245, 158, 11, 0.14);

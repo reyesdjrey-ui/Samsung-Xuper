@@ -1,10 +1,10 @@
 {
-  "rev": 192,
-  "version": "3.0.0-ota192",
+  "rev": 193,
+  "version": "3.0.0-ota193",
   "minBaseRev": 1,
-  "bundle": "bundle-192.json",
-  "sha256": "cb24712ea8df2216046b4a0e6405a255d6d93b2e78970f82d0310332299156ba",
-  "sig": "84d9813c97c3c1fdea1893c95b87e3ef",
-  "notes": "Texto de Contenido +18 actualizado: incentivo para aumentar las donaciones y evitar que el proyecto se estanque",
-  "updatedAt": "2026-12-06T08:25:25.271Z"
+  "bundle": "bundle-193.json",
+  "sha256": "4b8456d514ac28aa7460e345ab281ed39c93900ded906be449c614385f626029",
+  "sig": "2d925f1f570a7046f50f991558d75942",
+  "notes": "Badges donadores en dorado (Contenido +18 y bloqueo) y tarjeta Telegram con QR en Ayuda y comunidad",
+  "updatedAt": "2026-12-06T08:37:45.737Z"
 }
