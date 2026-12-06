@@ -3117,7 +3117,7 @@
           if (isBlockedEventUrl(u)) return;
           var norm = normalizePerelmanWithMirror(u);
           var finalUrl = norm.primary;
-          if (!isPlayableDirectEventUrl(finalUrl)) return;
+          if (isBlockedEventUrl(finalUrl)) return;
           if (seenUrls[finalUrl]) return;
           seenUrls[finalUrl] = true;
           var isPer = isPropia || /\/perelman\//i.test(finalUrl);
