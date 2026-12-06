@@ -2964,6 +2964,31 @@
       return /\.mpd(\?|#|$)|\/drm\/|cenc|tvf90\.com|tv-90\.com|youtube\.com|youtu\.be|dlive\.sx/i.test(s);
     }
 
+    function isPlayableDirectEventUrl(u) {
+      var s = String(u || '').trim();
+      if (!s || isBlockedEventUrl(s)) return false;
+      if (/\/perelman\/[^/?#]+/i.test(s)) return true;
+      if (/\.m3u8(\?|#|$)|\/playlist\.m3u8|\/index\.m3u8|\/manifest\.m3u8|\.(ts|mp4)(\?|#|$)/i.test(s)) return true;
+      return false;
+    }
+
+    function extractChannelHintFromEventUrl(rawUrl) {
+      var u = String(rawUrl || '').trim();
+      if (!u) return '';
+      if (/[?&]r=[^&]+/i.test(u)) {
+        var dec = decodeBase64ParamUrl(u);
+        if (dec) u = dec;
+      }
+      var m = /[?&](?:stream|canal|ch|channel)=([a-z0-9_-]{3,40})/i.exec(u);
+      var slug = m ? m[1] : '';
+      if (!slug) {
+        var m2 = /\/([a-z0-9_-]{3,40})\.(?:php|html?)(\?|#|$)/i.exec(u);
+        if (m2) slug = m2[1];
+      }
+      if (!slug || /^(?:canal\d+|eventos?|global\d*|index|player|embed\d*|capodeportes\d*)$/i.test(slug)) return '';
+      return slug.replace(/hd$/i, '').replace(/[_-]+/g, ' ').trim();
+    }
+
     function normalizePerelmanWithMirror(rawUrl) {
       var u = String(rawUrl || '').trim();
       if (!/\/perelman\/[^/?#]+/i.test(u)) return { primary: u, mirror: '' };
@@ -3092,7 +3117,7 @@
           if (isBlockedEventUrl(u)) return;
           var norm = normalizePerelmanWithMirror(u);
           var finalUrl = norm.primary;
-          if (isBlockedEventUrl(finalUrl)) return;
+          if (!isPlayableDirectEventUrl(finalUrl)) return;
           if (seenUrls[finalUrl]) return;
           seenUrls[finalUrl] = true;
           var isPer = isPropia || /\/perelman\//i.test(finalUrl);
@@ -3107,26 +3132,38 @@
           });
         }
 
+        var channelHints = [];
+        function addChHint(h) {
+          var sH = String(h || '').trim();
+          if (!sH) return;
+          if (channelHints.indexOf(sH) === -1) channelHints.push(sH);
+        }
+
         for (var si = 0; si < rawSignals.length; si++) {
           var sig = rawSignals[si];
-          if (sig.label && !matchedChannelHint) {
-            if (/espn|tnt\s*sports|dsports|win\s*sports|l1\s*max|liga\s*1\s*max|fox\s*sports|tyc\s*sports|tudn|gol\s*per[uú]|movistar|dazn|bein|vtv|directv|sportv|premiere|vix|disney|star\+/i.test(sig.label)) {
-              matchedChannelHint = sig.label;
-            }
+          if (sig.label && /espn|tnt\s*sports|dsports|win\s*sports|l1\s*max|liga\s*1\s*max|fox\s*sports|fox\s*deportes|tyc\s*sports|tudn|gol\s*per[uú]|movistar|dazn|bein|vtv|directv|sportv|premiere|vix|disney|star\+|teleamazonas|laliga|hypermotion/i.test(sig.label)) {
+            if (!matchedChannelHint) matchedChannelHint = sig.label;
+            addChHint(sig.label);
+          }
+          var urlHint = extractChannelHintFromEventUrl(sig.url);
+          if (urlHint && /espn|tnt|dsports|win|fox|tyc|tudn|gol|movistar|dazn|bein|vtv|directv|sportv|premiere|vix|laliga|hypermotion|teleamazonas/i.test(urlHint)) {
+            if (!matchedChannelHint) matchedChannelHint = urlHint;
+            addChHint(urlHint);
           }
           pushCleanOpt(sig.url, sig.propia, sig.label);
         }
 
-        if (matchedChannelHint) {
+        for (var hi2 = 0; hi2 < channelHints.length; hi2++) {
+          var chH = channelHints[hi2];
           try {
             if (!masterFallbackCode && typeof findMatchingMasterChannel === 'function') {
-              var mCh = findMatchingMasterChannel(matchedChannelHint);
+              var mCh = findMatchingMasterChannel(chH);
               if (mCh && mCh.channelCode) masterFallbackCode = mCh.channelCode;
             }
-            if (!hasPerelman && typeof findMatchingEpicUrls === 'function') {
-              var injUrls = findMatchingEpicUrls(matchedChannelHint) || [];
+            if (typeof findMatchingEpicUrls === 'function') {
+              var injUrls = findMatchingEpicUrls(chH) || [];
               for (var ji = 0; ji < injUrls.length; ji++) {
-                pushCleanOpt(injUrls[ji], true, matchedChannelHint);
+                pushCleanOpt(injUrls[ji], true, chH);
               }
             }
           } catch (_) {}

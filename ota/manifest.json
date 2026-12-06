@@ -1,10 +1,10 @@
 {
-  "rev": 205,
-  "version": "3.0.0-ota205",
+  "rev": 206,
+  "version": "3.0.0-ota206",
   "minBaseRev": 1,
-  "bundle": "bundle-205.json",
-  "sha256": "6f0b13f3c24b6d04a70c0a012bc216c21a155c029cefeddbcdc8dda12923cd18",
-  "sig": "dc4ebada1768fd4f750728a2b9053412",
-  "notes": "Fix EVENTOS EN VIVO: leer cocinas[].canales[] y campos reales de /menu (description/deporte/liga) para cargar todos los partidos, y corregir margen izquierdo (186px) + tarjetas 3 cols sin encimar la barra lateral",
-  "updatedAt": "2026-12-06T22:02:47.230Z"
+  "bundle": "bundle-206.json",
+  "sha256": "3f0f85acb62a0cd766ad03b1c1423c18902dfb74eafbee280c7db5d384a98bf7",
+  "sig": "6c66b48bb7eb04beb5ee3d7a4aff5e3e",
+  "notes": "Actualizacion OTA rev 206",
+  "updatedAt": "2026-12-06T22:41:10.605Z"
 }
