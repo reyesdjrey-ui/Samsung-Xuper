@@ -1,10 +1,10 @@
 {
-  "rev": 199,
-  "version": "3.0.0-ota199",
+  "rev": 200,
+  "version": "3.0.0-ota200",
   "minBaseRev": 1,
-  "bundle": "bundle-199.json",
-  "sha256": "92a57068ce74f2ff96333e3e99871f6b2b4ddee676c67826455ad33e7f934c1f",
-  "sig": "6dea3baddefaaa187e2c5a6f8e94b00d",
-  "notes": "VOD usa Motor Web MSE primero (igual que Main y TizenXuperTV) para avance instantaneo 10s en 10s sin trabones, con respaldo automatico a Samsung AVPlay si un codec no es soportado",
-  "updatedAt": "2026-12-06T14:19:11.233Z"
+  "bundle": "bundle-200.json",
+  "sha256": "a4603992a53dbc9b2dea4d7d76e3cf2dc69b5470987b753fc6d8f5f8d115abeb",
+  "sig": "e6f4332892dc833aa4535c84a0acca52",
+  "notes": "Revertir ota199: restaurar Samsung AVPlay nativo primero en VOD (estado exacto de ota198)",
+  "updatedAt": "2026-12-06T14:23:45.348Z"
 }
