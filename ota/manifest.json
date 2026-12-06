@@ -1,10 +1,10 @@
 {
-  "rev": 201,
-  "version": "3.0.0-ota201",
+  "rev": 202,
+  "version": "3.0.0-ota202",
   "minBaseRev": 1,
-  "bundle": "bundle-201.json",
-  "sha256": "6d892a886f108323b1389a60966ffa3606c83c2d51d7ce38b5728dcd5394136d",
-  "sig": "ac5acdba1805497256e366a545b40732",
-  "notes": "Integracion completa Motor Web MSE de Main (TS+H.264 con indice IDXG real, detener AVPlay previo para evitar pantalla negra, avance instantaneo 0ms de 10 en 10) + respaldo automatico Samsung AVPlay para titulos HEVC o errores MSE",
-  "updatedAt": "2026-12-06T14:33:32.043Z"
+  "bundle": "bundle-202.json",
+  "sha256": "dac27297184d9653dfddd8b98736e8302a2b7b62b219568595a60fd4cea4afd5",
+  "sig": "b5cad153418d693019801cb740ad6e0a",
+  "notes": "Motor Web VOD 100% identico a Main: quitar useMobile y prioridad 1080p MP4/HEVC que causaban pantalla negra y trabones; restaurar TS+H264 de Main con respaldo automatico AVPlay",
+  "updatedAt": "2026-12-06T14:39:33.802Z"
 }
