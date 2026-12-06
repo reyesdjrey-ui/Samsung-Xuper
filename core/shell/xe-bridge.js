@@ -4674,7 +4674,10 @@
               } else {
                 itemSubtitleCache[String(sId)] = rSubs;
               }
-              var startPos = params.startTime || params.resume || (w.__resumeStartTime || 0);
+              var matchResume = (w.__resumeStartTime > 0 && (!w.__resumeTargetId || String(w.__resumeTargetId) === String(sId))) ? w.__resumeStartTime : 0;
+              var startPos = params.startTime || params.resume || matchResume;
+              w.__resumeStartTime = 0;
+              w.__resumeTargetId = '';
               if (data.engine === 'cactus-vod-ts' && (data.container === 'ts' || data.container === 'mp4') && w.CactusAVPlay && w.CactusAVPlay.available() && (data.avplayReq || (data.session && typeof data.session.mediaRequest === 'function'))) {
                 var mp4AvReq = data.avplayReq || null;
                 if (!mp4AvReq) {

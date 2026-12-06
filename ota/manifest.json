@@ -1,10 +1,10 @@
 {
-  "rev": 195,
-  "version": "3.0.0-ota195",
+  "rev": 196,
+  "version": "3.0.0-ota196",
   "minBaseRev": 1,
-  "bundle": "bundle-195.json",
-  "sha256": "2971ab0f188ad67259f1458b4057ca945d43c910b04ff1bc00f681361ccc8792",
-  "sig": "6702806e73f2d6e65d489fc9881d83e4",
-  "notes": "Control parental +18: aislar PIN y frecuencia por cuenta de Telegram para que cada cuenta inicie limpia con 2027",
-  "updatedAt": "2026-12-06T09:37:03.898Z"
+  "bundle": "bundle-196.json",
+  "sha256": "8d5fc6929b77b33bffb182e3a8f5fdd4e5801bd358b0f457a73d1b810acb670a",
+  "sig": "063cb0011ea7374e0357e320276cd9de",
+  "notes": "Fix peliculas/series nuevas arrancando adelantadas (limpiar __resumeStartTime por ID) y subir colchon de buffer AVPlay (4s inicio / 10s reanudacion / 30s timeout) para evitar trabones",
+  "updatedAt": "2026-12-06T12:44:21.599Z"
 }
