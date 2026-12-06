@@ -402,6 +402,16 @@
       ".xv-par-actions { display:-webkit-box; display:flex; flex-wrap:wrap; -webkit-box-align:center; align-items:center; }",
       ".xv-par-btn { display:inline-block; padding:18px 34px; margin-right:18px; margin-bottom:12px; border-radius:6px 16px 6px 16px; background:rgba(255,255,255,0.08); border:1.5px solid rgba(251,113,133,0.30); color:#ffffff; font-size:24px; font-weight:800; cursor:pointer; -webkit-transition:-webkit-transform .15s ease; transition:transform .15s ease; }",
       ".xv-par-btn.is-focused { background:linear-gradient(135deg,#9f1239 0%,#e11d48 100%) !important; color:#ffffff !important; border:1.5px solid #ffffff !important; border-top:3.5px solid #fda4af !important; outline:none !important; -webkit-transform:translateZ(0) scale(1.04); transform:translateZ(0) scale(1.04); box-shadow:0 8px 26px rgba(225,29,72,0.52) !important; }",
+      ".xv-par-modes-box { margin-top:22px; width:100%; padding:26px 32px; border-radius:12px 24px 12px 24px; background:rgba(16,18,26,0.92); border:1.5px solid rgba(255,255,255,0.10); box-sizing:border-box; }",
+      ".xv-par-modes-head { font-size:19px; font-weight:800; letter-spacing:1px; text-transform:uppercase; color:#fda4af; margin-bottom:16px; }",
+      ".xv-par-modes-grid { display:-webkit-box; display:flex; width:100%; box-sizing:border-box; }",
+      ".xv-par-mode-item { flex:1; padding:18px 22px; margin-right:18px; border-radius:8px 18px 8px 18px; background:rgba(255,255,255,0.03); border:1.5px solid rgba(255,255,255,0.08); box-sizing:border-box; }",
+      ".xv-par-mode-item:last-child { margin-right:0; }",
+      ".xv-par-mode-item.is-on { background:rgba(225,29,72,0.12); border-color:rgba(251,113,133,0.48); }",
+      ".xv-par-mode-top { display:-webkit-box; display:flex; -webkit-box-align:center; align-items:center; -webkit-box-pack:justify; justify-content:space-between; margin-bottom:8px; }",
+      ".xv-par-mode-name { font-size:22px; font-weight:800; color:#ffffff; }",
+      ".xv-par-mode-pill { padding:3px 10px; border-radius:5px 10px 5px 10px; background:linear-gradient(135deg,#9f1239 0%,#e11d48 100%); color:#ffffff; font-size:14px; font-weight:800; letter-spacing:0.6px; }",
+      ".xv-par-mode-desc { font-size:19px; line-height:1.45; color:#cbd5e1; }",
 
       ".xv-empty { padding:80px 30px; text-align:center; font-size:26px; color:#94a3b8; width:100%; }"
     ].join("\n");
@@ -1533,7 +1543,7 @@
 
     if (isDefaultPin()) {
       var hint = el("div", "xv-pin-hint");
-      hint.innerHTML = "PIN inicial predeterminado: <b>2027</b> · Puedes personalizarlo en <b>Configuración › Control parental</b>.";
+      hint.innerHTML = "La contraseña inicial se encuentra disponible en el <b>canal oficial de Telegram</b>. Puedes cambiarla en <b>Configuración › Control parental</b>.";
       left.appendChild(hint);
     }
 
@@ -1563,8 +1573,11 @@
         titleEl.textContent = "Acceso restringido +18";
         subEl.textContent = "Ingresa tu PIN de 4 dígitos con las flechas o los números del control remoto.";
       } else if (mode === "reset") {
-        titleEl.textContent = "Restablecer PIN a 2027";
+        titleEl.textContent = "Restablecer PIN inicial";
         subEl.textContent = "Por seguridad, ingresa tu PIN actual de 4 dígitos para confirmar.";
+      } else if (mode === "mode") {
+        titleEl.textContent = "Cambiar frecuencia de bloqueo";
+        subEl.textContent = "Por seguridad, ingresa tu PIN actual de 4 dígitos para autorizar este cambio.";
       } else {
         if (step === 0) {
           titleEl.textContent = "Cambiar PIN parental";
@@ -1634,6 +1647,18 @@
           _pinModeActive = false;
           _pinKeyHandler = null;
           if (typeof opts.onSuccess === "function") opts.onSuccess();
+        } else {
+          showPinError("PIN actual incorrecto.");
+        }
+      } else if (mode === "mode") {
+        if (digits === curSaved) {
+          _pinModeActive = false;
+          _pinKeyHandler = null;
+          msgEl.className = "xv-pin-msg is-ok";
+          msgEl.textContent = "✓ PIN verificado";
+          setTimeout(function () {
+            if (typeof opts.onSuccess === "function") opts.onSuccess();
+          }, 160);
         } else {
           showPinError("PIN actual incorrecto.");
         }
@@ -1761,6 +1786,9 @@
 
     function paint() {
       clearEl(card);
+      var oldModes = panel.querySelector(".xv-par-modes-box");
+      if (oldModes && oldModes.parentNode) oldModes.parentNode.removeChild(oldModes);
+
       var isDef = isDefaultPin();
       var mode = getPinMode();
 
@@ -1768,25 +1796,25 @@
       var title = el("div", "xv-cr-title");
       title.innerHTML = 'Control Parental <span class="xv-18-tag">+18</span>';
       card.appendChild(title);
-      card.appendChild(el("div", "xv-cr-desc", "Protege el acceso a la sección de contenido adulto (+18) con un PIN de 4 dígitos. La primera vez la contraseña inicial es 2027 y puedes cambiarla cuando quieras."));
+      card.appendChild(el("div", "xv-cr-desc", "Protege el acceso al catálogo adulto (+18) con un PIN de 4 dígitos. La contraseña inicial se encuentra publicada en el canal oficial de Telegram y puedes cambiarla cuando quieras."));
 
       var stats = el("div", "xv-par-stats");
       var s1 = el("div", "xv-par-stat");
       s1.appendChild(el("div", "xv-par-stat-k", "Estado de contraseña"));
-      s1.appendChild(el("div", "xv-par-stat-v", isDef ? "Inicial (2027)" : "Personalizada (••••)"));
-      s1.appendChild(el("div", "xv-par-stat-s", isDef ? "Usa el PIN 2027 la primera vez o cámbialo por el tuyo." : "Tu PIN personalizado está activo y protegido."));
+      s1.appendChild(el("div", "xv-par-stat-v", isDef ? "Inicial (Telegram)" : "Personalizada (••••)"));
+      s1.appendChild(el("div", "xv-par-stat-s", isDef ? "Consulta la contraseña inicial en el canal de Telegram." : "Tu PIN personalizado está activo y protegido."));
       stats.appendChild(s1);
 
       var s2 = el("div", "xv-par-stat");
-      s2.appendChild(el("div", "xv-par-stat-k", "Frecuencia de bloqueo"));
+      s2.appendChild(el("div", "xv-par-stat-k", "Frecuencia actual"));
       s2.appendChild(el("div", "xv-par-stat-v", mode === "always" ? "Pedir siempre" : "Al iniciar la app"));
-      s2.appendChild(el("div", "xv-par-stat-s", mode === "always" ? "Solicita el PIN cada vez que alguien entra a +18." : "Solicita el PIN la primera vez que entras en esta sesión."));
+      s2.appendChild(el("div", "xv-par-stat-s", mode === "always" ? "Se solicita el PIN en cada ingreso a +18." : "Se solicita una sola vez por sesión al abrir la app."));
       stats.appendChild(s2);
       card.appendChild(stats);
 
       var actions = el("div", "xv-par-actions");
 
-      var btnChange = el("div", "xv-par-btn focusable", isDef ? "Cambiar PIN inicial (2027)" : "Cambiar contraseña (PIN)");
+      var btnChange = el("div", "xv-par-btn focusable", "Cambiar contraseña (PIN)");
       btnChange._activate = function () {
         openPinFlow("change", function (ok) {
           if (ok && typeof toastFn === "function") toastFn("✓ Contraseña parental actualizada");
@@ -1795,25 +1823,28 @@
       btnChange.onclick = btnChange._activate;
       actions.appendChild(btnChange);
 
-      var btnMode = el("div", "xv-par-btn focusable", mode === "always" ? "Frecuencia: Pedir siempre" : "Frecuencia: Al iniciar la app");
+      var btnMode = el("div", "xv-par-btn focusable", mode === "always" ? "Cambiar a: Al iniciar la app" : "Cambiar a: Pedir siempre");
       btnMode._activate = function () {
-        var next = getPinMode() === "always" ? "session" : "always";
-        setPinMode(next);
-        paint();
-        var nextBtns = card.querySelectorAll(".xv-par-btn");
-        if (nextBtns[1] && w.__xuper && typeof w.__xuper.focus === "function") w.__xuper.focus(nextBtns[1]);
-        if (typeof toastFn === "function") {
-          toastFn(next === "always" ? "Bloqueo: pedirá el PIN en cada ingreso" : "Bloqueo: pedirá el PIN al iniciar la app");
-        }
+        openPinFlow("mode", function (ok) {
+          if (!ok) return;
+          var next = getPinMode() === "always" ? "session" : "always";
+          setPinMode(next);
+          paint();
+          var nextBtns = card.querySelectorAll(".xv-par-btn");
+          if (nextBtns[1] && w.__xuper && typeof w.__xuper.focus === "function") w.__xuper.focus(nextBtns[1]);
+          if (typeof toastFn === "function") {
+            toastFn(next === "always" ? "Frecuencia actualizada: Pedir siempre" : "Frecuencia actualizada: Al iniciar la app");
+          }
+        });
       };
       btnMode.onclick = btnMode._activate;
       actions.appendChild(btnMode);
 
       if (!isDef) {
-        var btnReset = el("div", "xv-par-btn focusable", "Restablecer a 2027");
+        var btnReset = el("div", "xv-par-btn focusable", "Restablecer PIN inicial");
         btnReset._activate = function () {
           openPinFlow("reset", function (ok) {
-            if (ok && typeof toastFn === "function") toastFn("PIN restablecido a 2027");
+            if (ok && typeof toastFn === "function") toastFn("PIN restablecido al valor inicial");
           });
         };
         btnReset.onclick = btnReset._activate;
@@ -1821,6 +1852,30 @@
       }
 
       card.appendChild(actions);
+
+      /* Guía clara de cómo funciona cada modo de frecuencia */
+      var modesBox = el("div", "xv-par-modes-box");
+      modesBox.appendChild(el("div", "xv-par-modes-head", "Cómo funciona cada modo de bloqueo"));
+      var mGrid = el("div", "xv-par-modes-grid");
+
+      var m1 = el("div", "xv-par-mode-item" + (mode === "always" ? " is-on" : ""));
+      var m1Top = el("div", "xv-par-mode-top");
+      m1Top.appendChild(el("div", "xv-par-mode-name", "Pedir siempre"));
+      if (mode === "always") m1Top.appendChild(el("span", "xv-par-mode-pill", "ACTIVO"));
+      m1.appendChild(m1Top);
+      m1.appendChild(el("div", "xv-par-mode-desc", "Solicita la contraseña cada vez que alguien intente ingresar al catálogo +18. Es la opción más segura para proteger el televisor."));
+      mGrid.appendChild(m1);
+
+      var m2 = el("div", "xv-par-mode-item" + (mode === "session" ? " is-on" : ""));
+      var m2Top = el("div", "xv-par-mode-top");
+      m2Top.appendChild(el("div", "xv-par-mode-name", "Al iniciar la app"));
+      if (mode === "session") m2Top.appendChild(el("span", "xv-par-mode-pill", "ACTIVO"));
+      m2.appendChild(m2Top);
+      m2.appendChild(el("div", "xv-par-mode-desc", "Solicita la contraseña únicamente la primera vez que entras a +18; no volverá a pedirla mientras la app siga abierta, hasta que la cierres o reinicies."));
+      mGrid.appendChild(m2);
+
+      modesBox.appendChild(mGrid);
+      panel.appendChild(modesBox);
     }
 
     _parentalPanelRefresh = paint;

@@ -1,10 +1,10 @@
 {
-  "rev": 189,
-  "version": "3.0.0-ota189",
+  "rev": 190,
+  "version": "3.0.0-ota190",
   "minBaseRev": 1,
-  "bundle": "bundle-189.json",
-  "sha256": "b98bdc8738a2996131ce65dd269fcb224cdb1b70ac3daa28accec1d537384421",
-  "sig": "4fca2450e763514f98834955204ff88a",
-  "notes": "Contenido +18: agregar recuadro verde NOTA sobre nuevas fuentes exclusivas para donadores e integracion experimental de IA en la busqueda de peliculas",
-  "updatedAt": "2026-12-06T07:35:51.302Z"
+  "bundle": "bundle-190.json",
+  "sha256": "d18e5b6edfd2127fc7e14745386d3986b06d8548797033e95c3c483e8c63747f",
+  "sig": "b9780a804aaee863227c77e8e32c2cef",
+  "notes": "Control Parental: ocultar PIN inicial 2027 (referir al canal de Telegram), pedir PIN para cambiar frecuencia de bloqueo y agregar guia visual explicando cada modo",
+  "updatedAt": "2026-12-06T07:43:37.023Z"
 }
