@@ -1,10 +1,10 @@
 {
-  "rev": 197,
-  "version": "3.0.0-ota197",
+  "rev": 198,
+  "version": "3.0.0-ota198",
   "minBaseRev": 1,
-  "bundle": "bundle-197.json",
-  "sha256": "2cddc3152fb0a7684d8692e4458d40604ac514458cb6c62ef9144a043291544b",
-  "sig": "252f18c1b7fe7938a641120272d8f923",
-  "notes": "Avance VOD estilo Exu TV / Main: pasos constantes de 10s en 10s, debounce rapido 180ms, candado anti-rebote en barra de tiempo y buffer AVPlay 5s/6s",
-  "updatedAt": "2026-12-06T14:02:07.395Z"
+  "bundle": "bundle-198.json",
+  "sha256": "89f5af5aa58f8b889d8e551775bca52d3bfde81e104c764cc14d023ad53db76b",
+  "sig": "28321451a12e1c8ba7748c9d18e0fa74",
+  "notes": "AVPlay buffer dinamico: bajar reanudacion a 1s al adelantar/retroceder para respuesta rapida y restaurar a 6s (8s en vivo) al terminar de cargar",
+  "updatedAt": "2026-12-06T14:10:41.293Z"
 }
