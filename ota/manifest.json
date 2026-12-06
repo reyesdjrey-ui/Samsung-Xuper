@@ -1,10 +1,10 @@
 {
-  "rev": 186,
-  "version": "3.0.0-ota186",
+  "rev": 187,
+  "version": "3.0.0-ota187",
   "minBaseRev": 1,
-  "bundle": "bundle-186.json",
-  "sha256": "d48957e156037f157d131d0a882c291ed162918858de6ebcc1c488849ed9be83",
-  "sig": "50c666cc4ee961d59f8b06dc3f855e7a",
-  "notes": "Unificar portadas y filas desde Destacados hasta Explorar al estilo exacto de Filtros: tarjetas 264x396 con esquinas angulares 8px 18px, titulo centrado Figtree 24px, foco esmeralda 1.04x y espaciado vertical 504px sin encimarse",
-  "updatedAt": "2026-12-06T06:54:07.617Z"
+  "bundle": "bundle-187.json",
+  "sha256": "d29904957b4086c23c7c3fa9fc5b87d90e99a02ead523e82ecd4a222d50a3321",
+  "sig": "6b8bf95eddb1620e7519638381d6ff53",
+  "notes": "Corregir desplazamiento horizontal de carriles en Inicio (288px por portada y ancho 264px) para que la portada enfocada nunca se esconda a la derecha",
+  "updatedAt": "2026-12-06T07:00:17.234Z"
 }
