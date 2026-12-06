@@ -4678,7 +4678,7 @@
               var startPos = params.startTime || params.resume || matchResume;
               w.__resumeStartTime = 0;
               w.__resumeTargetId = '';
-              if (data.engine === 'cactus-vod-ts' && (data.container === 'ts' || data.container === 'mp4') && w.CactusAVPlay && w.CactusAVPlay.available() && (data.avplayReq || (data.session && typeof data.session.mediaRequest === 'function'))) {
+              if (data.engine === 'cactus-vod-ts' && data.needsAvPlay && (data.container === 'ts' || data.container === 'mp4') && w.CactusAVPlay && w.CactusAVPlay.available() && (data.avplayReq || (data.session && typeof data.session.mediaRequest === 'function'))) {
                 var mp4AvReq = data.avplayReq || null;
                 if (!mp4AvReq) {
                   try {
@@ -4701,7 +4701,7 @@
                   } catch (_) {}
                 }
                 if (mp4AvReq) {
-                  console.log('[xe-bridge] VOD -> Samsung AVPlay nativo (arranque instantáneo + seek nativo):', mp4AvReq.url);
+                  console.log('[xe-bridge] VOD (HEVC/fallback) -> Samsung AVPlay nativo:', mp4AvReq.url);
                   w.CactusAVPlay.start({
                     url: mp4AvReq.url,
                     headers: mp4AvReq.headers,
@@ -4713,7 +4713,7 @@
                   }).catch(function (avErr) {
                     var avStr = String(avErr && avErr.message || avErr || '');
                     if (!/cancelad/i.test(avStr)) {
-                      console.warn('[xe-bridge] AVPlay MP4 falló, usando fallback CactusMP4:', avStr);
+                      console.warn('[xe-bridge] AVPlay falló, intentando CactusVODBrowser:', avStr);
                       if (w.CactusVODBrowser) {
                         w.CactusVODBrowser.start(data, {
                           title: params.title || 'Reproducción',
@@ -4741,19 +4741,57 @@
                 }
               }
               if (data.engine === 'cactus-vod-ts' && w.CactusVODBrowser) {
+                // Asegurar que AVPlay (Live TV anterior) esté detenido y oculto para que <video> nunca quede negro
+                try { if (w.CactusAVPlay && typeof w.CactusAVPlay.stop === 'function') w.CactusAVPlay.stop(); } catch (_) {}
                 w.CactusVODBrowser.start(data, {
                   title: params.title || 'Reproducción',
                   resume: startPos,
                   startTime: startPos,
                   subtitles: data.subtitles || []
-                }).then(function() {
-                  console.log('[CactusVODBrowser] Started successfully');
+                }).then(function () {
+                  console.log('[CactusVODBrowser] Started successfully (Motor Web MSE)');
                 }).catch(function (err) {
                   var errStr = String(err && err.message || err || '');
-                  if (!/cancelad/i.test(errStr)) {
-                    console.error('[CactusVODBrowser error]', err);
-                    if (w.__onStreamError) w.__onStreamError(errStr);
+                  if (/cancelad/i.test(errStr)) return;
+                  var fbAvReq = data.avplayReq || null;
+                  if (!fbAvReq && data.session && typeof data.session.mediaRequest === 'function') {
+                    try {
+                      var mrFb = data.session.mediaRequest();
+                      if (mrFb && mrFb.url) {
+                        var qFb = mrFb.url.indexOf('?');
+                        var cleanFbUrl = qFb > 0 ? mrFb.url.slice(0, qFb) : mrFb.url;
+                        var qFbStr = qFb > 0 ? mrFb.url.slice(qFb + 1) : '';
+                        var fbHdrs = {};
+                        if (mrFb.headers && typeof mrFb.headers === 'object') {
+                          for (var fk in mrFb.headers) {
+                            if (Object.prototype.hasOwnProperty.call(mrFb.headers, fk) && !/^range$/i.test(fk)) {
+                              fbHdrs[fk] = mrFb.headers[fk];
+                            }
+                          }
+                        }
+                        if (qFbStr && !fbHdrs['Content-Auth']) fbHdrs['Content-Auth'] = '/vod/?' + qFbStr;
+                        fbAvReq = { url: cleanFbUrl, headers: fbHdrs };
+                      }
+                    } catch (_) {}
                   }
+                  if (fbAvReq && w.CactusAVPlay && w.CactusAVPlay.available()) {
+                    console.warn('[xe-bridge] CactusVODBrowser falló, activando respaldo AVPlay:', errStr);
+                    w.CactusAVPlay.start({
+                      url: fbAvReq.url,
+                      headers: fbAvReq.headers,
+                      title: params.title || 'Reproducción',
+                      kind: 'vod',
+                      subtitles: data.subtitles || [],
+                      startTime: startPos,
+                      resume: startPos
+                    }).catch(function (avErr) {
+                      var avStr = String(avErr && avErr.message || avErr || '');
+                      if (!/cancelad/i.test(avStr) && w.__onStreamError) w.__onStreamError(avStr);
+                    });
+                    return;
+                  }
+                  console.error('[CactusVODBrowser error]', err);
+                  if (w.__onStreamError) w.__onStreamError(errStr);
                 });
                 return callback(null, {
                   returnValue: true,

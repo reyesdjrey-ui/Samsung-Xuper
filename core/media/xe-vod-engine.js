@@ -119,9 +119,8 @@
       msCls.isTypeSupported('video/mp4; codecs="hvc1.1.6.L93.B0"') ||
       msCls.isTypeSupported('video/mp4; codecs="hev1.1.6.L93.B0"')
     ));
-    var hasAvPlay = !!(w.CactusAVPlay && typeof w.CactusAVPlay.available === 'function' && w.CactusAVPlay.available());
     var isLegacy = !!(d.documentElement && d.documentElement.classList && d.documentElement.classList.contains('xe-tier-legacy'));
-    var preferH264 = !hasAvPlay && (isLegacy || !mseHevcOk);
+    var preferH264 = isLegacy || !mseHevcOk;
 
     var all = [];
     var qList = [];
@@ -145,15 +144,13 @@
             // Auto: priorizar máxima resolución (1080p > 720p > 480p)
             score += (2160 - q);
           }
-          // Compatibilidad, velocidad de arranque y seek instantáneo (igual que ExuTV):
-          // - Con Samsung AVPlay hardware (Tizen 4-10): priorizar TS (H.265/H.264) porque arranca en 1s y soporta seekTo nativo instantáneo
-          // - Sin AVPlay y sin MSE HEVC: priorizar H.264
+          // Motor Web MSE primero (igual que Main): priorizar siempre TS + H.264 para decodificación
+          // fluida sin pantalla negra y seek instantáneo en RAM; si solo existe H.265 sin soporte MSE,
+          // prepare() lo marca con needsAvPlay=true para respaldo automático en Samsung AVPlay.
           if (preferH264) {
-            score += isH264 ? 0 : (isH265 ? 5000 : 200);
-          } else if (hasAvPlay) {
-            score += (fmt === 'ts' ? 0 : 80) + (isH265 ? 0 : (isH264 ? 5 : 120));
+            score += (fmt === 'ts' ? 0 : 40) + (isH264 ? 0 : (isH265 ? 5000 : 200));
           } else {
-            score += (fmt === 'ts' ? 0 : 40) + (isH264 ? 0 : (isH265 ? 10 : 120));
+            score += (fmt === 'ts' ? 0 : 40) + (isH264 ? 0 : (isH265 ? 40 : 120));
           }
           if (fmt === 'mp4' && !w.CactusMP4) score += 9000;
           all.push({ movie: m, score: score });
@@ -207,6 +204,13 @@
         var params=c.stream.constructor.parseParams ? c.stream.constructor.parseParams(license) : {};
         var code=params.media_code||m.contentId;
         var container=String(m.videoFormat||'ts').toLowerCase()==='mp4'?'mp4':'ts';
+        var encFmt=String(m.encodeFormat||'').toLowerCase();
+        var msClsP=w.MediaSource||w.WebKitMediaSource;
+        var mseHevcP=!!(msClsP&&msClsP.isTypeSupported&&(
+          msClsP.isTypeSupported('video/mp4; codecs="hvc1.1.6.L93.B0"')||
+          msClsP.isTypeSupported('video/mp4; codecs="hev1.1.6.L93.B0"')
+        ));
+        var isHevcOnly=/265|hevc|hvc1/.test(encFmt)&&!mseHevcP;
         var hasAvPlay = !!(w.CactusAVPlay && typeof w.CactusAVPlay.available === 'function' && w.CactusAVPlay.available());
         function buildDirectAvPlayReq(slb, mediaCode, lic, ext) {
           var list = (slb && slb.cdn_list) || [];
@@ -238,7 +242,8 @@
             }
           };
         }
-        if (hasAvPlay) {
+        // Solo si el título es exclusivamente HEVC/H.265 sin soporte Web MSE, enrutar directo a Samsung AVPlay para evitar pantalla negra
+        if (isHevcOnly && hasAvPlay) {
           return c.stream.getSlbInfo({forceRefresh:false}).then(function(slb){
             var avReq = buildDirectAvPlayReq(slb, code, license, container);
             if (avReq) {
@@ -246,7 +251,8 @@
               try { cflFallback = c.stream.createCflSession('vod', {mediaCode:code, license:license, container:container}, slb); } catch(_) {}
               return {
                 container: container,
-                encodeFormat: String(m.encodeFormat||'').toLowerCase(),
+                encodeFormat: encFmt,
+                needsAvPlay: true,
                 segments: [],
                 session: cflFallback,
                 avplayReq: avReq,
@@ -263,9 +269,10 @@
                 var mp4Session=c.stream.createCflSession('vod',{mediaCode:code,license:license,container:'mp4'},slb);
                 return {
                   container:'mp4',
-                  encodeFormat:String(m.encodeFormat||'').toLowerCase(),
+                  encodeFormat:encFmt,
                   segments:[],
                   session:mp4Session,
+                  avplayReq:buildDirectAvPlayReq(slb, code, license, 'mp4'),
                   sessionOpts:{mediaCode:code,license:license,container:'mp4'},
                   subtitles:w.CactusTracks?w.CactusTracks.collectSelected(meta,m,item):[]
                 };
@@ -285,9 +292,10 @@
               }
               return {
                 container:'mp4',
-                encodeFormat:String(m.encodeFormat||'').toLowerCase(),
+                encodeFormat:encFmt,
                 segments:[],
                 session:mp4Session,
+                avplayReq:hasAvPlay?buildDirectAvPlayReq(slb, code, license, 'mp4'):null,
                 sessionOpts:{mediaCode:code,license:license,container:'mp4'},
                 subtitles:w.CactusTracks?w.CactusTracks.collectSelected(meta,m,item):[]
               };
@@ -298,6 +306,7 @@
         function buildAndFetchIdxg(forceSlb) {
           return c.stream.getSlbInfo({forceRefresh:!!forceSlb}).then(function(slb){
             var session=c.stream.createCflSession('vod',{mediaCode:code,license:license,container:container},slb);
+            var fallbackAv=hasAvPlay?buildDirectAvPlayReq(slb, code, license, container):null;
             var tryIdxg = function(triesLeft) {
               return httpRequest(session.idxgRequest(),true,false).catch(function(err){
                 if(triesLeft>0&&typeof session.rotateHost==='function'&&session.hasNextHost&&session.hasNextHost()){
@@ -321,12 +330,27 @@
               } catch(_) {}
               return {
                 container:container,
-                encodeFormat:String(m.encodeFormat||'').toLowerCase(),
+                encodeFormat:encFmt,
                 segments:inspectIdxg(index,total),
                 session:session,
+                avplayReq:fallbackAv,
                 sessionOpts:{mediaCode:code,license:license,container:container},
                 subtitles:w.CactusTracks?w.CactusTracks.collectSelected(meta,m,item):[]
               };
+            }).catch(function(idxErr){
+              if (fallbackAv) {
+                return {
+                  container:container,
+                  encodeFormat:encFmt,
+                  needsAvPlay:true,
+                  segments:[],
+                  session:session,
+                  avplayReq:fallbackAv,
+                  sessionOpts:{mediaCode:code,license:license,container:container},
+                  subtitles:w.CactusTracks?w.CactusTracks.collectSelected(meta,m,item):[]
+                };
+              }
+              throw idxErr;
             });
           });
         }
@@ -663,7 +687,7 @@
     var item=args[0];
     if(!item || (item.liveAddressList&&item.liveAddressList.length))return oldHttp(method,args);
     return prepare(item).then(function(data){
-      return {ok:true,json:function(){return Promise.resolve({data:{engine:'cactus-vod-ts',kind:'vod',container:data.container||'ts',encodeFormat:data.encodeFormat||'',url:'',segments:data.segments,session:data.session,avplayReq:data.avplayReq||null,sessionOpts:data.sessionOpts,subtitles:data.subtitles}});}};
+      return {ok:true,json:function(){return Promise.resolve({data:{engine:'cactus-vod-ts',kind:'vod',container:data.container||'ts',encodeFormat:data.encodeFormat||'',needsAvPlay:!!data.needsAvPlay,url:'',segments:data.segments,session:data.session,avplayReq:data.avplayReq||null,sessionOpts:data.sessionOpts,subtitles:data.subtitles}});}};
     },function(e){return {ok:false,json:function(){return Promise.resolve({error:errText(e).slice(0,240)});}};});
   };
 })(window,document);

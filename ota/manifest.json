@@ -1,10 +1,10 @@
 {
-  "rev": 200,
-  "version": "3.0.0-ota200",
+  "rev": 201,
+  "version": "3.0.0-ota201",
   "minBaseRev": 1,
-  "bundle": "bundle-200.json",
-  "sha256": "a4603992a53dbc9b2dea4d7d76e3cf2dc69b5470987b753fc6d8f5f8d115abeb",
-  "sig": "e6f4332892dc833aa4535c84a0acca52",
-  "notes": "Revertir ota199: restaurar Samsung AVPlay nativo primero en VOD (estado exacto de ota198)",
-  "updatedAt": "2026-12-06T14:23:45.348Z"
+  "bundle": "bundle-201.json",
+  "sha256": "6d892a886f108323b1389a60966ffa3606c83c2d51d7ce38b5728dcd5394136d",
+  "sig": "ac5acdba1805497256e366a545b40732",
+  "notes": "Integracion completa Motor Web MSE de Main (TS+H.264 con indice IDXG real, detener AVPlay previo para evitar pantalla negra, avance instantaneo 0ms de 10 en 10) + respaldo automatico Samsung AVPlay para titulos HEVC o errores MSE",
+  "updatedAt": "2026-12-06T14:33:32.043Z"
 }
