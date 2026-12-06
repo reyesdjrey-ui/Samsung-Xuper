@@ -139,7 +139,7 @@
     st.textContent = [
       /* Tarjeta de entrada en Configuración -> Contenido adulto (paleta rojo rubí suave) */
       ".xv-settings-cr { position:relative; width:100%; max-width:1180px; padding:12px 0 0 0; box-sizing:border-box; font-family:-apple-system,BlinkMacSystemFont,'SF Pro Display','Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif; }",
-      ".xv-cr-card { position:relative; width:100%; padding:42px 46px; border-radius:14px 28px 14px 28px; background:linear-gradient(155deg,#20151b 0%,#141016 55%,#0e0c11 100%); border:1.5px solid rgba(251,113,133,0.26); box-sizing:border-box; box-shadow:0 22px 54px rgba(0,0,0,0.55); }",
+      ".xv-cr-card { position:relative; width:100%; padding:34px 44px; border-radius:14px 28px 14px 28px; background:linear-gradient(155deg,#20151b 0%,#141016 55%,#0e0c11 100%); border:1.5px solid rgba(251,113,133,0.26); box-sizing:border-box; box-shadow:0 22px 54px rgba(0,0,0,0.55); }",
       ".xv-cr-badge { display:inline-block; padding:8px 18px; border-radius:6px 14px 6px 14px; background:rgba(225,29,72,0.18); border:1px solid rgba(251,113,133,0.48); color:#fda4af; font-size:19px; font-weight:800; letter-spacing:1.2px; text-transform:uppercase; margin-bottom:18px; }",
       ".xv-cr-title { font-size:44px; font-weight:800; color:#f8fafc; margin:0 0 14px 0; line-height:1.15; letter-spacing:-0.02em; }",
       ".xv-18-tag { display:inline-block; padding:2px 14px; margin-left:8px; border-radius:8px 14px 8px 14px; background:linear-gradient(135deg,#9f1239 0%,#e11d48 100%); color:#ffffff; font-size:34px; font-weight:900; vertical-align:middle; }",
@@ -157,7 +157,10 @@
       ".xv-cr-perk-s { font-size:19px; color:#94a3b8; line-height:1.35; }",
       ".xv-cr-open-btn { display:inline-block; padding:18px 42px; border-radius:6px 16px 6px 16px; background:rgba(255,255,255,0.08); border:1.5px solid rgba(251,113,133,0.28); color:#ffffff; font-size:26px; font-weight:800; cursor:pointer; -webkit-transition:-webkit-transform .15s ease; transition:transform .15s ease; }",
       ".xv-cr-open-btn.is-focused { background:linear-gradient(135deg,#9f1239 0%,#e11d48 100%) !important; color:#ffffff !important; border:1.5px solid #ffffff !important; border-top:3.5px solid #fda4af !important; outline:none !important; -webkit-transform:translateZ(0) scale(1.04); transform:translateZ(0) scale(1.04); box-shadow:0 8px 26px rgba(225,29,72,0.52) !important; }",
-      ".xv-cr-note { margin-top:22px; font-size:20px; color:#94a3b8; line-height:1.4; }",
+      ".xv-cr-note { margin-top:18px; font-size:20px; color:#94a3b8; line-height:1.4; }",
+      ".xv-cr-green-note { margin-top:22px; width:100%; padding:26px 34px; border-radius:12px 24px 12px 24px; background:linear-gradient(155deg,rgba(6,78,59,0.40) 0%,rgba(9,32,26,0.78) 100%); border:1.5px solid rgba(52,211,153,0.48); box-sizing:border-box; box-shadow:0 16px 40px rgba(0,0,0,0.45); }",
+      ".xv-cr-green-tag { display:inline-block; padding:5px 16px; border-radius:6px 12px 6px 12px; background:linear-gradient(135deg,#059669 0%,#10b981 100%); color:#ffffff; font-size:18px; font-weight:800; letter-spacing:1px; margin-bottom:12px; }",
+      ".xv-cr-green-text { font-size:22px; color:#ecfdf5; line-height:1.48; font-weight:500; }",
 
       /* Contenedor principal de Contenido +18 (paleta oscuro + rojo rubí suave) */
       "#xe-vip-root { position:fixed; left:0; top:0; width:1920px; height:1080px; z-index:9400; display:none; background:#0b0d12; color:#f5f5f7; font-family:-apple-system,BlinkMacSystemFont,'SF Pro Display','Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif; overflow:hidden; }",

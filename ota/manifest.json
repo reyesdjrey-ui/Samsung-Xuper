@@ -1,10 +1,10 @@
 {
-  "rev": 188,
-  "version": "3.0.0-ota188",
+  "rev": 189,
+  "version": "3.0.0-ota189",
   "minBaseRev": 1,
-  "bundle": "bundle-188.json",
-  "sha256": "983e88ed4a3513275501397d68509be4f299ac9f43d41da958670d73525b13f0",
-  "sig": "e9d6b74e3fc04025a072c0329505281d",
-  "notes": "+18 Filtros: eliminar franja negra derecha (4 columnas completas abiertas / 5 colapsadas) y quitar parpadeo/recorte de esquinas al mover el foco en Chromium 56",
-  "updatedAt": "2026-12-06T07:11:05.377Z"
+  "bundle": "bundle-189.json",
+  "sha256": "b98bdc8738a2996131ce65dd269fcb224cdb1b70ac3daa28accec1d537384421",
+  "sig": "4fca2450e763514f98834955204ff88a",
+  "notes": "Contenido +18: agregar recuadro verde NOTA sobre nuevas fuentes exclusivas para donadores e integracion experimental de IA en la busqueda de peliculas",
+  "updatedAt": "2026-12-06T07:35:51.302Z"
 }
