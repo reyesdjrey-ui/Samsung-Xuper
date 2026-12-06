@@ -1,10 +1,10 @@
 {
-  "rev": 204,
-  "version": "3.0.0-ota204",
+  "rev": 205,
+  "version": "3.0.0-ota205",
   "minBaseRev": 1,
-  "bundle": "bundle-204.json",
-  "sha256": "50d6f22644592e102180e91f4e33bfc401ee4f3a51a567031bd58dd9560d0bde",
-  "sig": "e0e46843f5ea907c402efac63e816490",
-  "notes": "Nuevo apartado EVENTOS EN VIVO (protocolo exacto Epic+ v186): reloj UI 60s + /menu 150-210s con jitter, cache 5m hora Lima, filtros por deporte, selector Opcion 1/2/3 en reproductor y blindaje completo",
-  "updatedAt": "2026-12-06T21:55:25.155Z"
+  "bundle": "bundle-205.json",
+  "sha256": "6f0b13f3c24b6d04a70c0a012bc216c21a155c029cefeddbcdc8dda12923cd18",
+  "sig": "dc4ebada1768fd4f750728a2b9053412",
+  "notes": "Fix EVENTOS EN VIVO: leer cocinas[].canales[] y campos reales de /menu (description/deporte/liga) para cargar todos los partidos, y corregir margen izquierdo (186px) + tarjetas 3 cols sin encimar la barra lateral",
+  "updatedAt": "2026-12-06T22:02:47.230Z"
 }

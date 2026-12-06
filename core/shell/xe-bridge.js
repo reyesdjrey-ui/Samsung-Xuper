@@ -3034,24 +3034,42 @@
 
         var rawSignals = [];
         var cocinas = Array.isArray(ev.cocinas) ? ev.cocinas : [];
-        var channels = Array.isArray(ev.channels) ? ev.channels : [];
         for (var ci = 0; ci < cocinas.length; ci++) {
-          var cObj = cocinas[ci];
-          if (!cObj) continue;
-          rawSignals.push({
-            url: typeof cObj === 'string' ? cObj : (cObj.url || cObj.link || cObj.stream || ''),
-            propia: !!(cObj && cObj.propia === true),
-            label: String((cObj && (cObj.publico || cObj.name || cObj.canal || cObj.fuente || cObj.label)) || '').trim()
-          });
+          var coc = cocinas[ci];
+          if (!coc) continue;
+          if (Array.isArray(coc.canales)) {
+            for (var xi = 0; xi < coc.canales.length; xi++) {
+              var chIt = coc.canales[xi];
+              if (!chIt) continue;
+              rawSignals.push({
+                url: typeof chIt === 'string' ? chIt : (chIt.url || chIt.link || chIt.stream || ''),
+                propia: !!(coc.propia === true || chIt.propia === true || /perelman/i.test(String(coc.fuente || ''))),
+                label: String((chIt && (chIt.publico || chIt.name || chIt.canal || chIt.label)) || coc.fuente || '').trim(),
+                fuente: String(coc.fuente || (chIt && chIt.marca) || '').trim()
+              });
+            }
+          } else {
+            rawSignals.push({
+              url: typeof coc === 'string' ? coc : (coc.url || coc.link || coc.stream || ''),
+              propia: !!(coc && coc.propia === true),
+              label: String((coc && (coc.publico || coc.name || coc.canal || coc.fuente || coc.label)) || '').trim(),
+              fuente: String((coc && coc.fuente) || '').trim()
+            });
+          }
         }
-        for (var hi = 0; hi < channels.length; hi++) {
-          var hObj = channels[hi];
-          if (!hObj) continue;
-          rawSignals.push({
-            url: typeof hObj === 'string' ? hObj : (hObj.url || hObj.link || hObj.stream || ''),
-            propia: !!(hObj && hObj.propia === true),
-            label: String((hObj && (hObj.publico || hObj.name || hObj.canal || hObj.label)) || '').trim()
-          });
+        var extraArrNames = ['channels', 'channels_alt', 'channels_sky'];
+        for (var ea = 0; ea < extraArrNames.length; ea++) {
+          var arrE = Array.isArray(ev[extraArrNames[ea]]) ? ev[extraArrNames[ea]] : [];
+          for (var hi = 0; hi < arrE.length; hi++) {
+            var hObj = arrE[hi];
+            if (!hObj) continue;
+            rawSignals.push({
+              url: typeof hObj === 'string' ? hObj : (hObj.url || hObj.link || hObj.stream || ''),
+              propia: !!(hObj && hObj.propia === true),
+              label: String((hObj && (hObj.publico || hObj.name || hObj.canal || hObj.label)) || '').trim(),
+              fuente: String((hObj && (hObj.marca || hObj.fuente)) || '').trim()
+            });
+          }
         }
 
         var cleanedOpts = [];
@@ -3121,17 +3139,29 @@
         });
 
         var evId = String(ev.id || ev.event_id || (payloadDate + '_' + i)).replace(/[^a-zA-Z0-9_-]/g, '_');
-        var evTitle = String(ev.title || ev.name || '').trim();
+        var evTitle = String(ev.description || ev.titulo || ev.title || ev.name || '').trim();
         var homeTeam = String(ev.local || ev.home || ev.equipo_local || '').trim();
         var awayTeam = String(ev.visitante || ev.away || ev.equipo_visitante || '').trim();
         if (!homeTeam && !awayTeam && evTitle) {
-          var vsParts = evTitle.split(/\s+(?:vs\.?|v\.?|[-–])\s+/i);
+          var cleanT = evTitle.replace(/^[^:]{2,36}:\s+/, '');
+          var vsParts = cleanT.split(/\s+(?:vs\.?|v\.?|[-–])\s+/i);
           if (vsParts.length >= 2) {
             homeTeam = vsParts[0].trim();
             awayTeam = vsParts.slice(1).join(' - ').trim();
           }
         }
         if (!evTitle) evTitle = (homeTeam && awayTeam) ? (homeTeam + ' vs ' + awayTeam) : (homeTeam || awayTeam || 'Evento en vivo');
+        var rawSport = ev.deporte || ev.sport || '';
+        var sportName = (rawSport && typeof rawSport === 'object')
+          ? String(rawSport.nombre || rawSport.name || rawSport.label || rawSport.clave || 'Otros').trim()
+          : String(rawSport || 'Otros').trim();
+        if (!sportName) sportName = 'Otros';
+        var rawLiga = ev.liga || (ev.filtro_liga && typeof ev.filtro_liga === 'object' ? (ev.filtro_liga.nombre || ev.filtro_liga.name) : '') || ev.league || ev.torneo || '';
+        var leagueName = String(rawLiga || '').trim();
+        if (!leagueName && ev.description && ev.description.indexOf(':') > 0 && ev.description.indexOf(':') < 38) {
+          leagueName = ev.description.slice(0, ev.description.indexOf(':')).trim();
+        }
+        var countryName = String(ev.pais_es || ev.pais || ev.country || '').trim();
 
         var allBackups = [];
         for (var bi = 0; bi < cleanedOpts.length; bi++) {
@@ -3193,9 +3223,9 @@
           away: awayTeam,
           homeLogo: normalizeEpicLogoUrl(ev.escudo_local || ev.logo_local || ''),
           awayLogo: normalizeEpicLogoUrl(ev.escudo_visitante || ev.logo_visitante || ''),
-          league: String(ev.liga || ev.league || ev.torneo || ev.category || '').trim(),
-          country: String(ev.pais || ev.country || '').trim(),
-          sport: String(ev.deporte || ev.sport || 'Otros').trim() || 'Otros',
+          league: leagueName,
+          country: countryName,
+          sport: sportName,
           status: String(ev.status || '').toLowerCase().trim(),
           minute: (ev.minute !== undefined && ev.minute !== null && ev.minute !== '') ? Number(ev.minute) : null,
           phase: String(ev.phase || ev.tiempo || ev.period || '').trim(),
