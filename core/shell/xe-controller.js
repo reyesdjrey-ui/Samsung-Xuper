@@ -1147,7 +1147,7 @@ function renderLiveEventsContent(preserveFocus) {
       (function (evObj, colInSec) {
         var card = n("div", "ev-card focusable" + (evObj._isLiveNow ? " is-live" : "") + (evObj.destacado ? " is-featured" : ""));
         card.setAttribute("data-ev-id", evObj.id);
-        card._colInSec = colInSec % 3;
+        card._colInSec = colInSec % 2;
 
         var topRow = n("div", "ev-card-top");
         var metaTxt = [evObj.sport, evObj.league || evObj.country].filter(Boolean).join(" · ");

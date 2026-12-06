@@ -3082,18 +3082,22 @@
             });
           }
         }
-        var extraArrNames = ['channels', 'channels_alt', 'channels_sky'];
-        for (var ea = 0; ea < extraArrNames.length; ea++) {
-          var arrE = Array.isArray(ev[extraArrNames[ea]]) ? ev[extraArrNames[ea]] : [];
-          for (var hi = 0; hi < arrE.length; hi++) {
-            var hObj = arrE[hi];
-            if (!hObj) continue;
-            rawSignals.push({
-              url: typeof hObj === 'string' ? hObj : (hObj.url || hObj.link || hObj.stream || ''),
-              propia: !!(hObj && hObj.propia === true),
-              label: String((hObj && (hObj.publico || hObj.name || hObj.canal || hObj.label)) || '').trim(),
-              fuente: String((hObj && (hObj.marca || hObj.fuente)) || '').trim()
-            });
+        // Igual que Epic+ Android (h5.f.f0): si ev.cocinas ya trae señales, NO duplicar
+        // con channels/channels_alt/channels_sky (solo usar como respaldo si cocinas viene vacío).
+        if (!rawSignals.length) {
+          var extraArrNames = ['channels', 'channels_alt', 'channels_sky'];
+          for (var ea = 0; ea < extraArrNames.length; ea++) {
+            var arrE = Array.isArray(ev[extraArrNames[ea]]) ? ev[extraArrNames[ea]] : [];
+            for (var hi = 0; hi < arrE.length; hi++) {
+              var hObj = arrE[hi];
+              if (!hObj) continue;
+              rawSignals.push({
+                url: typeof hObj === 'string' ? hObj : (hObj.url || hObj.link || hObj.stream || ''),
+                propia: !!(hObj && hObj.propia === true),
+                label: String((hObj && (hObj.publico || hObj.name || hObj.canal || hObj.label)) || '').trim(),
+                fuente: String((hObj && (hObj.marca || hObj.fuente)) || '').trim()
+              });
+            }
           }
         }
 
@@ -3160,9 +3164,9 @@
               var mCh = findMatchingMasterChannel(chH);
               if (mCh && mCh.channelCode) masterFallbackCode = mCh.channelCode;
             }
-            if (typeof findMatchingEpicUrls === 'function') {
+            if (!hasPerelman && typeof findMatchingEpicUrls === 'function') {
               var injUrls = findMatchingEpicUrls(chH) || [];
-              for (var ji = 0; ji < injUrls.length; ji++) {
+              for (var ji = 0; ji < injUrls.length && ji < 2; ji++) {
                 pushCleanOpt(injUrls[ji], true, chH);
               }
             }
@@ -3174,6 +3178,22 @@
           if (a.prio !== b.prio) return a.prio - b.prio;
           return 0;
         });
+
+        // Deduplicar opciones redundantes del mismo canal/fuente y limitar a máximo 5 botones visibles
+        // (el resto de URLs quedan guardadas en allBackups para respaldo automático silencioso).
+        var dedupOpts = [];
+        var seenOptKey = {};
+        for (var di = 0; di < cleanedOpts.length; di++) {
+          var candO = cleanedOpts[di];
+          var hostM = /^https?:\/\/([^\/]+)/i.exec(candO.url);
+          var hostK = hostM ? hostM[1].toLowerCase() : '';
+          var lblK = String(candO.label || '').toLowerCase().replace(/\bopci[oó]n\s*\d+\b/g, '').replace(/[^a-z0-9]/g, '');
+          var dKey = (candO.propia ? 'p:' : ('e:' + hostK + ':')) + (lblK || ('idx' + di));
+          if (lblK && seenOptKey[dKey]) continue;
+          seenOptKey[dKey] = true;
+          dedupOpts.push(candO);
+        }
+        var visibleOpts = dedupOpts.slice(0, 5);
 
         var evId = String(ev.id || ev.event_id || (payloadDate + '_' + i)).replace(/[^a-zA-Z0-9_-]/g, '_');
         var evTitle = String(ev.description || ev.titulo || ev.title || ev.name || '').trim();
@@ -3208,8 +3228,8 @@
 
         var mainCode = 'epicm-ev-' + evId;
         var optionsOut = [];
-        for (var oi = 0; oi < cleanedOpts.length; oi++) {
-          var opt = cleanedOpts[oi];
+        for (var oi = 0; oi < visibleOpts.length; oi++) {
+          var opt = visibleOpts[oi];
           var optCode = mainCode + '-opt-' + oi;
           var optBackups = [];
           if (opt.mirror) optBackups.push(opt.mirror);
@@ -3218,7 +3238,17 @@
               optBackups.push(allBackups[ob]);
             }
           }
-          var shortLbl = opt.label ? opt.label.slice(0, 22) : (opt.propia ? 'HD Directo' : 'Señal ' + (oi + 1));
+          var rawLbl = String(opt.label || '').trim();
+          var isGenericOptLbl = /^opci[oó]n\s*\d*/i.test(rawLbl);
+          var isHdTag = /\bhd\b/i.test(rawLbl);
+          var shortLbl = '';
+          if (rawLbl && !isGenericOptLbl) {
+            shortLbl = rawLbl.slice(0, 20);
+          } else if (opt.propia) {
+            shortLbl = 'HD';
+          } else if (isHdTag) {
+            shortLbl = 'HD';
+          }
           var optTitle = 'Opción ' + (oi + 1) + (shortLbl ? (' · ' + shortLbl) : '');
           epicMenuByCode[optCode] = {
             channelCode: optCode,
