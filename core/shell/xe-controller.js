@@ -800,7 +800,7 @@ setupLiveTvExternalBottomBar(e);
     }
     secEl.appendChild(track);
     e.appendChild(secEl);
-    startY += 468;
+    startY += 504;
   }
   var spacer = n("div", "explore-spacer");
   spacer.style.position = "absolute";
@@ -1683,7 +1683,7 @@ function qt(e){
       }
       sec.appendChild(track);
       e.appendChild(sec);
-      startY += 468;
+      startY += 504;
     }
     var spacer = n("div", "explore-spacer");
     spacer.style.position = "absolute";

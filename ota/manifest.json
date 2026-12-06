@@ -1,10 +1,10 @@
 {
-  "rev": 185,
-  "version": "3.0.0-ota185",
+  "rev": 186,
+  "version": "3.0.0-ota186",
   "minBaseRev": 1,
-  "bundle": "bundle-185.json",
-  "sha256": "75e6b1e46b6b8cdd375013d8a78a095f9985dce5a9229e9a20c50ebe32a9e2a9",
-  "sig": "9c1a5e3c864c71c3565a88a04d6790fe",
-  "notes": "Mi Espacio: aplicar exactamente la misma tipografia Figtree que Filtros (25px bold) en toda la pantalla y menu izquierdo",
-  "updatedAt": "2026-12-06T06:47:48.108Z"
+  "bundle": "bundle-186.json",
+  "sha256": "d48957e156037f157d131d0a882c291ed162918858de6ebcc1c488849ed9be83",
+  "sig": "50c666cc4ee961d59f8b06dc3f855e7a",
+  "notes": "Unificar portadas y filas desde Destacados hasta Explorar al estilo exacto de Filtros: tarjetas 264x396 con esquinas angulares 8px 18px, titulo centrado Figtree 24px, foco esmeralda 1.04x y espaciado vertical 504px sin encimarse",
+  "updatedAt": "2026-12-06T06:54:07.617Z"
 }
