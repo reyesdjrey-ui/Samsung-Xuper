@@ -774,14 +774,14 @@
               console.warn('[AVPlay header config warn]', hdrErr);
             }
             try {
-              if (typeof av.setTimeoutForBuffering === 'function') av.setTimeoutForBuffering(30);
+              if (typeof av.setTimeoutForBuffering === 'function') av.setTimeoutForBuffering(isLive ? 20 : 30);
             } catch (bufErr1) {
               console.warn('[AVPlay timeout config warn]', bufErr1);
             }
             try {
               if (typeof av.setBufferingParam === 'function') {
-                av.setBufferingParam('PLAYER_BUFFER_FOR_PLAY', 'PLAYER_BUFFER_SIZE_IN_SECOND', isLive ? 4 : 4);
-                av.setBufferingParam('PLAYER_BUFFER_FOR_RESUME', 'PLAYER_BUFFER_SIZE_IN_SECOND', isLive ? 5 : 10);
+                av.setBufferingParam('PLAYER_BUFFER_FOR_PLAY', 'PLAYER_BUFFER_SIZE_IN_SECOND', isLive ? 3 : 5);
+                av.setBufferingParam('PLAYER_BUFFER_FOR_RESUME', 'PLAYER_BUFFER_SIZE_IN_SECOND', isLive ? 3 : 6);
               }
             } catch (bufErr2) {
               console.warn('[AVPlay buffer config warn]', bufErr2);

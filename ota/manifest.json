@@ -1,10 +1,10 @@
 {
-  "rev": 196,
-  "version": "3.0.0-ota196",
+  "rev": 197,
+  "version": "3.0.0-ota197",
   "minBaseRev": 1,
-  "bundle": "bundle-196.json",
-  "sha256": "8d5fc6929b77b33bffb182e3a8f5fdd4e5801bd358b0f457a73d1b810acb670a",
-  "sig": "063cb0011ea7374e0357e320276cd9de",
-  "notes": "Fix peliculas/series nuevas arrancando adelantadas (limpiar __resumeStartTime por ID) y subir colchon de buffer AVPlay (4s inicio / 10s reanudacion / 30s timeout) para evitar trabones",
-  "updatedAt": "2026-12-06T12:44:21.599Z"
+  "bundle": "bundle-197.json",
+  "sha256": "2cddc3152fb0a7684d8692e4458d40604ac514458cb6c62ef9144a043291544b",
+  "sig": "252f18c1b7fe7938a641120272d8f923",
+  "notes": "Avance VOD estilo Exu TV / Main: pasos constantes de 10s en 10s, debounce rapido 180ms, candado anti-rebote en barra de tiempo y buffer AVPlay 5s/6s",
+  "updatedAt": "2026-12-06T14:02:07.395Z"
 }
