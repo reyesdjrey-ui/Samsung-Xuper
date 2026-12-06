@@ -1,10 +1,10 @@
 {
-  "rev": 181,
-  "version": "3.0.0-ota181",
+  "rev": 182,
+  "version": "3.0.0-ota182",
   "minBaseRev": 1,
-  "bundle": "bundle-181.json",
-  "sha256": "b0d2e41b679c6d2f0dde00f6438babac5805854e34b65ec9cebd71d0a41b2919",
-  "sig": "61b49f1f78d32d49620e398d1380069e",
-  "notes": "+18 Filtros: agregar margen interno a la lista de categorias para que las pastillas enfocadas no se recorten ni peguen a los bordes",
-  "updatedAt": "2026-12-06T05:34:07.218Z"
+  "bundle": "bundle-182.json",
+  "sha256": "98e61a807cff125444fa1ec40abafe2689df7af53b9213a9f2f0b2036cb79f6f",
+  "sig": "6d58789d0104bef6be777b755ad2053f",
+  "notes": "Sobre nosotros v3.1.1: eliminar boton desvincular TV y enlaces YouTube/Ko-fi, corregir texto encimado, nuevo texto reproductor neutro Tizen 2.3-10.0 con OTA y tarjeta de sostenibilidad comunitaria limite 5,000 usuarios",
+  "updatedAt": "2026-12-06T06:06:54.689Z"
 }
