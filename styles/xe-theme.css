@@ -4623,6 +4623,7 @@ body.cactus-av-active #screen-player.is-mini.is-live-preview .player-frame {
   left: 0; top: 0;
   width: 1920px; height: 1080px;
   background: radial-gradient(circle at top right, #111a28 0%, #0a0d14 70%, #06080d 100%) !important;
+  font-family: "Figtree", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
   z-index: 50;
   display: none;
 }
@@ -4718,10 +4719,11 @@ body.cactus-av-active #screen-player.is-mini.is-live-preview .player-frame {
   align-items: center;
   -webkit-box-pack: justify;
   justify-content: space-between;
-  font-size: 24px;
-  font-weight: 800;
+  font-family: "Figtree", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  font-size: 25px;
+  font-weight: 700;
   text-transform: uppercase;
-  letter-spacing: 0.4px;
+  letter-spacing: 0.6px;
   color: #cbd5e1;
   background: rgba(255, 255, 255, 0.03);
   border: 1px solid rgba(255, 255, 255, 0.07);

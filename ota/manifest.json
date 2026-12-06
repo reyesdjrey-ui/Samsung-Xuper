@@ -1,10 +1,10 @@
 {
-  "rev": 184,
-  "version": "3.0.0-ota184",
+  "rev": 185,
+  "version": "3.0.0-ota185",
   "minBaseRev": 1,
-  "bundle": "bundle-184.json",
-  "sha256": "bd34d89c69ecc17365d2648608ee85736b74a81fa692459c43fa71cc8b16599d",
-  "sig": "422c8ff2b86ee592d8a45b08575371a3",
-  "notes": "Mi Espacio (Gestor de Historial): ajuste de margenes para 5 portadas completas por fila sin achicarlas, y menu izquierdo mas grande en mayusculas (MI ESPACIO hasta CANALES TV)",
-  "updatedAt": "2026-12-06T06:36:19.728Z"
+  "bundle": "bundle-185.json",
+  "sha256": "75e6b1e46b6b8cdd375013d8a78a095f9985dce5a9229e9a20c50ebe32a9e2a9",
+  "sig": "9c1a5e3c864c71c3565a88a04d6790fe",
+  "notes": "Mi Espacio: aplicar exactamente la misma tipografia Figtree que Filtros (25px bold) en toda la pantalla y menu izquierdo",
+  "updatedAt": "2026-12-06T06:47:48.108Z"
 }
