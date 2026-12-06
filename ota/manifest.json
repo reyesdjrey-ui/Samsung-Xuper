@@ -1,10 +1,10 @@
 {
-  "rev": 202,
-  "version": "3.0.0-ota202",
+  "rev": 203,
+  "version": "3.0.0-ota203",
   "minBaseRev": 1,
-  "bundle": "bundle-202.json",
-  "sha256": "dac27297184d9653dfddd8b98736e8302a2b7b62b219568595a60fd4cea4afd5",
-  "sig": "b5cad153418d693019801cb740ad6e0a",
-  "notes": "Motor Web VOD 100% identico a Main: quitar useMobile y prioridad 1080p MP4/HEVC que causaban pantalla negra y trabones; restaurar TS+H264 de Main con respaldo automatico AVPlay",
-  "updatedAt": "2026-12-06T14:39:33.802Z"
+  "bundle": "bundle-203.json",
+  "sha256": "c5d268b74d8c733c12eff133c5fbdb578849a64a7c1e3aa06ac3778810428a4e",
+  "sig": "bdc14db8574c0f700e20f7f15d8efb0e",
+  "notes": "Restaurar calidad 1080p (masmobile + selector Resolucion) manteniendo Motor Web fluido sin pantalla negra: TS+H264 en Web MSE (1080p > 720p) y H265/MP4 automaticamente a Samsung AVPlay",
+  "updatedAt": "2026-12-06T14:44:08.799Z"
 }
