@@ -1,10 +1,10 @@
 {
-  "rev": 191,
-  "version": "3.0.0-ota191",
+  "rev": 192,
+  "version": "3.0.0-ota192",
   "minBaseRev": 1,
-  "bundle": "bundle-191.json",
-  "sha256": "d310fa9bbd6ce33423b28c8046c12281165fc35b67a8e67563b4d906d453a55a",
-  "sig": "735edf930342f3a9aa68463ac69cbd57",
-  "notes": "Pantalla bloqueo donadores +18: boton Ir a donar, montos ( USD Ko-fi / 100 Estrellas Telegram) y codigos QR de Telegram y Ko-fi lado a lado",
-  "updatedAt": "2026-12-06T08:20:18.765Z"
+  "bundle": "bundle-192.json",
+  "sha256": "cb24712ea8df2216046b4a0e6405a255d6d93b2e78970f82d0310332299156ba",
+  "sig": "84d9813c97c3c1fdea1893c95b87e3ef",
+  "notes": "Texto de Contenido +18 actualizado: incentivo para aumentar las donaciones y evitar que el proyecto se estanque",
+  "updatedAt": "2026-12-06T08:25:25.271Z"
 }
