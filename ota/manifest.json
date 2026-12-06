@@ -1,10 +1,10 @@
 {
-  "rev": 187,
-  "version": "3.0.0-ota187",
+  "rev": 188,
+  "version": "3.0.0-ota188",
   "minBaseRev": 1,
-  "bundle": "bundle-187.json",
-  "sha256": "d29904957b4086c23c7c3fa9fc5b87d90e99a02ead523e82ecd4a222d50a3321",
-  "sig": "6b8bf95eddb1620e7519638381d6ff53",
-  "notes": "Corregir desplazamiento horizontal de carriles en Inicio (288px por portada y ancho 264px) para que la portada enfocada nunca se esconda a la derecha",
-  "updatedAt": "2026-12-06T07:00:17.234Z"
+  "bundle": "bundle-188.json",
+  "sha256": "983e88ed4a3513275501397d68509be4f299ac9f43d41da958670d73525b13f0",
+  "sig": "e9d6b74e3fc04025a072c0329505281d",
+  "notes": "+18 Filtros: eliminar franja negra derecha (4 columnas completas abiertas / 5 colapsadas) y quitar parpadeo/recorte de esquinas al mover el foco en Chromium 56",
+  "updatedAt": "2026-12-06T07:11:05.377Z"
 }
