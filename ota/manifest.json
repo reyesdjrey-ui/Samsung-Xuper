@@ -1,10 +1,10 @@
 {
-  "rev": 198,
-  "version": "3.0.0-ota198",
+  "rev": 199,
+  "version": "3.0.0-ota199",
   "minBaseRev": 1,
-  "bundle": "bundle-198.json",
-  "sha256": "89f5af5aa58f8b889d8e551775bca52d3bfde81e104c764cc14d023ad53db76b",
-  "sig": "28321451a12e1c8ba7748c9d18e0fa74",
-  "notes": "AVPlay buffer dinamico: bajar reanudacion a 1s al adelantar/retroceder para respuesta rapida y restaurar a 6s (8s en vivo) al terminar de cargar",
-  "updatedAt": "2026-12-06T14:10:41.293Z"
+  "bundle": "bundle-199.json",
+  "sha256": "92a57068ce74f2ff96333e3e99871f6b2b4ddee676c67826455ad33e7f934c1f",
+  "sig": "6dea3baddefaaa187e2c5a6f8e94b00d",
+  "notes": "VOD usa Motor Web MSE primero (igual que Main y TizenXuperTV) para avance instantaneo 10s en 10s sin trabones, con respaldo automatico a Samsung AVPlay si un codec no es soportado",
+  "updatedAt": "2026-12-06T14:19:11.233Z"
 }
