@@ -1,10 +1,10 @@
 {
-  "rev": 194,
-  "version": "3.0.0-ota194",
+  "rev": 195,
+  "version": "3.0.0-ota195",
   "minBaseRev": 1,
-  "bundle": "bundle-194.json",
-  "sha256": "1f166106612085fa438f5c88578feddf5692a8e2bdff56a85e63db7952d232c7",
-  "sig": "153633842802c946ed748ba81efefdbe",
-  "notes": "Pantalla donadores +18: boton Ya done - Enviar captura con ventana paso a paso y QR de @donacion_eclextv_bot",
-  "updatedAt": "2026-12-06T09:00:36.904Z"
+  "bundle": "bundle-195.json",
+  "sha256": "2971ab0f188ad67259f1458b4057ca945d43c910b04ff1bc00f681361ccc8792",
+  "sig": "6702806e73f2d6e65d489fc9881d83e4",
+  "notes": "Control parental +18: aislar PIN y frecuencia por cuenta de Telegram para que cada cuenta inicie limpia con 2027",
+  "updatedAt": "2026-12-06T09:37:03.898Z"
 }
