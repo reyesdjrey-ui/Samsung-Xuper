@@ -1,10 +1,10 @@
 {
-  "rev": 179,
-  "version": "3.0.0-ota179",
+  "rev": 180,
+  "version": "3.0.0-ota180",
   "minBaseRev": 1,
-  "bundle": "bundle-179.json",
-  "sha256": "8d30d5c9bb0945d2bf69f9fd051e53eccc98860aa7dfdedb0b5c07b66a1c19e7",
-  "sig": "9faf1e189d88744ae2d065c5ddd8f7dd",
-  "notes": "Rediseño Propuesta B del menu lateral de Configuracion con tipografia grande estilo categorias de filtros (27px bold), iconos angulares, subtitulos y acento rojo rubi en Contenido +18",
-  "updatedAt": "2026-12-06T04:47:09.751Z"
+  "bundle": "bundle-180.json",
+  "sha256": "137ce2e9da3a3fe54456f52bf92be289de18c977fa8d68fe3b14b01d4ce351bc",
+  "sig": "19888dca4671b4fc134ab4260404059b",
+  "notes": "+18 Filtros: corregir encabezado encimado con ECLEX TV +18 y agregar iconos tematicos estilo Flaticon a todas las categorias",
+  "updatedAt": "2026-12-06T05:29:36.193Z"
 }

@@ -194,8 +194,8 @@
       ".xv-pages { position:absolute; left:126px; top:0; right:0; bottom:0; overflow:hidden; box-sizing:border-box; }",
       ".xv-page-wrap { width:100%; height:100%; padding:36px 52px 24px 24px; box-sizing:border-box; display:-webkit-box; display:flex; -webkit-box-orient:vertical; flex-direction:column; }",
 
-      /* Encabezado de sección */
-      ".xv-sec-header { display:-webkit-box; display:flex; -webkit-box-align:center; align-items:center; -webkit-box-pack:justify; justify-content:space-between; height:60px; margin-bottom:22px; flex-shrink:0; }",
+      /* Encabezado de sección (con espacio libre a la izquierda para ECLEX TV +18) */
+      ".xv-sec-header { display:-webkit-box; display:flex; -webkit-box-align:center; align-items:center; -webkit-box-pack:justify; justify-content:space-between; height:60px; margin-bottom:22px; padding-left:224px; box-sizing:border-box; flex-shrink:0; }",
       ".xv-sec-head-left { display:-webkit-box; display:flex; -webkit-box-align:center; align-items:center; }",
       ".xv-sec-icon { width:34px; height:34px; margin-right:16px; color:#fb7185; display:-webkit-box; display:flex; -webkit-box-align:center; align-items:center; -webkit-box-pack:center; justify-content:center; }",
       ".xv-sec-icon svg { width:100%; height:100%; display:block; }",
@@ -243,7 +243,11 @@
       ".xv-flt-col-title { font-size:23px; font-weight:800; color:#fda4af; text-transform:uppercase; letter-spacing:0.8px; padding:4px 8px 12px 8px; border-bottom:1px solid rgba(255,255,255,0.08); margin-bottom:10px; flex-shrink:0; }",
       ".xv-flt-list { flex:1; overflow-y:auto; overflow-x:hidden; scrollbar-width:none; padding:2px 2px 12px 2px; }",
       ".xv-flt-list::-webkit-scrollbar { display:none; }",
-      ".xv-flt-pill { width:100%; padding:15px 16px; margin-bottom:10px; border-radius:6px 16px 6px 16px; background:rgba(255,255,255,0.025); border:1px solid rgba(255,255,255,0.06); color:#cbd5e1; font-size:26px; font-weight:700; cursor:pointer; display:-webkit-box; display:flex; -webkit-box-align:center; align-items:center; -webkit-box-pack:justify; justify-content:space-between; box-sizing:border-box; -webkit-transition:-webkit-transform .14s ease; transition:transform .14s ease; }",
+      ".xv-flt-pill { width:100%; padding:14px 16px; margin-bottom:10px; border-radius:6px 16px 6px 16px; background:rgba(255,255,255,0.025); border:1px solid rgba(255,255,255,0.06); color:#cbd5e1; font-size:25px; font-weight:700; cursor:pointer; display:-webkit-box; display:flex; -webkit-box-align:center; align-items:center; -webkit-box-pack:justify; justify-content:space-between; box-sizing:border-box; -webkit-transition:-webkit-transform .14s ease; transition:transform .14s ease; }",
+      ".xv-flt-pill-ic { width:24px; height:24px; margin-right:13px; color:#fda4af; opacity:0.86; flex-shrink:0; display:-webkit-inline-box; display:inline-flex; -webkit-box-align:center; align-items:center; -webkit-box-pack:center; justify-content:center; }",
+      ".xv-flt-pill-ic svg { width:100%; height:100%; display:block; }",
+      ".xv-flt-pill.is-selected .xv-flt-pill-ic { color:#fb7185; opacity:1; }",
+      ".xv-flt-pill.is-focused .xv-flt-pill-ic { color:#ffffff; opacity:1; }",
       ".xv-flt-pill-lbl { white-space:nowrap; overflow:hidden; text-overflow:ellipsis; flex:1; }",
       ".xv-flt-pill-chk { display:none; width:26px; height:26px; margin-left:8px; border-radius:4px 8px 4px 8px; background:#fb7185; color:#1f0710; font-size:16px; font-weight:800; -webkit-box-align:center; align-items:center; -webkit-box-pack:center; justify-content:center; flex-shrink:0; }",
       ".xv-flt-pill.is-selected { background:rgba(225,29,72,0.14); border-color:rgba(251,113,133,0.34); color:#ffffff; }",
@@ -1037,6 +1041,57 @@
       loadVodPage("filters", _activeFilterId, false);
     }
 
+    function getAdultCatIcon(name) {
+      var s = String(name || "").toLowerCase();
+      if (/recen|new|nuevo|hot|trend/.test(s)) {
+        return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15.5 14"/></svg>';
+      }
+      if (/gay/.test(s)) {
+        return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="8.5" cy="14.5" r="4.5"/><path d="M11.7 11.3L16 7m-3 0h3v3"/><circle cx="14.5" cy="14.5" r="4.5"/><path d="M17.7 11.3L21 8m-2.5 0H21v2.5"/></svg>';
+      }
+      if (/lesb/.test(s)) {
+        return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="8.5" cy="9.5" r="4.2"/><path d="M8.5 13.7V20m-2.5-2.5h5"/><circle cx="15.5" cy="9.5" r="4.2"/><path d="M15.5 13.7V20m-2.5-2.5h5"/></svg>';
+      }
+      if (/trans|shem|bi\b/.test(s)) {
+        return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="11" r="4.5"/><path d="M12 15.5V21m-2.5-2.5h5"/><path d="M15.2 7.8L19.5 3.5M16 3.5h3.5V7"/><path d="M8.8 7.8L4.5 3.5M8 3.5H4.5V7"/></svg>';
+      }
+      if (/group|orgy|three|gang|trio|multi/.test(s)) {
+        return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3"/><circle cx="16.5" cy="9" r="2.5"/><path d="M3.5 19c.6-3.2 2.8-5 5.5-5s4.9 1.8 5.5 5"/><path d="M15 14.3c2.2.4 4 2 4.5 4.7"/></svg>';
+      }
+      if (/cosplay|role|unif|fetish|bdsm|bond|dom/.test(s)) {
+        return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5C3 8 6.5 7 12 7s9 1 9 3.5c0 4-3 6.5-6 6.5-1.5 0-2.4-.8-3-1.8-.6 1-1.5 1.8-3 1.8-3 0-6-2.5-6-6.5z"/><circle cx="8.5" cy="11.5" r="1.4"/><circle cx="15.5" cy="11.5" r="1.4"/></svg>';
+      }
+      if (/anime|hentai|cartoon|3d/.test(s)) {
+        return ICONS.anime;
+      }
+      if (/short|clip|reel|quick/.test(s)) {
+        return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 4 14 11 14 10 22 20 10 13 10 13 2"/></svg>';
+      }
+      if (/europ|eua|usa|asia|ásia|jap|jav|latin|bras|rus|kor|chin|arab|ind/.test(s)) {
+        return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><ellipse cx="12" cy="12" rx="4" ry="9"/><line x1="3" y1="12" x2="21" y2="12"/></svg>';
+      }
+      if (/cream|cum|squirt|wet|oil/.test(s)) {
+        return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2.8C12 2.8 6 9.8 6 14.2a6 6 0 0 0 12 0C18 9.8 12 2.8 12 2.8z"/><path d="M9.5 14.5a2.5 2.5 0 0 0 2.5 2.5"/></svg>';
+      }
+      if (/oral|blow|kiss|deep|mouth/.test(s)) {
+        return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12c2.5-3.2 5.2-4.2 7.2-2.8 1 .7 1.8.7 1.8.7s.8 0 1.8-.7c2-1.4 4.7-.4 7.2 2.8-2.5 3.6-5.5 5.2-9 5.2S5.5 15.6 3 12z"/><path d="M6.5 12h11"/></svg>';
+      }
+      if (/mastur|solo|toy|vib/.test(s)) {
+        return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20.5s-7-4.4-7-10a4.2 4.2 0 0 1 7-3.1A4.2 4.2 0 0 1 19 10.5c0 5.6-7 10-7 10z"/><path d="M12 8.5v5"/><path d="M9.5 11h5"/></svg>';
+      }
+      if (/brazz|bang|naugh|studio|vip|prem|hd|4k|best|top/.test(s)) {
+        return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 18h18l-1.5-10-4.5 4-3-6-3 6-4.5-4L3 18z"/></svg>';
+      }
+      if (/pov|cam|amat|home|real|cast/.test(s)) {
+        return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="6" width="13" height="12" rx="2"/><polygon points="16 10 21 7 21 17 16 14 16 10"/></svg>';
+      }
+      if (/milf|matur|mom|coug|step|wife/.test(s)) {
+        return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 3 20 9 12 21 4 9 12 3"/><line x1="4" y1="9" x2="20" y2="9"/></svg>';
+      }
+      /* Icono sexualidad estándar (símbolos entrelazados Venus + Marte) */
+      return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9.5" cy="13.5" r="4.5"/><path d="M9.5 18v3.5m-2.2-1.8h4.4"/><circle cx="14.5" cy="10.5" r="4.5"/><path d="M17.7 7.3L21 4m-3 0h3v3"/></svg>';
+    }
+
     function buildSplit(cats) {
       clearEl(body);
       var card = el("div", "xv-flt-card");
@@ -1055,6 +1110,9 @@
           var isSel = Number(cat.id) === Number(_activeFilterId);
           var pill = el("div", "xv-flt-pill xv-focusable" + (isSel ? " is-selected" : ""));
           pill._catId = Number(cat.id);
+          var icSpan = el("span", "xv-flt-pill-ic");
+          icSpan.innerHTML = getAdultCatIcon(cat.name);
+          pill.appendChild(icSpan);
           pill.appendChild(el("span", "xv-flt-pill-lbl", cat.name));
           pill.appendChild(el("span", "xv-flt-pill-chk", "✓"));
           pill._activate = function () { selectFilterCat(cat.id, cat.name); };
