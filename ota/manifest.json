@@ -1,10 +1,10 @@
 {
-  "rev": 177,
-  "version": "3.0.0-ota177",
+  "rev": 178,
+  "version": "3.0.0-ota178",
   "minBaseRev": 1,
-  "bundle": "bundle-177.json",
-  "sha256": "7902550a37144c8d2ef4c4c72ae43869df00b69a2cbf21546dd84398c5f979ed",
-  "sig": "8da6a9f0e904911cb4a4451794a6fcda",
-  "notes": "Busqueda en tiempo real letra a letra: muestra los 8 posters mas relevantes/buscados al instante sin robar foco del teclado y expande hasta 50 resultados al bajar",
-  "updatedAt": "2026-12-05T19:42:48.783Z"
+  "bundle": "bundle-178.json",
+  "sha256": "7491a5ee23cd2d6f377aa7df442801da35dad09714fe4d094e4a1bcdacb0b435",
+  "sig": "b59568f21b82f94d8ab96312979ffe45",
+  "notes": "Rediseño editorial profesional de Mi lista (Historial y Favoritos): pestañas angulares con contador integrado, boton Editar lista, barra real de progreso en cada poster, textos naturales y estados vacios cuidados",
+  "updatedAt": "2026-12-06T04:38:01.008Z"
 }
