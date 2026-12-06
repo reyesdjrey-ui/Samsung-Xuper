@@ -526,13 +526,12 @@ function buildHistoryPanel(){
       img.src=cardItem.poster||"media/ui/common/bg_placehoder_vertical.png";
       img.onerror=function(){this.src="media/ui/common/bg_placehoder_vertical.png";};
       art.appendChild(img);
-      art.appendChild(n("div","history-scrim"));
 
       var posSec=Number(cardItem.position)||0;
       var durSec=Number(cardItem.duration)||0;
       var progLabel="",isFavOnly=false;
       if(cardItem.series){
-        var epStr=cardItem.episodeNumber?("Ep. "+cardItem.episodeNumber):"Episodio 1";
+        var epStr=cardItem.episodeNumber?("Episodio "+cardItem.episodeNumber):"Episodio 1";
         progLabel=(posSec>15)?(epStr+" · "+formatTimeProgress(posSec)):epStr;
       }else if(posSec>15){
         progLabel=formatTimeProgress(posSec);
@@ -542,10 +541,6 @@ function buildHistoryPanel(){
       }else{
         progLabel="Recién iniciado";
       }
-
-      var badge=n("div","history-progress"+(isFavOnly?" is-fav":""));
-      badge.innerHTML='<span class="hp-ico">'+(isFavOnly?starIco:playIco)+'</span><span class="hp-txt">'+progLabel+'</span>';
-      art.appendChild(badge);
 
       if(!isFavOnly&&(posSec>0||"history"===historyCurrentSubTab)){
         var pct=0;
@@ -562,7 +557,7 @@ function buildHistoryPanel(){
 
       var foot=n("div","history-card-foot");
       foot.appendChild(n("div","history-card-title",cardItem.title||"Contenido"));
-      foot.appendChild(n("div","history-card-sub",cardItem.series?"Serie":"Película"));
+      foot.appendChild(n("div","history-card-sub"+(isFavOnly?" is-fav":""),progLabel));
       card.appendChild(foot);
 
       card._activate=function(){openHistoryEntry(cardItem);};

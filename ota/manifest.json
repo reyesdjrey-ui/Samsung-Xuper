@@ -1,10 +1,10 @@
 {
-  "rev": 182,
-  "version": "3.0.0-ota182",
+  "rev": 183,
+  "version": "3.0.0-ota183",
   "minBaseRev": 1,
-  "bundle": "bundle-182.json",
-  "sha256": "98e61a807cff125444fa1ec40abafe2689df7af53b9213a9f2f0b2036cb79f6f",
-  "sig": "6d58789d0104bef6be777b755ad2053f",
-  "notes": "Sobre nosotros v3.1.1: eliminar boton desvincular TV y enlaces YouTube/Ko-fi, corregir texto encimado, nuevo texto reproductor neutro Tizen 2.3-10.0 con OTA y tarjeta de sostenibilidad comunitaria limite 5,000 usuarios",
-  "updatedAt": "2026-12-06T06:06:54.689Z"
+  "bundle": "bundle-183.json",
+  "sha256": "018e3fb346cc6cb4457e364ead24def548abaf23de152eecb6039995e7509488",
+  "sig": "f29344491cb9f4d9fcbf7ce0d8a3a43d",
+  "notes": "Portadas de Historial y Favoritos (en Configuracion y Gestor) identicas al estilo de Filtros: mas grandes y simetricas, texto centrado 24px sobre #10151f y linea de minuto/episodio centrada debajo",
+  "updatedAt": "2026-12-06T06:19:28.610Z"
 }
