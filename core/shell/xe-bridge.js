@@ -2933,12 +2933,337 @@
           });
         });
       };
-      if (/pirlotv\.la|cdplay\.live|playvi\.org|104game\.click|sofayshop\.st|la18hd\.su|streamtp\d*[a-z]*\.sbs|streamx[a-z0-9]*\.sbs|ksdjugfssddeports\.com|saohgdassregions\.com|pelotalibretv\.net\.pe|tvf90\.com|rdcanais\.org|dadinhodetapioca\.fun|embed\.st|embedsports\.me/i.test(u)) {
+      if (/pirlotv\.la|cdplay\.live|playvi\.org|104game\.click|sofayshop\.st|la18hd\.su|streamtp\d*[a-z]*\.sbs|streamx[a-z0-9]*\.sbs|streamec\.st|ksdjugfssddeports\.com|saohgdassregions\.com|pelotalibretv\.net\.pe|tvf90\.com|rdcanais\.org|dadinhodetapioca\.fun|embed\.st|embedsports\.me/i.test(u)) {
         return resolveDirectClientEmbed(u, 4).catch(function () {
           return tryServerResolve();
         });
       }
       return tryServerResolve();
+    }
+
+    function getLimaDateStr(ms) {
+      var d = new Date((ms || Date.now()) - 5 * 3600000);
+      var y = d.getUTCFullYear();
+      var m = d.getUTCMonth() + 1;
+      var day = d.getUTCDate();
+      return y + '-' + (m < 10 ? '0' + m : m) + '-' + (day < 10 ? '0' + day : day);
+    }
+
+    function normalizeEpicLogoUrl(u) {
+      var s = String(u || '').trim();
+      if (!s) return '';
+      if (/^https?:\/\//i.test(s)) return s;
+      if (s.indexOf('//') === 0) return 'https:' + s;
+      if (s.charAt(0) === '/') return 'https://epictvparaiphone.top' + s;
+      return 'https://epictvparaiphone.top/' + s;
+    }
+
+    function isBlockedEventUrl(u) {
+      var s = String(u || '').trim();
+      if (!s || !/^https?:\/\//i.test(s)) return true;
+      return /\.mpd(\?|#|$)|\/drm\/|cenc|tvf90\.com|tv-90\.com|youtube\.com|youtu\.be|dlive\.sx/i.test(s);
+    }
+
+    function normalizePerelmanWithMirror(rawUrl) {
+      var u = String(rawUrl || '').trim();
+      if (!/\/perelman\/[^/?#]+/i.test(u)) return { primary: u, mirror: '' };
+      if (/^https?:\/\/epictvparaiphone\.top/i.test(u)) {
+        u = u.replace(/^https?:\/\/epictvparaiphone\.top/i, 'https://playlatam.site');
+      } else if (u.charAt(0) === '/') {
+        u = 'https://playlatam.site' + u;
+      }
+      var qPos = u.indexOf('?');
+      var basePart = qPos >= 0 ? u.slice(0, qPos) : u;
+      var qPart = qPos >= 0 ? u.slice(qPos) : '';
+      if (!/\.m3u8$/i.test(basePart)) basePart += '.m3u8';
+      var primary = basePart + qPart;
+      var slugM = /\/perelman\/([^/?#]+?)(?:\.m3u8)?(?:\?|#|$)/i.exec(basePart);
+      var mirror = (slugM && slugM[1]) ? ('https://api.entrada-sur.workers.dev/perelman/' + slugM[1] + '.m3u8') : '';
+      return { primary: primary, mirror: mirror };
+    }
+
+    function eventSignalPriority(u, isPropia, label) {
+      var s = String(u || '').toLowerCase();
+      var lbl = String(label || '').toLowerCase();
+      if (isPropia || /\/perelman\//i.test(s)) return 0;
+      if (/streamtp|instreams|104game|streamec\.st|streame\./i.test(s) || /streamtp|instreams|streame/i.test(lbl)) return 1;
+      if (/latam|ksdjugfssddeports|ksd/i.test(s) || /latam|ksd/i.test(lbl)) return 2;
+      if (/la18|bix/i.test(s) || /la18|bix/i.test(lbl)) return 3;
+      if (/zohan|pirlotv/i.test(s) || /zohan|pirlo/i.test(lbl)) return 4;
+      return 5;
+    }
+
+    function parseEventStartSec(ev, payloadDate) {
+      var ta = Number(ev && ev.t_ahora);
+      if (isFinite(ta) && ta > 1000000000) return Math.floor(ta);
+      var dt = String((ev && ev.date) || payloadDate || getLimaDateStr(Date.now())).trim();
+      var hr = String((ev && ev.hour) || '00:00').trim();
+      if (/^\d{1,2}:\d{2}$/.test(hr)) {
+        if (hr.length === 4) hr = '0' + hr;
+        var parsed = Date.parse(dt + 'T' + hr + ':00-05:00');
+        if (isFinite(parsed) && parsed > 0) return Math.floor(parsed / 1000);
+      }
+      return 0;
+    }
+
+    function parseEpicLiveEventsPayload(menuPayload, fetchedAtMs) {
+      var nowMs = fetchedAtMs || Date.now();
+      var nowSec = Math.floor(nowMs / 1000);
+      var payloadDate = String((menuPayload && menuPayload.date) || getLimaDateStr(nowMs));
+      var capturedEpoch = Number((menuPayload && (menuPayload.captured_epoch || menuPayload.capturedEpoch)) || 0);
+      if (!isFinite(capturedEpoch) || capturedEpoch <= 0) capturedEpoch = nowSec;
+      var rawEvents = (menuPayload && (Array.isArray(menuPayload.events) ? menuPayload.events : (Array.isArray(menuPayload.eventos) ? menuPayload.eventos : []))) || [];
+      var out = [];
+
+      for (var i = 0; i < rawEvents.length; i++) {
+        var ev = rawEvents[i];
+        if (!ev || typeof ev !== 'object') continue;
+        if (ev.ended === true || ev.oculto === true) continue;
+        var senalSt = String(ev.senal || '').toLowerCase().trim();
+        if (senalSt === 'rota' || senalSt === 'sin_link') continue;
+        if (String(ev.suspendido || '').trim() !== '') continue;
+
+        var startSec = parseEventStartSec(ev, payloadDate);
+        var tJugado = Number(ev.t_jugado || 0);
+        if (isFinite(tJugado) && tJugado > 0 && nowSec >= tJugado) continue;
+        if (!(isFinite(tJugado) && tJugado > 0) && startSec > 0) {
+          var elapsedSec = nowSec - startSec;
+          if (ev.status !== 'live' && elapsedSec >= 150 * 60) continue;
+          if (elapsedSec >= 210 * 60) continue;
+        }
+
+        var rawSignals = [];
+        var cocinas = Array.isArray(ev.cocinas) ? ev.cocinas : [];
+        var channels = Array.isArray(ev.channels) ? ev.channels : [];
+        for (var ci = 0; ci < cocinas.length; ci++) {
+          var cObj = cocinas[ci];
+          if (!cObj) continue;
+          rawSignals.push({
+            url: typeof cObj === 'string' ? cObj : (cObj.url || cObj.link || cObj.stream || ''),
+            propia: !!(cObj && cObj.propia === true),
+            label: String((cObj && (cObj.publico || cObj.name || cObj.canal || cObj.fuente || cObj.label)) || '').trim()
+          });
+        }
+        for (var hi = 0; hi < channels.length; hi++) {
+          var hObj = channels[hi];
+          if (!hObj) continue;
+          rawSignals.push({
+            url: typeof hObj === 'string' ? hObj : (hObj.url || hObj.link || hObj.stream || ''),
+            propia: !!(hObj && hObj.propia === true),
+            label: String((hObj && (hObj.publico || hObj.name || hObj.canal || hObj.label)) || '').trim()
+          });
+        }
+
+        var cleanedOpts = [];
+        var seenUrls = {};
+        var hasPerelman = false;
+        var matchedChannelHint = '';
+        var masterFallbackCode = '';
+
+        function pushCleanOpt(rawUrl, isPropia, lbl) {
+          var u = String(rawUrl || '').trim();
+          if (!u) return;
+          if (u.charAt(0) === '/' && /\/perelman\//i.test(u)) {
+            u = 'https://playlatam.site' + u;
+          }
+          if (/[?&]r=[^&]+/i.test(u)) {
+            var dec = decodeBase64ParamUrl(u);
+            if (!dec || isBlockedEventUrl(dec)) return;
+            u = dec;
+          }
+          if (isBlockedEventUrl(u)) return;
+          var norm = normalizePerelmanWithMirror(u);
+          var finalUrl = norm.primary;
+          if (isBlockedEventUrl(finalUrl)) return;
+          if (seenUrls[finalUrl]) return;
+          seenUrls[finalUrl] = true;
+          var isPer = isPropia || /\/perelman\//i.test(finalUrl);
+          if (isPer) hasPerelman = true;
+          var prio = eventSignalPriority(finalUrl, isPer, lbl);
+          cleanedOpts.push({
+            url: finalUrl,
+            mirror: norm.mirror || '',
+            propia: isPer,
+            prio: prio,
+            label: String(lbl || '').trim()
+          });
+        }
+
+        for (var si = 0; si < rawSignals.length; si++) {
+          var sig = rawSignals[si];
+          if (sig.label && !matchedChannelHint) {
+            if (/espn|tnt\s*sports|dsports|win\s*sports|l1\s*max|liga\s*1\s*max|fox\s*sports|tyc\s*sports|tudn|gol\s*per[uú]|movistar|dazn|bein|vtv|directv|sportv|premiere|vix|disney|star\+/i.test(sig.label)) {
+              matchedChannelHint = sig.label;
+            }
+          }
+          pushCleanOpt(sig.url, sig.propia, sig.label);
+        }
+
+        if (matchedChannelHint) {
+          try {
+            if (!masterFallbackCode && typeof findMatchingMasterChannel === 'function') {
+              var mCh = findMatchingMasterChannel(matchedChannelHint);
+              if (mCh && mCh.channelCode) masterFallbackCode = mCh.channelCode;
+            }
+            if (!hasPerelman && typeof findMatchingEpicUrls === 'function') {
+              var injUrls = findMatchingEpicUrls(matchedChannelHint) || [];
+              for (var ji = 0; ji < injUrls.length; ji++) {
+                pushCleanOpt(injUrls[ji], true, matchedChannelHint);
+              }
+            }
+          } catch (_) {}
+        }
+
+        if (!cleanedOpts.length) continue;
+        cleanedOpts.sort(function (a, b) {
+          if (a.prio !== b.prio) return a.prio - b.prio;
+          return 0;
+        });
+
+        var evId = String(ev.id || ev.event_id || (payloadDate + '_' + i)).replace(/[^a-zA-Z0-9_-]/g, '_');
+        var evTitle = String(ev.title || ev.name || '').trim();
+        var homeTeam = String(ev.local || ev.home || ev.equipo_local || '').trim();
+        var awayTeam = String(ev.visitante || ev.away || ev.equipo_visitante || '').trim();
+        if (!homeTeam && !awayTeam && evTitle) {
+          var vsParts = evTitle.split(/\s+(?:vs\.?|v\.?|[-–])\s+/i);
+          if (vsParts.length >= 2) {
+            homeTeam = vsParts[0].trim();
+            awayTeam = vsParts.slice(1).join(' - ').trim();
+          }
+        }
+        if (!evTitle) evTitle = (homeTeam && awayTeam) ? (homeTeam + ' vs ' + awayTeam) : (homeTeam || awayTeam || 'Evento en vivo');
+
+        var allBackups = [];
+        for (var bi = 0; bi < cleanedOpts.length; bi++) {
+          if (allBackups.indexOf(cleanedOpts[bi].url) === -1) allBackups.push(cleanedOpts[bi].url);
+          if (cleanedOpts[bi].mirror && allBackups.indexOf(cleanedOpts[bi].mirror) === -1) allBackups.push(cleanedOpts[bi].mirror);
+        }
+
+        var mainCode = 'epicm-ev-' + evId;
+        var optionsOut = [];
+        for (var oi = 0; oi < cleanedOpts.length; oi++) {
+          var opt = cleanedOpts[oi];
+          var optCode = mainCode + '-opt-' + oi;
+          var optBackups = [];
+          if (opt.mirror) optBackups.push(opt.mirror);
+          for (var ob = 0; ob < allBackups.length; ob++) {
+            if (allBackups[ob] !== opt.url && optBackups.indexOf(allBackups[ob]) === -1) {
+              optBackups.push(allBackups[ob]);
+            }
+          }
+          var shortLbl = opt.label ? opt.label.slice(0, 22) : (opt.propia ? 'HD Directo' : 'Señal ' + (oi + 1));
+          var optTitle = 'Opción ' + (oi + 1) + (shortLbl ? (' · ' + shortLbl) : '');
+          epicMenuByCode[optCode] = {
+            channelCode: optCode,
+            name: evTitle + ' (' + optTitle + ')',
+            url: opt.url,
+            streamUrl: opt.url,
+            backupUrls: optBackups,
+            masterFallbackCode: masterFallbackCode,
+            isEpicMenu: true,
+            isLiveEvent: true
+          };
+          optionsOut.push({
+            index: oi,
+            channelCode: optCode,
+            label: 'Opción ' + (oi + 1),
+            hint: shortLbl,
+            propia: opt.propia,
+            url: opt.url,
+            backupUrls: optBackups
+          });
+        }
+
+        epicMenuByCode[mainCode] = {
+          channelCode: mainCode,
+          name: evTitle,
+          url: cleanedOpts[0].url,
+          streamUrl: cleanedOpts[0].url,
+          backupUrls: allBackups.slice(1),
+          masterFallbackCode: masterFallbackCode,
+          isEpicMenu: true,
+          isLiveEvent: true
+        };
+
+        out.push({
+          id: evId,
+          channelCode: mainCode,
+          title: evTitle,
+          home: homeTeam,
+          away: awayTeam,
+          homeLogo: normalizeEpicLogoUrl(ev.escudo_local || ev.logo_local || ''),
+          awayLogo: normalizeEpicLogoUrl(ev.escudo_visitante || ev.logo_visitante || ''),
+          league: String(ev.liga || ev.league || ev.torneo || ev.category || '').trim(),
+          country: String(ev.pais || ev.country || '').trim(),
+          sport: String(ev.deporte || ev.sport || 'Otros').trim() || 'Otros',
+          status: String(ev.status || '').toLowerCase().trim(),
+          minute: (ev.minute !== undefined && ev.minute !== null && ev.minute !== '') ? Number(ev.minute) : null,
+          phase: String(ev.phase || ev.tiempo || ev.period || '').trim(),
+          scoreHome: (ev.goles_local !== undefined && ev.goles_local !== null) ? String(ev.goles_local) : ((ev.score_local !== undefined && ev.score_local !== null) ? String(ev.score_local) : ''),
+          scoreAway: (ev.goles_visitante !== undefined && ev.goles_visitante !== null) ? String(ev.goles_visitante) : ((ev.score_visitante !== undefined && ev.score_visitante !== null) ? String(ev.score_visitante) : ''),
+          hour: String(ev.hour || '').trim(),
+          date: String(ev.date || payloadDate).trim(),
+          startSec: startSec,
+          tJugado: (isFinite(tJugado) && tJugado > 0) ? Math.floor(tJugado) : 0,
+          destacado: !!(ev.destacado === true || ev.destacado === 1 || ev.featured === true),
+          hasPerelman: hasPerelman,
+          orden: isFinite(Number(ev.orden)) ? Number(ev.orden) : 9999,
+          options: optionsOut
+        });
+      }
+
+      return {
+        ok: true,
+        date: payloadDate,
+        limaDate: getLimaDateStr(nowMs),
+        capturedEpoch: capturedEpoch,
+        fetchedAt: nowMs,
+        events: out
+      };
+    }
+
+    function fetchEpicLiveEvents(opts) {
+      opts = opts || {};
+      var force = !!opts.force;
+      var now = Date.now();
+      var curLima = getLimaDateStr(now);
+      var lastTs = Number(w.__xeEpicMenuHandshakeTs || 0);
+      var lastPayload = w.__xeEpicLastMenuPayload || null;
+      var ageMs = now - lastTs;
+      var lastLima = lastPayload ? getLimaDateStr(lastTs || now) : '';
+      var sameDay = !!(lastPayload && lastLima === curLima);
+
+      if (!force && lastPayload && sameDay && ageMs < 150000) {
+        return Promise.resolve(parseEpicLiveEventsPayload(lastPayload, lastTs));
+      }
+
+      var doFetch = function () {
+        if (w.__xeEpicLiveEventsInFlight) return w.__xeEpicLiveEventsInFlight;
+        w.__xeEpicLiveEventsInFlight = ensureEpicUserAgent().then(function () {
+          return ensureEpicCred(false);
+        }).then(function () {
+          var hdrs = getEpicAccessHeaders({ 'Accept': 'application/json' }, { includeActiveAp: true });
+          return epicFetch(buildEpicMenuUrl(), 'GET', hdrs, 7500);
+        }).then(function (menuPayload) {
+          w.__xeEpicLiveEventsInFlight = null;
+          if (menuPayload && typeof menuPayload === 'object') {
+            w.__xeEpicLastMenuPayload = menuPayload;
+            w.__xeEpicMenuHandshakeTs = Date.now();
+            registerDynamicMirrorsFromPayload(menuPayload);
+            return parseEpicLiveEventsPayload(menuPayload, w.__xeEpicMenuHandshakeTs);
+          }
+          throw new Error('Cartelera /menu vacía');
+        }).catch(function (err) {
+          w.__xeEpicLiveEventsInFlight = null;
+          if (lastPayload && sameDay && ageMs <= 300000) {
+            return parseEpicLiveEventsPayload(lastPayload, lastTs);
+          }
+          throw err;
+        });
+        return w.__xeEpicLiveEventsInFlight;
+      };
+
+      return doFetch();
     }
 
     w.XuperEpicSports = {
@@ -2956,6 +3281,7 @@
       resolveCandidate: resolveEpicMenuCandidate,
       fetchChannels: fetchEpicSportsChannels,
       fetchMenuChannels: fetchEpicMenuChannels,
+      fetchLiveEvents: fetchEpicLiveEvents,
       fetch247Channels: fetchEpic247Channels,
       fetchPortalChannels: fetchPortalCanales,
       fetchEspnChannels: fetchUnifiedEspnChannels,
@@ -3207,6 +3533,15 @@
         callback(null, { returnValue: true, channels: mergeEpicChannels(null) });
       });
       return true;
+    }
+
+    if (method === 'liveEvents') {
+      fetchEpicLiveEvents(params || {}).then(function (res) {
+        callback(null, Object.assign({ returnValue: true }, res));
+      }).catch(function (err) {
+        callback(null, { returnValue: false, events: [], errorText: String((err && err.message) || err || 'Error cargando eventos') });
+      });
+      return;
     }
 
     if (method === 'liveChannels' && params && (params.columnId === 'epic_events' || params.isEpicEvents)) {

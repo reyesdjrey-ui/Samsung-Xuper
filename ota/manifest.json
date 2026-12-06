@@ -1,10 +1,10 @@
 {
-  "rev": 203,
-  "version": "3.0.0-ota203",
+  "rev": 204,
+  "version": "3.0.0-ota204",
   "minBaseRev": 1,
-  "bundle": "bundle-203.json",
-  "sha256": "c5d268b74d8c733c12eff133c5fbdb578849a64a7c1e3aa06ac3778810428a4e",
-  "sig": "bdc14db8574c0f700e20f7f15d8efb0e",
-  "notes": "Restaurar calidad 1080p (masmobile + selector Resolucion) manteniendo Motor Web fluido sin pantalla negra: TS+H264 en Web MSE (1080p > 720p) y H265/MP4 automaticamente a Samsung AVPlay",
-  "updatedAt": "2026-12-06T14:44:08.799Z"
+  "bundle": "bundle-204.json",
+  "sha256": "50d6f22644592e102180e91f4e33bfc401ee4f3a51a567031bd58dd9560d0bde",
+  "sig": "e0e46843f5ea907c402efac63e816490",
+  "notes": "Nuevo apartado EVENTOS EN VIVO (protocolo exacto Epic+ v186): reloj UI 60s + /menu 150-210s con jitter, cache 5m hora Lima, filtros por deporte, selector Opcion 1/2/3 en reproductor y blindaje completo",
+  "updatedAt": "2026-12-06T21:55:25.155Z"
 }
