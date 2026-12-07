@@ -675,7 +675,7 @@
         try{if(state()!=='NONE'){av.close();closedActive=true;}}catch(e){}
       }
     }
-    active=false;playing=false;busy=false;isBuffering=false;initialSeekMs=0;seekAfterBuffer=null;seekTicket++;seekLockUntil=0;seekLockTarget=0;isLive=false;mode='';duration=0;menu=null;
+    active=false;playing=false;busy=false;isBuffering=false;initialSeekMs=0;seekAfterBuffer=null;seekTicket++;seekLockUntil=0;seekLockTarget=0;seekTarget=0;seekFromMs=0;lastPosition=0;isLive=false;mode='';duration=0;menu=null;
     if(obj){
       obj.style.left='-9999px';
       obj.style.top='-9999px';
@@ -810,6 +810,7 @@
               console.warn('[AVPlay buffer config warn]', bufErr2);
             }
             var avLiveStallTimes = [];
+            var hasStartedPlayback = false;
             av.setListener({
               onbufferingstart:function(){
                 if(my!==session)return;
@@ -827,8 +828,9 @@
               },
               onbufferingprogress:function(){},
               onbufferingcomplete:function(){if(my===session){isBuffering=false;applyDisplayRect();if(toast)toast.hidden=true;if(initialSeekMs>0){var rMs=initialSeekMs;initialSeekMs=0;busy=false;seekAbsolute(rMs);}else if(seekAfterBuffer!==null){var sMs=seekAfterBuffer;seekAfterBuffer=null;clearTimeout(seekTimeout);seekTicket++;busy=false;seekAbsolute(sMs);}else{try{if(typeof av.setBufferingParam==='function')av.setBufferingParam('PLAYER_BUFFER_FOR_RESUME','PLAYER_BUFFER_SIZE_IN_SECOND',isLive?8:6);}catch(_){}}if(window.__onStreamPlaying)window.__onStreamPlaying();}},
-              oncurrentplaytime:function(t){if(my===session){isBuffering=false;var curT=Number(t)||0;if(busy&&curT>0&&Math.abs(curT-seekFromMs)>2500){busy=false;clearTimeout(seekTimeout);seekAfterBuffer=null;seekLockUntil=0;var nxtQ=queuedSeek;queuedSeek=null;updateProgress(curT);if(nxtQ!==null&&Math.abs(nxtQ-curT)>2500)seekAbsolute(nxtQ);}else if(!busy){if(seekLockUntil>Date.now()){if(Math.abs(curT-seekFromMs)>2500||Math.abs(curT-seekLockTarget)<=4500){seekLockUntil=0;updateProgress(curT);}}else{seekLockUntil=0;updateProgress(curT);}}if(curT>0&&window.__onStreamPlaying)window.__onStreamPlaying();}},
+              oncurrentplaytime:function(t){if(my===session){isBuffering=false;var curT=Number(t)||0;if(curT>0)hasStartedPlayback=true;if(busy&&curT>0&&Math.abs(curT-seekFromMs)>2500){busy=false;clearTimeout(seekTimeout);seekAfterBuffer=null;seekLockUntil=0;var nxtQ=queuedSeek;queuedSeek=null;updateProgress(curT);if(nxtQ!==null&&Math.abs(nxtQ-curT)>2500)seekAbsolute(nxtQ);}else if(!busy){if(seekLockUntil>Date.now()){if(Math.abs(curT-seekFromMs)>2500||Math.abs(curT-seekLockTarget)<=4500){seekLockUntil=0;updateProgress(curT);}}else{seekLockUntil=0;updateProgress(curT);}}if(curT>0&&window.__onStreamPlaying)window.__onStreamPlaying();}},
               onstreamcompleted:function(){if(my===session){playing=false;busy=false;seekLockUntil=0;try{window.__xeSeekLock=null;}catch(_){}if(isLive)return;updateActions();showHUD(false);
+                if(!hasStartedPlayback){return;}
                 var realCurEnd=Number(safely(function(){return av.getCurrentTime();},0))||0;
                 var effectiveEndPos=Math.max(lastPosition||0,realCurEnd,seekTarget||0);
                 if(duration>30000&&effectiveEndPos<duration-25000){showToast('La reproducción se interrumpió antes del final. Puedes retomarla.',5000);return;}
