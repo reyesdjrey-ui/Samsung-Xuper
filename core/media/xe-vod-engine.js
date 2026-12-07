@@ -181,6 +181,10 @@
       if(!c.stream || typeof fnSign !== 'function') throw Error('Falta el módulo de transporte original.');
       w.signO3 = fnSign;
       return columnOptions(c,item).then(function(o){
+        // En series (type==='0'), masmobile rechaza startPlayVOD con portal100002; usar masnew directo
+        if (String(o && o.type) === '0') {
+          return c.stream.startPlayVOD(item.contentId, o);
+        }
         var mobOpts = Object.assign({}, o, { useMobile: true });
         return c.stream.startPlayVOD(item.contentId, mobOpts).then(function(meta){
           try { movieFrom(meta); return meta; } catch (_) { return c.stream.startPlayVOD(item.contentId, o); }

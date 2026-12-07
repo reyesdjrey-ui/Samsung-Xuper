@@ -5145,8 +5145,8 @@
                   }).catch(function (avErr) {
                     var avStr = String(avErr && avErr.message || avErr || '');
                     if (!/cancelad/i.test(avStr)) {
-                      console.warn('[xe-bridge] AVPlay falló, intentando CactusVODBrowser:', avStr);
-                      if (w.CactusVODBrowser) {
+                      if (w.CactusVODBrowser && data.segments && data.segments.length) {
+                        console.warn('[xe-bridge] AVPlay falló, intentando CactusVODBrowser:', avStr);
                         w.CactusVODBrowser.start(data, {
                           title: params.title || 'Reproducción',
                           resume: startPos,
