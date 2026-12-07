@@ -231,7 +231,10 @@
             }
           };
         }
-        if ((isHevcTrack || container === 'mp4') && hasAvPlay) {
+        /* Usar CactusVODBrowser (Hls.js / CactusHEVC / CactusMP4) primero igual que Main:
+           cambio de capítulo instantáneo y seek fluido; solo desviar directo a AVPlay si falta el motor web */
+        var needsDirectAvPlay = ((isHevcTrack && !w.CactusHEVC) || (container === 'mp4' && !w.CactusMP4)) && hasAvPlay;
+        if (needsDirectAvPlay) {
           return c.stream.getSlbInfo({forceRefresh:false}).then(function(slb){
             var avReq = buildDirectAvPlayReq(slb, code, license, container);
             var cflFallback = null;
@@ -447,6 +450,8 @@
     var s=current;if(w.CactusProgress)w.CactusProgress.suspend();current=null;
     if(s.stallTimer){clearInterval(s.stallTimer);s.stallTimer=null;}
     try{if(s.hls)s.hls.destroy();if(s.video._hls===s.hls)s.video._hls=null;if(s.video._captions){s.video._captions.destroy();s.video._captions=null;}}catch(_){}
+    if(s.video&&s.onEnded){try{s.video.removeEventListener('ended',s.onEnded);}catch(_){}}
+    if(s.video&&s.onTimeUpdate){try{s.video.removeEventListener('timeupdate',s.onTimeUpdate);}catch(_){}}
     d.removeEventListener('keydown',s.onKey,false);
     try{s.video.pause();s.video.removeAttribute('src');s.video.load();}catch(_){}
     if(s.panel){s.panel.classList.remove('cactus-browser-vod');}
@@ -594,16 +599,20 @@
       hls.on(w.Hls.Events.FRAG_BUFFERED,function(){state.phase='primer fragmento incorporado a MSE';});
       video.addEventListener('playing',success,{once:true});
       video.addEventListener('error',function(){if(!finished)fail(Error('El decodificador de la TV rechazó el video (HTMLMediaElement error).'));},{once:true});
-      video.addEventListener('ended',function(){
+      state.onEnded=function(){
+        if(current!==state)return;
         if(w.CactusPlaybackActions&&typeof w.CactusPlaybackActions.completed==='function'){
           try{w.CactusPlaybackActions.completed();}catch(_){}
         }
-      });
-      video.addEventListener('timeupdate',function(){
+      };
+      state.onTimeUpdate=function(){
+        if(current!==state)return;
         if(w.__xuperUpdateProgress){
           try{w.__xuperUpdateProgress(video.currentTime,video.duration);}catch(e){}
         }
-      });
+      };
+      video.addEventListener('ended',state.onEnded);
+      video.addEventListener('timeupdate',state.onTimeUpdate);
       hls.on(w.Hls.Events.MEDIA_ATTACHED,function(){hls.loadSource(H+'/playlist.m3u8');});
       hls.attachMedia(video);
       hls.on(w.Hls.Events.MANIFEST_PARSED,function(){
