@@ -1,10 +1,10 @@
 {
-  "rev": 122,
-  "version": "v3.1.3",
+  "rev": 123,
+  "version": "v3.1.4",
   "minBaseRev": 1,
-  "bundle": "bundle-122.json",
-  "sha256": "e42e1781fe10759d48dcc9cb11e5e2956c7080ea06d979c4345341429d9a271e",
-  "sig": "5d7f7be69bc5f9fccc9af5a044bd86cd",
-  "notes": "v3.1.3: Eventos En Vivo, mejoras de reproduccion 1080p y donaciones",
-  "updatedAt": "2026-12-07T01:06:14.410Z"
+  "bundle": "bundle-123.json",
+  "sha256": "d2a88bf87d5f6046bcaa274dcc208e84710bee8c8a30dd31056b17e1db595bac",
+  "sig": "db10474b15bde59748406eec2a1e0f89",
+  "notes": "v3.1.4: restauracion estable",
+  "updatedAt": "2026-12-07T02:04:55.778Z"
 }
