@@ -208,7 +208,8 @@
     seekAbsolute(now+delta);
   }
   function safeSeekMs(ms){
-    var maxMs=duration>1000?Math.max(100,Math.floor(duration-500)):Infinity;
+    var marginMs=duration>15000?8000:1000;
+    var maxMs=duration>1000?Math.max(100,Math.floor(duration-marginMs)):Infinity;
     return Math.round(Math.min(Math.max(100,Math.floor(Number(ms)||0)),maxMs));
   }
   function seekAbsolute(value){
@@ -240,13 +241,23 @@
       var next=queuedSeek;queuedSeek=null;
       if(error){
         seekLockUntil=0;
+        try{window.__xeSeekLock=null;}catch(_){}
+        var realNow=Number(safely(function(){return av.getCurrentTime();},0))||0;
+        if(realNow>0){lastPosition=realNow;updateProgress(realNow);}
         var errStr=errorText(error);
         if(next===null&&!/INVALID_STATE/i.test(errStr))showToast('No se pudo mover el video a ese punto',3500);
       }else{
         seekLockTarget=target;seekLockUntil=Date.now()+1800;
         var landedMs=Number(safely(function(){return av.getCurrentTime();},target))||target;
-        if(Math.abs(landedMs-seekFromMs)>2500||Math.abs(target-seekFromMs)<=2500){seekLockUntil=0;updateProgress(landedMs);}
-        else{updateProgress(target);}
+        if(Math.abs(landedMs-seekFromMs)>2500||Math.abs(target-seekFromMs)<=2500){
+          seekLockUntil=0;
+          try{window.__xeSeekLock=null;}catch(_){}
+          lastPosition=landedMs;
+          updateProgress(landedMs);
+        }else{
+          lastPosition=target;
+          updateProgress(target);
+        }
         if(!el('player-vod-infobar'))showToast('Posición: '+fmt(landedMs));
       }
       if(next!==null&&next!==target)seekAbsolute(next);
@@ -817,11 +828,13 @@
               onbufferingprogress:function(){},
               onbufferingcomplete:function(){if(my===session){isBuffering=false;applyDisplayRect();if(toast)toast.hidden=true;if(initialSeekMs>0){var rMs=initialSeekMs;initialSeekMs=0;busy=false;seekAbsolute(rMs);}else if(seekAfterBuffer!==null){var sMs=seekAfterBuffer;seekAfterBuffer=null;clearTimeout(seekTimeout);seekTicket++;busy=false;seekAbsolute(sMs);}else{try{if(typeof av.setBufferingParam==='function')av.setBufferingParam('PLAYER_BUFFER_FOR_RESUME','PLAYER_BUFFER_SIZE_IN_SECOND',isLive?8:6);}catch(_){}}if(window.__onStreamPlaying)window.__onStreamPlaying();}},
               oncurrentplaytime:function(t){if(my===session){isBuffering=false;var curT=Number(t)||0;if(busy&&curT>0&&Math.abs(curT-seekFromMs)>2500){busy=false;clearTimeout(seekTimeout);seekAfterBuffer=null;seekLockUntil=0;var nxtQ=queuedSeek;queuedSeek=null;updateProgress(curT);if(nxtQ!==null&&Math.abs(nxtQ-curT)>2500)seekAbsolute(nxtQ);}else if(!busy){if(seekLockUntil>Date.now()){if(Math.abs(curT-seekFromMs)>2500||Math.abs(curT-seekLockTarget)<=4500){seekLockUntil=0;updateProgress(curT);}}else{seekLockUntil=0;updateProgress(curT);}}if(curT>0&&window.__onStreamPlaying)window.__onStreamPlaying();}},
-              onstreamcompleted:function(){if(my===session){playing=false;if(isLive)return;updateActions();showHUD(false);
-                if(duration>0&&lastPosition<duration-15000){showToast('La reproducción se interrumpió antes del final. Puedes retomarla.',5000);return;}
+              onstreamcompleted:function(){if(my===session){playing=false;busy=false;seekLockUntil=0;try{window.__xeSeekLock=null;}catch(_){}if(isLive)return;updateActions();showHUD(false);
+                var realCurEnd=Number(safely(function(){return av.getCurrentTime();},0))||0;
+                var effectiveEndPos=Math.max(lastPosition||0,realCurEnd,seekTarget||0);
+                if(duration>30000&&effectiveEndPos<duration-25000){showToast('La reproducción se interrumpió antes del final. Puedes retomarla.',5000);return;}
                 if(window.CactusProgress)window.CactusProgress.completed();
                 var api=window.CactusPlaybackActions;
-                if(api&&api.getNext&&api.getNext()){showToast('Siguiente episodio en 3 segundos',3200);if(api.completed)api.completed();}
+                if(api&&api.getNext&&api.getNext()){if(!el('player-vod-infobar'))showToast('Siguiente episodio en 2 segundos',3200);if(api.completed)api.completed();}
                 else showToast('Reproducción finalizada');
               }},
               onerror:function(t){if(my!==session)return;fail('Error del reproductor: '+errorText(t));},
