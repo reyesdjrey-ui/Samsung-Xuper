@@ -130,16 +130,17 @@
           var isH264 = /264|avc/.test(enc);
           var isH265 = /265|hevc|hvc1/.test(enc);
           var isWebTsH264 = (fmt === 'ts' && isH264);
+          var isWebTsH265 = (fmt === 'ts' && isH265);
           var score = 0;
           if (targetQ > 0) {
-            // Si el usuario eligió una resolución específica (ej. 1080p), respetarla primero
+            // Si el usuario eligió una resolución específica (ej. 1080p), respetarla primero;
+            // siempre preferir TS (H.264 > H.265/CactusHEVC) sobre MP4 para no congelar el hilo JS con moov gigantes
             score += Math.abs(q - targetQ) * 20;
-            score += isWebTsH264 ? 0 : (hasAvPlay ? 300 : 5000);
+            score += isWebTsH264 ? 0 : (isWebTsH265 ? 200 : 4000);
           } else {
-            // Auto: máxima resolución en TS+H.264 (1080p TS H.264 > 720p TS H.264) para Motor Web instantáneo sin pantalla negra;
-            // si solo existe H.265/MP4, cae al respaldo hardware Samsung AVPlay (needsAvPlay=true).
+            // Auto: máxima resolución en TS (H.264 > H.265/CactusHEVC); evitar MP4 cuando exista variante TS
             score += (2160 - q);
-            score += isWebTsH264 ? 0 : (isH265 ? 5000 : 4000);
+            score += isWebTsH264 ? 0 : (isWebTsH265 ? 1000 : 6000);
           }
           if (fmt === 'mp4' && !w.CactusMP4 && !hasAvPlay) score += 9000;
           all.push({ movie: m, score: score });
@@ -231,9 +232,9 @@
             }
           };
         }
-        /* Usar CactusVODBrowser (Hls.js / CactusHEVC / CactusMP4) primero igual que Main:
-           cambio de capítulo instantáneo y seek fluido; solo desviar directo a AVPlay si falta el motor web */
-        var needsDirectAvPlay = ((isHevcTrack && !w.CactusHEVC) || (container === 'mp4' && !w.CactusMP4)) && hasAvPlay;
+        /* TS (H.264/H.265) va por Motor Web (Hls.js / CactusHEVC) igual que Main: instantáneo y sin bloqueos;
+           solo si una película únicamente trae MP4 (sin TS), usar AVPlay hardware para evitar congelar la TV parseando moov gigantes en JS */
+        var needsDirectAvPlay = ((container === 'mp4') || (isHevcTrack && !w.CactusHEVC)) && hasAvPlay;
         if (needsDirectAvPlay) {
           return c.stream.getSlbInfo({forceRefresh:false}).then(function(slb){
             var avReq = buildDirectAvPlayReq(slb, code, license, container);
