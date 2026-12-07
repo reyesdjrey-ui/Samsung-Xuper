@@ -33,7 +33,7 @@ if (fs.existsSync(manifestPath)) {
 
 const rev = Number(getArg('--rev') || (prevRev + 1));
 const minBaseRev = Number(getArg('--min-base-rev') || 1);
-const version = getArg('--version') || ('3.0.0-ota' + rev);
+const version = getArg('--version') || 'v3.1.3';
 const notes = getArg('--notes') || ('Actualizacion OTA rev ' + rev);
 const includeStores = args.includes('--include-stores');
 
@@ -68,6 +68,7 @@ const orderedScripts = [
   'store/xe-m3u-index.js',
   'store/xe-runtime-cfg.js',
   'core/shell/xe-bridge.js',
+  'core/shell/xe-vip.js',
   'core/shell/xe-controller.js'
 ];
 
@@ -102,6 +103,7 @@ const coreMedia = [
 ];
 const shellFiles = [
   'core/shell/xe-bridge.js',
+  'core/shell/xe-vip.js',
   'core/shell/xe-controller.js',
   'store/xe-live-index.js',
   'store/xe-runtime-cfg.js'
