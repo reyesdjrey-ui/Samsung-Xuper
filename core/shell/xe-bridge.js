@@ -3243,7 +3243,7 @@
           var isHdTag = /\bhd\b/i.test(rawLbl);
           var shortLbl = '';
           if (rawLbl && !isGenericOptLbl) {
-            shortLbl = rawLbl.slice(0, 20);
+            shortLbl = rawLbl.slice(0, 14);
           } else if (opt.propia) {
             shortLbl = 'HD';
           } else if (isHdTag) {

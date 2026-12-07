@@ -8523,17 +8523,18 @@ html.xe-tier-modern .pc-cat-pill {
   flex-wrap: nowrap;
   overflow: hidden;
   margin-top: 16px;
-  padding-left: 118px;
+  padding-left: 52px;
+  padding-right: 48px;
 }
 .ev-opt-pill {
-  padding: 12px 24px;
-  margin-right: 14px;
+  padding: 10px 18px;
+  margin-right: 12px;
   margin-bottom: 4px;
   border-radius: 8px 16px 8px 16px;
   background: rgba(255, 255, 255, 0.14);
   border: 2px solid rgba(255, 255, 255, 0.28);
   color: #f1f5f9;
-  font-size: 24px;
+  font-size: 22px;
   font-weight: 700;
   white-space: nowrap;
   -webkit-transform: translateZ(0);
