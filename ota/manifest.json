@@ -1,10 +1,10 @@
 {
-  "rev": 217,
+  "rev": 218,
   "version": "v3.1.3",
   "minBaseRev": 1,
-  "bundle": "bundle-217.json",
-  "sha256": "18dbaaee4ee47b78601a4409e0b65f5530d11322d47988126d658db382b1a665",
-  "sig": "f9cfc41116e96938989bacd6cd78b456",
-  "notes": "Actualizacion OTA rev 217",
-  "updatedAt": "2026-12-07T16:36:29.068Z"
+  "bundle": "bundle-218.json",
+  "sha256": "6c0fc17bf408523de6350731dac17199950c465f8fde84c71aa661218106aa08",
+  "sig": "9d7959f0aa53413fc6cf13f92c135caa",
+  "notes": "Actualizacion OTA rev 218",
+  "updatedAt": "2026-12-07T16:47:59.414Z"
 }
