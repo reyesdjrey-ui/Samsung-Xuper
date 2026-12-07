@@ -110,7 +110,7 @@
     if (/360/.test(s)) return 360;
     return 720;
   }
-  function movieFrom(meta, forceMp4Only) {
+  function movieFrom(meta) {
     var pref = 'auto';
     try { pref = String(w.__xePreferredQuality || (w.localStorage && w.localStorage.getItem('xuper.preferredQuality')) || 'auto').toLowerCase(); } catch (_) {}
     var targetQ = pref === '1080p' ? 1080 : (pref === '720p' ? 720 : (pref === '480p' ? 480 : 0));
@@ -122,11 +122,10 @@
       (ep.totalMovieList||[]).forEach(function(tm){
         (tm.movieList||[]).forEach(function(m){
           if(!m.licenseList || !m.licenseList.length)return;
-          var fmt = String(m.videoFormat || 'ts').toLowerCase();
-          if (forceMp4Only && fmt !== 'mp4') return;
           var q = qualityRank(m.quality || tm.quality);
           var qLbl = q >= 2160 ? '4K' : (q + 'p');
           if (!qSeen[qLbl]) { qSeen[qLbl] = true; qList.push(qLbl); }
+          var fmt = String(m.videoFormat || 'ts').toLowerCase();
           var enc = String(m.encodeFormat || '').toLowerCase();
           var isH264 = /264|avc/.test(enc);
           var isH265 = /265|hevc|hvc1/.test(enc);
@@ -182,7 +181,6 @@
       var fnSign = w.signO3 || (typeof signO3 === 'function' ? signO3 : null);
       if(!c.stream || typeof fnSign !== 'function') throw Error('Falta el módulo de transporte original.');
       w.signO3 = fnSign;
-      var _testMp4Only = (item.contentId === '4251622E244544CFA1CF3AA2E98D24D9' || item.contentId === 'F80B2F4AF52E4FA19DB541F2031873AB' || item.contentId === '6177E1B6C30C45CFB133B3A5D083E350');
       return columnOptions(c,item).then(function(o){
         // En series (type==='0'), masmobile rechaza startPlayVOD con portal100002; usar masnew directo
         if (String(o && o.type) === '0') {
@@ -190,13 +188,12 @@
         }
         var mobOpts = Object.assign({}, o, { useMobile: true });
         return c.stream.startPlayVOD(item.contentId, mobOpts).then(function(meta){
-          try { movieFrom(meta, _testMp4Only); return meta; } catch (_) { return c.stream.startPlayVOD(item.contentId, o); }
+          try { movieFrom(meta); return meta; } catch (_) { return c.stream.startPlayVOD(item.contentId, o); }
         }).catch(function(){
           return c.stream.startPlayVOD(item.contentId, o);
         });
       }).then(function(meta){
-        var m;
-        try { m = movieFrom(meta, _testMp4Only); } catch (_) { m = movieFrom(meta, false); }
+        var m=movieFrom(meta);
         var license=(m.licenseList.find(function(e){return e.tag==='free';})||m.licenseList[0]).license;
         var params=c.stream.constructor.parseParams ? c.stream.constructor.parseParams(license) : {};
         var code=params.media_code||m.contentId;
