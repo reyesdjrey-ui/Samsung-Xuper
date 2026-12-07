@@ -1,10 +1,10 @@
 {
-  "rev": 123,
-  "version": "v3.1.4",
+  "rev": 124,
+  "version": "v3.1.5",
   "minBaseRev": 1,
-  "bundle": "bundle-123.json",
-  "sha256": "d2a88bf87d5f6046bcaa274dcc208e84710bee8c8a30dd31056b17e1db595bac",
-  "sig": "db10474b15bde59748406eec2a1e0f89",
-  "notes": "v3.1.4: restauracion estable",
-  "updatedAt": "2026-12-07T02:04:55.778Z"
+  "bundle": "bundle-124.json",
+  "sha256": "2454ccc1096714d61426ab58bae3981a46e51cfff944e9d6ef4b1b90d29713d4",
+  "sig": "d287beebb8556bed6c9881007831e333",
+  "notes": "v3.1.5: Eventos En Vivo, 1080p optimizado, VIP bajo demanda, lista de canales y navegacion fluida",
+  "updatedAt": "2026-12-07T18:50:18.499Z"
 }

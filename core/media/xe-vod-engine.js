@@ -101,19 +101,56 @@
     if(!grouped.length)throw Error('El índice IDXG no contiene segmentos.');
     return grouped;
   }
+  function qualityRank(q) {
+    var s = String(q || '').toLowerCase();
+    if (/2160|4k|uhd/.test(s)) return 2160;
+    if (/1080|fhd/.test(s)) return 1080;
+    if (/720|hd/.test(s)) return 720;
+    if (/480|sd/.test(s)) return 480;
+    if (/360/.test(s)) return 360;
+    return 720;
+  }
   function movieFrom(meta) {
-    var best=null;
+    var pref = 'auto';
+    try { pref = String(w.__xePreferredQuality || (w.localStorage && w.localStorage.getItem('xuper.preferredQuality')) || 'auto').toLowerCase(); } catch (_) {}
+    var targetQ = pref === '1080p' ? 1080 : (pref === '720p' ? 720 : (pref === '480p' ? 480 : 0));
+    var hasAvPlay = !!(w.CactusAVPlay && typeof w.CactusAVPlay.available === 'function' && w.CactusAVPlay.available());
+    var all = [];
+    var qList = [];
+    var qSeen = {};
     (meta.episodeList||[]).forEach(function(ep){
       (ep.totalMovieList||[]).forEach(function(tm){
         (tm.movieList||[]).forEach(function(m){
           if(!m.licenseList || !m.licenseList.length)return;
-          var score=(String(m.videoFormat||'ts').toLowerCase()==='ts'?0:10)+(String(m.encodeFormat||'').toLowerCase()==='h264'?0:2);
-          if(!best || score<best.score) best={movie:m,score:score};
+          var q = qualityRank(m.quality || tm.quality);
+          var qLbl = q >= 2160 ? '4K' : (q + 'p');
+          if (!qSeen[qLbl]) { qSeen[qLbl] = true; qList.push(qLbl); }
+          var fmt = String(m.videoFormat || 'ts').toLowerCase();
+          var enc = String(m.encodeFormat || '').toLowerCase();
+          var isH264 = /264|avc/.test(enc);
+          var isH265 = /265|hevc|hvc1/.test(enc);
+          var isWebTsH264 = (fmt === 'ts' && isH264);
+          var isWebTsH265 = (fmt === 'ts' && isH265);
+          var score = 0;
+          if (targetQ > 0) {
+            // Si el usuario eligió una resolución específica (ej. 1080p), respetarla primero;
+            // siempre preferir TS (H.264 > H.265/CactusHEVC) sobre MP4 para no congelar el hilo JS con moov gigantes
+            score += Math.abs(q - targetQ) * 20;
+            score += isWebTsH264 ? 0 : (isWebTsH265 ? 200 : 4000);
+          } else {
+            // Auto: máxima resolución en TS (H.264 > H.265/CactusHEVC); evitar MP4 cuando exista variante TS
+            score += (2160 - q);
+            score += isWebTsH264 ? 0 : (isWebTsH265 ? 1000 : 6000);
+          }
+          if (fmt === 'mp4' && !w.CactusMP4 && !hasAvPlay) score += 9000;
+          all.push({ movie: m, score: score });
         });
       });
     });
-    if(!best)throw Error('El proveedor no devolvió variantes de video disponibles para esta película.');
-    return best.movie;
+    w.__xeLastVodQualities = qList;
+    if(!all.length)throw Error('El proveedor no devolvió variantes de video disponibles para esta película.');
+    all.sort(function(a, b){ return a.score - b.score; });
+    return all[0].movie;
   }
   function columnOptions(c,item) {
     var isSeries = String(item.type) === '0';
@@ -144,12 +181,87 @@
       var fnSign = w.signO3 || (typeof signO3 === 'function' ? signO3 : null);
       if(!c.stream || typeof fnSign !== 'function') throw Error('Falta el módulo de transporte original.');
       w.signO3 = fnSign;
-      return columnOptions(c,item).then(function(o){return c.stream.startPlayVOD(item.contentId,o);}).then(function(meta){
+      return columnOptions(c,item).then(function(o){
+        // En series (type==='0'), masmobile rechaza startPlayVOD con portal100002; usar masnew directo
+        if (String(o && o.type) === '0') {
+          return c.stream.startPlayVOD(item.contentId, o);
+        }
+        var mobOpts = Object.assign({}, o, { useMobile: true });
+        return c.stream.startPlayVOD(item.contentId, mobOpts).then(function(meta){
+          try { movieFrom(meta); return meta; } catch (_) { return c.stream.startPlayVOD(item.contentId, o); }
+        }).catch(function(){
+          return c.stream.startPlayVOD(item.contentId, o);
+        });
+      }).then(function(meta){
         var m=movieFrom(meta);
         var license=(m.licenseList.find(function(e){return e.tag==='free';})||m.licenseList[0]).license;
         var params=c.stream.constructor.parseParams ? c.stream.constructor.parseParams(license) : {};
         var code=params.media_code||m.contentId;
         var container=String(m.videoFormat||'ts').toLowerCase()==='mp4'?'mp4':'ts';
+        var encFmt=String(m.encodeFormat||'').toLowerCase();
+        var hasAvPlay = !!(w.CactusAVPlay && typeof w.CactusAVPlay.available === 'function' && w.CactusAVPlay.available());
+        // Hls.js NO demuxea H.265/HEVC en MPEG-TS (produce pantalla negra): enviar cualquier H.265 directo a Samsung AVPlay hardware
+        var isHevcTrack = /265|hevc|hvc1/.test(encFmt);
+        function buildDirectAvPlayReq(slb, mediaCode, lic, ext) {
+          var list = (slb && slb.cdn_list) || [];
+          var picked = null;
+          for (var ci = 0; ci < list.length; ci++) {
+            var x = list[ci];
+            if (!x || x.tag !== 'vod' || !x.url_list || !x.url_list.length) continue;
+            var freeU = null;
+            for (var ui = 0; ui < x.url_list.length; ui++) {
+              if (x.url_list[ui] && x.url_list[ui].tag === 'free' && x.url_list[ui].url) { freeU = x.url_list[ui].url; break; }
+            }
+            if (!freeU) freeU = x.url_list[0] && x.url_list[0].url;
+            if (!freeU) continue;
+            if (/sign_type=goog|link=google/i.test(freeU)) {
+              picked = { host: x.main_addr || x.spared_addr, auth: freeU };
+              break;
+            }
+          }
+          if (!picked || !picked.host) return null;
+          var cleanHost = String(picked.host).replace(/^https?:\/\//i, '').replace(/\/+$/, '');
+          return {
+            url: 'http://' + cleanHost + '/vod/' + mediaCode + '_media.' + ext,
+            headers: {
+              'Content-Auth': picked.auth,
+              'Content-License': lic,
+              'User-Agent': 'Ranger/4.9.4-17294ac0',
+              'App': 'com.android.msandroid',
+              'App-Version': '49920'
+            }
+          };
+        }
+        /* TS (H.264/H.265) va por Motor Web (Hls.js / CactusHEVC) igual que Main: instantáneo y sin bloqueos;
+           solo si una película únicamente trae MP4 (sin TS), usar AVPlay hardware para evitar congelar la TV parseando moov gigantes en JS */
+        var needsDirectAvPlay = ((container === 'mp4') || (isHevcTrack && !w.CactusHEVC)) && hasAvPlay;
+        if (needsDirectAvPlay) {
+          return c.stream.getSlbInfo({forceRefresh:false}).then(function(slb){
+            var avReq = buildDirectAvPlayReq(slb, code, license, container);
+            var cflFallback = null;
+            try { cflFallback = c.stream.createCflSession('vod', {mediaCode:code, license:license, container:container}, slb); } catch(_) {}
+            if (avReq) {
+              return {
+                container: container,
+                encodeFormat: encFmt,
+                needsAvPlay: true,
+                segments: [],
+                session: cflFallback,
+                avplayReq: avReq,
+                sessionOpts: {mediaCode:code, license:license, container:container},
+                subtitles: w.CactusTracks ? w.CactusTracks.collectSelected(meta,m,item) : []
+              };
+            }
+            return null;
+          }).then(function(directRes){
+            if (directRes) return directRes;
+            if (container === 'mp4') {
+              if(!w.CactusMP4)throw Error('Esta variante necesita acceso MP4 directo autorizado; el adaptador actual admite variantes TS.');
+              return buildMp4Session(false);
+            }
+            return buildAndFetchIdxg(false).catch(function(){ return buildAndFetchIdxg(true); });
+          });
+        }
         if(container==='mp4'){
           if(!w.CactusMP4)throw Error('Esta variante necesita acceso MP4 directo autorizado; el adaptador actual admite variantes TS.');
           function buildMp4Session(forceSlb){
@@ -339,6 +451,8 @@
     var s=current;if(w.CactusProgress)w.CactusProgress.suspend();current=null;
     if(s.stallTimer){clearInterval(s.stallTimer);s.stallTimer=null;}
     try{if(s.hls)s.hls.destroy();if(s.video._hls===s.hls)s.video._hls=null;if(s.video._captions){s.video._captions.destroy();s.video._captions=null;}}catch(_){}
+    if(s.video&&s.onEnded){try{s.video.removeEventListener('ended',s.onEnded);}catch(_){}}
+    if(s.video&&s.onTimeUpdate){try{s.video.removeEventListener('timeupdate',s.onTimeUpdate);}catch(_){}}
     d.removeEventListener('keydown',s.onKey,false);
     try{s.video.pause();s.video.removeAttribute('src');s.video.load();}catch(_){}
     if(s.panel){s.panel.classList.remove('cactus-browser-vod');}
@@ -406,12 +520,15 @@
     };
     current=state;
     state.onKey=function(ev){if(current!==state)return;
+      if(ev&&ev.defaultPrevented)return;
       var p=d.getElementById('screen-player')||d.getElementById('player');
       if(p&&p.classList.contains('is-mini'))return;
+      var dlg=d.getElementById('dialog-playsettings'),psv=d.getElementById('player-playsetting-view'),ep=d.getElementById('player-episodes');
+      if((dlg&&dlg.classList.contains('is-active'))||(psv&&psv.classList.contains('is-active'))||(ep&&ep.classList.contains('is-active')))return;
       var k=ev.keyCode||ev.which;
-      if(k===10009||k===27||k===8){return;}
-      if(k===13||k===415||k===19){if(video.paused)video.play().catch(function(){});else video.pause();return;}
-      if(k===37||k===39){try{video.currentTime=Math.max(0,Math.min(isFinite(video.duration)?video.duration:1e10,video.currentTime+(k===37?-10:10)));}catch(_){}return;}
+      if(k===10009||k===27||k===8||k===13){return;}
+      if(k===415){if(video.paused)video.play().catch(function(){});return;}
+      if(k===19){if(!video.paused)video.pause();return;}
     };
     d.addEventListener('keydown',state.onKey,false);
     return new Promise(function(resolve,reject){
@@ -483,22 +600,30 @@
       hls.on(w.Hls.Events.FRAG_BUFFERED,function(){state.phase='primer fragmento incorporado a MSE';});
       video.addEventListener('playing',success,{once:true});
       video.addEventListener('error',function(){if(!finished)fail(Error('El decodificador de la TV rechazó el video (HTMLMediaElement error).'));},{once:true});
-      video.addEventListener('ended',function(){
+      state.onEnded=function(){
+        if(current!==state)return;
         if(w.CactusPlaybackActions&&typeof w.CactusPlaybackActions.completed==='function'){
           try{w.CactusPlaybackActions.completed();}catch(_){}
         }
-      });
-      video.addEventListener('timeupdate',function(){
+      };
+      state.onTimeUpdate=function(){
+        if(current!==state)return;
         if(w.__xuperUpdateProgress){
           try{w.__xuperUpdateProgress(video.currentTime,video.duration);}catch(e){}
         }
-      });
+      };
+      video.addEventListener('ended',state.onEnded);
+      video.addEventListener('timeupdate',state.onTimeUpdate);
       hls.on(w.Hls.Events.MEDIA_ATTACHED,function(){hls.loadSource(H+'/playlist.m3u8');});
       hls.attachMedia(video);
       hls.on(w.Hls.Events.MANIFEST_PARSED,function(){
         var resumeSec=Number(info&&(info.startTime||info.resume)||player&&(player.startTime||player.resume)||0);
         if(resumeSec>2&&Math.abs(video.currentTime-resumeSec)>3){try{video.currentTime=resumeSec;}catch(e){}}
-        video.play().catch(function(e){fail(e);});
+        video.play().catch(function(e){
+          var m=String((e&&e.message)||e||'');
+          if((e&&e.name==='AbortError')||/interrupted by a call to pause|interrupted by a new load/i.test(m))return;
+          fail(e);
+        });
       });
     });
   }
@@ -529,7 +654,7 @@
     var item=args[0];
     if(!item || (item.liveAddressList&&item.liveAddressList.length))return oldHttp(method,args);
     return prepare(item).then(function(data){
-      return {ok:true,json:function(){return Promise.resolve({data:{engine:'cactus-vod-ts',kind:'vod',container:data.container||'ts',url:'',segments:data.segments,session:data.session,sessionOpts:data.sessionOpts,subtitles:data.subtitles}});}};
+      return {ok:true,json:function(){return Promise.resolve({data:{engine:'cactus-vod-ts',kind:'vod',container:data.container||'ts',encodeFormat:data.encodeFormat||'',needsAvPlay:!!data.needsAvPlay,url:'',segments:data.segments,session:data.session,avplayReq:data.avplayReq||null,sessionOpts:data.sessionOpts,subtitles:data.subtitles}});}};
     },function(e){return {ok:false,json:function(){return Promise.resolve({error:errText(e).slice(0,240)});}};});
   };
 })(window,document);
