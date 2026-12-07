@@ -3614,17 +3614,18 @@ function updateVisibleChannelLogos(targetEl,immediate){
   if(!ce)return;
   var p=ce.querySelector(".pc-list");
   if(!p||!De||!De.length)return;
-  var curIdx=-1;
-  if(targetEl&&void 0!==targetEl._channel){
-    curIdx=targetEl._channel;
-  }else if(ke.focus&&void 0!==ke.focus._channel){
-    curIdx=ke.focus._channel;
+  var curPos=-1;
+  var curCh=(targetEl&&void 0!==targetEl._channel)?targetEl._channel:((ke.focus&&void 0!==ke.focus._channel)?ke.focus._channel:-1);
+  if(curCh>=0){
+    for(var di=0;di<De.length;di++){
+      if(De[di]===targetEl||De[di]._channel===curCh){curPos=di;break;}
+    }
   }
-  var startIdx=0,endIdx=Math.min(De.length-1,25);
-  if(curIdx>=0){
-    startIdx=Math.max(0,curIdx-12);
-    endIdx=Math.min(De.length-1,curIdx+16);
-  }else{
+  var startIdx=0,endIdx=De.length-1;
+  if(curPos>=0){
+    startIdx=Math.max(0,curPos-14);
+    endIdx=Math.min(De.length-1,curPos+18);
+  }else if(De.length>36){
     var rowH=88;
     var top=p.scrollTop||0;
     startIdx=Math.max(0,Math.floor(top/rowH)-6);
