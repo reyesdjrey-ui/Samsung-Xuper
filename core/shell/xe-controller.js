@@ -858,8 +858,8 @@ function stopLiveEventsTimers() {
 function scheduleNextLiveEventsNetRefresh() {
   if (_evNetTimer) { clearTimeout(_evNetTimer); _evNetTimer = null; }
   if ("home" !== ke.screen || !_e[ke.tab] || 7 !== _e[ke.tab].page) return;
-  // Exacto td.java: ~3 min con jitter aleatorio 30-90s (150s..210s)
-  var delayMs = (150 + Math.floor(Math.random() * 61)) * 1000;
+  // Refresco moderado: 4 a 6 min con variación natural (240s..360s) para reducir tráfico de red
+  var delayMs = (240 + Math.floor(Math.random() * 121)) * 1000;
   _evNetTimer = setTimeout(function () {
     _evNetTimer = null;
     if ("home" !== ke.screen || !_e[ke.tab] || 7 !== _e[ke.tab].page) return;
@@ -881,7 +881,7 @@ function startLiveEventsTimers() {
         fetchLiveEventsData(true, false);
         return;
       }
-      renderLiveEventsContent(true);
+      updateLiveEventsClockInPlace();
     }
   }, 60000);
   scheduleNextLiveEventsNetRefresh();
@@ -985,7 +985,7 @@ function classifyAndPruneEvents(cacheObj) {
 
   return { live: live, soon: soon, later: later, sports: sportsList, all: all };
 }
-function makeEventLogoEl(url, teamName) {
+function makeEventLogoEl(url, teamName, deferLoad) {
   var box = n("div", "ev-crest");
   var fb = n("span", "ev-crest-fb", evInitials(teamName));
   fb.style.background = evColorHash(teamName);
@@ -993,13 +993,35 @@ function makeEventLogoEl(url, teamName) {
   if (url) {
     var img = document.createElement("img");
     img.decoding = "async";
-    img.src = url;
     img.alt = "";
     img.onload = function () { fb.style.display = "none"; img.style.display = "block"; };
     img.onerror = function () { img.style.display = "none"; fb.style.display = "flex"; };
+    if (deferLoad) {
+      img._evSrc = url;
+    } else {
+      img._evLoaded = true;
+      img.src = url;
+    }
     box.appendChild(img);
+    box._evImg = img;
   }
   return box;
+}
+function revealEventCardLogos(cards, centerIdx) {
+  if (!cards || !cards.length) return;
+  var from = Math.max(0, centerIdx - 4);
+  var to = Math.min(cards.length - 1, centerIdx + 8);
+  for (var i = from; i <= to; i++) {
+    var cEl = cards[i];
+    if (!cEl || !cEl._evImgs) continue;
+    for (var j = 0; j < cEl._evImgs.length; j++) {
+      var im = cEl._evImgs[j];
+      if (im && im._evSrc && !im._evLoaded) {
+        im._evLoaded = true;
+        im.src = im._evSrc;
+      }
+    }
+  }
 }
 function openLiveEventMatch(evObj, cardEl) {
   if (!evObj || !evObj.options || !evObj.options.length) return;
@@ -1052,6 +1074,57 @@ function switchLiveEventOption(optIdx) {
   var pillsAfter = de ? de.querySelectorAll("#player-event-opts .ev-opt-pill") : null;
   if (pillsAfter && pillsAfter[optIdx]) Fe(pillsAfter[optIdx]);
 }
+var _evLastStructSig = "";
+var _evRenderedCards = [];
+function buildEventStatusLabel(evObj) {
+  if (evObj._isLiveNow) {
+    var minPart = evObj._displayMin !== null ? (evObj._displayMin + "'") : "";
+    var phPart = evObj.phase ? (" " + evObj.phase) : "";
+    return { cls: "ev-status-pill is-live", text: "EN VIVO" + (minPart || phPart ? (" · " + (minPart + phPart).trim()) : "") };
+  }
+  if (evObj._bucket === "soon") {
+    return { cls: "ev-status-pill is-soon", text: "En " + evObj._minsToStart + " min · " + formatLocalEventTime(evObj.startSec) };
+  }
+  return { cls: "ev-status-pill is-later", text: formatLocalEventTime(evObj.startSec) };
+}
+function updateLiveEventsClockInPlace() {
+  if (!_evContainer || !_evCache || !_evRenderedCards.length) return;
+  var grouped = classifyAndPruneEvents(_evCache);
+  var sig = _evActiveFilter + "|" + grouped.live.length + "|" + grouped.soon.length + "|" + grouped.later.length;
+  if (sig !== _evLastStructSig) {
+    renderLiveEventsContent(true);
+    return;
+  }
+  var byId = {};
+  var merged = grouped.live.concat(grouped.soon).concat(grouped.later);
+  for (var i = 0; i < merged.length; i++) byId[merged[i].id] = merged[i];
+  for (var c = 0; c < _evRenderedCards.length; c++) {
+    var card = _evRenderedCards[c];
+    var evObj = card && card._evId ? byId[card._evId] : null;
+    if (evObj && card._statusEl) {
+      var st = buildEventStatusLabel(evObj);
+      if (card._statusEl.textContent !== st.text) card._statusEl.textContent = st.text;
+    }
+  }
+}
+function loadStoredLiveEventsCache() {
+  try {
+    var raw = localStorage.getItem("xuper_live_events_cache_v1");
+    if (!raw) return null;
+    var parsed = JSON.parse(raw);
+    if (!parsed || !Array.isArray(parsed.events)) return null;
+    if (parsed.limaDate !== getLimaDateKey(Date.now())) return null;
+    if ((Date.now() - Number(parsed.fetchedAt || 0)) > 600000) return null;
+    return parsed;
+  } catch (_) { return null; }
+}
+function saveStoredLiveEventsCache(cacheObj) {
+  try {
+    if (cacheObj && Array.isArray(cacheObj.events)) {
+      localStorage.setItem("xuper_live_events_cache_v1", JSON.stringify(cacheObj));
+    }
+  } catch (_) {}
+}
 function renderLiveEventsContent(preserveFocus) {
   if (!_evContainer) return;
   var filtersBar = _evContainer.querySelector("#ev-filters-bar");
@@ -1066,14 +1139,14 @@ function renderLiveEventsContent(preserveFocus) {
   if (preserveFocus && ke.focus && _evContainer.contains(ke.focus)) {
     if (ke.focus.classList.contains("ev-card")) {
       prevFocusId = ke.focus.getAttribute("data-ev-id") || "";
-      var oldCards = _evContainer.querySelectorAll(".ev-card");
-      for (var oc = 0; oc < oldCards.length; oc++) if (oldCards[oc] === ke.focus) { prevFocusIdx = oc; break; }
+      for (var oc = 0; oc < _evRenderedCards.length; oc++) if (_evRenderedCards[oc] === ke.focus) { prevFocusIdx = oc; break; }
     } else if (ke.focus.classList.contains("ev-flt-pill")) {
       prevFilterKey = ke.focus.getAttribute("data-ev-flt") || "";
     }
   }
 
   var grouped = classifyAndPruneEvents(_evCache);
+  _evLastStructSig = _evActiveFilter + "|" + grouped.live.length + "|" + grouped.soon.length + "|" + grouped.later.length;
   if (cntEl) {
     var visTotal = grouped.live.length + grouped.soon.length + grouped.later.length;
     cntEl.textContent = visTotal + (visTotal === 1 ? " evento" : " eventos") + (grouped.live.length ? (" · " + grouped.live.length + " en vivo") : "");
@@ -1085,6 +1158,7 @@ function renderLiveEventsContent(preserveFocus) {
   }
 
   o(filtersBar);
+  var fltFrag = document.createDocumentFragment();
   var filterDefs = [
     { key: "all", label: "Todos" },
     { key: "live", label: "En Juego (" + grouped.all.filter(function (x) { return x._isLiveNow; }).length + ")" },
@@ -1112,25 +1186,27 @@ function renderLiveEventsContent(preserveFocus) {
           return !0;
         }
         if ("down" === dir) {
-          var firstC = body.querySelector(".ev-card");
-          if (firstC) { Fe(firstC); return !0; }
+          if (_evRenderedCards.length) { Fe(_evRenderedCards[0]); return !0; }
           return !0;
         }
         if ("up" === dir) return !0;
         return !1;
       };
-      filtersBar.appendChild(pill);
+      fltFrag.appendChild(pill);
       fltEls.push(pill);
     })(filterDefs[fi], fi);
   }
+  filtersBar.appendChild(fltFrag);
 
   o(body);
+  var bodyFrag = document.createDocumentFragment();
   var sections = [
     { id: "live", title: "EN VIVO AHORA", items: grouped.live, badgeCls: "is-live" },
     { id: "soon", title: "PRÓXIMOS (≤ 30 MIN)", items: grouped.soon, badgeCls: "is-soon" },
     { id: "later", title: "AGENDA DE HOY", items: grouped.later, badgeCls: "is-later" }
   ];
   var allCards = [];
+  var allRows = [];
   var hasAny = false;
 
   for (var si = 0; si < sections.length; si++) {
@@ -1145,36 +1221,38 @@ function renderLiveEventsContent(preserveFocus) {
     secEl.appendChild(secHead);
 
     var grid = n("div", "ev-grid");
+    var secRow = null;
     for (var ci = 0; ci < sec.items.length; ci++) {
-      (function (evObj, colInSec) {
+      var globalCardIdx = allCards.length;
+      var deferLogo = globalCardIdx >= 8;
+      if (ci % 2 === 0) {
+        secRow = [];
+        allRows.push(secRow);
+      }
+      var rowIdx = allRows.length - 1;
+      var colIdx = ci % 2;
+      (function (evObj, rIdx, cIdx, gIdx) {
         var card = n("div", "ev-card focusable" + (evObj._isLiveNow ? " is-live" : "") + (evObj.destacado ? " is-featured" : ""));
         card.setAttribute("data-ev-id", evObj.id);
-        card._colInSec = colInSec % 2;
+        card._evId = evObj.id;
+        card._colInSec = cIdx;
+        card._evImgs = [];
 
         var topRow = n("div", "ev-card-top");
         var metaTxt = [evObj.sport, evObj.league || evObj.country].filter(Boolean).join(" · ");
         topRow.appendChild(n("div", "ev-card-league", metaTxt || "Deportes"));
-        var stText = "";
-        var stCls = "ev-status-pill ";
-        if (evObj._isLiveNow) {
-          stCls += "is-live";
-          var minPart = evObj._displayMin !== null ? (evObj._displayMin + "'") : "";
-          var phPart = evObj.phase ? (" " + evObj.phase) : "";
-          stText = "EN VIVO" + (minPart || phPart ? (" · " + (minPart + phPart).trim()) : "");
-        } else if (evObj._bucket === "soon") {
-          stCls += "is-soon";
-          stText = "En " + evObj._minsToStart + " min · " + formatLocalEventTime(evObj.startSec);
-        } else {
-          stCls += "is-later";
-          stText = formatLocalEventTime(evObj.startSec);
-        }
-        topRow.appendChild(n("div", stCls, stText));
+        var stInfo = buildEventStatusLabel(evObj);
+        var stEl = n("div", stInfo.cls, stInfo.text);
+        card._statusEl = stEl;
+        topRow.appendChild(stEl);
         card.appendChild(topRow);
 
         var mid = n("div", "ev-card-match");
         if (evObj.home && evObj.away) {
           var t1 = n("div", "ev-team");
-          t1.appendChild(makeEventLogoEl(evObj.homeLogo, evObj.home));
+          var l1 = makeEventLogoEl(evObj.homeLogo, evObj.home, deferLogo);
+          if (l1._evImg) card._evImgs.push(l1._evImg);
+          t1.appendChild(l1);
           t1.appendChild(n("div", "ev-team-name", evObj.home));
           mid.appendChild(t1);
 
@@ -1187,7 +1265,9 @@ function renderLiveEventsContent(preserveFocus) {
           mid.appendChild(centerCol);
 
           var t2 = n("div", "ev-team");
-          t2.appendChild(makeEventLogoEl(evObj.awayLogo, evObj.away));
+          var l2 = makeEventLogoEl(evObj.awayLogo, evObj.away, deferLogo);
+          if (l2._evImg) card._evImgs.push(l2._evImg);
+          t2.appendChild(l2);
           t2.appendChild(n("div", "ev-team-name", evObj.away));
           mid.appendChild(t2);
         } else {
@@ -1203,26 +1283,55 @@ function renderLiveEventsContent(preserveFocus) {
         else if (evObj.hasPerelman) foot.appendChild(n("span", "ev-hd-badge", "HD Directo"));
         card.appendChild(foot);
 
+        card._onFocus = function () {
+          revealEventCardLogos(allCards, gIdx);
+        };
         card._activate = function () { openLiveEventMatch(evObj, card); };
         card._onMove = function (dir) {
-          if ("left" === dir && card._colInSec === 0) {
-            Ee[ke.tab] && Fe(Ee[ke.tab]);
+          if ("left" === dir) {
+            if (cIdx === 0) { Ee[ke.tab] && Fe(Ee[ke.tab]); return !0; }
+            if (allRows[rIdx] && allRows[rIdx][0]) { Fe(allRows[rIdx][0]); return !0; }
+            return !0;
+          }
+          if ("right" === dir) {
+            if (cIdx === 0 && allRows[rIdx] && allRows[rIdx][1]) { Fe(allRows[rIdx][1]); return !0; }
+            return !0;
+          }
+          if ("up" === dir) {
+            if (rIdx > 0) {
+              var upRow = allRows[rIdx - 1];
+              var upTarget = upRow[cIdx] || upRow[0];
+              if (upTarget) { Fe(upTarget); return !0; }
+            }
+            var selFlt = filtersBar.querySelector(".ev-flt-pill.is-selected") || fltEls[0];
+            if (selFlt) { Fe(selFlt); return !0; }
+            return !0;
+          }
+          if ("down" === dir) {
+            if (rIdx + 1 < allRows.length) {
+              var dnRow = allRows[rIdx + 1];
+              var dnTarget = dnRow[cIdx] || dnRow[0];
+              if (dnTarget) { Fe(dnTarget); return !0; }
+            }
             return !0;
           }
           return !1;
         };
         grid.appendChild(card);
         allCards.push(card);
-      })(sec.items[ci], ci);
+        secRow.push(card);
+      })(sec.items[ci], rowIdx, colIdx, globalCardIdx);
     }
     secEl.appendChild(grid);
-    body.appendChild(secEl);
+    bodyFrag.appendChild(secEl);
   }
 
+  _evRenderedCards = allCards;
   if (!hasAny) {
     var empty = n("div", "ev-empty", _evLoading ? "Cargando cartelera de eventos en vivo…" : "No hay eventos disponibles con este filtro en este momento.");
-    body.appendChild(empty);
+    bodyFrag.appendChild(empty);
   }
+  body.appendChild(bodyFrag);
 
   if (preserveFocus) {
     if (prevFocusId) {
@@ -1250,6 +1359,7 @@ function fetchLiveEventsData(forceNet, silent) {
         fetchedAt: res.fetchedAt || Date.now(),
         events: res.events
       };
+      saveStoredLiveEventsCache(_evCache);
     }
     if ("home" === ke.screen && _e[ke.tab] && 7 === _e[ke.tab].page) {
       renderLiveEventsContent(true);
@@ -1258,24 +1368,28 @@ function fetchLiveEventsData(forceNet, silent) {
 }
 function onEnterLiveEventsTab(focusContent) {
   if (!_evContainer && Te[7]) renderLiveEventsShell(Te[7]);
+  if (!_evCache) {
+    var storedEv = loadStoredLiveEventsCache();
+    if (storedEv) _evCache = storedEv;
+  }
   var now = Date.now();
   var curLima = getLimaDateKey(now);
   var ageMs = _evCache ? (now - Number(_evCache.fetchedAt || 0)) : 9999999;
   var sameDay = !!(_evCache && _evCache.limaDate === curLima);
 
-  if (_evCache && sameDay && ageMs < 150000) {
+  if (_evCache && sameDay && ageMs < 240000) {
     renderLiveEventsContent(false);
-  } else if (_evCache && sameDay && ageMs <= 300000) {
+  } else if (_evCache && sameDay && ageMs <= 600000) {
     renderLiveEventsContent(false);
-    fetchLiveEventsData(true, true);
+    fetchLiveEventsData(false, true);
   } else {
     _evCache = null;
     renderLiveEventsContent(false);
-    fetchLiveEventsData(true, false);
+    fetchLiveEventsData(false, false);
   }
   startLiveEventsTimers();
   if (focusContent && _evContainer) {
-    var target = _evContainer.querySelector(".ev-card") || _evContainer.querySelector(".ev-flt-pill");
+    var target = _evRenderedCards[0] || _evContainer.querySelector(".ev-flt-pill");
     if (target) Fe(target);
   }
 }

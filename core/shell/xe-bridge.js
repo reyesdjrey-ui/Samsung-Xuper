@@ -3330,7 +3330,7 @@
       var lastLima = lastPayload ? getLimaDateStr(lastTs || now) : '';
       var sameDay = !!(lastPayload && lastLima === curLima);
 
-      if (!force && lastPayload && sameDay && ageMs < 150000) {
+      if (!force && lastPayload && sameDay && ageMs < 240000) {
         return Promise.resolve(parseEpicLiveEventsPayload(lastPayload, lastTs));
       }
 
@@ -3352,7 +3352,7 @@
           throw new Error('Cartelera /menu vacía');
         }).catch(function (err) {
           w.__xeEpicLiveEventsInFlight = null;
-          if (lastPayload && sameDay && ageMs <= 300000) {
+          if (lastPayload && sameDay && ageMs <= 600000) {
             return parseEpicLiveEventsPayload(lastPayload, lastTs);
           }
           throw err;
