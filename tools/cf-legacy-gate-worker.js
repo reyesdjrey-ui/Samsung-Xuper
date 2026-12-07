@@ -578,6 +578,20 @@ async function handleTelegramWebhook(request, env, ctx, signSalt) {
         } catch (_) {}
       }
 
+      // [OPE1] Almacén global del QR en Oracle (RAM, sin cuota KV) para que la TV lo vea desde cualquier worker/isolate
+      {
+        const oBase = String((env && env.ORACLE_ORIGIN) || "").replace(/\/+$/, "");
+        const oKey = String((env && env.ORIGIN_KEY) || "").trim();
+        if (oBase && oKey) {
+          const pushQr = fetch(oBase + "/session/qr", {
+            method: "POST",
+            headers: { "Content-Type": "application/json", "X-Eclex-Origin-Key": oKey },
+            body: JSON.stringify({ code: code, grant: grant }),
+          }).catch(() => {});
+          if (ctx && typeof ctx.waitUntil === "function") ctx.waitUntil(pushQr);
+        }
+      }
+
       await tgApiCall(env, "answerCallbackQuery", { callback_query_id: cq.id, text: "✅ ¡Televisor vinculado!" });
       await tgApiCall(env, "editMessageText", {
         chat_id: chatId,
@@ -921,6 +935,22 @@ export default {
             if (kvEntry && kvEntry.status === "linked") {
               entry = kvEntry;
               qrMemStore.set(code, kvEntry);
+            }
+          }
+        } catch (_) {}
+      }
+      // [OPE1] Buscar el QR vinculado en Oracle cuando KV está en cuota o el confirm llegó por otro worker
+      if ((!entry || entry.status !== "linked") && oracleBase && originKey) {
+        try {
+          const oRes = await fetch(oracleBase + "/session/qr?code=" + encodeURIComponent(code), {
+            headers: { "X-Eclex-Origin-Key": originKey },
+          });
+          if (oRes && oRes.ok) {
+            const oJson = await oRes.json();
+            const oGrant = oJson && oJson.grant;
+            if (oGrant && oGrant.status === "linked" && oGrant.token) {
+              entry = oGrant;
+              qrMemStore.set(code, oGrant);
             }
           }
         } catch (_) {}

@@ -7177,21 +7177,64 @@ html.xe-tier-legacy .pc-row,
 html.xe-tier-legacy .pc-cat-pill,
 html.xe-tier-legacy .pc-panel,
 html.xe-tier-legacy .rail-card,
+html.xe-tier-legacy .carousel-item,
+html.xe-tier-legacy .poster,
 html.xe-tier-legacy .bento,
 html.xe-tier-legacy .home-tabs,
-html.xe-tier-legacy .home-sidebar-bg {
+html.xe-tier-legacy .home-sidebar-bg,
+html.xe-tier-legacy .history-card,
+html.xe-tier-legacy .history-tab,
+html.xe-tier-legacy .history-manage-btn,
+html.xe-tier-legacy .settings-item,
+html.xe-tier-legacy .about-hero-card,
+html.xe-tier-legacy .about-community-card,
+html.xe-tier-legacy .ev-card,
+html.xe-tier-legacy .ev-filter-pill,
+html.xe-tier-legacy .ev-opt-pill,
+html.xe-tier-legacy .pc-is-key,
+html.xe-tier-legacy .pc-is-act,
+html.xe-tier-legacy .pc-is-back,
+html.xe-tier-legacy .lcs-item,
+html.xe-tier-legacy .lcs-kb-key,
+html.xe-tier-legacy .lcs-action {
   -webkit-transition: none !important;
   transition: none !important;
   -webkit-animation: none !important;
   animation: none !important;
   will-change: auto !important;
 }
-html.xe-tier-legacy .home-page {
+html.xe-tier-legacy .home-page,
+html.xe-tier-legacy .lcs-cursor {
   -webkit-animation: none !important;
   animation: none !important;
 }
 html.xe-tier-legacy .focusable.is-focused:not(.pc-row):not(.pc-cat-pill):not(.tab-item) {
   box-shadow: 0 0 0 3px #10b981 !important;
+}
+html.xe-tier-legacy .carousel-item.is-focused,
+html.xe-tier-legacy .carousel-item:focus,
+html.xe-tier-legacy .carousel-item.gold.is-focused,
+html.xe-tier-legacy .history-card.is-focused,
+html.xe-tier-legacy .ev-card.is-focused {
+  -webkit-transform: none !important;
+  transform: none !important;
+  box-shadow: 0 0 0 3.5px #10b981 !important;
+}
+html.xe-tier-legacy .pc-is-key.is-focused,
+html.xe-tier-legacy .pc-is-act.is-focused,
+html.xe-tier-legacy .pc-is-back.is-focused,
+html.xe-tier-legacy .lcs-item.is-focused,
+html.xe-tier-legacy .settings-item.is-focused,
+html.xe-tier-legacy .history-tab.is-focused,
+html.xe-tier-legacy .history-manage-btn.is-focused,
+html.xe-tier-legacy .ev-filter-pill.is-focused {
+  -webkit-transform: none !important;
+  transform: none !important;
+  box-shadow: none !important;
+}
+html.xe-tier-legacy .pc-is-key.is-focused,
+html.xe-tier-legacy .pc-is-act.is-focused {
+  background: #059669 !important;
 }
 html.xe-tier-legacy #player-channels,
 html.xe-tier-mid #player-channels {
@@ -7216,12 +7259,13 @@ html.xe-tier-mid .home-sidebar-bg {
   box-shadow: none !important;
 }
 html.xe-tier-legacy .player-info,
-html.xe-tier-legacy .lcs-overlay {
+html.xe-tier-legacy .lcs-overlay,
+html.xe-tier-legacy .lcs-left {
   background: rgba(10, 15, 27, 0.96) !important;
   box-shadow: none !important;
 }
 
-/* Tier Mid-Gen (Tizen 5.0 - 7.5): sin blur sobre video, solo transiciones transform/opacity */
+/* Tier Mid-Gen (Tizen 5.0 - 7.5): sin blur sobre video, solo transiciones transform/opacity, sin sombras difuminadas pesadas */
 html.xe-tier-mid .player-info,
 html.xe-tier-mid .lcs-overlay,
 html.xe-tier-mid .modal,
@@ -7235,37 +7279,82 @@ html.xe-tier-mid .live-row,
 html.xe-tier-mid .pc-row,
 html.xe-tier-mid .pc-cat-pill,
 html.xe-tier-mid .rail-card,
-html.xe-tier-mid .bento {
+html.xe-tier-mid .carousel-item,
+html.xe-tier-mid .bento,
+html.xe-tier-mid .history-card,
+html.xe-tier-mid .ev-card,
+html.xe-tier-mid .settings-item,
+html.xe-tier-mid .pc-is-key,
+html.xe-tier-mid .pc-is-act,
+html.xe-tier-mid .lcs-item {
   -webkit-transition: -webkit-transform 0.12s ease-out, opacity 0.12s ease-out !important;
   transition: transform 0.12s ease-out, opacity 0.12s ease-out !important;
 }
 html.xe-tier-mid .focusable.is-focused:not(.pc-row):not(.pc-cat-pill):not(.tab-item) {
-  box-shadow: 0 0 0 3px #10b981, 0 8px 18px rgba(0, 0, 0, 0.5) !important;
+  box-shadow: 0 0 0 3px #10b981 !important;
+}
+html.xe-tier-mid .carousel-item.is-focused,
+html.xe-tier-mid .carousel-item:focus,
+html.xe-tier-mid .carousel-item.gold.is-focused,
+html.xe-tier-mid .history-card.is-focused,
+html.xe-tier-mid .ev-card.is-focused {
+  box-shadow: 0 0 0 3.5px #10b981 !important;
+}
+html.xe-tier-mid .pc-is-key.is-focused,
+html.xe-tier-mid .pc-is-act.is-focused,
+html.xe-tier-mid .pc-is-back.is-focused,
+html.xe-tier-mid .lcs-item.is-focused {
+  box-shadow: none !important;
+  -webkit-transform: translateZ(0) scale(1.03) !important;
+  transform: translateZ(0) scale(1.03) !important;
+}
+html.xe-tier-mid .pc-is-key.is-focused,
+html.xe-tier-mid .pc-is-act.is-focused {
+  background: #059669 !important;
 }
 
-/* Tier Modern (Tizen 8.0 - 10.0): efectos completos Apple tvOS Dark Glass + contencion de pintado */
+/* Tier Modern (Tizen 8.0 - 10.0): fluido a 60fps sobre video en vivo, sin blur costoso en lista/buscador de canales */
 html.xe-tier-modern .player-channels {
   background: transparent;
 }
 html.xe-tier-modern .pc-panel {
-  background: linear-gradient(90deg, rgba(16, 17, 21, 0.72) 0%, rgba(20, 21, 26, 0.64) 86%, rgba(20, 21, 26, 0.30) 100%);
-  -webkit-backdrop-filter: blur(22px) saturate(135%);
-  backdrop-filter: blur(22px) saturate(135%);
-  -webkit-mask-image: linear-gradient(90deg, #000000 0%, #000000 93%, rgba(0, 0, 0, 0) 100%);
-  mask-image: linear-gradient(90deg, #000000 0%, #000000 93%, rgba(0, 0, 0, 0) 100%);
+  background: linear-gradient(90deg, rgba(12, 15, 22, 0.94) 0%, rgba(16, 20, 29, 0.88) 84%, rgba(16, 20, 29, 0.42) 100%);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  -webkit-mask-image: none;
+  mask-image: none;
 }
 html.xe-tier-modern .live-row,
 html.xe-tier-modern .pc-row,
 html.xe-tier-modern .rail-card,
-html.xe-tier-modern .bento {
+html.xe-tier-modern .carousel-item,
+html.xe-tier-modern .bento,
+html.xe-tier-modern .history-card,
+html.xe-tier-modern .ev-card,
+html.xe-tier-modern .lcs-item {
   contain: layout style paint;
 }
 html.xe-tier-modern .rail-card,
+html.xe-tier-modern .carousel-item,
 html.xe-tier-modern .bento,
 html.xe-tier-modern .live-row,
 html.xe-tier-modern .pc-row,
-html.xe-tier-modern .pc-cat-pill {
-  transition: transform 0.16s cubic-bezier(0.2, 0.9, 0.3, 1), opacity 0.16s ease !important;
+html.xe-tier-modern .pc-cat-pill,
+html.xe-tier-modern .history-card,
+html.xe-tier-modern .ev-card,
+html.xe-tier-modern .pc-is-key,
+html.xe-tier-modern .pc-is-act,
+html.xe-tier-modern .lcs-item {
+  transition: transform 0.14s cubic-bezier(0.2, 0.9, 0.3, 1), opacity 0.14s ease !important;
+}
+html.xe-tier-modern .carousel-item.is-focused,
+html.xe-tier-modern .carousel-item:focus,
+html.xe-tier-modern .carousel-item.gold.is-focused {
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.55), 0 0 0 3.5px #10b981 !important;
+}
+html.xe-tier-modern .pc-is-key.is-focused,
+html.xe-tier-modern .pc-is-act.is-focused {
+  box-shadow: 0 0 0 2px #ffffff !important;
 }
 
 /* =============================================================================

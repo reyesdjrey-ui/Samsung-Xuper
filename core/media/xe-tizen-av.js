@@ -665,7 +665,12 @@
       }
     }
     active=false;playing=false;busy=false;isBuffering=false;initialSeekMs=0;seekAfterBuffer=null;seekTicket++;seekLockUntil=0;seekLockTarget=0;isLive=false;mode='';duration=0;menu=null;
-    if(obj)obj.style.display='none';
+    if(obj){
+      obj.style.left='-9999px';
+      obj.style.top='-9999px';
+      obj.style.width='1px';
+      obj.style.height='1px';
+    }
     if(ui)ui.hidden=true;if(pop)pop.hidden=true;if(toast)toast.hidden=true;
     panel=el('screen-player')||el('player');if(panel){panel.classList.remove('cactus-av-active');panel.classList.remove('cactus-av-live');panel.classList.remove('idle');}
     try{document.documentElement.classList.remove('cactus-av-active');document.documentElement.classList.remove('modal-open');document.body.classList.remove('cactus-av-active');}catch(_){}
@@ -727,6 +732,10 @@
         if(obj.parentNode!==document.body){
           document.body.insertBefore(obj,document.body.firstChild);
         }
+        obj.style.left='0';
+        obj.style.top='0';
+        obj.style.width='100%';
+        obj.style.height='100%';
         obj.style.display='block';
         var spinner=el('vspin');if(spinner)spinner.hidden=false;
         var title=el('cactus-osd-title');if(title)title.textContent=opts.title||'Cactus TV';

@@ -2210,9 +2210,7 @@
     return false;
   }
 
-  try {
-    injectStyles();
-  } catch (_) {}
+  /* Lazy CSS injection: injectStyles() se invoca bajo demanda en ensureRoot(), ensureDrawer() y buildParentalPanel() */
 
   w.XuperVip = {
     open: open,
