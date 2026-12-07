@@ -33,7 +33,7 @@ if (fs.existsSync(manifestPath)) {
 
 const rev = Number(getArg('--rev') || (prevRev + 1));
 const minBaseRev = Number(getArg('--min-base-rev') || 1);
-const version = getArg('--version') || ('V3.1.3-ota' + rev);
+const version = getArg('--version') || 'v3.1.3';
 const notes = getArg('--notes') || ('Actualizacion OTA rev ' + rev);
 const includeStores = args.includes('--include-stores');
 
