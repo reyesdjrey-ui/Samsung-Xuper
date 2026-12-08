@@ -713,8 +713,8 @@
                 if(playing&&onError){
                   var now=Date.now();
                   avLiveStallTimes.push(now);
-                  while(avLiveStallTimes.length&&(now-avLiveStallTimes[0])>25000)avLiveStallTimes.shift();
-                  if(avLiveStallTimes.length>=3){
+                  while(avLiveStallTimes.length&&(now-avLiveStallTimes[0])>30000)avLiveStallTimes.shift();
+                  if(avLiveStallTimes.length>=5){
                     avLiveStallTimes=[];
                     fail('Señal inestable, cambiando a servidor de respaldo');
                   }
@@ -724,6 +724,8 @@
               onbufferingcomplete:function(){if(my===session){if(toast)toast.hidden=true;if(window.__onStreamPlaying)window.__onStreamPlaying();}},
               oncurrentplaytime:function(t){if(my===session){updateProgress(Number(t));if(Number(t)>0&&window.__onStreamPlaying)window.__onStreamPlaying();}},
               onstreamcompleted:function(){if(my===session){playing=false;if(isLive){fail('La señal en vivo se interrumpió');return;}updateActions();showHUD(false);
+                try{var stEnd=state();if(stEnd==='PLAYING'||stEnd==='PAUSED'||stEnd==='READY')av.stop();}catch(_){}
+                try{if(state()!=='NONE')av.close();}catch(_){}
                 if(duration>0&&lastPosition<duration-15000){showToast('La reproducción se interrumpió antes del final. Puedes retomarla.',5000);return;}
                 if(window.CactusProgress)window.CactusProgress.completed();
                 var api=window.CactusPlaybackActions;
@@ -935,11 +937,15 @@
   function setSubtitleTrack(index){
     if(!av||!active)return false;
     try{
+      if(externalCaptions)externalCaptions.select(-1);
+      var st=state();
+      var canControl=(st==='READY'||st==='PLAYING'||st==='PAUSED');
       if(index===-1){
-        av.setSilentSubtitle(true);
+        if(canControl)av.setSilentSubtitle(true);
         currentSubtitle=-1;
         clearCaption();
       }else{
+        if(!canControl)return false;
         av.setSilentSubtitle(true);
         av.setSelectTrack('TEXT',Number(index));
         currentSubtitle=Number(index);

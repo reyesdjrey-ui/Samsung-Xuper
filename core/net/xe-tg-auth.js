@@ -880,6 +880,7 @@
             id: user.id || "",
             name: user.name || user.fullName || "Usuario",
             username: user.username || "",
+            premium: !!user.premium,
             linkedAt: Date.now()
           });
           renderDoneState(user.name || "Usuario");
@@ -1255,9 +1256,50 @@
           id: res.user.id || sess.id,
           name: res.user.name || sess.name,
           username: res.user.username || sess.username,
+          premium: !!res.user.premium,
           linkedAt: sess.linkedAt
         });
       }
+    });
+  }
+
+  function isPremium() {
+    var sess = getSession();
+    return !!(sess && sess.premium === true);
+  }
+
+  function refreshSession(cb) {
+    var sess = getSession();
+    if (!sess || !sess.token) {
+      if (typeof cb === "function") cb(null, { signedIn: false, premium: false, user: null });
+      return;
+    }
+    postApi("/tv/session", {
+      deviceId: getDeviceId(),
+      model: getDeviceModel(),
+      version: getAppVersion(),
+      forceFresh: true
+    }, sess.token, 9000, function (err, res, st) {
+      if (st === 401) {
+        var reason = (res && res.reason) || "Tu sesión de Telegram expiró o esta TV fue desvinculada.";
+        setSession(null);
+        if (typeof cb === "function") cb(new Error(reason), { signedIn: false, premium: false, revoked: true, reason: reason });
+        return;
+      }
+      if (!err && st === 200 && res && res.ok && res.user) {
+        var updated = {
+          token: sess.token,
+          id: res.user.id || sess.id,
+          name: res.user.name || sess.name,
+          username: res.user.username || sess.username,
+          premium: !!res.user.premium,
+          linkedAt: sess.linkedAt
+        };
+        setSession(updated);
+        if (typeof cb === "function") cb(null, { signedIn: true, premium: !!updated.premium, user: updated });
+        return;
+      }
+      if (typeof cb === "function") cb(err || new Error("No se pudo verificar con el servidor"), { signedIn: true, premium: isPremium(), user: sess });
     });
   }
 
@@ -1304,6 +1346,8 @@
     detectTizenTier: detectTizenTier,
     getTizenPlatformVersion: getTizenPlatformVersion,
     isSignedIn: isSignedIn,
+    isPremium: isPremium,
+    refreshSession: refreshSession,
     isActive: function () { return _active; },
     getSession: getSession,
     getToken: getToken,
