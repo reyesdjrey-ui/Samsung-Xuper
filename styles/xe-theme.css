@@ -7079,7 +7079,9 @@ body.cactus-av-active #screen-player.is-mini.is-live-preview .player-frame {
   box-sizing: border-box;
   cursor: pointer;
   outline: none;
-  transition: all 0.15s ease;
+  -webkit-transform: translateZ(0);
+  transform: translateZ(0);
+  transition: transform 0.14s ease, opacity 0.14s ease;
 }
 .lcs-item-num {
   width: 70px;

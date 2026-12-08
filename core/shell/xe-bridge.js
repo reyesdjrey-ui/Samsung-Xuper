@@ -1803,14 +1803,22 @@
       var target = normalizeMenuFamilyKey(chName);
       if (!target || target.length < 3) return [];
       var pool = (w.__xeEpicCache && w.__xeEpicCache.length) ? w.__xeEpicCache : ((w.__EPIC_SPORTS_CHANNELS && w.__EPIC_SPORTS_CHANNELS.slice()) || []);
+      var staticEspnPool = w.__ESPN_CHANNELS || [];
+      var combined = pool.concat(staticEspnPool);
       var out = [];
-      for (var i = 0; i < pool.length; i++) {
-        var ec = pool[i];
+      for (var i = 0; i < combined.length; i++) {
+        var ec = combined[i];
         if (!ec || !ec.url) continue;
         var ek = normalizeMenuFamilyKey(ec.name || '');
         if (!ek) continue;
         if (ek === target || (target === 'espnar' && ek === 'espn') || (target === 'teledeporte' && ek === 'teledeporte')) {
           if (out.indexOf(ec.url) === -1) out.push(ec.url);
+          if (Array.isArray(ec.backupUrls)) {
+            for (var bi = 0; bi < ec.backupUrls.length; bi++) {
+              var bUrl = String(ec.backupUrls[bi] || '').trim();
+              if (bUrl && out.indexOf(bUrl) === -1) out.push(bUrl);
+            }
+          }
         }
       }
       return out;
@@ -2528,7 +2536,7 @@
           var ra = coreEspnRank(a);
           var rb = coreEspnRank(b);
           if (ra !== rb) return ra - rb;
-          return 0;
+          return String((a && a.name) || '').localeCompare(String((b && b.name) || ''));
         });
 
         for (i = 0; i < items.length; i++) {
@@ -3994,6 +4002,11 @@
                   }
                 }
               }
+              var _isLiveEvMeta = !!(menuEntry && menuEntry.isLiveEvent);
+              var _masterFbMeta = (!_isLiveEvMeta && ((menuEntry && menuEntry.masterFallbackCode) || (function () {
+                var m = findMatchingMasterChannel(params.name || (menuEntry && menuEntry.name) || '');
+                return (m && m.channelCode && m.channelCode !== params.channelCode) ? m.channelCode : '';
+              })())) || '';
               w.__xuperCurrentStreamMeta = {
                 url: rUrl,
                 originalUrl: resolved.url,
@@ -4001,7 +4014,9 @@
                 headersByUrl: rWrappedMap,
                 isPulsera: isPulseraResolved,
                 skipAvOnT3Https: false,
-                backupUrls: allResolvedBackups
+                backupUrls: allResolvedBackups,
+                isLiveEvent: _isLiveEvMeta,
+                masterFallbackCode: _masterFbMeta
               };
               w.__xuperCurrentBackupUrls = allResolvedBackups;
               var useHlsFirst = isPulseraResolved || (isTizen3Device() && /^https:\/\//i.test(rUrl) && !!(w.Hls && w.Hls.isSupported()));
