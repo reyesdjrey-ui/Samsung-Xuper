@@ -1,10 +1,10 @@
 {
-  "rev": 124,
-  "version": "v3.1.5",
+  "rev": 125,
+  "version": "v3.1.6",
   "minBaseRev": 1,
-  "bundle": "bundle-124.json",
-  "sha256": "2454ccc1096714d61426ab58bae3981a46e51cfff944e9d6ef4b1b90d29713d4",
-  "sig": "d287beebb8556bed6c9881007831e333",
-  "notes": "v3.1.5: Eventos En Vivo, 1080p optimizado, VIP bajo demanda, lista de canales y navegacion fluida",
-  "updatedAt": "2026-12-07T18:50:18.499Z"
+  "bundle": "bundle-125.json",
+  "sha256": "e0e3848237c186006a903e7c35cacd0e03fb7c94ad121bbbfdff24569a2761df",
+  "sig": "ce2a2a9cf5c220015ddde04fd2039ee4",
+  "notes": "Actualizacion OTA rev 125",
+  "updatedAt": "2026-12-08T21:37:26.333Z"
 }

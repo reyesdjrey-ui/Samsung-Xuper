@@ -820,8 +820,8 @@
                 if(playing&&onError){
                   var now=Date.now();
                   avLiveStallTimes.push(now);
-                  while(avLiveStallTimes.length&&(now-avLiveStallTimes[0])>25000)avLiveStallTimes.shift();
-                  if(avLiveStallTimes.length>=3){
+                  while(avLiveStallTimes.length&&(now-avLiveStallTimes[0])>30000)avLiveStallTimes.shift();
+                  if(avLiveStallTimes.length>=5){
                     avLiveStallTimes=[];
                     fail('Señal inestable, cambiando a servidor de respaldo');
                   }
@@ -1069,11 +1069,15 @@
   function setSubtitleTrack(index){
     if(!av||!active)return false;
     try{
+      if(externalCaptions)externalCaptions.select(-1);
+      var st=state();
+      var canControl=(st==='READY'||st==='PLAYING'||st==='PAUSED');
       if(index===-1){
-        av.setSilentSubtitle(true);
+        if(canControl)av.setSilentSubtitle(true);
         currentSubtitle=-1;
         clearCaption();
       }else{
+        if(!canControl)return false;
         av.setSilentSubtitle(true);
         av.setSelectTrack('TEXT',Number(index));
         currentSubtitle=Number(index);

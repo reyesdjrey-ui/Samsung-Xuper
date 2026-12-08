@@ -468,8 +468,12 @@
 
     if (method === 'mediaInfo') {
       var cid = String(params.contentId || '');
+      var epNum = params.episode ? (Number(params.episode) || 0) : 0;
+      var epKey = epNum > 0 ? (cid + ':ep:' + epNum) : '';
       var cachedAudio = itemAudioCache[cid] || '';
-      var cachedSubs = itemSubtitleCache[cid] || [];
+      var cachedSubs = (epKey && itemSubtitleCache[epKey] && itemSubtitleCache[epKey].length)
+        ? itemSubtitleCache[epKey]
+        : (itemSubtitleCache[cid] || []);
       if (!cachedAudio || !cachedSubs.length) {
         var bd = getBundledDetail(cid);
         if (bd && bd.item) {
@@ -3232,12 +3236,7 @@
           var opt = visibleOpts[oi];
           var optCode = mainCode + '-opt-' + oi;
           var optBackups = [];
-          if (opt.mirror) optBackups.push(opt.mirror);
-          for (var ob = 0; ob < allBackups.length; ob++) {
-            if (allBackups[ob] !== opt.url && optBackups.indexOf(allBackups[ob]) === -1) {
-              optBackups.push(allBackups[ob]);
-            }
-          }
+          if (opt.mirror && opt.mirror !== opt.url) optBackups.push(opt.mirror);
           var rawLbl = String(opt.label || '').trim();
           var isGenericOptLbl = /^opci[oó]n\s*\d*/i.test(rawLbl);
           var isHdTag = /\bhd\b/i.test(rawLbl);
@@ -3256,7 +3255,7 @@
             url: opt.url,
             streamUrl: opt.url,
             backupUrls: optBackups,
-            masterFallbackCode: masterFallbackCode,
+            masterFallbackCode: '',
             isEpicMenu: true,
             isLiveEvent: true
           };
@@ -3276,8 +3275,8 @@
           name: evTitle,
           url: cleanedOpts[0].url,
           streamUrl: cleanedOpts[0].url,
-          backupUrls: allBackups.slice(1),
-          masterFallbackCode: masterFallbackCode,
+          backupUrls: (cleanedOpts[0].mirror && cleanedOpts[0].mirror !== cleanedOpts[0].url) ? [cleanedOpts[0].mirror] : [],
+          masterFallbackCode: '',
           isEpicMenu: true,
           isLiveEvent: true
         };
@@ -3927,9 +3926,10 @@
         var playResolved = function (idx, resolvedCb) {
           if (liveTicket !== w.__xuperLiveResolveTicket) return;
           if (idx >= backupCandidates.length) {
-            var fbCode = menuEntry && menuEntry.masterFallbackCode;
-            var fbCh = (fbCode && channelCache[fbCode]) || findMatchingMasterChannel(params.name || (menuEntry && menuEntry.name) || '');
-            if (!params._xeMasterFallbackTried && fbCh && fbCh.channelCode && fbCh.channelCode !== params.channelCode && Array.isArray(fbCh.liveAddressList) && fbCh.liveAddressList.length) {
+            var isLiveEvEntry = !!(menuEntry && menuEntry.isLiveEvent);
+            var fbCode = !isLiveEvEntry && menuEntry && menuEntry.masterFallbackCode;
+            var fbCh = !isLiveEvEntry ? ((fbCode && channelCache[fbCode]) || findMatchingMasterChannel(params.name || (menuEntry && menuEntry.name) || '')) : null;
+            if (!isLiveEvEntry && !params._xeMasterFallbackTried && fbCh && fbCh.channelCode && fbCh.channelCode !== params.channelCode && Array.isArray(fbCh.liveAddressList) && fbCh.liveAddressList.length) {
               return serviceCall('resolveLive', {
                 channelCode: fbCh.channelCode,
                 name: params.name || fbCh.name || 'Canal en vivo',
@@ -3946,7 +3946,9 @@
               });
             }
             var _isEpicCh = !!(params.isEpic || /^epic/i.test(String(params.channelCode || '')) || /playlatam|perelman/i.test(String(primaryDirect || '')));
-            var _failMsg = _isEpicCh ? 'Señal deportiva no disponible (protegida o sin respuesta)' : 'Canal temporalmente sin señal';
+            var _failMsg = isLiveEvEntry
+              ? 'Esta opción no tiene señal ahora. Prueba otra opción.'
+              : (_isEpicCh ? 'Señal deportiva no disponible (protegida o sin respuesta)' : 'Canal temporalmente sin señal');
             if (resolvedCb) {
               if (w.__onStreamError) w.__onStreamError(_failMsg);
             } else {
@@ -4476,7 +4478,7 @@
           }
 
           var homeTimeout = new Promise(function(_, reject) {
-            setTimeout(function() { reject(new Error('home live timeout')); }, 5000);
+            setTimeout(function() { reject(new Error('home live timeout')); }, 14000);
           });
 
           return Promise.race([homePromise, homeTimeout]).then(function(liveItems) {
@@ -5100,11 +5102,16 @@
                 return callback(new Error(json && json.error || 'No se pudo resolver el enlace de reproducción'), { returnValue: false });
               }
               var rSubs = data.subtitles || [];
-              if (isSeries) {
-                var epSubKey = String(sId) + ':ep:' + (Number(params.episode) || 1);
-                itemSubtitleCache[epSubKey] = rSubs;
-              } else {
-                itemSubtitleCache[String(sId)] = rSubs;
+              if (rSubs.length) {
+                if (isSeries) {
+                  var epSubKey = String(sId) + ':ep:' + (Number(params.episode) || 1);
+                  itemSubtitleCache[epSubKey] = rSubs;
+                  if (!params.seriesContentId || String(sId) !== String(params.seriesContentId)) {
+                    itemSubtitleCache[String(sId)] = rSubs;
+                  }
+                } else {
+                  itemSubtitleCache[String(sId)] = rSubs;
+                }
               }
               var matchResume = (w.__resumeStartTime > 0 && (!w.__resumeTargetId || String(w.__resumeTargetId) === String(sId))) ? w.__resumeStartTime : 0;
               var startPos = params.startTime || params.resume || matchResume;
