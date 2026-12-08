@@ -1,10 +1,10 @@
 {
-  "rev": 41,
-  "version": "3.0.0-ota41",
+  "rev": 42,
+  "version": "3.0.0-ota42",
   "minBaseRev": 1,
-  "bundle": "bundle-41.json",
-  "sha256": "d33ed237814c462ded5f17757960ce8fe5c25d1fb7de20b781d25b6dbd67b844",
-  "sig": "bff88d8f868cf39c5d369b994bc4d6fb",
-  "notes": "Tizen 3.0: incluir xe-vip.js en bundle OTA + prefijos WebKit 538.1",
-  "updatedAt": "2026-12-08T22:03:56.986Z"
+  "bundle": "bundle-42.json",
+  "sha256": "6f9ffaf5593718ed2aebef11e5e83f2af108f0186ab2aa5855b6b9a1b0a80cb8",
+  "sig": "8817d5f3194b6d4db56f60367e68f774",
+  "notes": "Tizen 3.0: normalizacion HTTP de portadas VIP y logos Eventos En Vivo",
+  "updatedAt": "2026-12-08T23:27:37.217Z"
 }

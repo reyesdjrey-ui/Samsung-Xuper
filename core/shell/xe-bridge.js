@@ -2788,6 +2788,7 @@
     function normalizeEpicLogoUrl(u) {
       var s = String(u || '').trim();
       if (!s) return '';
+      if (isTizen3Device()) return '';
       if (/^https?:\/\//i.test(s)) return s;
       if (s.indexOf('//') === 0) return 'https:' + s;
       if (s.charAt(0) === '/') return 'https://epictvparaiphone.top' + s;
@@ -5136,6 +5137,10 @@
               if (!a || !a.contentId) continue;
               var pUrl = a.posterUrl || (a.posterList && a.posterList[0] && a.posterList[0].fileUrl) || '';
               var lUrl = a.landscapeUrl || pUrl;
+              if (typeof normalizePortalImgUrl === 'function') {
+                pUrl = normalizePortalImgUrl(pUrl);
+                lUrl = normalizePortalImgUrl(lUrl);
+              }
               out.push({
                 id: String(a.contentId),
                 contentId: String(a.contentId),
@@ -5183,7 +5188,7 @@
                 channelCode: c.channelCode,
                 index: c.channelNumber || (out.length + 1),
                 name: c.name,
-                logo: c.posterUrl || (c.posterList && c.posterList[0] && c.posterList[0].fileUrl) || '',
+                logo: (typeof normalizePortalImgUrl === 'function') ? normalizePortalImgUrl(c.posterUrl || (c.posterList && c.posterList[0] && c.posterList[0].fileUrl) || '') : (c.posterUrl || (c.posterList && c.posterList[0] && c.posterList[0].fileUrl) || ''),
                 uhd: /fhd|uhd|4k/i.test(c.name || ''),
                 fav: false,
                 now: 'En vivo +18',
