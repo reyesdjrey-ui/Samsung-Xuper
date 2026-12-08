@@ -1603,14 +1603,22 @@
       var target = normalizeMenuFamilyKey(chName);
       if (!target || target.length < 3) return [];
       var pool = (w.__xeEpicCache && w.__xeEpicCache.length) ? w.__xeEpicCache : ((w.__EPIC_SPORTS_CHANNELS && w.__EPIC_SPORTS_CHANNELS.slice()) || []);
+      var staticEspnPool = w.__ESPN_CHANNELS || [];
+      var combined = pool.concat(staticEspnPool);
       var out = [];
-      for (var i = 0; i < pool.length; i++) {
-        var ec = pool[i];
+      for (var i = 0; i < combined.length; i++) {
+        var ec = combined[i];
         if (!ec || !ec.url) continue;
         var ek = normalizeMenuFamilyKey(ec.name || '');
         if (!ek) continue;
         if (ek === target || (target === 'espnar' && ek === 'espn') || (target === 'teledeporte' && ek === 'teledeporte')) {
           if (out.indexOf(ec.url) === -1) out.push(ec.url);
+          if (Array.isArray(ec.backupUrls)) {
+            for (var bi = 0; bi < ec.backupUrls.length; bi++) {
+              var bUrl = String(ec.backupUrls[bi] || '').trim();
+              if (bUrl && out.indexOf(bUrl) === -1) out.push(bUrl);
+            }
+          }
         }
       }
       return out;
@@ -3069,12 +3077,7 @@
           var opt = visibleOpts[oi];
           var optCode = mainCode + '-opt-' + oi;
           var optBackups = [];
-          if (opt.mirror) optBackups.push(opt.mirror);
-          for (var ob = 0; ob < allBackups.length; ob++) {
-            if (allBackups[ob] !== opt.url && optBackups.indexOf(allBackups[ob]) === -1) {
-              optBackups.push(allBackups[ob]);
-            }
-          }
+          if (opt.mirror && opt.mirror !== opt.url) optBackups.push(opt.mirror);
           var rawLbl = String(opt.label || '').trim();
           var isGenericOptLbl = /^opci[oó]n\s*\d*/i.test(rawLbl);
           var isHdTag = /\bhd\b/i.test(rawLbl);
@@ -3093,7 +3096,7 @@
             url: opt.url,
             streamUrl: opt.url,
             backupUrls: optBackups,
-            masterFallbackCode: masterFallbackCode,
+            masterFallbackCode: '',
             isEpicMenu: true,
             isLiveEvent: true
           };
@@ -3113,8 +3116,8 @@
           name: evTitle,
           url: cleanedOpts[0].url,
           streamUrl: cleanedOpts[0].url,
-          backupUrls: allBackups.slice(1),
-          masterFallbackCode: masterFallbackCode,
+          backupUrls: (cleanedOpts[0].mirror && cleanedOpts[0].mirror !== cleanedOpts[0].url) ? [cleanedOpts[0].mirror] : [],
+          masterFallbackCode: '',
           isEpicMenu: true,
           isLiveEvent: true
         };

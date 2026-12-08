@@ -1,10 +1,10 @@
 {
-  "rev": 42,
-  "version": "3.0.0-ota42",
+  "rev": 43,
+  "version": "3.0.0-ota43",
   "minBaseRev": 1,
-  "bundle": "bundle-42.json",
-  "sha256": "6f9ffaf5593718ed2aebef11e5e83f2af108f0186ab2aa5855b6b9a1b0a80cb8",
-  "sig": "8817d5f3194b6d4db56f60367e68f774",
-  "notes": "Tizen 3.0: normalizacion HTTP de portadas VIP y logos Eventos En Vivo",
-  "updatedAt": "2026-12-08T23:27:37.217Z"
+  "bundle": "bundle-43.json",
+  "sha256": "b43b136b77bc04126d40ced5fffdccd2ad431424e3a8a4ec700e91b207cd8e8c",
+  "sig": "6d4149b107e7eae53b2b99da24c176c5",
+  "notes": "Tizen 3.0: sync fixes main v3.1.6-v3.1.7 (catalogo, Eventos sin bloqueos, ESPN backups, AVPlay stall 5/30s)",
+  "updatedAt": "2026-12-08T23:47:23.560Z"
 }

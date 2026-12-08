@@ -713,8 +713,8 @@
                 if(playing&&onError){
                   var now=Date.now();
                   avLiveStallTimes.push(now);
-                  while(avLiveStallTimes.length&&(now-avLiveStallTimes[0])>25000)avLiveStallTimes.shift();
-                  if(avLiveStallTimes.length>=3){
+                  while(avLiveStallTimes.length&&(now-avLiveStallTimes[0])>30000)avLiveStallTimes.shift();
+                  if(avLiveStallTimes.length>=5){
                     avLiveStallTimes=[];
                     fail('Señal inestable, cambiando a servidor de respaldo');
                   }
