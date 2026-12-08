@@ -1,10 +1,10 @@
 {
-  "rev": 39,
-  "version": "3.0.0-ota39",
+  "rev": 40,
+  "version": "3.0.0-ota40",
   "minBaseRev": 1,
-  "bundle": "bundle-39.json",
-  "sha256": "ca4fa63778d85b893e52d88c009e63b9fbd16b259c7c00796bc28bb527bad6ea",
-  "sig": "4dace9b2d329570a9ef24b9780c6f72b",
-  "notes": "Tizen 3.0: Eventos En Vivo, VIP, nueva UI/colores/botones sin preview en vivo",
-  "updatedAt": "2026-12-08T20:46:04.692Z"
+  "bundle": "bundle-40.json",
+  "sha256": "424265f3627bf8b4d1dcc3c9bd8aef8380a785c46fed8abb300a9ebad16260c9",
+  "sig": "63565f102b464269c0672476b4acf49b",
+  "notes": "Tizen 3.0: soporte isPremium y refreshSession en xe-tg-auth para VIP",
+  "updatedAt": "2026-12-08T20:48:21.174Z"
 }
