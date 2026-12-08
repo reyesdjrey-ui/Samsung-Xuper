@@ -1,10 +1,10 @@
 {
-  "rev": 224,
+  "rev": 225,
   "version": "v3.1.3",
   "minBaseRev": 1,
-  "bundle": "bundle-224.json",
-  "sha256": "3c1c0eef01c0f3031374c7ac6392ef1b4c4269c5e918be3a608e2f66162cf918",
-  "sig": "d4fb1d749f5054ff00ff2ea95f38b7b7",
-  "notes": "Optimizacion arranque D-Pad y buscador canales en vivo instantaneo",
-  "updatedAt": "2026-12-08T13:49:56.479Z"
+  "bundle": "bundle-225.json",
+  "sha256": "5715cda98398f83852fa7065c50046d5087a2c3873c6406c386a8012985bb76b",
+  "sig": "903e628ef35014ee1397732d92783bcc",
+  "notes": "Evitar render innecesario de lista al abrir buscador de canales",
+  "updatedAt": "2026-12-08T13:51:58.828Z"
 }
