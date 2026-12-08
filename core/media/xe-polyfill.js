@@ -662,7 +662,8 @@
               if (response.data instanceof ArrayBuffer || response.data instanceof Uint8Array) {
                 response.data = stripPngWrapper(response.data);
               } else if (typeof response.data === 'string' && response.data.indexOf('#EXTM3U') !== -1 &&
-                         response.data.indexOf('#EXT-X-ENDLIST') === -1) {
+                         response.data.indexOf('#EXT-X-ENDLIST') === -1 &&
+                         response.data.indexOf('#EXT-X-STREAM-INF') === -1) {
                 var trackKey = String((context && (context._xeOrigUrl || context.url)) || response.url || '').replace(/([?&])(t|d|s)=[^&]*/gi, '$1');
                 var seqM = /#EXT-X-MEDIA-SEQUENCE:\s*(\d+)/i.exec(response.data);
                 var segLines = response.data.split(/\r?\n/).filter(function(ln) { return ln && ln.charAt(0) !== '#'; });
@@ -670,15 +671,17 @@
                 if (trackKey && (seqM || lastSeg)) {
                   var sigVal = (seqM ? seqM[1] : '') + '|' + lastSeg;
                   var nowMs = Date.now();
+                  var curTicket = Number(_g.__xuperLiveResolveTicket || 0);
                   var prevRec = _frozenSeqMap[trackKey];
-                  if (prevRec && prevRec.sig === sigVal) {
+                  if (prevRec && prevRec.sig === sigVal && prevRec.ticket === curTicket && (nowMs - (prevRec.lastTs || prevRec.firstTs)) <= 15000) {
                     prevRec.hits += 1;
-                    if (prevRec.hits >= 4 && (nowMs - prevRec.firstTs) >= 16000 && typeof callbacks.onError === 'function') {
+                    prevRec.lastTs = nowMs;
+                    if (prevRec.hits >= 7 && (nowMs - prevRec.firstTs) >= 30000 && typeof callbacks.onError === 'function') {
                       delete _frozenSeqMap[trackKey];
                       return callbacks.onError({ code: 503, text: 'Frozen HLS sequence' }, context, null, stats);
                     }
                   } else {
-                    _frozenSeqMap[trackKey] = { sig: sigVal, firstTs: nowMs, hits: 1 };
+                    _frozenSeqMap[trackKey] = { sig: sigVal, firstTs: nowMs, lastTs: nowMs, hits: 1, ticket: curTicket };
                   }
                 }
                 if (/epictvparaiphone\.top|playlatam\.site|\/perelman\//i.test(String(response.url || (context && (context._xeOrigUrl || context.url)) || '')) ||
