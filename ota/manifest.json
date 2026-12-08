@@ -1,10 +1,10 @@
 {
-  "rev": 37,
-  "version": "3.0.0-ota37",
+  "rev": 38,
+  "version": "3.0.0-ota38",
   "minBaseRev": 1,
-  "bundle": "bundle-37.json",
-  "sha256": "e43eb7880b1406834b36ef9547910a407c806bb416d568975a51d4f5be3ab7ab",
-  "sig": "1c7a78705a1baa6b89a7c1aa3e3998b4",
-  "notes": "Actualizacion OTA rev 37",
-  "updatedAt": "2026-12-03T14:47:36.312Z"
+  "bundle": "bundle-38.json",
+  "sha256": "d6c76fe6f95e3ca02a07860655703cebd0c68c6cb6baaf24163b53d5ae1b7bb2",
+  "sig": "8edbbe65e65c1e7ff54038a15ab83355",
+  "notes": "Tizen 3.0: arranque rapido sin preview, buscador instantaneo, fix subtitulos y cierre limpio AVPlay",
+  "updatedAt": "2026-12-08T20:13:05.009Z"
 }
