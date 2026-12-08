@@ -1,10 +1,10 @@
 {
-  "rev": 40,
-  "version": "3.0.0-ota40",
+  "rev": 41,
+  "version": "3.0.0-ota41",
   "minBaseRev": 1,
-  "bundle": "bundle-40.json",
-  "sha256": "424265f3627bf8b4d1dcc3c9bd8aef8380a785c46fed8abb300a9ebad16260c9",
-  "sig": "63565f102b464269c0672476b4acf49b",
-  "notes": "Tizen 3.0: soporte isPremium y refreshSession en xe-tg-auth para VIP",
-  "updatedAt": "2026-12-08T20:48:21.174Z"
+  "bundle": "bundle-41.json",
+  "sha256": "d33ed237814c462ded5f17757960ce8fe5c25d1fb7de20b781d25b6dbd67b844",
+  "sig": "bff88d8f868cf39c5d369b994bc4d6fb",
+  "notes": "Tizen 3.0: incluir xe-vip.js en bundle OTA + prefijos WebKit 538.1",
+  "updatedAt": "2026-12-08T22:03:56.986Z"
 }

@@ -69,7 +69,6 @@ const orderedScripts = [
   'store/xe-runtime-cfg.js',
   'core/shell/xe-bridge.js',
   'core/shell/xe-vip.js',
-  'core/shell/xe-vip.js',
   'core/shell/xe-controller.js'
 ];
 
@@ -104,6 +103,7 @@ const coreMedia = [
 ];
 const shellFiles = [
   'core/shell/xe-bridge.js',
+  'core/shell/xe-vip.js',
   'core/shell/xe-controller.js',
   'store/xe-live-index.js',
   'store/xe-runtime-cfg.js'
