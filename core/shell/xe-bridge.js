@@ -2777,6 +2777,429 @@
       return Promise.reject(new Error('Candidato no soportado en legacy'));
     }
 
+    function getLimaDateStr(ms) {
+      var d = new Date((ms || Date.now()) - 5 * 3600000);
+      var y = d.getUTCFullYear();
+      var m = d.getUTCMonth() + 1;
+      var day = d.getUTCDate();
+      return y + '-' + (m < 10 ? '0' + m : m) + '-' + (day < 10 ? '0' + day : day);
+    }
+
+    function normalizeEpicLogoUrl(u) {
+      var s = String(u || '').trim();
+      if (!s) return '';
+      if (/^https?:\/\//i.test(s)) return s;
+      if (s.indexOf('//') === 0) return 'https:' + s;
+      if (s.charAt(0) === '/') return 'https://epictvparaiphone.top' + s;
+      return 'https://epictvparaiphone.top/' + s;
+    }
+
+    function isBlockedEventUrl(u) {
+      var s = String(u || '').trim();
+      if (!s || !/^https?:\/\//i.test(s)) return true;
+      return /\.mpd(\?|#|$)|\/drm\/|cenc|tvf90\.com|tv-90\.com|youtube\.com|youtu\.be|dlive\.sx/i.test(s);
+    }
+
+    function isPlayableDirectEventUrl(u) {
+      var s = String(u || '').trim();
+      if (!s || isBlockedEventUrl(s)) return false;
+      if (/\/perelman\/[^/?#]+/i.test(s)) return true;
+      if (/\.m3u8(\?|#|$)|\/playlist\.m3u8|\/index\.m3u8|\/manifest\.m3u8|\.(ts|mp4)(\?|#|$)/i.test(s)) return true;
+      return false;
+    }
+
+    function extractChannelHintFromEventUrl(rawUrl) {
+      var u = String(rawUrl || '').trim();
+      if (!u) return '';
+      if (/[?&]r=[^&]+/i.test(u)) {
+        var dec = decodeBase64ParamUrl(u);
+        if (dec) u = dec;
+      }
+      var m = /[?&](?:stream|canal|ch|channel)=([a-z0-9_-]{3,40})/i.exec(u);
+      var slug = m ? m[1] : '';
+      if (!slug) {
+        var m2 = /\/([a-z0-9_-]{3,40})\.(?:php|html?)(\?|#|$)/i.exec(u);
+        if (m2) slug = m2[1];
+      }
+      if (!slug || /^(?:canal\d+|eventos?|global\d*|index|player|embed\d*|capodeportes\d*)$/i.test(slug)) return '';
+      return slug.replace(/hd$/i, '').replace(/[_-]+/g, ' ').trim();
+    }
+
+    function normalizePerelmanWithMirror(rawUrl) {
+      var u = String(rawUrl || '').trim();
+      if (!/\/perelman\/[^/?#]+/i.test(u)) return { primary: u, mirror: '' };
+      if (/^https?:\/\/epictvparaiphone\.top/i.test(u)) {
+        u = u.replace(/^https?:\/\/epictvparaiphone\.top/i, 'https://playlatam.site');
+      } else if (u.charAt(0) === '/') {
+        u = 'https://playlatam.site' + u;
+      }
+      var qPos = u.indexOf('?');
+      var basePart = qPos >= 0 ? u.slice(0, qPos) : u;
+      var qPart = qPos >= 0 ? u.slice(qPos) : '';
+      if (!/\.m3u8$/i.test(basePart)) basePart += '.m3u8';
+      var primary = basePart + qPart;
+      var slugM = /\/perelman\/([^/?#]+?)(?:\.m3u8)?(?:\?|#|$)/i.exec(basePart);
+      var mirror = (slugM && slugM[1]) ? ('https://api.entrada-sur.workers.dev/perelman/' + slugM[1] + '.m3u8') : '';
+      return { primary: primary, mirror: mirror };
+    }
+
+    function eventSignalPriority(u, isPropia, label) {
+      var s = String(u || '').toLowerCase();
+      var lbl = String(label || '').toLowerCase();
+      if (isPropia || /\/perelman\//i.test(s)) return 0;
+      if (/streamtp|instreams|104game|streamec\.st|streame\./i.test(s) || /streamtp|instreams|streame/i.test(lbl)) return 1;
+      if (/latam|ksdjugfssddeports|ksd/i.test(s) || /latam|ksd/i.test(lbl)) return 2;
+      if (/la18|bix/i.test(s) || /la18|bix/i.test(lbl)) return 3;
+      if (/zohan|pirlotv/i.test(s) || /zohan|pirlo/i.test(lbl)) return 4;
+      return 5;
+    }
+
+    function parseEventStartSec(ev, payloadDate) {
+      var ta = Number(ev && ev.t_ahora);
+      if (isFinite(ta) && ta > 1000000000) return Math.floor(ta);
+      var dt = String((ev && ev.date) || payloadDate || getLimaDateStr(Date.now())).trim();
+      var hr = String((ev && ev.hour) || '00:00').trim();
+      if (/^\d{1,2}:\d{2}$/.test(hr)) {
+        if (hr.length === 4) hr = '0' + hr;
+        var parsed = Date.parse(dt + 'T' + hr + ':00-05:00');
+        if (isFinite(parsed) && parsed > 0) return Math.floor(parsed / 1000);
+      }
+      return 0;
+    }
+
+    function parseEpicLiveEventsPayload(menuPayload, fetchedAtMs) {
+      var nowMs = fetchedAtMs || Date.now();
+      var nowSec = Math.floor(nowMs / 1000);
+      var payloadDate = String((menuPayload && menuPayload.date) || getLimaDateStr(nowMs));
+      var capturedEpoch = Number((menuPayload && (menuPayload.captured_epoch || menuPayload.capturedEpoch)) || 0);
+      if (!isFinite(capturedEpoch) || capturedEpoch <= 0) capturedEpoch = nowSec;
+      var rawEvents = (menuPayload && (Array.isArray(menuPayload.events) ? menuPayload.events : (Array.isArray(menuPayload.eventos) ? menuPayload.eventos : []))) || [];
+      var out = [];
+
+      for (var i = 0; i < rawEvents.length; i++) {
+        var ev = rawEvents[i];
+        if (!ev || typeof ev !== 'object') continue;
+        if (ev.ended === true || ev.oculto === true) continue;
+        var senalSt = String(ev.senal || '').toLowerCase().trim();
+        if (senalSt === 'rota' || senalSt === 'sin_link') continue;
+        if (String(ev.suspendido || '').trim() !== '') continue;
+
+        var startSec = parseEventStartSec(ev, payloadDate);
+        var tJugado = Number(ev.t_jugado || 0);
+        if (isFinite(tJugado) && tJugado > 0 && nowSec >= tJugado) continue;
+        if (!(isFinite(tJugado) && tJugado > 0) && startSec > 0) {
+          var elapsedSec = nowSec - startSec;
+          if (ev.status !== 'live' && elapsedSec >= 150 * 60) continue;
+          if (elapsedSec >= 210 * 60) continue;
+        }
+
+        var rawSignals = [];
+        var cocinas = Array.isArray(ev.cocinas) ? ev.cocinas : [];
+        for (var ci = 0; ci < cocinas.length; ci++) {
+          var coc = cocinas[ci];
+          if (!coc) continue;
+          if (Array.isArray(coc.canales)) {
+            for (var xi = 0; xi < coc.canales.length; xi++) {
+              var chIt = coc.canales[xi];
+              if (!chIt) continue;
+              rawSignals.push({
+                url: typeof chIt === 'string' ? chIt : (chIt.url || chIt.link || chIt.stream || ''),
+                propia: !!(coc.propia === true || chIt.propia === true || /perelman/i.test(String(coc.fuente || ''))),
+                label: String((chIt && (chIt.publico || chIt.name || chIt.canal || chIt.label)) || coc.fuente || '').trim(),
+                fuente: String(coc.fuente || (chIt && chIt.marca) || '').trim()
+              });
+            }
+          } else {
+            rawSignals.push({
+              url: typeof coc === 'string' ? coc : (coc.url || coc.link || coc.stream || ''),
+              propia: !!(coc && coc.propia === true),
+              label: String((coc && (coc.publico || coc.name || coc.canal || coc.fuente || coc.label)) || '').trim(),
+              fuente: String((coc && coc.fuente) || '').trim()
+            });
+          }
+        }
+        // Igual que Epic+ Android (h5.f.f0): si ev.cocinas ya trae señales, NO duplicar
+        // con channels/channels_alt/channels_sky (solo usar como respaldo si cocinas viene vacío).
+        if (!rawSignals.length) {
+          var extraArrNames = ['channels', 'channels_alt', 'channels_sky'];
+          for (var ea = 0; ea < extraArrNames.length; ea++) {
+            var arrE = Array.isArray(ev[extraArrNames[ea]]) ? ev[extraArrNames[ea]] : [];
+            for (var hi = 0; hi < arrE.length; hi++) {
+              var hObj = arrE[hi];
+              if (!hObj) continue;
+              rawSignals.push({
+                url: typeof hObj === 'string' ? hObj : (hObj.url || hObj.link || hObj.stream || ''),
+                propia: !!(hObj && hObj.propia === true),
+                label: String((hObj && (hObj.publico || hObj.name || hObj.canal || hObj.label)) || '').trim(),
+                fuente: String((hObj && (hObj.marca || hObj.fuente)) || '').trim()
+              });
+            }
+          }
+        }
+
+        var cleanedOpts = [];
+        var seenUrls = {};
+        var hasPerelman = false;
+        var matchedChannelHint = '';
+        var masterFallbackCode = '';
+
+        function pushCleanOpt(rawUrl, isPropia, lbl) {
+          var u = String(rawUrl || '').trim();
+          if (!u) return;
+          if (u.charAt(0) === '/' && /\/perelman\//i.test(u)) {
+            u = 'https://playlatam.site' + u;
+          }
+          if (/[?&]r=[^&]+/i.test(u)) {
+            var dec = decodeBase64ParamUrl(u);
+            if (!dec || isBlockedEventUrl(dec)) return;
+            u = dec;
+          }
+          if (isBlockedEventUrl(u)) return;
+          var norm = normalizePerelmanWithMirror(u);
+          var finalUrl = norm.primary;
+          if (isBlockedEventUrl(finalUrl)) return;
+          if (seenUrls[finalUrl]) return;
+          seenUrls[finalUrl] = true;
+          var isPer = isPropia || /\/perelman\//i.test(finalUrl);
+          if (isPer) hasPerelman = true;
+          var prio = eventSignalPriority(finalUrl, isPer, lbl);
+          cleanedOpts.push({
+            url: finalUrl,
+            mirror: norm.mirror || '',
+            propia: isPer,
+            prio: prio,
+            label: String(lbl || '').trim()
+          });
+        }
+
+        var channelHints = [];
+        function addChHint(h) {
+          var sH = String(h || '').trim();
+          if (!sH) return;
+          if (channelHints.indexOf(sH) === -1) channelHints.push(sH);
+        }
+
+        for (var si = 0; si < rawSignals.length; si++) {
+          var sig = rawSignals[si];
+          if (sig.label && /espn|tnt\s*sports|dsports|win\s*sports|l1\s*max|liga\s*1\s*max|fox\s*sports|fox\s*deportes|tyc\s*sports|tudn|gol\s*per[uú]|movistar|dazn|bein|vtv|directv|sportv|premiere|vix|disney|star\+|teleamazonas|laliga|hypermotion/i.test(sig.label)) {
+            if (!matchedChannelHint) matchedChannelHint = sig.label;
+            addChHint(sig.label);
+          }
+          var urlHint = extractChannelHintFromEventUrl(sig.url);
+          if (urlHint && /espn|tnt|dsports|win|fox|tyc|tudn|gol|movistar|dazn|bein|vtv|directv|sportv|premiere|vix|laliga|hypermotion|teleamazonas/i.test(urlHint)) {
+            if (!matchedChannelHint) matchedChannelHint = urlHint;
+            addChHint(urlHint);
+          }
+          pushCleanOpt(sig.url, sig.propia, sig.label);
+        }
+
+        for (var hi2 = 0; hi2 < channelHints.length; hi2++) {
+          var chH = channelHints[hi2];
+          try {
+            if (!masterFallbackCode && typeof findMatchingMasterChannel === 'function') {
+              var mCh = findMatchingMasterChannel(chH);
+              if (mCh && mCh.channelCode) masterFallbackCode = mCh.channelCode;
+            }
+            if (!hasPerelman && typeof findMatchingEpicUrls === 'function') {
+              var injUrls = findMatchingEpicUrls(chH) || [];
+              for (var ji = 0; ji < injUrls.length && ji < 2; ji++) {
+                pushCleanOpt(injUrls[ji], true, chH);
+              }
+            }
+          } catch (_) {}
+        }
+
+        if (!cleanedOpts.length) continue;
+        cleanedOpts.sort(function (a, b) {
+          if (a.prio !== b.prio) return a.prio - b.prio;
+          return 0;
+        });
+
+        // Deduplicar opciones redundantes del mismo canal/fuente y limitar a máximo 5 botones visibles
+        // (el resto de URLs quedan guardadas en allBackups para respaldo automático silencioso).
+        var dedupOpts = [];
+        var seenOptKey = {};
+        for (var di = 0; di < cleanedOpts.length; di++) {
+          var candO = cleanedOpts[di];
+          var hostM = /^https?:\/\/([^\/]+)/i.exec(candO.url);
+          var hostK = hostM ? hostM[1].toLowerCase() : '';
+          var lblK = String(candO.label || '').toLowerCase().replace(/\bopci[oó]n\s*\d+\b/g, '').replace(/[^a-z0-9]/g, '');
+          var dKey = (candO.propia ? 'p:' : ('e:' + hostK + ':')) + (lblK || ('idx' + di));
+          if (lblK && seenOptKey[dKey]) continue;
+          seenOptKey[dKey] = true;
+          dedupOpts.push(candO);
+        }
+        var visibleOpts = dedupOpts.slice(0, 5);
+
+        var evId = String(ev.id || ev.event_id || (payloadDate + '_' + i)).replace(/[^a-zA-Z0-9_-]/g, '_');
+        var evTitle = String(ev.description || ev.titulo || ev.title || ev.name || '').trim();
+        var homeTeam = String(ev.local || ev.home || ev.equipo_local || '').trim();
+        var awayTeam = String(ev.visitante || ev.away || ev.equipo_visitante || '').trim();
+        if (!homeTeam && !awayTeam && evTitle) {
+          var cleanT = evTitle.replace(/^[^:]{2,36}:\s+/, '');
+          var vsParts = cleanT.split(/\s+(?:vs\.?|v\.?|[-–])\s+/i);
+          if (vsParts.length >= 2) {
+            homeTeam = vsParts[0].trim();
+            awayTeam = vsParts.slice(1).join(' - ').trim();
+          }
+        }
+        if (!evTitle) evTitle = (homeTeam && awayTeam) ? (homeTeam + ' vs ' + awayTeam) : (homeTeam || awayTeam || 'Evento en vivo');
+        var rawSport = ev.deporte || ev.sport || '';
+        var sportName = (rawSport && typeof rawSport === 'object')
+          ? String(rawSport.nombre || rawSport.name || rawSport.label || rawSport.clave || 'Otros').trim()
+          : String(rawSport || 'Otros').trim();
+        if (!sportName) sportName = 'Otros';
+        var rawLiga = ev.liga || (ev.filtro_liga && typeof ev.filtro_liga === 'object' ? (ev.filtro_liga.nombre || ev.filtro_liga.name) : '') || ev.league || ev.torneo || '';
+        var leagueName = String(rawLiga || '').trim();
+        if (!leagueName && ev.description && ev.description.indexOf(':') > 0 && ev.description.indexOf(':') < 38) {
+          leagueName = ev.description.slice(0, ev.description.indexOf(':')).trim();
+        }
+        var countryName = String(ev.pais_es || ev.pais || ev.country || '').trim();
+
+        var allBackups = [];
+        for (var bi = 0; bi < cleanedOpts.length; bi++) {
+          if (allBackups.indexOf(cleanedOpts[bi].url) === -1) allBackups.push(cleanedOpts[bi].url);
+          if (cleanedOpts[bi].mirror && allBackups.indexOf(cleanedOpts[bi].mirror) === -1) allBackups.push(cleanedOpts[bi].mirror);
+        }
+
+        var mainCode = 'epicm-ev-' + evId;
+        var optionsOut = [];
+        for (var oi = 0; oi < visibleOpts.length; oi++) {
+          var opt = visibleOpts[oi];
+          var optCode = mainCode + '-opt-' + oi;
+          var optBackups = [];
+          if (opt.mirror) optBackups.push(opt.mirror);
+          for (var ob = 0; ob < allBackups.length; ob++) {
+            if (allBackups[ob] !== opt.url && optBackups.indexOf(allBackups[ob]) === -1) {
+              optBackups.push(allBackups[ob]);
+            }
+          }
+          var rawLbl = String(opt.label || '').trim();
+          var isGenericOptLbl = /^opci[oó]n\s*\d*/i.test(rawLbl);
+          var isHdTag = /\bhd\b/i.test(rawLbl);
+          var shortLbl = '';
+          if (rawLbl && !isGenericOptLbl) {
+            shortLbl = rawLbl.slice(0, 14);
+          } else if (opt.propia) {
+            shortLbl = 'HD';
+          } else if (isHdTag) {
+            shortLbl = 'HD';
+          }
+          var optTitle = 'Opción ' + (oi + 1) + (shortLbl ? (' · ' + shortLbl) : '');
+          epicMenuByCode[optCode] = {
+            channelCode: optCode,
+            name: evTitle + ' (' + optTitle + ')',
+            url: opt.url,
+            streamUrl: opt.url,
+            backupUrls: optBackups,
+            masterFallbackCode: masterFallbackCode,
+            isEpicMenu: true,
+            isLiveEvent: true
+          };
+          optionsOut.push({
+            index: oi,
+            channelCode: optCode,
+            label: 'Opción ' + (oi + 1),
+            hint: shortLbl,
+            propia: opt.propia,
+            url: opt.url,
+            backupUrls: optBackups
+          });
+        }
+
+        epicMenuByCode[mainCode] = {
+          channelCode: mainCode,
+          name: evTitle,
+          url: cleanedOpts[0].url,
+          streamUrl: cleanedOpts[0].url,
+          backupUrls: allBackups.slice(1),
+          masterFallbackCode: masterFallbackCode,
+          isEpicMenu: true,
+          isLiveEvent: true
+        };
+
+        out.push({
+          id: evId,
+          channelCode: mainCode,
+          title: evTitle,
+          home: homeTeam,
+          away: awayTeam,
+          homeLogo: normalizeEpicLogoUrl(ev.escudo_local || ev.logo_local || ''),
+          awayLogo: normalizeEpicLogoUrl(ev.escudo_visitante || ev.logo_visitante || ''),
+          league: leagueName,
+          country: countryName,
+          sport: sportName,
+          status: String(ev.status || '').toLowerCase().trim(),
+          minute: (ev.minute !== undefined && ev.minute !== null && ev.minute !== '') ? Number(ev.minute) : null,
+          phase: String(ev.phase || ev.tiempo || ev.period || '').trim(),
+          scoreHome: (ev.goles_local !== undefined && ev.goles_local !== null) ? String(ev.goles_local) : ((ev.score_local !== undefined && ev.score_local !== null) ? String(ev.score_local) : ''),
+          scoreAway: (ev.goles_visitante !== undefined && ev.goles_visitante !== null) ? String(ev.goles_visitante) : ((ev.score_visitante !== undefined && ev.score_visitante !== null) ? String(ev.score_visitante) : ''),
+          hour: String(ev.hour || '').trim(),
+          date: String(ev.date || payloadDate).trim(),
+          startSec: startSec,
+          tJugado: (isFinite(tJugado) && tJugado > 0) ? Math.floor(tJugado) : 0,
+          destacado: !!(ev.destacado === true || ev.destacado === 1 || ev.featured === true),
+          hasPerelman: hasPerelman,
+          orden: isFinite(Number(ev.orden)) ? Number(ev.orden) : 9999,
+          options: optionsOut
+        });
+      }
+
+      return {
+        ok: true,
+        date: payloadDate,
+        limaDate: getLimaDateStr(nowMs),
+        capturedEpoch: capturedEpoch,
+        fetchedAt: nowMs,
+        events: out
+      };
+    }
+
+    function fetchEpicLiveEvents(opts) {
+      opts = opts || {};
+      var force = !!opts.force;
+      var now = Date.now();
+      var curLima = getLimaDateStr(now);
+      var lastTs = Number(w.__xeEpicMenuHandshakeTs || 0);
+      var lastPayload = w.__xeEpicLastMenuPayload || null;
+      var ageMs = now - lastTs;
+      var lastLima = lastPayload ? getLimaDateStr(lastTs || now) : '';
+      var sameDay = !!(lastPayload && lastLima === curLima);
+
+      if (!force && lastPayload && sameDay && ageMs < 240000) {
+        return Promise.resolve(parseEpicLiveEventsPayload(lastPayload, lastTs));
+      }
+
+      var doFetch = function () {
+        if (w.__xeEpicLiveEventsInFlight) return w.__xeEpicLiveEventsInFlight;
+        w.__xeEpicLiveEventsInFlight = ensureEpicUserAgent().then(function () {
+          return ensureEpicCred(false);
+        }).then(function () {
+          var hdrs = getEpicAccessHeaders({ 'Accept': 'application/json' }, { includeActiveAp: true });
+          return epicFetch(buildEpicMenuUrl(), 'GET', hdrs, 7500);
+        }).then(function (menuPayload) {
+          w.__xeEpicLiveEventsInFlight = null;
+          if (menuPayload && typeof menuPayload === 'object') {
+            w.__xeEpicLastMenuPayload = menuPayload;
+            w.__xeEpicMenuHandshakeTs = Date.now();
+            if (typeof registerDynamicMirrorsFromPayload === 'function') registerDynamicMirrorsFromPayload(menuPayload);
+            return parseEpicLiveEventsPayload(menuPayload, w.__xeEpicMenuHandshakeTs);
+          }
+          throw new Error('Cartelera /menu vacía');
+        }).catch(function (err) {
+          w.__xeEpicLiveEventsInFlight = null;
+          if (lastPayload && sameDay && ageMs <= 600000) {
+            return parseEpicLiveEventsPayload(lastPayload, lastTs);
+          }
+          throw err;
+        });
+        return w.__xeEpicLiveEventsInFlight;
+      };
+
+      return doFetch();
+    }
+
+
     w.XuperEpicSports = {
       getPulseraToken: fetchEpicTokenFresh,
       getCachedToken: getEpicTokenCached,
@@ -2790,6 +3213,7 @@
       resolveCandidate: resolveEpicMenuCandidate,
       fetchChannels: fetchEpicSportsChannels,
       fetchMenuChannels: fetchEpicMenuChannels,
+      fetchLiveEvents: fetchEpicLiveEvents,
       fetch247Channels: fetchEpic247Channels,
       fetchPortalChannels: fetchPortalCanales,
       fetchEspnChannels: fetchUnifiedEspnChannels,
@@ -3010,6 +3434,7 @@
       });
       return true;
     }
+
 
     if (method === 'liveChannels' && params && (params.columnId === 'espn' || params.columnId === 'ESPN' || params.isEspn)) {
       fetchUnifiedEspnChannels().then(function (channels) {
@@ -4667,6 +5092,114 @@
             callback(err, { returnValue: false, errorText: String(err && err.message || err) });
           });
         }
+
+        if (method === 'vipAdultCategories') {
+          if (w.__vipAdultCatsCache && (Date.now() - (w.__vipAdultCatsTs || 0)) < 3600000) {
+            return callback(null, { returnValue: true, categories: w.__vipAdultCatsCache });
+          }
+          return client.catalog.getColumnContents('masnew_adult', 1, 100).then(function (col) {
+            var kids = (col && col.childColumnList) || [];
+            var cats = [];
+            for (var i = 0; i < kids.length; i++) {
+              if (!kids[i] || !kids[i].id) continue;
+              cats.push({
+                id: Number(kids[i].id),
+                code: kids[i].code || '',
+                name: kids[i].name || kids[i].alias || ('Cat ' + kids[i].id)
+              });
+            }
+            w.__vipAdultCatsCache = cats;
+            w.__vipAdultCatsTs = Date.now();
+            callback(null, { returnValue: true, categories: cats });
+          }).catch(function (err) {
+            callback(err, { returnValue: false, errorText: String(err && err.message || err) });
+          });
+        }
+
+        if (method === 'vipAdultShelf') {
+          var colIdVip = Number((params && params.columnId) || 76302);
+          var pgNumVip = Math.max(1, Number((params && params.pageNum) || 1));
+          var pgSizeVip = Math.max(12, Math.min(48, Number((params && params.pageSize) || 30)));
+          return client.api.call(w.XuperConfig.EP.getShelveData, client.catalog._base({
+            columnId: colIdVip,
+            columnType: '2',
+            pageNum: pgNumVip,
+            pageSize: pgSizeVip,
+            encryptVersion: 0
+          })).then(function (res) {
+            var data = (res && res.data) || {};
+            var list = data.assetList || [];
+            var total = Number(data.assetListTotalSize || list.length || 0);
+            var out = [];
+            for (var i = 0; i < list.length; i++) {
+              var a = list[i];
+              if (!a || !a.contentId) continue;
+              var pUrl = a.posterUrl || (a.posterList && a.posterList[0] && a.posterList[0].fileUrl) || '';
+              var lUrl = a.landscapeUrl || pUrl;
+              out.push({
+                id: String(a.contentId),
+                contentId: String(a.contentId),
+                title: a.name || a.title || 'Sin título',
+                poster: pUrl,
+                landscape: lUrl,
+                backdrop: lUrl,
+                score: a.score || '',
+                year: a.releaseTime || a.year || '',
+                duration: a.duration || '',
+                genres: [],
+                kind: 'pelicula',
+                type: '1',
+                audience: 'adult',
+                portal: true,
+                _portal: true
+              });
+            }
+            callback(null, {
+              returnValue: true,
+              columnId: colIdVip,
+              pageNum: pgNumVip,
+              totalSize: total,
+              hasMore: (pgNumVip * pgSizeVip) < total && list.length > 0,
+              items: out
+            });
+          }).catch(function (err) {
+            callback(err, { returnValue: false, errorText: String(err && err.message || err) });
+          });
+        }
+
+        if (method === 'vipAdultLive') {
+          return fetchAllLiveColumnPages(client, 76208).then(function (list) {
+            var out = [];
+            var seen = {};
+            for (var i = 0; i < (list || []).length; i++) {
+              var c = list[i];
+              if (!c || !Array.isArray(c.liveAddressList) || !c.liveAddressList.length) continue;
+              if (c.channelCode && seen[c.channelCode]) continue;
+              if (c.channelCode) {
+                seen[c.channelCode] = true;
+                channelCache[c.channelCode] = c;
+              }
+              out.push({
+                channelCode: c.channelCode,
+                index: c.channelNumber || (out.length + 1),
+                name: c.name,
+                logo: c.posterUrl || (c.posterList && c.posterList[0] && c.posterList[0].fileUrl) || '',
+                uhd: /fhd|uhd|4k/i.test(c.name || ''),
+                fav: false,
+                now: 'En vivo +18',
+                next: '',
+                time: '',
+                audience: 'adult',
+                liveAddressList: c.liveAddressList,
+                _hasValidLic: isLicenseValid(c.liveAddressList)
+              });
+            }
+            callback(null, { returnValue: true, channels: out });
+          }).catch(function (err) {
+            callback(err, { returnValue: false, errorText: String(err && err.message || err) });
+          });
+        }
+
 
         callback(new Error('Método desconocido: ' + method), { returnValue: false });
       }).catch(function (err) {

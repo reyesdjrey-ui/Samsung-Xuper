@@ -1,10 +1,10 @@
 {
-  "rev": 38,
-  "version": "3.0.0-ota38",
+  "rev": 39,
+  "version": "3.0.0-ota39",
   "minBaseRev": 1,
-  "bundle": "bundle-38.json",
-  "sha256": "d6c76fe6f95e3ca02a07860655703cebd0c68c6cb6baaf24163b53d5ae1b7bb2",
-  "sig": "8edbbe65e65c1e7ff54038a15ab83355",
-  "notes": "Tizen 3.0: arranque rapido sin preview, buscador instantaneo, fix subtitulos y cierre limpio AVPlay",
-  "updatedAt": "2026-12-08T20:13:05.009Z"
+  "bundle": "bundle-39.json",
+  "sha256": "ca4fa63778d85b893e52d88c009e63b9fbd16b259c7c00796bc28bb527bad6ea",
+  "sig": "4dace9b2d329570a9ef24b9780c6f72b",
+  "notes": "Tizen 3.0: Eventos En Vivo, VIP, nueva UI/colores/botones sin preview en vivo",
+  "updatedAt": "2026-12-08T20:46:04.692Z"
 }
