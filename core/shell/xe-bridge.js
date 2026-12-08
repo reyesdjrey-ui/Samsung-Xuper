@@ -4480,7 +4480,7 @@
           }
 
           var homeTimeout = new Promise(function(_, reject) {
-            setTimeout(function() { reject(new Error('home live timeout')); }, 5000);
+            setTimeout(function() { reject(new Error('home live timeout')); }, 14000);
           });
 
           return Promise.race([homePromise, homeTimeout]).then(function(liveItems) {
