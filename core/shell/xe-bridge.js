@@ -468,8 +468,12 @@
 
     if (method === 'mediaInfo') {
       var cid = String(params.contentId || '');
+      var epNum = params.episode ? (Number(params.episode) || 0) : 0;
+      var epKey = epNum > 0 ? (cid + ':ep:' + epNum) : '';
       var cachedAudio = itemAudioCache[cid] || '';
-      var cachedSubs = itemSubtitleCache[cid] || [];
+      var cachedSubs = (epKey && itemSubtitleCache[epKey] && itemSubtitleCache[epKey].length)
+        ? itemSubtitleCache[epKey]
+        : (itemSubtitleCache[cid] || []);
       if (!cachedAudio || !cachedSubs.length) {
         var bd = getBundledDetail(cid);
         if (bd && bd.item) {
@@ -5100,11 +5104,16 @@
                 return callback(new Error(json && json.error || 'No se pudo resolver el enlace de reproducción'), { returnValue: false });
               }
               var rSubs = data.subtitles || [];
-              if (isSeries) {
-                var epSubKey = String(sId) + ':ep:' + (Number(params.episode) || 1);
-                itemSubtitleCache[epSubKey] = rSubs;
-              } else {
-                itemSubtitleCache[String(sId)] = rSubs;
+              if (rSubs.length) {
+                if (isSeries) {
+                  var epSubKey = String(sId) + ':ep:' + (Number(params.episode) || 1);
+                  itemSubtitleCache[epSubKey] = rSubs;
+                  if (!params.seriesContentId || String(sId) !== String(params.seriesContentId)) {
+                    itemSubtitleCache[String(sId)] = rSubs;
+                  }
+                } else {
+                  itemSubtitleCache[String(sId)] = rSubs;
+                }
               }
               var matchResume = (w.__resumeStartTime > 0 && (!w.__resumeTargetId || String(w.__resumeTargetId) === String(sId))) ? w.__resumeStartTime : 0;
               var startPos = params.startTime || params.resume || matchResume;

@@ -1069,11 +1069,15 @@
   function setSubtitleTrack(index){
     if(!av||!active)return false;
     try{
+      if(externalCaptions)externalCaptions.select(-1);
+      var st=state();
+      var canControl=(st==='READY'||st==='PLAYING'||st==='PAUSED');
       if(index===-1){
-        av.setSilentSubtitle(true);
+        if(canControl)av.setSilentSubtitle(true);
         currentSubtitle=-1;
         clearCaption();
       }else{
+        if(!canControl)return false;
         av.setSilentSubtitle(true);
         av.setSelectTrack('TEXT',Number(index));
         currentSubtitle=Number(index);
