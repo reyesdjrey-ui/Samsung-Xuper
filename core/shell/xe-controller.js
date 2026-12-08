@@ -1711,32 +1711,54 @@ function showPlayerToast(msg){
   },2200);
 }
 
+var __favCache=null,__favLookupCache=null,__favVersion=0;
+function rebuildFavLookup(arr){
+  var codes={},ids={},names={};
+  for(var i=0;i<arr.length;i++){
+    var f=arr[i];
+    if(!f)continue;
+    if(f.channelCode)codes[String(f.channelCode)]=true;
+    if(f.id)ids[String(f.id)]=true;
+    if(f.name)names[String(f.name)]=true;
+  }
+  __favLookupCache={codes:codes,ids:ids,names:names};
+}
+
 function getStoredFavorites(){
+  if(__favCache!==null)return __favCache;
   try{
     var raw=localStorage.getItem("xuper_favorite_channels");
     if(raw){
       var arr=JSON.parse(raw);
-      if(Array.isArray(arr))return arr;
+      if(Array.isArray(arr)){
+        __favCache=arr;
+        rebuildFavLookup(arr);
+        return __favCache;
+      }
     }
   }catch(e){}
-  return [];
+  __favCache=[];
+  rebuildFavLookup(__favCache);
+  return __favCache;
 }
 
 function saveStoredFavorites(favs){
+  var list=Array.isArray(favs)?favs:[];
+  __favCache=list;
+  rebuildFavLookup(list);
+  __favVersion++;
+  if(typeof invalidateLiveSearchIndex==="function")invalidateLiveSearchIndex();
   try{
-    localStorage.setItem("xuper_favorite_channels",JSON.stringify(favs||[]));
+    localStorage.setItem("xuper_favorite_channels",JSON.stringify(list));
   }catch(e){}
 }
 
 function isChannelFavorite(ch){
   if(!ch)return false;
-  var favs=getStoredFavorites();
-  for(var i=0;i<favs.length;i++){
-    var f=favs[i];
-    if((f.channelCode&&ch.channelCode&&f.channelCode===ch.channelCode)||(f.id&&ch.id&&f.id===ch.id)||(f.name&&ch.name&&f.name===ch.name)){
-      return true;
-    }
-  }
+  if(!__favLookupCache)getStoredFavorites();
+  if(ch.channelCode&&__favLookupCache.codes[String(ch.channelCode)])return true;
+  if(ch.id&&__favLookupCache.ids[String(ch.id)])return true;
+  if(ch.name&&__favLookupCache.names[String(ch.name)])return true;
   return false;
 }
 
@@ -1789,18 +1811,27 @@ function channelSortGroup(str){
   if(!s)return 2;
   return /^[a-z\u00e0-\u00fc]/i.test(s)?1:0;
 }
+function buildFastChannelSortKey(name){
+  var s=String(name||"").trim();
+  if(!s)return "2|";
+  var g=/^[a-z\u00e0-\u00fc]/i.test(s)?"1|":"0|";
+  var norm=c(s).replace(/\d+/g,function(m){
+    return m.length<6?("000000"+m).slice(-6):m;
+  });
+  return g+norm;
+}
 function sortChannelsAlphaNumFirst(arr){
   if(!Array.isArray(arr)||arr.length<2)return arr;
-  return arr.sort(function(a,b){
-    var na=String((a&&a.name)||"").trim(),nb=String((b&&b.name)||"").trim();
-    var ga=channelSortGroup(na),gb=channelSortGroup(nb);
-    if(ga!==gb)return ga-gb;
-    var ca=c(na),cb=c(nb);
-    if(typeof ca.localeCompare==="function"){
-      try{return ca.localeCompare(cb,"es",{numeric:true,sensitivity:"base"});}catch(_){}
-    }
-    return ca<cb?-1:(ca>cb?1:0);
+  var wrapped=new Array(arr.length);
+  for(var i=0;i<arr.length;i++){
+    var item=arr[i];
+    wrapped[i]={item:item,key:buildFastChannelSortKey(item&&item.name)};
+  }
+  wrapped.sort(function(a,b){
+    return a.key<b.key?-1:(a.key>b.key?1:0);
   });
+  for(var j=0;j<wrapped.length;j++)arr[j]=wrapped[j].item;
+  return arr;
 }
 
 function loadFavoritesCategory(cb){
@@ -4404,6 +4435,9 @@ function layoutLiveCategoryWindow(drawer, pills, focusIdx){
   }
 }
 
+var __lcsKbBuiltMode = null;
+var __lcsOpenDeferredTimer = null;
+
 function openLiveChannelSearch(mode){
   isLiveSearchOpen = !0;
   lcsSearchMode = mode || "internal";
@@ -4412,39 +4446,80 @@ function openLiveChannelSearch(mode){
   if(ce){
     if(!ce.classList.contains("is-active")) wn(false);
     ce.classList.add("is-inline-search");
-    renderInlineChannelSearchKeyboard();
-    updateLiveChannelSearchUI();
+    if(__lcsKbBuiltMode !== lcsSearchNumeric || !lcsKeys.length){
+      renderInlineChannelSearchKeyboard();
+    }
+    var qBox = r("pc-is-query-text");
+    if(qBox){
+      qBox.textContent = "Buscar canal...";
+      qBox.style.color = "#94a3b8";
+    }
     var firstKey = lcsKeys[0] || r("pc-is-back");
     if(firstKey) Fe(firstKey, true);
   }
 
-  if(!window.__masterChannelPool || window.__masterChannelPool.length < 30){
-    try {
-      D("liveChannels", {columnId: 76182}, function(err, res){
-        if(res && res.channels && res.channels.length){
-          window.__masterChannelPool = res.channels;
-          if(isLiveSearchOpen){
-            updateLiveChannelSearchUI(true);
-          }
-        }
-      });
-    } catch(e){}
+  if(__lcsOpenDeferredTimer){
+    clearTimeout(__lcsOpenDeferredTimer);
+    __lcsOpenDeferredTimer = null;
   }
-  if(!window.__allSearchPoolLoaded && !window.__allSearchPoolLoading){
-    window.__allSearchPoolLoading = true;
-    try {
-      D("liveChannels", {columnId: "all_search"}, function(err, res){
-        window.__allSearchPoolLoading = false;
-        if(res && res.channels && res.channels.length){
-          window.__allLiveChannels = res.channels;
-          window.__allSearchPoolLoaded = true;
-          if(isLiveSearchOpen){
-            updateLiveChannelSearchUI(true);
+  __lcsOpenDeferredTimer = setTimeout(function(){
+    __lcsOpenDeferredTimer = null;
+    if(!isLiveSearchOpen) return;
+    if(!lcsCurrentQuery){
+      var resList = r("pc-is-results");
+      if(resList){
+        o(resList);
+        lcsResultItems = [];
+        resList.appendChild(n("div", "lcs-empty-hint", "Escribe en el teclado para buscar canales en vivo…"));
+      }
+    }
+    var idx = getOrBuildLiveSearchIndex();
+    if(isLiveSearchOpen && !lcsCurrentQuery){
+      updatePcMeta("Buscar", idx.length, !1);
+    }
+    if(!window.__masterChannelPool || window.__masterChannelPool.length < 30){
+      try {
+        D("liveChannels", {columnId: 76182}, function(err, res){
+          if(res && res.channels && res.channels.length){
+            window.__masterChannelPool = res.channels;
+            invalidateLiveSearchIndex();
+            if(isLiveSearchOpen){
+              if(lcsCurrentQuery){
+                updateLiveChannelSearchUI(true);
+              } else {
+                var refreshed = getOrBuildLiveSearchIndex();
+                updatePcMeta("Buscar", refreshed.length, !1);
+              }
+            }
           }
-        }
-      });
-    } catch(e){ window.__allSearchPoolLoading = false; }
-  }
+        });
+      } catch(e){}
+    }
+    if(!window.__allSearchPoolLoaded && !window.__allSearchPoolLoading){
+      window.__allSearchPoolLoading = true;
+      try {
+        D("liveChannels", {columnId: "all_search"}, function(err, res){
+          window.__allSearchPoolLoading = false;
+          if(res && res.channels && res.channels.length){
+            window.__allLiveChannels = res.channels;
+            window.__allSearchPoolLoaded = true;
+            invalidateLiveSearchIndex();
+            if(isLiveSearchOpen){
+              setTimeout(function(){
+                if(!isLiveSearchOpen) return;
+                if(lcsCurrentQuery){
+                  updateLiveChannelSearchUI(true);
+                } else {
+                  var refreshed = getOrBuildLiveSearchIndex();
+                  updatePcMeta("Buscar", refreshed.length, !1);
+                }
+              }, 40);
+            }
+          }
+        });
+      } catch(e){ window.__allSearchPoolLoading = false; }
+    }
+  }, 50);
 }
 
 function closeLiveChannelSearch(){
@@ -4468,8 +4543,10 @@ function closeLiveChannelSearch(){
 function renderInlineChannelSearchKeyboard(){
   var kb = r("pc-is-keyboard"), actBox = r("pc-is-actions"), backBtn = r("pc-is-back");
   if(!kb) return;
+  __lcsKbBuiltMode = lcsSearchNumeric;
   o(kb);
   lcsKeys = [];
+  var kbFrag = document.createDocumentFragment();
   var letterRows = [
     ["A","B","C","D","E","F"],
     ["G","H","I","J","K","L"],
@@ -4546,8 +4623,9 @@ function renderInlineChannelSearchKeyboard(){
       }
     })(chars, rIdx, rowKeys);
     rowsGrid.push(rowKeys);
-    kb.appendChild(rowEl);
+    kbFrag.appendChild(rowEl);
   }
+  kb.appendChild(kbFrag);
   if(actBox){
     o(actBox);
     var actList = [
@@ -4644,19 +4722,53 @@ function updateLiveChannelSearchUI(immediate){
     lcsSearchDebounceTimer = setTimeout(function(){
       lcsSearchDebounceTimer = null;
       executeLiveChannelSearch(lcsCurrentQuery);
-    }, 180);
+    }, 80);
   }
 }
 
-function getSearchChannelPool(){
-  var pool = [];
+var __lcsIndexCache = null;
+var __lcsIndexSig = "";
+
+function invalidateLiveSearchIndex(){
+  __lcsIndexCache = null;
+  __lcsIndexSig = "";
+}
+
+function getLiveSearchPoolSignature(){
+  var catKeys = 0;
+  if(window.__categoryChannelsCache){
+    for(var ck in window.__categoryChannelsCache){
+      if(Object.prototype.hasOwnProperty.call(window.__categoryChannelsCache, ck)) catKeys++;
+    }
+  }
+  return (window.__masterChannelPool ? window.__masterChannelPool.length : 0) + "|" +
+    (window.__allLiveChannels ? window.__allLiveChannels.length : 0) + "|" +
+    (window.__ESPN_CHANNELS ? window.__ESPN_CHANNELS.length : 0) + "|" +
+    (z ? z.length : 0) + "|" + catKeys + "|" + __favVersion;
+}
+
+function getOrBuildLiveSearchIndex(){
+  var sig = getLiveSearchPoolSignature();
+  if(__lcsIndexCache && __lcsIndexSig === sig) return __lcsIndexCache;
+  var entries = [];
   var seen = {};
   function add(ch){
     if(!ch || !ch.name || isAdultChannel(ch)) return;
-    var k = String(ch.channelCode || ch.id || "") + "|" + c(ch.name || "").trim();
+    var normName = c(ch.name).trim();
+    if(!normName) return;
+    var k = String(ch.channelCode || ch.id || "") + "|" + normName;
     if(!seen[k]){
       seen[k] = true;
-      pool.push(ch);
+      var cleanName = normName.replace(/^\d+[\s\.\-]+/, "").trim();
+      var words = cleanName ? cleanName.split(/\s+/) : [];
+      var sortKey = buildFastChannelSortKey(ch.name);
+      entries.push({
+        ch: ch,
+        normName: normName,
+        cleanName: cleanName,
+        words: words,
+        sortKey: sortKey
+      });
     }
   }
   if(window.__masterChannelPool && window.__masterChannelPool.length){
@@ -4681,6 +4793,18 @@ function getSearchChannelPool(){
   }
   var favs = getStoredFavorites();
   for(var i=0; i<favs.length; i++) add(favs[i]);
+  entries.sort(function(a, b){
+    return a.sortKey < b.sortKey ? -1 : (a.sortKey > b.sortKey ? 1 : 0);
+  });
+  __lcsIndexCache = entries;
+  __lcsIndexSig = sig;
+  return entries;
+}
+
+function getSearchChannelPool(){
+  var idx = getOrBuildLiveSearchIndex();
+  var pool = new Array(idx.length);
+  for(var i=0; i<idx.length; i++) pool[i] = idx[i].ch;
   return pool;
 }
 
@@ -4691,10 +4815,10 @@ function executeLiveChannelSearch(rawQuery){
   lcsResultItems = [];
 
   var q = c(rawQuery || "").trim();
-  var pool = getSearchChannelPool();
+  var index = getOrBuildLiveSearchIndex();
 
   if(!q){
-    updatePcMeta("Buscar", pool.length, !1);
+    updatePcMeta("Buscar", index.length, !1);
     var hint = n("div", "lcs-empty-hint", "Escribe en el teclado para buscar canales en vivo…");
     resList.appendChild(hint);
     return;
@@ -4704,17 +4828,13 @@ function executeLiveChannelSearch(rawQuery){
   var tier2 = [];
   var tier3 = [];
 
-  for(var i=0; i<pool.length; i++){
-    var ch = pool[i];
-    if(!ch || !ch.name) continue;
-    var normName = c(ch.name).trim();
-    var cleanName = normName.replace(/^\d+[\s\.\-]+/, "").trim();
-    var words = cleanName.split(/\s+/);
-
-    if(cleanName.indexOf(q) === 0 || normName.indexOf(q) === 0){
-      tier1.push(ch);
+  for(var i=0; i<index.length; i++){
+    var entry = index[i];
+    if(entry.cleanName.indexOf(q) === 0 || entry.normName.indexOf(q) === 0){
+      tier1.push(entry.ch);
     } else {
       var wordMatch = false;
+      var words = entry.words;
       for(var w=1; w<words.length; w++){
         if(words[w].indexOf(q) === 0){
           wordMatch = true;
@@ -4722,17 +4842,14 @@ function executeLiveChannelSearch(rawQuery){
         }
       }
       if(wordMatch){
-        tier2.push(ch);
-      } else if(normName.indexOf(q) !== -1){
-        tier3.push(ch);
+        tier2.push(entry.ch);
+      } else if(entry.normName.indexOf(q) !== -1){
+        tier3.push(entry.ch);
       }
     }
   }
 
-  sortChannelsAlphaNumFirst(tier1);
-  sortChannelsAlphaNumFirst(tier2);
-  sortChannelsAlphaNumFirst(tier3);
-  var matches = tier1.concat(tier2).concat(tier3);
+  var matches = tier1.concat(tier2, tier3);
 
   updatePcMeta("Buscar", matches.length, !1);
 
@@ -4913,8 +5030,24 @@ function xn(){
     "filter"===o?openFilterScreen():"detail"===o?At(u[parseInt(t.vod,10)||0]):"search"===o?(zt(),t.q&&jt(t.q)):"settings"===o?(Jt(),void 0!==t.panel&&Kt(parseInt(t.panel,10)||0,!0)):"player"===o&&(hn("vod"===t.mode?"vod":"live",u[parseInt(t.vod,10)||0]),"1"===t.channels&&wn());
     if(t.focus){var l=document.querySelector(t.focus);l&&Fe(l)}
   })();
+  function scheduleStartupLivePreview(){
+    if(window.__xeStartupPreviewTimer){
+      clearTimeout(window.__xeStartupPreviewTimer);
+      window.__xeStartupPreviewTimer=null;
+    }
+    window.__xeStartupPreviewTimer=setTimeout(function(){
+      window.__xeStartupPreviewTimer=null;
+      if(window.__splashScreenVisible)return;
+      if(window.XuperTgAuth&&window.XuperTgAuth.isActive&&window.XuperTgAuth.isActive())return;
+      if("home"!==ke.screen||0!==ke.tab)return;
+      if(!window.__xeLastChRestored){restoreSavedLiveChannel();if(z.length){Ct(!1);syncPreviewChrome();}}
+      if(z[ke.channel])mt(z[ke.channel]);
+    },750);
+  }
   function completeAppStartup(){
     try{
+      window.__splashScreenVisible=false;
+      if(!window.__xeLastChRestored&&z.length){restoreSavedLiveChannel();Ct(!1);syncPreviewChrome();}
       if(Me.length&&Me[0]){
         Fe(Me[0]);
       }else if(X){
@@ -4927,15 +5060,9 @@ function xn(){
         splash.classList.add("is-hidden");
         setTimeout(function(){
           splash.style.display="none";
-          window.__splashScreenVisible=false;
-          if(!window.__xeLastChRestored){restoreSavedLiveChannel();if(z.length){Ct(!1);syncPreviewChrome();}}
-          if("home"===ke.screen&&0===ke.tab&&z[ke.channel])mt(z[ke.channel]);
-        },500);
-      }else{
-        window.__splashScreenVisible=false;
-        if(!window.__xeLastChRestored){restoreSavedLiveChannel();if(z.length){Ct(!1);syncPreviewChrome();}}
-        if("home"===ke.screen&&0===ke.tab&&z[ke.channel])mt(z[ke.channel]);
+        },320);
       }
+      scheduleStartupLivePreview();
       if(window.XuperTgAuth&&typeof window.XuperTgAuth.startBackgroundServices==="function"){
         window.XuperTgAuth.startBackgroundServices(function(reason){
           try{ht(!1);dn();}catch(_){}
@@ -4958,5 +5085,5 @@ function xn(){
       return;
     }
     completeAppStartup();
-  },1800);
+  },350);
 }function _n(){dn(),Wt()}window.addEventListener("beforeunload",_n),window.addEventListener("unload",_n),document.addEventListener("visibilitychange",function(){if(document.hidden){if(pe&&!pe.paused&&!(window.CactusAVPlay&&window.CactusAVPlay.isActive&&window.CactusAVPlay.isActive())){try{pe.pause()}catch(e){}}}else{if(pe&&pe.paused&&"player"===ke.screen&&pe.src&&!(window.CactusAVPlay&&window.CactusAVPlay.isActive&&window.CactusAVPlay.isActive())){try{var p=pe.play();p&&p.catch&&p.catch(function(){})}catch(e){}}}}),"loading"===document.readyState?document.addEventListener("DOMContentLoaded",xn):xn()}();
