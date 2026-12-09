@@ -529,7 +529,7 @@
     var EPIC_ANDROID_SEED_KEY = 'xuper_epic_android_seed_v186';
     var EPIC_PA_STATE_KEY = 'xuper_epic_pa_state_v1';
     var EPIC_VER_STORAGE_KEY = 'xuper_epic_app_ver_code';
-    var EPIC_VERSION_CODE = 186;
+    var EPIC_VERSION_CODE = 187;
 
     function getEpicVersionCode() {
       if (w.__xeEpicVersionCode && w.__xeEpicVersionCode >= EPIC_VERSION_CODE) {
@@ -1745,6 +1745,7 @@
         return 3;
       }
       if (/^(deporflix|la18|tvlibre|channels|geespy|zohan·hd|zohan·nav)$/i.test(f) || /la18hd\.su/i.test(u)) return 4;
+      if (/wideiptv\.top|daddylive·wide/i.test(f + ' ' + u)) return 6;
       if (/daddylive·stream|edge\.wedd48c\.top/i.test(f + ' ' + u)) return 5;
       return 5;
     }
@@ -2832,6 +2833,15 @@
         return Promise.reject(new Error('Embed directo omitido en Tizen 3.0'));
       }
       var decodedTarget = decodeBase64ParamUrl(startUrl);
+      if (!decodedTarget && /[?&](?:url|get)=(https?%3A%2F%2F[^&]+)/i.test(String(startUrl || ''))) {
+        try {
+          var qm = /[?&](?:url|get)=([^&]+)/i.exec(String(startUrl || ''));
+          if (qm && qm[1]) {
+            var qDec = decodeURIComponent(qm[1]);
+            if (/^https?:\/\//i.test(qDec)) decodedTarget = qDec;
+          }
+        } catch (_) {}
+      }
       var firstUrl = decodedTarget || startUrl;
       var firstRef = decodedTarget ? startUrl : '';
 
@@ -2851,6 +2861,9 @@
           })
           .then(function (rawHtml) {
             var html = decodeEmbedObfuscatedHtml(rawHtml);
+            if (typeof html === 'string' && (html.indexOf('\\/') !== -1 || html.indexOf('\\u0026') !== -1 || html.indexOf('&amp;') !== -1)) {
+              html = html.replace(/\\\//g, '/').replace(/\\u0026/gi, '&').replace(/&amp;/gi, '&');
+            }
             var m3uRe = /https?:\/\/[^\s"'<>\\]+\.m3u8[^\s"'<>\\]*/gi;
             var m3uM;
             while ((m3uM = m3uRe.exec(html))) {
@@ -2858,12 +2871,25 @@
                 var cleanStream = m3uM[0].replace(/^(https:\/\/[^\/]+):443(\/|$)/i, '$1$2');
                 var om = /^(https?:\/\/[^\/]+)/i.exec(curUrl);
                 var origin = om ? om[1] : '';
+                var isWide = /wideiptv\.top/i.test(curUrl);
                 var hdrs = {};
                 if (origin) {
                   hdrs.Referer = origin + '/';
-                  hdrs.Origin = origin;
+                  if (!isWide) hdrs.Origin = origin;
                 }
-                return { url: cleanStream, headers: Object.keys(hdrs).length ? hdrs : null };
+                var wideMeta = null;
+                if (isWide) {
+                  var wSlugM = /channelSlug\s*:\s*["']([^"']+)["']/i.exec(html) || /\/player\/([^/?#]+)/i.exec(curUrl);
+                  var wTokM = /currentToken\s*:\s*["']([^"']+)["']/i.exec(html) || /[?&]token=([^&#]+)/i.exec(cleanStream);
+                  var wExpM = /tokenExpiresIn\s*:\s*(\d+)/i.exec(html);
+                  wideMeta = {
+                    slug: wSlugM ? wSlugM[1] : '',
+                    token: wTokM ? decodeURIComponent(wTokM[1]) : '',
+                    expiresIn: wExpM ? (parseInt(wExpM[1], 10) || 300) : 300,
+                    ref: origin ? (origin + '/') : 'https://wideiptv.top/'
+                  };
+                }
+                return { url: cleanStream, headers: Object.keys(hdrs).length ? hdrs : null, autoReauth: isWide, wideMeta: wideMeta };
               }
             }
             if (/\.mpd(\?|$)/i.test(html)) {
@@ -2945,7 +2971,7 @@
           });
         });
       };
-      if (/pirlotv\.la|cdplay\.live|playvi\.org|104game\.click|sofayshop\.st|la18hd\.su|streamtp\d*[a-z]*\.sbs|streamx[a-z0-9]*\.sbs|streamec\.st|ksdjugfssddeports\.com|saohgdassregions\.com|pelotalibretv\.net\.pe|tvf90\.com|rdcanais\.org|dadinhodetapioca\.fun|embed\.st|embedsports\.me/i.test(u)) {
+      if (/wideiptv\.top|gtazero\.click|futbolenvivotv\.live|golperutv\.xyz|quotarevival\.net|pirlotv\.la|cdplay\.live|playvi\.org|104game\.click|sofayshop\.st|la18hd\.su|streamtp\d*[a-z]*\.sbs|streamx[a-z0-9]*\.sbs|streamec\.st|ksdjugfssddeports\.com|saohgdassregions\.com|pelotalibretv\.net\.pe|tvf90\.com|rdcanais\.org|dadinhodetapioca\.fun|embed\.st|embedsports\.me/i.test(u)) {
         return resolveDirectClientEmbed(u, 4).catch(function () {
           return tryServerResolve();
         });
@@ -3909,6 +3935,9 @@
             }
             throw err;
           };
+          if (canDirectAvFallback && hasCustomHdrs && (checkHdrs.Referer || checkHdrs.Origin) && !pulseraRe.test(checkUrl)) {
+            return Promise.resolve({ url: checkUrl });
+          }
           if (/epictvparaiphone\.top|playlatam\.site|api\.entrada-sur\.workers\.dev/i.test(checkUrl) && /\/perelman\//i.test(checkUrl) && !isEpicStreamProxyUrl(checkUrl)) {
             var canonPerelman = String(checkUrl).replace(/^https?:\/\/epictvparaiphone\.top/i, 'https://playlatam.site');
             var mirrorPerelman = canonPerelman.replace(/^https:\/\/playlatam\.site/i, 'https://api.entrada-sur.workers.dev');
@@ -3930,6 +3959,86 @@
             if (/HTTP\s+4\d\d/i.test(msg) && !(hasCustomHdrs && /403/.test(msg))) throw err;
             return allowBypassIfBrowserBlocked(err);
           });
+        };
+        var unlockStreamWithTizenDownload = function (targetUrl, refererUrl, timeoutMs) {
+          return new Promise(function (resolve) {
+            try {
+              if (!w.tizen || !w.tizen.download || typeof w.tizen.DownloadRequest !== 'function') {
+                return resolve(false);
+              }
+              var done = false;
+              var dlId = null;
+              var finish = function (ok) {
+                if (done) return;
+                done = true;
+                if (tm) { clearTimeout(tm); tm = null; }
+                if (!ok && dlId !== null) {
+                  try { w.tizen.download.cancel(dlId); } catch (_) {}
+                }
+                resolve(!!ok);
+              };
+              var tm = setTimeout(function () { finish(false); }, timeoutMs || 3800);
+              var fn = 'xe_u_' + Date.now() + '.m3u8';
+              var req = new w.tizen.DownloadRequest(targetUrl, 'downloads', fn, 'ALL', {
+                'Referer': refererUrl || 'https://wideiptv.top/',
+                'User-Agent': 'Mozilla/5.0 (Linux; Android 14; SM-A546E) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Mobile Safari/537.36'
+              });
+              dlId = w.tizen.download.start(req, {
+                oncompleted: function (_id, fullPath) {
+                  try {
+                    if (w.tizen.filesystem && typeof w.tizen.filesystem.resolve === 'function' && fullPath) {
+                      w.tizen.filesystem.resolve('downloads', function (dir) {
+                        try { dir.deleteFile(fullPath, function () {}, function () {}); } catch (_) {}
+                      }, function () {}, 'rw');
+                    }
+                  } catch (_) {}
+                  finish(true);
+                },
+                onfailed: function () { finish(false); },
+                oncanceled: function () { finish(false); }
+              });
+            } catch (_) {
+              resolve(false);
+            }
+          });
+        };
+        var scheduleWideIptvProactiveRefresh = function (ticket, currentUrl, wideMeta) {
+          if (w.__xeWideRefreshTimer) {
+            clearTimeout(w.__xeWideRefreshTimer);
+            w.__xeWideRefreshTimer = null;
+          }
+          if (!wideMeta || !wideMeta.slug || !wideMeta.token) return;
+          var delayMs = Math.max(90000, ((wideMeta.expiresIn || 300) - 60) * 1000);
+          w.__xeWideRefreshTimer = setTimeout(function () {
+            w.__xeWideRefreshTimer = null;
+            if (ticket !== w.__xuperLiveResolveTicket) return;
+            var vEl = (typeof document !== 'undefined') ? document.getElementById('player-video') : null;
+            if (!vEl || !vEl._hlsInstance) return;
+            w.fetch('https://wideiptv.top/api/refresh_token.php', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ channel: wideMeta.slug, current_token: wideMeta.token })
+            }).then(function (r) {
+              return r && r.ok ? r.json() : null;
+            }).then(function (data) {
+              if (!data || !data.success || !data.token || ticket !== w.__xuperLiveResolveTicket) return;
+              var newUrl = String(currentUrl).replace(/token=[^&]+/, 'token=' + data.token);
+              return unlockStreamWithTizenDownload(newUrl, wideMeta.ref || 'https://wideiptv.top/', 3800).then(function (ok) {
+                if (!ok || ticket !== w.__xuperLiveResolveTicket) return;
+                wideMeta.token = data.token;
+                if (data.expires_in) wideMeta.expiresIn = parseInt(data.expires_in, 10) || 300;
+                if (w.__xuperCurrentStreamMeta) w.__xuperCurrentStreamMeta.url = newUrl;
+                var liveV = (typeof document !== 'undefined') ? document.getElementById('player-video') : null;
+                if (liveV && liveV._hlsInstance) {
+                  try {
+                    liveV._hlsInstance.loadSource(newUrl);
+                    liveV._hlsInstance.startLoad();
+                  } catch (_) {}
+                  scheduleWideIptvProactiveRefresh(ticket, newUrl, wideMeta);
+                }
+              });
+            }).catch(function () {});
+          }, delayMs);
         };
         var playResolved = function (idx, resolvedCb) {
           if (liveTicket !== w.__xuperLiveResolveTicket) return;
@@ -3974,9 +4083,19 @@
               rUrl = rUrl.replace(/https?:\/\/epictvparaiphone\.top/i, 'https://playlatam.site');
               if (!/\.m3u8($|\?)/i.test(rUrl)) rUrl += '.m3u8';
             }
-            return verifyMenuManifest(rUrl, rHdrs).then(function (vRes) {
+            var preStep = (resolved.autoReauth && !isPulseraResolved)
+              ? unlockStreamWithTizenDownload(rUrl, (resolved.wideMeta && resolved.wideMeta.ref) || rHdrs.Referer || 'https://wideiptv.top/', 3800).then(function (unlocked) {
+                  if (unlocked) return { url: rUrl, wideUnlocked: true };
+                  return verifyMenuManifest(rUrl, rHdrs);
+                })
+              : verifyMenuManifest(rUrl, rHdrs);
+            return preStep.then(function (vRes) {
               if (liveTicket !== w.__xuperLiveResolveTicket) return;
               if (vRes && vRes.url) rUrl = vRes.url;
+              var wideUnlockedByDl = !!(vRes && vRes.wideUnlocked);
+              if (wideUnlockedByDl) {
+                rHdrs = {};
+              }
               isPulseraResolved = pulseraRe.test(rUrl) || isPulseraResolved;
               var origDirectClean = String(resolved.url || '').replace(/#mpegurl$/i, '').replace(/^(https:\/\/[^\/]+):443(\/|$)/i, '$1$2');
               var canonDirectClean = origDirectClean.replace(/^https?:\/\/epictvparaiphone\.top/i, 'https://playlatam.site');
@@ -4019,12 +4138,19 @@
                 masterFallbackCode: _masterFbMeta
               };
               w.__xuperCurrentBackupUrls = allResolvedBackups;
-              var useHlsFirst = isPulseraResolved || (isTizen3Device() && /^https:\/\//i.test(rUrl) && !!(w.Hls && w.Hls.isSupported()));
+              var useHlsFirst = wideUnlockedByDl || isPulseraResolved || (isTizen3Device() && /^https:\/\//i.test(rUrl) && !!(w.Hls && w.Hls.isSupported()));
+              if (wideUnlockedByDl && resolved.wideMeta) {
+                scheduleWideIptvProactiveRefresh(liveTicket, rUrl, resolved.wideMeta);
+              } else if (w.__xeWideRefreshTimer) {
+                clearTimeout(w.__xeWideRefreshTimer);
+                w.__xeWideRefreshTimer = null;
+              }
               if (useHlsFirst && w.CactusAVPlay && typeof w.CactusAVPlay.stop === 'function') {
                 try { w.CactusAVPlay.stop(); } catch (_) {}
               }
               if (!useHlsFirst && w.CactusAVPlay && w.CactusAVPlay.available()) {
                 var avOk = false;
+                var canAutoReauth = !!resolved.autoReauth;
                 w.CactusAVPlay.start({
                   url: rUrl,
                   title: params.name || 'Deportes En Vivo',
@@ -4032,6 +4158,19 @@
                   suppressStreamError: true,
                   headers: Object.keys(rHdrs).length ? rHdrs : undefined,
                   onError: function () {
+                    if (liveTicket !== w.__xuperLiveResolveTicket) return;
+                    if (avOk && canAutoReauth) {
+                      var nowRe = Date.now();
+                      w.__xeWideReauthCount = (w.__xeWideReauthTicket === liveTicket) ? (w.__xeWideReauthCount || 0) : 0;
+                      w.__xeWideReauthLastTs = (w.__xeWideReauthTicket === liveTicket) ? (w.__xeWideReauthLastTs || 0) : 0;
+                      if (w.__xeWideReauthCount < 25 && (nowRe - w.__xeWideReauthLastTs) >= 15000) {
+                        w.__xeWideReauthTicket = liveTicket;
+                        w.__xeWideReauthCount += 1;
+                        w.__xeWideReauthLastTs = nowRe;
+                        playResolved(idx, true);
+                        return;
+                      }
+                    }
                     if (avOk && idx + 1 < backupCandidates.length) playResolved(idx + 1, true);
                   }
                 }).then(function () {

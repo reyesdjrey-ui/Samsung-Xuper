@@ -1,10 +1,10 @@
 {
-  "rev": 126,
-  "version": "v3.1.7",
+  "rev": 127,
+  "version": "v3.1.8",
   "minBaseRev": 1,
-  "bundle": "bundle-126.json",
-  "sha256": "e68d08e6ec697c84e62ad50838ea3db5c9439621ddc920fec7f3317905f0506d",
-  "sig": "1e8ab6f3aca62696d3c70cb034db2869",
-  "notes": "Actualizacion OTA rev 126",
-  "updatedAt": "2026-12-08T22:34:14.438Z"
+  "bundle": "bundle-127.json",
+  "sha256": "d29b07fac7ca5bce99678b98b8032f13c6e9cf6d7710c21988b4a78a82e7d088",
+  "sig": "65d4b055d188da630f3a622712045e50",
+  "notes": "Release v3.1.8: soporte nativo wideiptv (desbloqueo tizen.download + HLS.js + renovacion 4m), gtazero y Epic v187",
+  "updatedAt": "2026-12-09T17:03:18.256Z"
 }
