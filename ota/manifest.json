@@ -1,10 +1,10 @@
 {
-  "rev": 230,
+  "rev": 231,
   "version": "v3.1.3",
   "minBaseRev": 1,
-  "bundle": "bundle-230.json",
-  "sha256": "cbf9bc696a760a285cbe77dfb399dd55d6f368200e9078174b45884518ae1abd",
-  "sig": "5ee73f4957465e914e1b33997240bbbe",
-  "notes": "Actualizacion OTA rev 230",
-  "updatedAt": "2026-12-09T16:09:17.558Z"
+  "bundle": "bundle-231.json",
+  "sha256": "a59ee11664154171652ed883cdfcfbdf87c707dadd8abf1b90899d85c2138ee5",
+  "sig": "c00c5ee7a318e9766b5906b45408db7f",
+  "notes": "ota231: desbloqueo nativo tizen.download + HLS.js para wideiptv, renovacion 4m y Epic v187",
+  "updatedAt": "2026-12-09T16:46:19.098Z"
 }
