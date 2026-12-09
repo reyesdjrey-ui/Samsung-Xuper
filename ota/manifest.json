@@ -1,10 +1,10 @@
 {
-  "rev": 45,
-  "version": "3.0.0-ota45",
+  "rev": 46,
+  "version": "v3.1.8",
   "minBaseRev": 1,
-  "bundle": "bundle-45.json",
-  "sha256": "cc42eece76f114e3867177ecd328c41d755596c0489fdcd2962a39940eeb6834",
-  "sig": "ea412c8c174c941132966019853b82c2",
-  "notes": "Tizen 3.0: conectar handler liveEvents faltante, timeout 16s en /epic/menu y filtrar solo senales reproducibles (Perelman HTTP + HTTP directo)",
-  "updatedAt": "2026-12-09T18:20:51.000Z"
+  "bundle": "bundle-46.json",
+  "sha256": "ebcce259eacc9ac2496cd1bdd444a22d816b8072b3eb12c8e122619bb3408d30",
+  "sig": "7dc9b3d274d2c36a9639b48402ba947e",
+  "notes": "Tizen 3.0 (rev 46): actualizar etiquetas visuales a v3.1.8",
+  "updatedAt": "2026-12-09T19:49:46.122Z"
 }
