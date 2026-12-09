@@ -978,7 +978,7 @@
       if (typeof w.fetch !== 'function') return Promise.resolve(false);
       w.__xeEpicMenuHandshakePromise = ensureEpicCred(false).then(function () {
         var hdrs = getEpicAccessHeaders({ 'Accept': 'application/json' }, { includeActiveAp: true });
-        return epicFetch(buildEpicMenuUrl(), 'GET', hdrs, 10000).then(function (menuPayload) {
+        return epicFetch(buildEpicMenuUrl(), 'GET', hdrs, 16000).then(function (menuPayload) {
           w.__xeEpicMenuHandshakePromise = null;
           w.__xeEpicMenuHandshakeTs = Date.now();
           if (menuPayload && typeof menuPayload === 'object') {
@@ -2813,7 +2813,7 @@
       var s = String(u || '').trim();
       if (!s || isBlockedEventUrl(s)) return false;
       if (/\/perelman\/[^/?#]+/i.test(s)) return true;
-      if (/\.m3u8(\?|#|$)|\/playlist\.m3u8|\/index\.m3u8|\/manifest\.m3u8|\.(ts|mp4)(\?|#|$)/i.test(s)) return true;
+      if (/^http:\/\//i.test(s) && (/\.m3u8(\?|#|$)|\/playlist\.m3u8|\/index\.m3u8|\/manifest\.m3u8|\.(ts|mp4)(\?|#|$)/i.test(s))) return true;
       return false;
     }
 
@@ -2847,9 +2847,7 @@
       var qPart = qPos >= 0 ? u.slice(qPos) : '';
       if (!/\.m3u8$/i.test(basePart)) basePart += '.m3u8';
       var primary = basePart + qPart;
-      var slugM = /\/perelman\/([^/?#]+?)(?:\.m3u8)?(?:\?|#|$)/i.exec(basePart);
-      var mirror = (slugM && slugM[1]) ? ('https://api.entrada-sur.workers.dev/perelman/' + slugM[1] + '.m3u8') : '';
-      return { primary: primary, mirror: mirror };
+      return { primary: primary, mirror: '' };
     }
 
     function eventSignalPriority(u, isPropia, label) {
@@ -2966,7 +2964,7 @@
           if (isBlockedEventUrl(u)) return;
           var norm = normalizePerelmanWithMirror(u);
           var finalUrl = norm.primary;
-          if (isBlockedEventUrl(finalUrl)) return;
+          if (!isPlayableDirectEventUrl(finalUrl)) return;
           if (seenUrls[finalUrl]) return;
           seenUrls[finalUrl] = true;
           var isPer = isPropia || /\/perelman\//i.test(finalUrl);
@@ -3180,7 +3178,7 @@
           return ensureEpicCred(false);
         }).then(function () {
           var hdrs = getEpicAccessHeaders({ 'Accept': 'application/json' }, { includeActiveAp: true });
-          return epicFetch(buildEpicMenuUrl(), 'GET', hdrs, 7500);
+          return epicFetch(buildEpicMenuUrl(), 'GET', hdrs, 16000);
         }).then(function (menuPayload) {
           w.__xeEpicLiveEventsInFlight = null;
           if (menuPayload && typeof menuPayload === 'object') {
@@ -3464,6 +3462,15 @@
         callback(null, { returnValue: true, channels: channels });
       }).catch(function () {
         callback(null, { returnValue: true, channels: mergeEpicChannels(null) });
+      });
+      return true;
+    }
+
+    if (method === 'liveEvents') {
+      fetchEpicLiveEvents(params || {}).then(function (res) {
+        callback(null, Object.assign({ returnValue: true }, res));
+      }).catch(function (err) {
+        callback(null, { returnValue: false, events: [], errorText: String((err && err.message) || err || 'Error cargando eventos') });
       });
       return true;
     }

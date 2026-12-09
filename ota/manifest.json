@@ -1,10 +1,10 @@
 {
-  "rev": 44,
-  "version": "3.0.0-ota44",
+  "rev": 45,
+  "version": "3.0.0-ota45",
   "minBaseRev": 1,
-  "bundle": "bundle-44.json",
-  "sha256": "2dd60db2440f96c118cd54d076c8f51d0a16f924baf440f9800424e1c8992102",
-  "sig": "b93ff90788e693c4bafdf60f0a4938c5",
-  "notes": "Tizen 3.0: filtrar wideiptv/hdm1 (HTTPS moderno no soportado) y actualizar Epic v187",
-  "updatedAt": "2026-12-09T17:03:45.195Z"
+  "bundle": "bundle-45.json",
+  "sha256": "cc42eece76f114e3867177ecd328c41d755596c0489fdcd2962a39940eeb6834",
+  "sig": "ea412c8c174c941132966019853b82c2",
+  "notes": "Tizen 3.0: conectar handler liveEvents faltante, timeout 16s en /epic/menu y filtrar solo senales reproducibles (Perelman HTTP + HTTP directo)",
+  "updatedAt": "2026-12-09T18:20:51.000Z"
 }
