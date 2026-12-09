@@ -1,10 +1,10 @@
 {
-  "rev": 39,
-  "version": "3.0.0-ota39",
+  "rev": 40,
+  "version": "v3.1.8",
   "minBaseRev": 1,
-  "bundle": "bundle-39.json",
-  "sha256": "a823d7a6605c160a928cb400d3777a4cf9c0f2e0031d3b0877022044fedfec7e",
-  "sig": "5df9c8677b26e051223cbb09c0f44c2a",
-  "notes": "Release Tizen 3.0 v3.1.8: fix Eventos En Vivo (handler liveEvents, timeout 16s, filtro wideiptv/HTTPS directo y Epic v187)",
-  "updatedAt": "2026-12-09T18:29:21.006Z"
+  "bundle": "bundle-40.json",
+  "sha256": "e8721b165c5e10b9ba344a655a1923eeeaaab5cc6924e92ad1c2569b344960a7",
+  "sig": "db96ab8d681e036131d580812e0a7914",
+  "notes": "Release Tizen 3.0 v3.1.8 (rev 40): etiquetas visuales v3.1.8",
+  "updatedAt": "2026-12-09T19:49:50.085Z"
 }
