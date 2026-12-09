@@ -421,6 +421,50 @@ async function saveTgUserRecord(env, record) {
   }
 }
 
+let donorsMemCache = { map: null, cachedAt: 0 };
+
+async function loadDonorsMap(env, forceFresh) {
+  const now = Date.now();
+  if (!forceFresh && donorsMemCache.map && (now - donorsMemCache.cachedAt) < 30000) {
+    return donorsMemCache.map;
+  }
+  if (!forceFresh) {
+    const edge = await edgeCacheGetJson("tg_donors_map");
+    if (edge && typeof edge === "object") {
+      donorsMemCache = { map: edge, cachedAt: now };
+      return edge;
+    }
+  }
+  let map = {};
+  const oracleBase = String((env && env.ORACLE_ORIGIN) || "").replace(/\/+$/, "");
+  const originKey = String((env && env.ORIGIN_KEY) || "").trim();
+  if (oracleBase && originKey) {
+    try {
+      const r = await fetch(oracleBase + "/admin/donors", {
+        method: "GET",
+        headers: { "X-Eclex-Origin-Key": originKey },
+      });
+      if (r.ok) {
+        const j = await r.json();
+        if (j && j.ok && j.donors && typeof j.donors === "object") {
+          map = j.donors;
+        }
+      }
+    } catch (_) {}
+  }
+  donorsMemCache = { map, cachedAt: now };
+  await edgeCachePutJson("tg_donors_map", map, 30);
+  return map;
+}
+
+async function isDonorActive(env, tgUserId, forceFresh) {
+  const uid = String(tgUserId || "").trim();
+  if (!uid) return false;
+  const map = await loadDonorsMap(env, !!forceFresh);
+  const entry = map && map[uid];
+  return !!(entry && entry.active === true);
+}
+
 async function handleTelegramWebhook(request, env, ctx, signSalt) {
   let update;
   try {
@@ -977,11 +1021,13 @@ export default {
             }
           }
         }
+        const isPremPoll = (entry.user && entry.user.id) ? await isDonorActive(env, entry.user.id, true) : false;
+        const linkedUser = Object.assign({}, entry.user || {}, { premium: !!isPremPoll });
         return jsonResp({
           ok: true,
           status: "linked",
           token: entry.token,
-          user: entry.user,
+          user: linkedUser,
           maxTvs: MAX_TVS_PER_USER,
         }, 200);
       }
@@ -1057,12 +1103,16 @@ export default {
         if (ctx && typeof ctx.waitUntil === "function") ctx.waitUntil(bgCheck());
       }
 
+      const deviceLinked = !!(deviceId && Array.isArray(rec.devices) && rec.devices.some((d) => d && d.deviceId === deviceId));
+      const isPrem = deviceLinked ? await isDonorActive(env, rec.tgUserId, !!(body.forceFresh || body.force)) : false;
+
       return jsonResp({
         ok: true,
         user: {
           id: rec.tgUserId,
           name: rec.name || "Usuario",
           username: rec.username || "",
+          premium: !!isPrem,
           tvCount: Array.isArray(rec.devices) ? rec.devices.length : 1,
           maxTvs: MAX_TVS_PER_USER,
         },

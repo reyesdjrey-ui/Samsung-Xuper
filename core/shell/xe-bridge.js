@@ -2832,6 +2832,15 @@
         return Promise.reject(new Error('Embed directo omitido en Tizen 3.0'));
       }
       var decodedTarget = decodeBase64ParamUrl(startUrl);
+      if (!decodedTarget && /[?&](?:url|get)=(https?%3A%2F%2F[^&]+)/i.test(String(startUrl || ''))) {
+        try {
+          var qm = /[?&](?:url|get)=([^&]+)/i.exec(String(startUrl || ''));
+          if (qm && qm[1]) {
+            var qDec = decodeURIComponent(qm[1]);
+            if (/^https?:\/\//i.test(qDec)) decodedTarget = qDec;
+          }
+        } catch (_) {}
+      }
       var firstUrl = decodedTarget || startUrl;
       var firstRef = decodedTarget ? startUrl : '';
 
@@ -2851,6 +2860,9 @@
           })
           .then(function (rawHtml) {
             var html = decodeEmbedObfuscatedHtml(rawHtml);
+            if (typeof html === 'string' && (html.indexOf('\\/') !== -1 || html.indexOf('\\u0026') !== -1 || html.indexOf('&amp;') !== -1)) {
+              html = html.replace(/\\\//g, '/').replace(/\\u0026/gi, '&').replace(/&amp;/gi, '&');
+            }
             var m3uRe = /https?:\/\/[^\s"'<>\\]+\.m3u8[^\s"'<>\\]*/gi;
             var m3uM;
             while ((m3uM = m3uRe.exec(html))) {
@@ -2863,7 +2875,7 @@
                   hdrs.Referer = origin + '/';
                   hdrs.Origin = origin;
                 }
-                return { url: cleanStream, headers: Object.keys(hdrs).length ? hdrs : null };
+                return { url: cleanStream, headers: Object.keys(hdrs).length ? hdrs : null, autoReauth: /wideiptv\.top/i.test(curUrl) };
               }
             }
             if (/\.mpd(\?|$)/i.test(html)) {
@@ -2945,7 +2957,7 @@
           });
         });
       };
-      if (/pirlotv\.la|cdplay\.live|playvi\.org|104game\.click|sofayshop\.st|la18hd\.su|streamtp\d*[a-z]*\.sbs|streamx[a-z0-9]*\.sbs|streamec\.st|ksdjugfssddeports\.com|saohgdassregions\.com|pelotalibretv\.net\.pe|tvf90\.com|rdcanais\.org|dadinhodetapioca\.fun|embed\.st|embedsports\.me/i.test(u)) {
+      if (/wideiptv\.top|gtazero\.click|futbolenvivotv\.live|golperutv\.xyz|quotarevival\.net|pirlotv\.la|cdplay\.live|playvi\.org|104game\.click|sofayshop\.st|la18hd\.su|streamtp\d*[a-z]*\.sbs|streamx[a-z0-9]*\.sbs|streamec\.st|ksdjugfssddeports\.com|saohgdassregions\.com|pelotalibretv\.net\.pe|tvf90\.com|rdcanais\.org|dadinhodetapioca\.fun|embed\.st|embedsports\.me/i.test(u)) {
         return resolveDirectClientEmbed(u, 4).catch(function () {
           return tryServerResolve();
         });
@@ -3909,6 +3921,9 @@
             }
             throw err;
           };
+          if (canDirectAvFallback && hasCustomHdrs && (checkHdrs.Referer || checkHdrs.Origin) && !pulseraRe.test(checkUrl)) {
+            return Promise.resolve({ url: checkUrl });
+          }
           if (/epictvparaiphone\.top|playlatam\.site|api\.entrada-sur\.workers\.dev/i.test(checkUrl) && /\/perelman\//i.test(checkUrl) && !isEpicStreamProxyUrl(checkUrl)) {
             var canonPerelman = String(checkUrl).replace(/^https?:\/\/epictvparaiphone\.top/i, 'https://playlatam.site');
             var mirrorPerelman = canonPerelman.replace(/^https:\/\/playlatam\.site/i, 'https://api.entrada-sur.workers.dev');
@@ -4025,6 +4040,7 @@
               }
               if (!useHlsFirst && w.CactusAVPlay && w.CactusAVPlay.available()) {
                 var avOk = false;
+                var canAutoReauth = !!resolved.autoReauth;
                 w.CactusAVPlay.start({
                   url: rUrl,
                   title: params.name || 'Deportes En Vivo',
@@ -4032,6 +4048,19 @@
                   suppressStreamError: true,
                   headers: Object.keys(rHdrs).length ? rHdrs : undefined,
                   onError: function () {
+                    if (liveTicket !== w.__xuperLiveResolveTicket) return;
+                    if (avOk && canAutoReauth) {
+                      var nowRe = Date.now();
+                      w.__xeWideReauthCount = (w.__xeWideReauthTicket === liveTicket) ? (w.__xeWideReauthCount || 0) : 0;
+                      w.__xeWideReauthLastTs = (w.__xeWideReauthTicket === liveTicket) ? (w.__xeWideReauthLastTs || 0) : 0;
+                      if (w.__xeWideReauthCount < 25 && (nowRe - w.__xeWideReauthLastTs) >= 15000) {
+                        w.__xeWideReauthTicket = liveTicket;
+                        w.__xeWideReauthCount += 1;
+                        w.__xeWideReauthLastTs = nowRe;
+                        playResolved(idx, true);
+                        return;
+                      }
+                    }
                     if (avOk && idx + 1 < backupCandidates.length) playResolved(idx + 1, true);
                   }
                 }).then(function () {
