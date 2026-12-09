@@ -1,10 +1,10 @@
 {
-  "rev": 127,
+  "rev": 128,
   "version": "v3.1.8",
   "minBaseRev": 1,
-  "bundle": "bundle-127.json",
-  "sha256": "d29b07fac7ca5bce99678b98b8032f13c6e9cf6d7710c21988b4a78a82e7d088",
-  "sig": "65d4b055d188da630f3a622712045e50",
-  "notes": "Release v3.1.8: soporte nativo wideiptv (desbloqueo tizen.download + HLS.js + renovacion 4m), gtazero y Epic v187",
-  "updatedAt": "2026-12-09T17:03:18.256Z"
+  "bundle": "bundle-128.json",
+  "sha256": "876f62622416f3b46335204892a3b0d33890c7fe7a6560256351e8215d801dfc",
+  "sig": "fb424f0ae33ba97b38f041716a47c03f",
+  "notes": "Release v3.1.8 (rev 128): actualizar etiquetas visuales de version a v3.1.8",
+  "updatedAt": "2026-12-09T19:49:42.358Z"
 }
