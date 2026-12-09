@@ -526,7 +526,7 @@
     var EPIC_ANDROID_SEED_KEY = 'xuper_epic_android_seed_v186';
     var EPIC_PA_STATE_KEY = 'xuper_epic_pa_state_v1';
     var EPIC_VER_STORAGE_KEY = 'xuper_epic_app_ver_code';
-    var EPIC_VERSION_CODE = 186;
+    var EPIC_VERSION_CODE = 187;
 
     function getEpicVersionCode() {
       if (w.__xeEpicVersionCode && w.__xeEpicVersionCode >= EPIC_VERSION_CODE) {
@@ -1534,7 +1534,7 @@
     function menuSourceRank(fuente, url) {
       var f = String(fuente || '').toLowerCase();
       var u = String(url || '').toLowerCase();
-      if (/youtube\.com|youtu\.be|\.mpd(\?|$)|tvf90\.com|edge\.wedd48c\.top|dlive\.sx/i.test(u)) return 99;
+      if (/youtube\.com|youtu\.be|\.mpd(\?|$)|tvf90\.com|edge\.wedd48c\.top|dlive\.sx|wideiptv\.top|cdn\.hdm1\.net|daddylive·wide/i.test(f + ' ' + u)) return 99;
       if (/perelman|epictvparaiphone\.top|playlatam\.site\/perelman/i.test(f + ' ' + u)) return 0;
       if (f === 'oficial' && /\.m3u8(\?|$)/i.test(u)) return 0;
       if (f === 'portal') return 1;

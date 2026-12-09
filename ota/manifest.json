@@ -1,10 +1,10 @@
 {
-  "rev": 63,
-  "version": "3.0.0-ota63",
+  "rev": 64,
+  "version": "3.0.0-ota64",
   "minBaseRev": 1,
-  "bundle": "bundle-63.json",
-  "sha256": "f85cedb710cd24e497da862b24d91b6ef89c5a18c29e7148324f7ab81de660cf",
-  "sig": "1f8f42a342936e081296241de8b5222d",
-  "notes": "Actualizacion OTA rev 63",
-  "updatedAt": "2026-12-03T14:47:39.655Z"
+  "bundle": "bundle-64.json",
+  "sha256": "42f76f9bc0a5ee52700db353ce8680479752fafcd66412da14a05c313208f27a",
+  "sig": "fb4bfd5e9da85ecb4f73641d1245221f",
+  "notes": "Tizen 2.x: filtrar wideiptv/hdm1 (HTTPS moderno no soportado) y actualizar Epic v187",
+  "updatedAt": "2026-12-09T17:03:52.554Z"
 }
