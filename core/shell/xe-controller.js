@@ -3176,16 +3176,7 @@ function openFilterScreen(preset){
     filterState.type = preset.type || "all";
     filterState.genre = preset.genre || "all";
     filterState.year = preset.year || "all";
-    if(preset.country){
-      filterState.country = preset.country;
-      window.__xeCountryAutoJp = false;
-    } else if(filterState.type === "anime"){
-      filterState.country = "jp";
-      window.__xeCountryAutoJp = true;
-    } else {
-      filterState.country = "all";
-      window.__xeCountryAutoJp = false;
-    }
+    filterState.country = preset.country || "all";
     filterState.audio = preset.audio || "all";
     filterState.order = preset.order || "rel";
   }
@@ -3329,17 +3320,6 @@ function renderFilterOptions(groupKey){
     btn._activate = function(){
       if(filterState[groupKey] === opt.id) return;
       filterState[groupKey] = opt.id;
-      if(groupKey === "type"){
-        if(opt.id === "anime"){
-          filterState.country = "jp";
-          window.__xeCountryAutoJp = true;
-        } else if(window.__xeCountryAutoJp && filterState.country === "jp"){
-          filterState.country = "all";
-          window.__xeCountryAutoJp = false;
-        }
-      } else if(groupKey === "country"){
-        window.__xeCountryAutoJp = false;
-      }
       for(var k = 0; k < filterOptionEls.length; k++){
         var sel = (filterOptionEls[k].dataset.val === opt.id);
         filterOptionEls[k].classList.toggle("is-selected", sel);
@@ -3552,7 +3532,7 @@ function loadMoreFilterServerPage(cb){
   }
   filterServerState.loadingMore = true;
   var seq = filterServerState.seq;
-  var nextPage = filterServerState.page + 1;
+  var nextPage = filterServerState.nextPage || (filterServerState.page + 1);
   var req = Object.assign({}, filterServerState.params, { pageNum: nextPage });
   D("filterContent", req, function(err, res){
     if(seq !== filterServerState.seq) return;
@@ -3563,6 +3543,7 @@ function loadMoreFilterServerPage(cb){
       return;
     }
     filterServerState.page = nextPage;
+    filterServerState.nextPage = Number(res.nextPage) || (nextPage + 1);
     filterServerState.hasMore = !!res.hasMore;
     var added = 0;
     for(var i = 0; i < res.items.length; i++){
@@ -3777,6 +3758,7 @@ function applyCatalogFilters(){
       xeSortFilterList(list);
       filterCurrentList = list;
       filterServerState.page = 1;
+      filterServerState.nextPage = Number(res.nextPage) || 2;
       filterServerState.total = Number(res.total) || list.length;
       filterServerState.hasMore = !!res.hasMore;
 

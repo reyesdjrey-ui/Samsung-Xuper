@@ -5456,6 +5456,7 @@
               total: cachedF.total,
               hasMore: cachedF.hasMore,
               pageNum: pgNum,
+              nextPage: cachedF.nextPage || (pgNum + 1),
               cached: true
             });
           }
@@ -5515,15 +5516,31 @@
             }
             return res;
           };
-          var callFilterCol = function (colId, size, forceKind) {
+          var isAnimatedNode = function (it) {
+            if (!it) return false;
+            var gTxt = (Array.isArray(it.genres) ? it.genres.join(' ') : String(it.genres || '')) + ' ' + String(it.tags || '');
+            return /\banimation\b|\banimaci[oó]n\b|\bcartoon\b|\banime\b|\bdise[ñn]o\b/i.test(gTxt);
+          };
+          var isUnsafeKidsNode = function (it) {
+            if (!it) return false;
+            var gTxt = (Array.isArray(it.genres) ? it.genres.join(' ') : String(it.genres || '')) + ' ' + String(it.tags || '');
+            if (/horror|terror|thriller|crime|crimen|suspenso|er[oó]tic|hentai|18\+|guerra|\bwar\b|\banime\b/i.test(gTxt)) return true;
+            var cTxt = String(it.country || '');
+            var isPureJp = /japan|jap[oó]n|\bjp\b/i.test(cTxt) && !/united\s*states|estados\s*unidos|\busa\b|canada|united\s*kingdom|france|spain|mexico/i.test(cTxt);
+            if (isPureJp && /action|acci[oó]n|drama/i.test(gTxt) && !/family|familia/i.test(gTxt)) return true;
+            return false;
+          };
+          var callFilterCol = function (colId, size, forceKind, pageOverride, countryOverride) {
+            var usePage = pageOverride || pgNum;
+            var useCountry = (typeof countryOverride === 'string') ? countryOverride : fCountry;
             var baseOpts = {
               columnId: colId,
-              pageNum: pgNum,
+              pageNum: usePage,
               pageSize: size
             };
             if (fTags) baseOpts.tags = fTags;
             if (fYear) baseOpts.year = fYear;
-            if (fCountry) baseOpts.originalCountry = fCountry;
+            if (useCountry) baseOpts.originalCountry = useCountry;
             if (fAudio) baseOpts.audio = fAudio;
             var payload = client.catalog._base(baseOpts);
             return client.api.call(w.XuperConfig.EP.filterByContent, payload).then(function (res) {
@@ -5554,26 +5571,89 @@
               }
               var tot = (arr[0].total || 0) + (arr[1].total || 0);
               var more = (pgNum * halfSize < (arr[0].total || 0)) || (pgNum * halfSize < (arr[1].total || 0));
-              return { items: merged, total: Math.max(tot, merged.length), hasMore: more };
+              return { items: merged, total: Math.max(tot, merged.length), hasMore: more, nextPage: pgNum + 1 };
+            });
+          } else if (rootKey === 'anime' && !fTags && !fYear && !fCountry && !fAudio) {
+            var shelfPayload = client.catalog._base({
+              columnId: 76219,
+              columnType: '2',
+              pageNum: pgNum,
+              pageSize: pgSize,
+              encryptVersion: 0
+            });
+            reqPromise = client.api.call(w.XuperConfig.EP.getShelveData, shelfPayload).then(function (res) {
+              var data = (res && res.data) || res || {};
+              var rawItems = extractFilterItems(data);
+              for (var fi = 0; fi < rawItems.length; fi++) {
+                if (rawItems[fi]) rawItems[fi].category = 'anime';
+              }
+              var totalSz = Number(data.assetListTotalSize || data.totalSize || data.total) || rawItems.length;
+              var more = totalSz > (pgNum * pgSize) && rawItems.length > 0;
+              return { items: rawItems, total: Math.max(totalSz, rawItems.length), hasMore: more, nextPage: pgNum + 1 };
+            });
+          } else if (rootKey === 'anime') {
+            var animeCountry = fCountry || 'Japan';
+            reqPromise = callFilterCol(76180, pgSize, 'anime', pgNum, animeCountry).then(function (r) {
+              var more = r.total > (pgNum * pgSize) && r.items.length > 0;
+              return { items: r.items, total: Math.max(r.total, r.items.length), hasMore: more, nextPage: pgNum + 1 };
+            });
+          } else if (rootKey === 'series') {
+            var collected = [], seenSer = {}, curP = pgNum, lastTotal = 0, rawMore = true, attempts = 0;
+            var fetchSeriesStep = function () {
+              return callFilterCol(76178, pgSize, 'serie', curP).then(function (r) {
+                lastTotal = r.total || lastTotal;
+                var list = r.items || [];
+                rawMore = (lastTotal > curP * pgSize) && list.length > 0;
+                for (var si = 0; si < list.length; si++) {
+                  var it = list[si];
+                  if (!it || isAnimatedNode(it)) continue;
+                  var sid = String(it.id || '');
+                  if (sid && !seenSer[sid]) {
+                    seenSer[sid] = 1;
+                    collected.push(it);
+                  }
+                }
+                curP++;
+                attempts++;
+                if (collected.length < pgSize && rawMore && attempts < 3) {
+                  return fetchSeriesStep();
+                }
+                return {
+                  items: collected,
+                  total: Math.max(lastTotal, collected.length),
+                  hasMore: rawMore,
+                  nextPage: curP
+                };
+              });
+            };
+            reqPromise = fetchSeriesStep();
+          } else if (rootKey === 'kids') {
+            reqPromise = callFilterCol(76783, pgSize, 'infantil').then(function (r) {
+              var clean = [];
+              for (var ki = 0; ki < r.items.length; ki++) {
+                if (r.items[ki] && !isUnsafeKidsNode(r.items[ki])) clean.push(r.items[ki]);
+              }
+              var more = r.total > (pgNum * pgSize) && r.items.length > 0;
+              return { items: clean, total: Math.max(r.total, clean.length), hasMore: more, nextPage: pgNum + 1 };
             });
           } else {
             var colId = ROOT_COL_IDS[rootKey] || 76177;
-            var catTag = rootKey === 'series' ? 'serie' : (rootKey === 'anime' ? 'anime' : (rootKey === 'kids' ? 'infantil' : 'pelicula'));
-            reqPromise = callFilterCol(colId, pgSize, catTag).then(function (r) {
+            reqPromise = callFilterCol(colId, pgSize, 'pelicula').then(function (r) {
               var more = r.total > (pgNum * pgSize) && r.items.length > 0;
-              return { items: r.items, total: Math.max(r.total, r.items.length), hasMore: more };
+              return { items: r.items, total: Math.max(r.total, r.items.length), hasMore: more, nextPage: pgNum + 1 };
             });
           }
           return reqPromise.then(function (out) {
             var keys = Object.keys(w.__xeFilterCache);
             if (keys.length >= 40) delete w.__xeFilterCache[keys[0]];
-            w.__xeFilterCache[cacheKey] = { ts: Date.now(), items: out.items, total: out.total, hasMore: out.hasMore };
+            w.__xeFilterCache[cacheKey] = { ts: Date.now(), items: out.items, total: out.total, hasMore: out.hasMore, nextPage: out.nextPage || (pgNum + 1) };
             callback(null, {
               returnValue: true,
               items: out.items,
               total: out.total,
               hasMore: out.hasMore,
-              pageNum: pgNum
+              pageNum: pgNum,
+              nextPage: out.nextPage || (pgNum + 1)
             });
           }).catch(function (err) {
             console.warn('[filterContent error]', err);
