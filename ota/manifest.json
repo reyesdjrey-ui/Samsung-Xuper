@@ -1,10 +1,10 @@
 {
-  "rev": 233,
+  "rev": 234,
   "version": "v3.1.3",
   "minBaseRev": 1,
-  "bundle": "bundle-233.json",
-  "sha256": "27d8eaeeccae7ce1f610785b4ffc310114723f4718f706120f42ad8d01d4ced7",
-  "sig": "89cf7c287a921cd37adf760911d9e4a9",
-  "notes": "ota232: lector universal de recetas Epic+ (/receta?id=...) con desbloqueo nativo y renovacion automatica ES5 (Tizen 4-10)",
-  "updatedAt": "2026-12-10T14:27:37.149Z"
+  "bundle": "bundle-234.json",
+  "sha256": "4ec2341e9b71f34274d1685f10d2c208f926699a9f2b2ab00f77760998856f78",
+  "sig": "51e3e4c5e3bb78bf8d53a2f73f69eac3",
+  "notes": "Actualizacion OTA rev 234",
+  "updatedAt": "2026-12-10T15:31:36.458Z"
 }
