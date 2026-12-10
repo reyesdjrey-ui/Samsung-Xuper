@@ -5459,26 +5459,81 @@
               cached: true
             });
           }
+          var extractFilterItems = function (obj) {
+            var res = [], seenMap = {};
+            var pushNode = function (node) {
+              if (!node || typeof node !== 'object') return;
+              if (node.contentId || (node.id && (node.title || node.name))) {
+                var id = String(node.contentId || node.id);
+                if (!seenMap[id]) {
+                  seenMap[id] = true;
+                  var isSeries = (node.programType === 'teleplay' || node.programType === 'series' || String(node.type) === '0' || (node.volumnCount && parseInt(node.volumnCount, 10) > 1));
+                  var pUrl = getPosterUrl(node);
+                  var bUrl = getBackdropUrl(node) || pUrl;
+                  res.push({
+                    id: id,
+                    contentId: id,
+                    title: node.name || node.title || '',
+                    score: node.score || '—',
+                    year: node.releaseTime ? String(node.releaseTime).slice(0, 4) : (node.year || '—'),
+                    poster: pUrl,
+                    landscape: bUrl,
+                    backdrop: bUrl,
+                    type: isSeries ? 'teleplay' : 'movie',
+                    kind: isSeries ? 'serie' : 'película',
+                    programType: isSeries ? 'teleplay' : 'movie',
+                    rawType: isSeries ? '0' : '1',
+                    genres: node.tags ? (typeof node.tags === 'string' ? node.tags.split(',') : node.tags) : (node.genres || []),
+                    director: node.director || '',
+                    actors: node.actorDisplay || node.actors || '',
+                    synopsis: node.description || node.synopsis || '',
+                    alias: node.alias || node.enName || node.name || '',
+                    country: node.originalCountry || node.country || '',
+                    releaseDate: node.releaseTime || node.releaseDate || '',
+                    updateCount: parseInt(node.updateCount, 10) || 0,
+                    volumeCount: parseInt(node.volumnCount || node.volumeCount, 10) || 0,
+                    _portal: true
+                  });
+                }
+              }
+            };
+            if (obj && Array.isArray(obj.assetList)) {
+              for (var ai = 0; ai < obj.assetList.length; ai++) pushNode(obj.assetList[ai]);
+            }
+            if (!res.length && obj && typeof obj === 'object') {
+              var walk = function (node) {
+                if (!node || typeof node !== 'object') return;
+                if (Array.isArray(node)) { for (var i = 0; i < node.length; i++) walk(node[i]); return; }
+                pushNode(node);
+                var ks = Object.keys(node);
+                for (var k = 0; k < ks.length; k++) {
+                  if (typeof node[ks[k]] === 'object') walk(node[ks[k]]);
+                }
+              };
+              walk(obj);
+            }
+            return res;
+          };
           var callFilterCol = function (colId, size, forceKind) {
-            var payload = client.catalog._base({
+            var baseOpts = {
               columnId: colId,
-              language: 'en',
-              tags: fTags,
-              year: fYear,
-              originalCountry: fCountry,
-              audio: fAudio,
               pageNum: pgNum,
               pageSize: size
-            });
+            };
+            if (fTags) baseOpts.tags = fTags;
+            if (fYear) baseOpts.year = fYear;
+            if (fCountry) baseOpts.originalCountry = fCountry;
+            if (fAudio) baseOpts.audio = fAudio;
+            var payload = client.catalog._base(baseOpts);
             return client.api.call(w.XuperConfig.EP.filterByContent, payload).then(function (res) {
               var data = (res && res.data) || res || {};
-              var rawItems = extractFromApi(data);
+              var rawItems = extractFilterItems(data);
               if (forceKind) {
                 for (var fi = 0; fi < rawItems.length; fi++) {
                   if (rawItems[fi] && !rawItems[fi].category) rawItems[fi].category = forceKind;
                 }
               }
-              var totalSz = Number(data.totalSize || data.assetListTotalSize) || rawItems.length;
+              var totalSz = Number(data.totalSize || data.assetListTotalSize || data.total) || rawItems.length;
               return { items: rawItems, total: totalSz };
             });
           };
