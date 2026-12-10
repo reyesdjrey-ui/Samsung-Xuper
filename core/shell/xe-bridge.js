@@ -2927,6 +2927,152 @@
       return step(firstUrl, firstRef, 0);
     }
 
+    function fetchEpicRecetaById(recetaId) {
+      var rid = String(recetaId || '').trim();
+      if (!rid) return Promise.resolve(null);
+      w.__xeEpicRecetaCache = w.__xeEpicRecetaCache || {};
+      if (w.__xeEpicRecetaCache[rid]) return Promise.resolve(w.__xeEpicRecetaCache[rid]);
+      w.__xeEpicRecetaInflight = w.__xeEpicRecetaInflight || {};
+      if (w.__xeEpicRecetaInflight[rid]) return w.__xeEpicRecetaInflight[rid];
+      var apSess = getEpicApId() || rotateEpicApId();
+      w.__xeEpicRecetaInflight[rid] = ensureEpicAccessHeaders({ 'Accept': 'application/json' }, { ap: apSess }).then(function (hdrs) {
+        var rUrl = 'https://playlatam.site/receta?id=' + encodeURIComponent(rid);
+        return epicFetch(rUrl, 'GET', hdrs, 6000);
+      }).then(function (payload) {
+        delete w.__xeEpicRecetaInflight[rid];
+        var recObj = (payload && typeof payload === 'object') ? (payload.receta || payload) : null;
+        if (recObj && typeof recObj === 'object') {
+          w.__xeEpicRecetaCache[rid] = recObj;
+          return recObj;
+        }
+        return null;
+      }).catch(function () {
+        delete w.__xeEpicRecetaInflight[rid];
+        return null;
+      });
+      return w.__xeEpicRecetaInflight[rid];
+    }
+
+    function resolveViaEpicReceta(startUrl, recRef) {
+      if (isTizen3Device() || typeof w.fetch !== 'function' || !recRef) {
+        return Promise.reject(new Error('Receta omitida'));
+      }
+      var recPromise = (recRef.receta && typeof recRef.receta === 'object')
+        ? Promise.resolve(recRef.receta)
+        : fetchEpicRecetaById(recRef.recetaId);
+      return recPromise.then(function (rec) {
+        if (!rec || typeof rec !== 'object') throw new Error('Sin receta');
+        if (String(rec.tipo || '').toLowerCase() === 'dash') {
+          throw new Error('Receta DASH no compatible en Tizen');
+        }
+        var pasos = Array.isArray(rec.pasos) ? rec.pasos : [];
+        if (!pasos.length) throw new Error('Receta sin pasos');
+        var curUrl = String(startUrl || '').trim();
+        var om0 = /^(https?:\/\/[^\/]+)/i.exec(curUrl);
+        var defaultRef = (rec.ref && /^https?:\/\//i.test(String(rec.ref))) ? String(rec.ref).trim() : (om0 ? (om0[1] + '/') : '');
+
+        function unescapeHtmlStr(s) {
+          var t = String(s || '');
+          if (t.indexOf('\\/') !== -1 || t.indexOf('\\u0026') !== -1 || t.indexOf('&amp;') !== -1) {
+            t = t.replace(/\\\//g, '/').replace(/\\u0026/gi, '&').replace(/&amp;/gi, '&');
+          }
+          return t;
+        }
+
+        function runPaso(pIdx, pageUrl, lastBody) {
+          if (pIdx >= pasos.length) {
+            if (!/^https?:\/\//i.test(pageUrl)) throw new Error('Receta sin URL final');
+            if (/\.mpd(\?|#|$)/i.test(pageUrl)) throw new Error('Receta devolvió DASH');
+            var finalRef = defaultRef;
+            if (!finalRef) {
+              var omF = /^(https?:\/\/[^\/]+)/i.exec(startUrl);
+              finalRef = omF ? (omF[1] + '/') : '';
+            }
+            var hdrs = finalRef ? { Referer: finalRef } : null;
+            var renObj = (rec.renueva && typeof rec.renueva === 'object' && rec.renueva.url) ? rec.renueva : null;
+            var renMeta = null;
+            if (renObj) {
+              var paramName = String(renObj.param || 'token');
+              var pEsc = paramName.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+              var tokRe = null;
+              try { tokRe = new RegExp('[?&]' + pEsc + '=([^&#]+)', 'i'); } catch (_) {}
+              var tokM = tokRe ? tokRe.exec(pageUrl) : null;
+              var slugM = /\/(?:player|channel|embed|live|stream)\/([^/?#]+)/i.exec(startUrl) || /\/([^/?#.]+)(?:\?|$)/.exec(startUrl);
+              renMeta = {
+                url: String(renObj.url),
+                param: paramName,
+                cuerpo: renObj.cuerpo && typeof renObj.cuerpo === 'object' ? renObj.cuerpo : null,
+                campo: String(renObj.campo || 'token'),
+                vidaField: String(renObj.vida || 'expires_in'),
+                vidaSec: parseInt(renObj.vida_s, 10) || 300,
+                antesSec: parseInt(renObj.antes_s, 10) || 60,
+                canal: slugM ? slugM[1] : '',
+                pase: tokM ? decodeURIComponent(tokM[1]) : '',
+                ref: finalRef
+              };
+            }
+            return {
+              url: pageUrl.replace(/^(https:\/\/[^\/]+):443(\/|$)/i, '$1$2'),
+              headers: hdrs,
+              autoReauth: !!finalRef,
+              recetaRenueva: renMeta
+            };
+          }
+          var paso = pasos[pIdx] || {};
+          if (paso.base64) {
+            var b64Key = String(paso.base64).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+            try {
+              var bRe = new RegExp('[?&]' + b64Key + '=([^&#]+)', 'i');
+              var bM = bRe.exec(pageUrl);
+              if (bM && bM[1] && typeof atob === 'function') {
+                var b64s = decodeURIComponent(bM[1]).replace(/-/g, '+').replace(/_/g, '/');
+                while (b64s.length % 4) b64s += '=';
+                var decU = atob(b64s).trim();
+                if (/^https?:\/\//i.test(decU)) pageUrl = decU;
+              }
+            } catch (_) {}
+            return runPaso(pIdx + 1, pageUrl, '');
+          }
+          var fetchHtml = lastBody ? Promise.resolve(lastBody) : (function () {
+            var ctrl = typeof AbortController === 'function' ? new AbortController() : null;
+            var tm = ctrl ? setTimeout(function () { try { ctrl.abort(); } catch (_) {} }, 5500) : null;
+            return w.fetch(pageUrl, { method: 'GET', signal: ctrl ? ctrl.signal : undefined }).then(function (r) {
+              if (tm) clearTimeout(tm);
+              if (!r || !r.ok) throw new Error('HTTP ' + (r ? r.status : 0));
+              return r.text();
+            }, function (e) {
+              if (tm) clearTimeout(tm);
+              throw e;
+            });
+          })();
+          return fetchHtml.then(function (rawTxt) {
+            var html = unescapeHtmlStr(decodeEmbedObfuscatedHtml(rawTxt));
+            var found = '';
+            if (paso.busca) {
+              try {
+                var rx = new RegExp(String(paso.busca), 'i');
+                var m = rx.exec(html) || rx.exec(rawTxt);
+                if (m) found = unescapeHtmlStr(m[1] || m[0] || '').trim();
+              } catch (_) {}
+            }
+            if (!found) {
+              var gm = /https?:\/\/[^\s"'<>\\]+\.m3u8[^\s"'<>\\]*/i.exec(html);
+              if (gm && gm[0]) found = gm[0].trim();
+            }
+            if (!found) throw new Error('Paso receta sin coincidencia');
+            if (found.indexOf('//') === 0) found = 'https:' + found;
+            else if (found.charAt(0) === '/') {
+              var omP = /^(https?:\/\/[^\/]+)/i.exec(pageUrl);
+              if (omP) found = omP[1] + found;
+            }
+            return runPaso(pIdx + 1, found, '');
+          });
+        }
+
+        return runPaso(0, curUrl, '');
+      });
+    }
+
     function resolveEpicMenuCandidate(cand) {
       var candObj = (cand && typeof cand === 'object') ? cand : null;
       var u = String(candObj ? (candObj.url || '') : (cand || '')).trim();
@@ -2971,9 +3117,18 @@
           });
         });
       };
+      var recRef = (w.__xeRecetaRefByUrl && w.__xeRecetaRefByUrl[u]) || null;
       if (/wideiptv\.top|gtazero\.click|futbolenvivotv\.live|golperutv\.xyz|quotarevival\.net|pirlotv\.la|cdplay\.live|playvi\.org|104game\.click|sofayshop\.st|la18hd\.su|streamtp\d*[a-z]*\.sbs|streamx[a-z0-9]*\.sbs|streamec\.st|ksdjugfssddeports\.com|saohgdassregions\.com|pelotalibretv\.net\.pe|tvf90\.com|rdcanais\.org|dadinhodetapioca\.fun|embed\.st|embedsports\.me/i.test(u)) {
         return resolveDirectClientEmbed(u, 4).catch(function () {
+          if (recRef) {
+            return resolveViaEpicReceta(u, recRef).catch(function () { return tryServerResolve(); });
+          }
           return tryServerResolve();
+        });
+      }
+      if (recRef) {
+        return resolveViaEpicReceta(u, recRef).catch(function () {
+          return resolveDirectClientEmbed(u, 4).catch(function () { return tryServerResolve(); });
         });
       }
       return tryServerResolve();
@@ -3100,6 +3255,8 @@
         for (var ci = 0; ci < cocinas.length; ci++) {
           var coc = cocinas[ci];
           if (!coc) continue;
+          var cocRecId = (coc && typeof coc === 'object' && coc.receta_id) ? String(coc.receta_id).trim() : '';
+          var cocRecObj = (coc && typeof coc === 'object' && coc.receta && typeof coc.receta === 'object') ? coc.receta : null;
           if (Array.isArray(coc.canales)) {
             for (var xi = 0; xi < coc.canales.length; xi++) {
               var chIt = coc.canales[xi];
@@ -3108,7 +3265,9 @@
                 url: typeof chIt === 'string' ? chIt : (chIt.url || chIt.link || chIt.stream || ''),
                 propia: !!(coc.propia === true || chIt.propia === true || /perelman/i.test(String(coc.fuente || ''))),
                 label: String((chIt && (chIt.publico || chIt.name || chIt.canal || chIt.label)) || coc.fuente || '').trim(),
-                fuente: String(coc.fuente || (chIt && chIt.marca) || '').trim()
+                fuente: String(coc.fuente || (chIt && chIt.marca) || '').trim(),
+                recetaId: String((chIt && typeof chIt === 'object' && chIt.receta_id) || cocRecId || '').trim(),
+                receta: (chIt && typeof chIt === 'object' && chIt.receta && typeof chIt.receta === 'object') ? chIt.receta : cocRecObj
               });
             }
           } else {
@@ -3116,7 +3275,9 @@
               url: typeof coc === 'string' ? coc : (coc.url || coc.link || coc.stream || ''),
               propia: !!(coc && coc.propia === true),
               label: String((coc && (coc.publico || coc.name || coc.canal || coc.fuente || coc.label)) || '').trim(),
-              fuente: String((coc && coc.fuente) || '').trim()
+              fuente: String((coc && coc.fuente) || '').trim(),
+              recetaId: cocRecId,
+              receta: cocRecObj
             });
           }
         }
@@ -3145,7 +3306,7 @@
         var matchedChannelHint = '';
         var masterFallbackCode = '';
 
-        function pushCleanOpt(rawUrl, isPropia, lbl) {
+        function pushCleanOpt(rawUrl, isPropia, lbl, recId, recObj) {
           var u = String(rawUrl || '').trim();
           if (!u) return;
           if (u.charAt(0) === '/' && /\/perelman\//i.test(u)) {
@@ -3162,6 +3323,12 @@
           if (isBlockedEventUrl(finalUrl)) return;
           if (seenUrls[finalUrl]) return;
           seenUrls[finalUrl] = true;
+          if (recId || recObj) {
+            w.__xeRecetaRefByUrl = w.__xeRecetaRefByUrl || {};
+            var refEntry = { recetaId: String(recId || '').trim(), receta: recObj || null };
+            w.__xeRecetaRefByUrl[finalUrl] = refEntry;
+            if (u !== finalUrl) w.__xeRecetaRefByUrl[u] = refEntry;
+          }
           var isPer = isPropia || /\/perelman\//i.test(finalUrl);
           if (isPer) hasPerelman = true;
           var prio = eventSignalPriority(finalUrl, isPer, lbl);
@@ -3192,7 +3359,7 @@
             if (!matchedChannelHint) matchedChannelHint = urlHint;
             addChHint(urlHint);
           }
-          pushCleanOpt(sig.url, sig.propia, sig.label);
+          pushCleanOpt(sig.url, sig.propia, sig.label, sig.recetaId, sig.receta);
         }
 
         for (var hi2 = 0; hi2 < channelHints.length; hi2++) {
@@ -4002,31 +4169,72 @@
             }
           });
         };
-        var scheduleWideIptvProactiveRefresh = function (ticket, currentUrl, wideMeta) {
+        var scheduleWideIptvProactiveRefresh = function (ticket, currentUrl, refreshMeta) {
           if (w.__xeWideRefreshTimer) {
             clearTimeout(w.__xeWideRefreshTimer);
             w.__xeWideRefreshTimer = null;
           }
-          if (!wideMeta || !wideMeta.slug || !wideMeta.token) return;
-          var delayMs = Math.max(90000, ((wideMeta.expiresIn || 300) - 60) * 1000);
+          if (!refreshMeta) return;
+          var isGeneric = !!refreshMeta.url;
+          var curPase = isGeneric ? refreshMeta.pase : refreshMeta.token;
+          if (!curPase) return;
+          if (!isGeneric && !refreshMeta.slug) return;
+          var vidaSec = isGeneric ? (refreshMeta.vidaSec || 300) : (refreshMeta.expiresIn || 300);
+          var antesSec = isGeneric ? (refreshMeta.antesSec || 60) : 60;
+          var delayMs = Math.max(90000, (vidaSec - antesSec) * 1000);
           w.__xeWideRefreshTimer = setTimeout(function () {
             w.__xeWideRefreshTimer = null;
             if (ticket !== w.__xuperLiveResolveTicket) return;
             var vEl = (typeof document !== 'undefined') ? document.getElementById('player-video') : null;
             if (!vEl || !vEl._hlsInstance) return;
-            w.fetch('https://wideiptv.top/api/refresh_token.php', {
-              method: 'POST',
-              headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify({ channel: wideMeta.slug, current_token: wideMeta.token })
-            }).then(function (r) {
+            var reqUrl = isGeneric
+              ? String(refreshMeta.url).replace(/\{pase\}/g, encodeURIComponent(curPase)).replace(/\{canal\}/g, encodeURIComponent(refreshMeta.canal || ''))
+              : 'https://wideiptv.top/api/refresh_token.php';
+            var reqOpts = { method: 'POST', headers: { 'Content-Type': 'application/json' } };
+            if (isGeneric) {
+              if (refreshMeta.cuerpo && typeof refreshMeta.cuerpo === 'object') {
+                var bodyObj = {};
+                var ks = Object.keys(refreshMeta.cuerpo);
+                for (var ki = 0; ki < ks.length; ki++) {
+                  var k = ks[ki];
+                  var val = refreshMeta.cuerpo[k];
+                  bodyObj[k] = (typeof val === 'string')
+                    ? val.replace(/\{canal\}/g, refreshMeta.canal || '').replace(/\{pase\}/g, curPase)
+                    : val;
+                }
+                reqOpts.body = JSON.stringify(bodyObj);
+              } else {
+                reqOpts.method = 'GET';
+                delete reqOpts.headers;
+              }
+            } else {
+              reqOpts.body = JSON.stringify({ channel: refreshMeta.slug, current_token: curPase });
+            }
+            w.fetch(reqUrl, reqOpts).then(function (r) {
               return r && r.ok ? r.json() : null;
             }).then(function (data) {
-              if (!data || !data.success || !data.token || ticket !== w.__xuperLiveResolveTicket) return;
-              var newUrl = String(currentUrl).replace(/token=[^&]+/, 'token=' + data.token);
-              return unlockStreamWithTizenDownload(newUrl, wideMeta.ref || 'https://wideiptv.top/', 3800).then(function (ok) {
+              if (!data || ticket !== w.__xuperLiveResolveTicket) return;
+              var tokField = isGeneric ? (refreshMeta.campo || 'token') : 'token';
+              var newTok = data[tokField];
+              if (!newTok || (!isGeneric && !data.success)) return;
+              var paramName = isGeneric ? (refreshMeta.param || 'token') : 'token';
+              var pEsc = String(paramName).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+              var newUrl = String(currentUrl);
+              try {
+                var repRe = new RegExp('([?&]' + pEsc + '=)[^&]+', 'i');
+                if (repRe.test(newUrl)) newUrl = newUrl.replace(repRe, '$1' + encodeURIComponent(String(newTok)));
+              } catch (_) {}
+              if (newUrl === currentUrl) return;
+              return unlockStreamWithTizenDownload(newUrl, refreshMeta.ref || 'https://wideiptv.top/', 3800).then(function (ok) {
                 if (!ok || ticket !== w.__xuperLiveResolveTicket) return;
-                wideMeta.token = data.token;
-                if (data.expires_in) wideMeta.expiresIn = parseInt(data.expires_in, 10) || 300;
+                if (isGeneric) {
+                  refreshMeta.pase = String(newTok);
+                  var vf = refreshMeta.vidaField || 'expires_in';
+                  if (data[vf]) refreshMeta.vidaSec = parseInt(data[vf], 10) || refreshMeta.vidaSec || 300;
+                } else {
+                  refreshMeta.token = String(newTok);
+                  if (data.expires_in) refreshMeta.expiresIn = parseInt(data.expires_in, 10) || 300;
+                }
                 if (w.__xuperCurrentStreamMeta) w.__xuperCurrentStreamMeta.url = newUrl;
                 var liveV = (typeof document !== 'undefined') ? document.getElementById('player-video') : null;
                 if (liveV && liveV._hlsInstance) {
@@ -4034,7 +4242,7 @@
                     liveV._hlsInstance.loadSource(newUrl);
                     liveV._hlsInstance.startLoad();
                   } catch (_) {}
-                  scheduleWideIptvProactiveRefresh(ticket, newUrl, wideMeta);
+                  scheduleWideIptvProactiveRefresh(ticket, newUrl, refreshMeta);
                 }
               });
             }).catch(function () {});
@@ -4083,8 +4291,8 @@
               rUrl = rUrl.replace(/https?:\/\/epictvparaiphone\.top/i, 'https://playlatam.site');
               if (!/\.m3u8($|\?)/i.test(rUrl)) rUrl += '.m3u8';
             }
-            var preStep = (resolved.autoReauth && !isPulseraResolved)
-              ? unlockStreamWithTizenDownload(rUrl, (resolved.wideMeta && resolved.wideMeta.ref) || rHdrs.Referer || 'https://wideiptv.top/', 3800).then(function (unlocked) {
+            var preStep = ((resolved.autoReauth || resolved.recetaRenueva) && !isPulseraResolved)
+              ? unlockStreamWithTizenDownload(rUrl, (resolved.wideMeta && resolved.wideMeta.ref) || (resolved.recetaRenueva && resolved.recetaRenueva.ref) || rHdrs.Referer || 'https://wideiptv.top/', 3800).then(function (unlocked) {
                   if (unlocked) return { url: rUrl, wideUnlocked: true };
                   return verifyMenuManifest(rUrl, rHdrs);
                 })
@@ -4139,8 +4347,9 @@
               };
               w.__xuperCurrentBackupUrls = allResolvedBackups;
               var useHlsFirst = wideUnlockedByDl || isPulseraResolved || (isTizen3Device() && /^https:\/\//i.test(rUrl) && !!(w.Hls && w.Hls.isSupported()));
-              if (wideUnlockedByDl && resolved.wideMeta) {
-                scheduleWideIptvProactiveRefresh(liveTicket, rUrl, resolved.wideMeta);
+              var activeRefreshMeta = resolved.wideMeta || resolved.recetaRenueva || null;
+              if (wideUnlockedByDl && activeRefreshMeta) {
+                scheduleWideIptvProactiveRefresh(liveTicket, rUrl, activeRefreshMeta);
               } else if (w.__xeWideRefreshTimer) {
                 clearTimeout(w.__xeWideRefreshTimer);
                 w.__xeWideRefreshTimer = null;
