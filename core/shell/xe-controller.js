@@ -3176,7 +3176,16 @@ function openFilterScreen(preset){
     filterState.type = preset.type || "all";
     filterState.genre = preset.genre || "all";
     filterState.year = preset.year || "all";
-    filterState.country = preset.country || "all";
+    if(preset.country){
+      filterState.country = preset.country;
+      window.__xeCountryAutoJp = false;
+    } else if(filterState.type === "anime"){
+      filterState.country = "jp";
+      window.__xeCountryAutoJp = true;
+    } else {
+      filterState.country = "all";
+      window.__xeCountryAutoJp = false;
+    }
     filterState.audio = preset.audio || "all";
     filterState.order = preset.order || "rel";
   }
@@ -3320,6 +3329,17 @@ function renderFilterOptions(groupKey){
     btn._activate = function(){
       if(filterState[groupKey] === opt.id) return;
       filterState[groupKey] = opt.id;
+      if(groupKey === "type"){
+        if(opt.id === "anime"){
+          filterState.country = "jp";
+          window.__xeCountryAutoJp = true;
+        } else if(window.__xeCountryAutoJp && filterState.country === "jp"){
+          filterState.country = "all";
+          window.__xeCountryAutoJp = false;
+        }
+      } else if(groupKey === "country"){
+        window.__xeCountryAutoJp = false;
+      }
       for(var k = 0; k < filterOptionEls.length; k++){
         var sel = (filterOptionEls[k].dataset.val === opt.id);
         filterOptionEls[k].classList.toggle("is-selected", sel);
