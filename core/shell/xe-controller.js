@@ -1674,8 +1674,19 @@ function Ze(e, t) {
     }
     0 === i.page ? mt(z[ke.channel]) : ht();
     if (7 === i.page) {
-      onEnterLiveEventsTab(!!t);
+      if (window.__xeEvEnterTimer) { clearTimeout(window.__xeEvEnterTimer); window.__xeEvEnterTimer = null; }
+      if (t) {
+        onEnterLiveEventsTab(true);
+      } else {
+        window.__xeEvEnterTimer = setTimeout(function() {
+          window.__xeEvEnterTimer = null;
+          if ("home" === ke.screen && _e[ke.tab] && 7 === _e[ke.tab].page) {
+            onEnterLiveEventsTab(false);
+          }
+        }, 420);
+      }
     } else {
+      if (window.__xeEvEnterTimer) { clearTimeout(window.__xeEvEnterTimer); window.__xeEvEnterTimer = null; }
       stopLiveEventsTimers();
     }
     sectionLoaded[i.page] = true;

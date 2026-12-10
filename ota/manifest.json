@@ -1,10 +1,10 @@
 {
-  "rev": 40,
+  "rev": 41,
   "version": "v3.1.8",
   "minBaseRev": 1,
-  "bundle": "bundle-40.json",
-  "sha256": "e8721b165c5e10b9ba344a655a1923eeeaaab5cc6924e92ad1c2569b344960a7",
-  "sig": "db96ab8d681e036131d580812e0a7914",
-  "notes": "Release Tizen 3.0 v3.1.8 (rev 40): etiquetas visuales v3.1.8",
-  "updatedAt": "2026-12-09T19:49:50.085Z"
+  "bundle": "bundle-41.json",
+  "sha256": "63bda16748f0e3e2e9c25238e454aa26580975833e20c9856e5f060b448597ad",
+  "sig": "17a14be50e5ef27e2600bd89e45f8527",
+  "notes": "Actualizacion OTA rev 41",
+  "updatedAt": "2026-12-10T01:20:05.952Z"
 }
