@@ -5441,7 +5441,7 @@
           var ROOT_COL_IDS = { featured: 76176, movie: 76177, movies: 76177, series: 76178, anime: 76180, kids: 76783 };
           var rootKey = String((params && (params.root || params.columnCode || params.type)) || 'movies').toLowerCase();
           var pgNum = Math.max(1, parseInt(params && params.pageNum, 10) || 1);
-          var pgSize = Math.max(1, Math.min(60, parseInt(params && params.pageSize, 10) || 42));
+          var pgSize = Math.max(1, Math.min(60, parseInt(params && params.pageSize, 10) || 40));
           var fTags = String((params && params.tags) || '').trim();
           var fYear = String((params && params.year) || '').trim();
           var fCountry = String((params && params.originalCountry) || '').trim();

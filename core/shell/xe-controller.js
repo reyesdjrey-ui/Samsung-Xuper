@@ -2994,7 +2994,7 @@ var filterInitialized = false;
 var filterCurrentList = [];
 var filterRenderedCount = 0;
 var filterLoadingTimer = null;
-var FILTER_PAGE_SIZE = 25; // 5 filas de 5 posters por ola
+var FILTER_PAGE_SIZE = 40; // 8 filas completas de 5 posters por ola
 
 var FILTER_CONFIG = {
   type: [
@@ -3440,7 +3440,7 @@ function xeMapFilterServerParams(pageNum){
     year: yearVal,
     audio: audioVal,
     pageNum: pageNum || 1,
-    pageSize: 42
+    pageSize: 40
   };
 }
 
@@ -3771,7 +3771,7 @@ function renderFilterWave(){
           if(targetIndex >= filterCells.length && filterCells.length < filterCurrentList.length){
             renderFilterWave();
           }
-          if(filterServerState.hasMore && !filterServerState.loadingMore && targetIndex >= filterCurrentList.length - (COLS * 2)){
+          if(filterServerState.hasMore && !filterServerState.loadingMore && targetIndex >= filterCurrentList.length - (COLS * 3)){
             loadMoreFilterServerPage(function(gotMore){
               if(gotMore && !filterCells[targetIndex]) renderFilterWave();
             });
