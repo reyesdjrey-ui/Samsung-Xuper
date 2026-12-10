@@ -5426,9 +5426,11 @@
         }
 
         if (method === 'filterOptions') {
-          var rootCol = (params && (params.root || params.columnCode)) || 'movies';
-          return client.catalog.filterOptions(rootCol).then(function (res) {
-            callback(null, { returnValue: true, data: res });
+          var ROOT_COL_IDS_OPT = { featured: 76176, movie: 76177, movies: 76177, series: 76178, anime: 76180, kids: 76783, all: 76177 };
+          var rootKeyOpt = String((params && (params.root || params.columnCode)) || 'movies').toLowerCase();
+          var colIdOpt = ROOT_COL_IDS_OPT[rootKeyOpt] || 76177;
+          return client.api.call(w.XuperConfig.EP.filterGenre, client.catalog._base({ columnId: colIdOpt })).then(function (res) {
+            callback(null, { returnValue: true, data: (res && res.data) || res || {} });
           }).catch(function (err) {
             console.warn('[filterOptions error]', err);
             callback(null, { returnValue: false, errorText: String(err && err.message || err) });
@@ -5436,10 +5438,87 @@
         }
 
         if (method === 'filterContent') {
-          var rootCol2 = (params && (params.root || params.columnCode)) || 'movies';
-          return client.catalog.filterContent(rootCol2, params || {}).then(function (res) {
-            var items = extractFromApi(res);
-            callback(null, { returnValue: true, items: items, total: items.length });
+          var ROOT_COL_IDS = { featured: 76176, movie: 76177, movies: 76177, series: 76178, anime: 76180, kids: 76783 };
+          var rootKey = String((params && (params.root || params.columnCode || params.type)) || 'movies').toLowerCase();
+          var pgNum = Math.max(1, parseInt(params && params.pageNum, 10) || 1);
+          var pgSize = Math.max(1, Math.min(60, parseInt(params && params.pageSize, 10) || 42));
+          var fTags = String((params && params.tags) || '').trim();
+          var fYear = String((params && params.year) || '').trim();
+          var fCountry = String((params && params.originalCountry) || '').trim();
+          var fAudio = String((params && params.audio) || '').trim();
+          var cacheKey = [rootKey, fTags, fYear, fCountry, fAudio, pgNum, pgSize].join('|');
+          w.__xeFilterCache = w.__xeFilterCache || {};
+          var cachedF = w.__xeFilterCache[cacheKey];
+          if (cachedF && (Date.now() - cachedF.ts) < 600000) {
+            return callback(null, {
+              returnValue: true,
+              items: cachedF.items,
+              total: cachedF.total,
+              hasMore: cachedF.hasMore,
+              pageNum: pgNum,
+              cached: true
+            });
+          }
+          var callFilterCol = function (colId, size, forceKind) {
+            var payload = client.catalog._base({
+              columnId: colId,
+              language: 'en',
+              tags: fTags,
+              year: fYear,
+              originalCountry: fCountry,
+              audio: fAudio,
+              pageNum: pgNum,
+              pageSize: size
+            });
+            return client.api.call(w.XuperConfig.EP.filterByContent, payload).then(function (res) {
+              var data = (res && res.data) || res || {};
+              var rawItems = extractFromApi(data);
+              if (forceKind) {
+                for (var fi = 0; fi < rawItems.length; fi++) {
+                  if (rawItems[fi] && !rawItems[fi].category) rawItems[fi].category = forceKind;
+                }
+              }
+              var totalSz = Number(data.totalSize || data.assetListTotalSize) || rawItems.length;
+              return { items: rawItems, total: totalSz };
+            });
+          };
+          var reqPromise;
+          if (rootKey === 'all') {
+            var halfSize = Math.max(12, Math.floor(pgSize / 2));
+            reqPromise = Promise.all([
+              callFilterCol(76177, halfSize, 'pelicula').catch(function () { return { items: [], total: 0 }; }),
+              callFilterCol(76178, halfSize, 'serie').catch(function () { return { items: [], total: 0 }; })
+            ]).then(function (arr) {
+              var mList = arr[0].items || [], sList = arr[1].items || [];
+              var merged = [], seenIds = {};
+              var maxLen = Math.max(mList.length, sList.length);
+              for (var mi = 0; mi < maxLen; mi++) {
+                if (mList[mi] && !seenIds[String(mList[mi].id)]) { seenIds[String(mList[mi].id)] = 1; merged.push(mList[mi]); }
+                if (sList[mi] && !seenIds[String(sList[mi].id)]) { seenIds[String(sList[mi].id)] = 1; merged.push(sList[mi]); }
+              }
+              var tot = (arr[0].total || 0) + (arr[1].total || 0);
+              var more = (pgNum * halfSize < (arr[0].total || 0)) || (pgNum * halfSize < (arr[1].total || 0));
+              return { items: merged, total: Math.max(tot, merged.length), hasMore: more };
+            });
+          } else {
+            var colId = ROOT_COL_IDS[rootKey] || 76177;
+            var catTag = rootKey === 'series' ? 'serie' : (rootKey === 'anime' ? 'anime' : (rootKey === 'kids' ? 'infantil' : 'pelicula'));
+            reqPromise = callFilterCol(colId, pgSize, catTag).then(function (r) {
+              var more = r.total > (pgNum * pgSize) && r.items.length > 0;
+              return { items: r.items, total: Math.max(r.total, r.items.length), hasMore: more };
+            });
+          }
+          return reqPromise.then(function (out) {
+            var keys = Object.keys(w.__xeFilterCache);
+            if (keys.length >= 40) delete w.__xeFilterCache[keys[0]];
+            w.__xeFilterCache[cacheKey] = { ts: Date.now(), items: out.items, total: out.total, hasMore: out.hasMore };
+            callback(null, {
+              returnValue: true,
+              items: out.items,
+              total: out.total,
+              hasMore: out.hasMore,
+              pageNum: pgNum
+            });
           }).catch(function (err) {
             console.warn('[filterContent error]', err);
             callback(null, { returnValue: false, errorText: String(err && err.message || err) });
