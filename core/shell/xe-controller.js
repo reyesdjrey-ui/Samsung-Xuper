@@ -2503,7 +2503,12 @@ function qt(e){
   { id: "scifi", name: "Ciencia Ficción", tag: "Sci-Fi", re: /ciencia\s*ficci[oó]n|sci-fi|scifi|science\s*fiction/i },
   { id: "suspenso", name: "Suspenso", tag: "Thriller", re: /suspenso|suspense|thriller/i },
   { id: "guerra", name: "Bélica", tag: "War", re: /b[eé]lica|belica|guerra|war|militar/i },
-  { id: "western", name: "Western", tag: "Western", re: /western|oeste|vaqueros|occidental/i }
+  { id: "western", name: "Western", tag: "Western", re: /western|oeste|vaqueros|occidental/i },
+  { id: "biografia", name: "Biografía", tag: "Biography", re: /biograf[ií]a|biography/i },
+  { id: "deportes", name: "Deportes", tag: "Sport", re: /deporte|deportes|sport|sports/i },
+  { id: "reality", name: "Reality-TV", tag: "Reality-TV", re: /reality/i },
+  { id: "cortos", name: "Cortometrajes", tag: "Short", re: /cortometraje|\bshort\b/i },
+  { id: "concursos", name: "Concursos", tag: "Game Shows", re: /concurso|game\s*show/i }
 ];
 function xeExtractItemGenres(item) {
   var out = [];
@@ -3020,7 +3025,10 @@ var FILTER_CONFIG = {
     { id: "movie", name: "Películas" },
     { id: "series", name: "Series" },
     { id: "anime", name: "Anime" },
-    { id: "kids", name: "Infantil / Kids" }
+    { id: "kids", name: "Infantil / Kids" },
+    { id: "kdrama", name: "Doramas Coreanos" },
+    { id: "turkish", name: "Series Turcas" },
+    { id: "telenovela", name: "Telenovelas" }
   ],
   platform: [
     { id: "all", name: "Todas" },
@@ -3037,8 +3045,12 @@ var FILTER_CONFIG = {
     { id: "accion", name: "Acción" },
     { id: "aventura", name: "Aventura" },
     { id: "animacion", name: "Animación" },
+    { id: "biografia", name: "Biografía" },
     { id: "comedia", name: "Comedia" },
+    { id: "concursos", name: "Concursos" },
+    { id: "cortos", name: "Cortometrajes" },
     { id: "crimen", name: "Crimen / Policial" },
+    { id: "deportes", name: "Deportes" },
     { id: "documental", name: "Documental" },
     { id: "drama", name: "Drama" },
     { id: "familiar", name: "Familiar" },
@@ -3047,25 +3059,20 @@ var FILTER_CONFIG = {
     { id: "terror", name: "Terror" },
     { id: "musica", name: "Música" },
     { id: "misterio", name: "Misterio" },
+    { id: "reality", name: "Reality-TV" },
     { id: "romance", name: "Romance" },
     { id: "scifi", name: "Ciencia Ficción" },
     { id: "suspenso", name: "Suspenso / Thriller" },
     { id: "guerra", name: "Bélica / Guerra" },
     { id: "western", name: "Western" }
   ],
-  year: [
-    { id: "all", name: "Todos" },
-    { id: "2026", name: "2026" },
-    { id: "2025", name: "2025" },
-    { id: "2024", name: "2024" },
-    { id: "2023", name: "2023" },
-    { id: "2022", name: "2022" },
-    { id: "2021", name: "2021" },
-    { id: "2020", name: "2020" },
-    { id: "2010s", name: "2010 - 2019" },
-    { id: "2000s", name: "2000 - 2009" },
-    { id: "clasicos", name: "Clásicos (< 2000)" }
-  ],
+  year: (function(){
+    var arr = [{ id: "all", name: "Todos" }];
+    for(var y = 2026; y >= 1990; y--){
+      arr.push({ id: String(y), name: String(y) });
+    }
+    return arr;
+  })(),
   country: [
     { id: "all", name: "Todos", api: "" },
     { id: "us", name: "Estados Unidos", api: "United States" },
@@ -3082,16 +3089,13 @@ var FILTER_CONFIG = {
   ],
   audio: [
     { id: "all", name: "Todos" },
-    { id: "lat", name: "Español Latino" },
-    { id: "esp", name: "Español España" },
+    { id: "spa", name: "Español" },
     { id: "eng", name: "Inglés" },
     { id: "por", name: "Portugués" }
   ],
   order: [
     { id: "recent", name: "Más recientes" },
-    { id: "rel", name: "Relevantes" },
-    { id: "rating", name: "Mejor valorados" },
-    { id: "title", name: "Título (A - Z)" }
+    { id: "rel", name: "Relevantes" }
   ]
 };
 
@@ -3485,7 +3489,7 @@ function xeMapFilterServerParams(pageNum){
     }
   }
   var audioVal = "";
-  if(filterState.audio === "lat" || filterState.audio === "esp") audioVal = "spa";
+  if(filterState.audio === "spa" || filterState.audio === "lat" || filterState.audio === "esp") audioVal = "spa";
   else if(filterState.audio === "eng") audioVal = "eng";
   else if(filterState.audio === "por") audioVal = "por";
 

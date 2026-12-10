@@ -5565,15 +5565,17 @@
             paramount: { all: 79782, movie: 83893, series: 83899 },
             hulu:      { all: 77584, movie: 76270, series: 83898 }
           };
-          var reqPromise;
-          if (fPlatform && PLATFORM_COLS[fPlatform]) {
-            var pMap = PLATFORM_COLS[fPlatform];
-            var pColId = (rootKey === 'movie' || rootKey === 'movies') ? pMap.movie : (rootKey === 'series' ? pMap.series : pMap.all);
+          var SPECIAL_SHELF_COLS = {
+            kdrama: 79106,
+            turkish: 84219,
+            telenovela: 76236
+          };
+          var runShelfFiltered = function (shelfColId, forceCat) {
             var pCollected = [], pSeen = {}, pCur = pgNum, pTotal = 0, pRawMore = true, pAttempts = 0;
             var tagLow = fTags ? fTags.toLowerCase() : '';
-            var fetchPlatformStep = function () {
+            var fetchStep = function () {
               var pPayload = client.catalog._base({
-                columnId: pColId,
+                columnId: shelfColId,
                 columnType: '2',
                 pageNum: pCur,
                 pageSize: pgSize,
@@ -5587,6 +5589,7 @@
                 for (var pi = 0; pi < rawItems.length; pi++) {
                   var pit = rawItems[pi];
                   if (!pit) continue;
+                  if (forceCat && !pit.category) pit.category = forceCat;
                   if (tagLow) {
                     var pgTxt = (Array.isArray(pit.genres) ? pit.genres.join(' ') : String(pit.genres || '')).toLowerCase();
                     if (pgTxt.indexOf(tagLow) === -1) continue;
@@ -5601,7 +5604,7 @@
                 pCur++;
                 pAttempts++;
                 if ((tagLow || fYear) && pCollected.length < pgSize && pRawMore && pAttempts < 3) {
-                  return fetchPlatformStep();
+                  return fetchStep();
                 }
                 return {
                   items: pCollected,
@@ -5611,7 +5614,15 @@
                 };
               });
             };
-            reqPromise = fetchPlatformStep();
+            return fetchStep();
+          };
+          var reqPromise;
+          if (fPlatform && PLATFORM_COLS[fPlatform]) {
+            var pMap = PLATFORM_COLS[fPlatform];
+            var pColId = (rootKey === 'movie' || rootKey === 'movies') ? pMap.movie : (rootKey === 'series' ? pMap.series : pMap.all);
+            reqPromise = runShelfFiltered(pColId, null);
+          } else if (SPECIAL_SHELF_COLS[rootKey]) {
+            reqPromise = runShelfFiltered(SPECIAL_SHELF_COLS[rootKey], 'serie');
           } else if (rootKey === 'all') {
             var halfSize = Math.max(12, Math.floor(pgSize / 2));
             reqPromise = Promise.all([
