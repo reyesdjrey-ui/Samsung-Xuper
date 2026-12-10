@@ -5490,6 +5490,7 @@
                     alias: node.alias || node.enName || node.name || '',
                     country: node.originalCountry || node.country || '',
                     releaseDate: node.releaseTime || node.releaseDate || '',
+                    updateTime: node.updateTime || node.shelveTime || '',
                     updateCount: parseInt(node.updateCount, 10) || 0,
                     volumeCount: parseInt(node.volumnCount || node.volumeCount, 10) || 0,
                     _portal: true
