@@ -354,13 +354,24 @@
     var parsed=first;
     var preferredAudio=w.CactusTracks?w.CactusTracks.preferredIndex(parsed.audio,info&&info.audioLanguage):-1;
     var audioIndex=Math.max(0,Math.min((parsed.audio?parsed.audio.length:1)-1,info&&info.audioIndex!=null?Number(info.audioIndex)||0:preferredAudio>=0?preferredAudio:0));
-    var video=parsed.video, audio=(!s.noAudio&&!w.__mseNoAudio&&parsed.audio&&parsed.audio.length)?parsed.audio[audioIndex]:null;
+    var video=parsed.video, audio=(!s.noAudio&&parsed.audio&&parsed.audio.length)?parsed.audio[audioIndex]:null;
     if(!video || !(/^hvc1\./.test(video.codec) || /^avc1\./.test(video.codec)))throw Error('No se identificó códec de vídeo compatible');
     var vMime=codecMime('video',video.codec),aMime=audio?codecMime('audio',audio.codec):null;
     if(!mediaClass || !mediaClass.isTypeSupported || !mediaClass.isTypeSupported(vMime))
       throw Error('Este Samsung no admite el códec en MSE ('+video.codec+').');
     if(audio && (!mediaClass.isTypeSupported || !mediaClass.isTypeSupported(aMime))){
-      audio=null;aMime=null;
+      var altAudio=null,altMime=null;
+      for(var ai2=0;ai2<(parsed.audio||[]).length;ai2++){
+        var candA=parsed.audio[ai2];
+        var candM=candA?codecMime('audio',candA.codec):null;
+        if(candM&&mediaClass.isTypeSupported&&mediaClass.isTypeSupported(candM)){altAudio=candA;altMime=candM;audioIndex=ai2;break;}
+      }
+      if(altAudio){audio=altAudio;aMime=altMime;}
+      else if(w.CactusAVPlay&&typeof w.CactusAVPlay.available==='function'&&w.CactusAVPlay.available()){
+        throw Error('Audio ('+audio.codec+') no soportado en MSE; delegando a AVPlay hardware.');
+      }else{
+        audio=null;aMime=null;
+      }
     }
     s.audioTrackId=audio&&audio.id;
     var tracks=[video].concat(audio?[audio]:[]).filter(Boolean);
@@ -375,14 +386,15 @@
     if(w.CactusTracks){w.CactusTracks.attach(s.video,s.subtitles,function(message){if(message)say(s,message);},info&&info.subtitleIndex!=null?'off':info&&info.subtitleLanguage);
       if(s.video._captions&&info&&info.subtitleIndex!=null)s.video._captions.select(info.subtitleIndex);}
     var resumeTarget=info&&Number(info.resume)>0?Number(info.resume):0;
-    var resumeMuted=info&&info.mutedAfterStart!=null?!!info.mutedAfterStart:s.video.muted;
+    var resumeMuted=info&&info.mutedAfterStart!=null?!!info.mutedAfterStart:false;
     if(resumeTarget>0)s.video.muted=true;
+    else { try{s.video.muted=false;s.video.volume=1;}catch(_){} }
     s.ms=new mediaClass();s.url=URL.createObjectURL(s.ms);s.video.src=s.url;
     var done=false,myMs=s.ms;
     return new Promise(function(resolve,reject){
       var timeout=setTimeout(function(){bad(Error('El video no comenzó tras 35 segundos. Etapa: '+s.phase));},35000);
       s.cancelStart=function(){if(done)return;done=true;clearTimeout(timeout);reject(Error('Reproducción cancelada'));};
-      function complete(){if(done||s.ended)return;done=true;clearTimeout(timeout);s.video.muted=resumeMuted;if(info&&info.pausedAfterStart)s.video.pause();say(s,'reproduciendo / OK pausa / ←→ 10 s / Atrás salir');if(w.CactusProgress)w.CactusProgress.ready();resolve(true);}
+      function complete(){if(done||s.ended)return;done=true;clearTimeout(timeout);try{s.video.muted=resumeMuted;if(!resumeMuted)s.video.volume=1;}catch(_){}if(info&&info.pausedAfterStart)s.video.pause();say(s,'reproduciendo / OK pausa / ←→ 10 s / Atrás salir');if(w.CactusProgress)w.CactusProgress.ready();resolve(true);}
       function good(){if(done)return;
         if(resumeTarget>0)resumePrepared(s,resumeTarget,!!(info&&info.pausedAfterStart),resumeMuted).then(complete,bad);
         else complete();
@@ -403,9 +415,14 @@
           done=true;clearTimeout(timeout);
           s.video.removeEventListener('playing',good);
           if(s.url)try{URL.revokeObjectURL(s.url);}catch(_){}
-          s.noAudio=true;w.__mseNoAudio=true;
+          if(w.CactusAVPlay&&typeof w.CactusAVPlay.available==='function'&&w.CactusAVPlay.available()){
+            dispose();
+            reject(Error('Audio MSE rechazado (err '+errCode+'); delegando a AVPlay hardware'));
+            return;
+          }
+          s.noAudio=true;
           s.started=false;
-          console.warn('[CactusHEVC] Audio MSE rechazado (err '+errCode+'), reintentando en modo solo-video');
+          console.warn('[CactusHEVC] Audio MSE rechazado (err '+errCode+'), reintentando solo este título sin audio');
           beginMse(s,first,info).then(resolve,reject);
           return;
         }

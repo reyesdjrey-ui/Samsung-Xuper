@@ -627,8 +627,8 @@
       }
       if(s.onAudioFallback && s.hasAudio && !s.noAudio){
         finished=true;clear(false);
-        s.noAudio=true;w.__mseNoAudio=true;
-        console.warn('[LiveTV] Audio MSE rechazado (err '+c+'), reintentando en modo solo-video');
+        s.noAudio=true;
+        console.warn('[LiveTV] Audio MSE rechazado (err '+c+'), reintentando sin audio solo en este canal');
         s.onAudioFallback().then(resolve,reject);
         return;
       }
@@ -670,7 +670,7 @@
   });}
   function liveMSEStart(s,first,segno,preparsed,singleMuxed){
     var parsed=preparsed||w.CactusFmp4.demux(new Uint8Array(first));
-    var v=parsed.video,a=(!s.noAudio&&!w.__mseNoAudio&&parsed.audio)?parsed.audio[0]:null;
+    var v=parsed.video,a=(!s.noAudio&&parsed.audio)?parsed.audio[0]:null;
     if(!v||!(/^hvc1\./.test(v.codec)||/^avc1\./.test(v.codec)))throw Error('Canal sin pista de vídeo compatible.');
     var mimeV='video/mp4; codecs="'+v.codec+'"',mimeA=a?'audio/mp4; codecs="'+a.codec+'"':null;
     var mimeMux=(singleMuxed&&a)?('video/mp4; codecs="'+v.codec+','+a.codec+'"'):null;
@@ -686,7 +686,7 @@
       s.onMuxedFallback=function(){
         if(s.url)try{URL.revokeObjectURL(s.url);}catch(_){}
         s.singleBufAudio=true;
-        if(!((w.XuperEngineConfig||{}).tier==='modern'&&!(w.XuperEngineConfig||{}).isEmulator)) w.__xeLiveSingleBufAudio=true;
+        if((w.XuperEngineConfig||{}).isEmulator) w.__xeLiveSingleBufAudio=true;
         return h264Start(s);
       };
     }else{
@@ -747,7 +747,7 @@
               if(s.stopped||playing!==s||!s.video)return;
               try{
                 var lp=s.video.play();
-                if(lp&&lp.catch)lp.catch(function(){try{s.video.muted=true;s.video.play();}catch(_){}});
+                if(lp&&lp.catch)lp.catch(function(){try{s.video.muted=true;var lp2=s.video.play();setTimeout(function(){try{if(!s.stopped&&playing===s&&s.video&&!s.video.paused){s.video.muted=false;s.video.volume=1;}}catch(_){}},600);if(lp2&&lp2.catch)lp2.catch(function(){});}catch(_){}});
               }catch(_){}
             };
             s._onCanPlayKick=function(){if(!s.stopped&&playing===s&&s.video&&s.video.paused)kickLivePlay();};
@@ -1217,6 +1217,9 @@
         try{ s.video.removeEventListener('volumechange', syncGain); }catch(_){}
       }
       if(w.__xeActiveAudioBridge === bridge) w.__xeActiveAudioBridge = null;
+      if(ctx && ctx.state === 'running' && typeof ctx.suspend === 'function'){
+        try{ var sp = ctx.suspend(); if(sp && sp.catch) sp.catch(function(){}); }catch(_){}
+      }
     };
     return bridge;
   }
@@ -1224,7 +1227,7 @@
     if(!w.Hls||!w.Hls.isSupported())return Promise.reject(Error('Hls.js/MSE no está disponible para este canal.'));
     var cfg = w.XuperEngineConfig || {};
     var isModern = (cfg.tier === 'modern' && !cfg.isEmulator);
-    var useBridge = !!(s.singleBufAudio || (!isModern && w.__xeLiveSingleBufAudio));
+    var useBridge = !!(s.singleBufAudio || (cfg.isEmulator && w.__xeLiveSingleBufAudio));
     s.singleBufAudio = useBridge;
     if(!useBridge){
       s.onDualBufferFallback = function(){
@@ -1239,7 +1242,7 @@
           }
         }
         s.singleBufAudio = true;
-        if(!isModern) w.__xeLiveSingleBufAudio = true;
+        if(cfg.isEmulator) w.__xeLiveSingleBufAudio = true;
         return h264Start(s);
       };
     }

@@ -670,6 +670,25 @@
               try{if(curSt==='PLAYING'||curSt==='PAUSED'||curSt==='READY')av.stop();}catch(_){}
               try{av.close();}catch(_){}
             }
+            // Liberar AudioContext y <video> HTML5 previos para evitar conflicto en el Audio HAL de Tizen
+            try {
+              if (window.__xeSharedAudioCtx && window.__xeSharedAudioCtx.state === 'running' && typeof window.__xeSharedAudioCtx.suspend === 'function') {
+                var spAv = window.__xeSharedAudioCtx.suspend();
+                if (spAv && spAv.catch) spAv.catch(function () {});
+              }
+            } catch (_) {}
+            try {
+              var vids = document.querySelectorAll('video');
+              for (var vi = 0; vi < vids.length; vi++) {
+                var veEl = vids[vi];
+                if (veEl && (!veEl.paused || veEl.src)) {
+                  try { veEl.pause(); } catch (_) {}
+                  if (veEl.id === 'player-video' && veEl.src && String(veEl.src).indexOf('blob:') === 0) {
+                    try { veEl.removeAttribute('src'); veEl.load(); } catch (_) {}
+                  }
+                }
+              }
+            } catch (_) {}
             av.open(opts.url);
             try {
               if (typeof av.setStreamingProperty === 'function') {
@@ -774,12 +793,19 @@
                     var applyTrack=function(){
                       if(my!==session||!active||state()!=='PLAYING')return;
                       try{
+                        var tInfoNow=safely(function(){return av.getTotalTrackInfo();},[])||[];
+                        var validTrack=false;
+                        for(var ti2=0;ti2<tInfoNow.length;ti2++){
+                          if(tInfoNow[ti2]&&tInfoNow[ti2].type==='AUDIO'&&Number(tInfoNow[ti2].index)===Number(chosenIdx)){validTrack=true;break;}
+                        }
+                        if(!validTrack)return;
                         av.setSelectTrack('AUDIO',chosenIdx);
                         currentAudio=chosenIdx;
                         console.log('[AVPlay] Auto-selected Spanish audio track:',chosenIdx);
                       }catch(e){console.warn('[AVPlay auto-select audio err]',e);}
                     };
-                    if(isLive&&isTizen3Av){setTimeout(applyTrack,1500);}
+                    var isLegacyTizenAv=isTizen3Av||/Tizen\s*4\./i.test(String(navigator.userAgent||''));
+                    if(isLegacyTizenAv){setTimeout(applyTrack,1200);}
                     else{applyTrack();}
                   }
                 }
