@@ -5446,7 +5446,8 @@
           var fYear = String((params && params.year) || '').trim();
           var fCountry = String((params && params.originalCountry) || '').trim();
           var fAudio = String((params && params.audio) || '').trim();
-          var cacheKey = [rootKey, fTags, fYear, fCountry, fAudio, pgNum, pgSize].join('|');
+          var fPlatform = String((params && params.platform) || '').trim().toLowerCase();
+          var cacheKey = [rootKey, fPlatform, fTags, fYear, fCountry, fAudio, pgNum, pgSize].join('|');
           w.__xeFilterCache = w.__xeFilterCache || {};
           var cachedF = w.__xeFilterCache[cacheKey];
           if (cachedF && (Date.now() - cachedF.ts) < 600000) {
@@ -5555,8 +5556,63 @@
               return { items: rawItems, total: totalSz };
             });
           };
+          var PLATFORM_COLS = {
+            netflix:   { all: 77473, movie: 77429, series: 77430 },
+            disney:    { all: 76804, movie: 77431, series: 77432 },
+            hbo:       { all: 77589, movie: 76266, series: 76243 },
+            prime:     { all: 77407, movie: 76267, series: 76238 },
+            apple:     { all: 77579, movie: 76268, series: 83897 },
+            paramount: { all: 79782, movie: 83893, series: 83899 },
+            hulu:      { all: 77584, movie: 76270, series: 83898 }
+          };
           var reqPromise;
-          if (rootKey === 'all') {
+          if (fPlatform && PLATFORM_COLS[fPlatform]) {
+            var pMap = PLATFORM_COLS[fPlatform];
+            var pColId = (rootKey === 'movie' || rootKey === 'movies') ? pMap.movie : (rootKey === 'series' ? pMap.series : pMap.all);
+            var pCollected = [], pSeen = {}, pCur = pgNum, pTotal = 0, pRawMore = true, pAttempts = 0;
+            var tagLow = fTags ? fTags.toLowerCase() : '';
+            var fetchPlatformStep = function () {
+              var pPayload = client.catalog._base({
+                columnId: pColId,
+                columnType: '2',
+                pageNum: pCur,
+                pageSize: pgSize,
+                encryptVersion: 0
+              });
+              return client.api.call(w.XuperConfig.EP.getShelveData, pPayload).then(function (res) {
+                var data = (res && res.data) || res || {};
+                var rawItems = extractFilterItems(data);
+                pTotal = Number(data.assetListTotalSize || data.totalSize || data.total) || pTotal || rawItems.length;
+                pRawMore = (pTotal > pCur * pgSize) && rawItems.length > 0;
+                for (var pi = 0; pi < rawItems.length; pi++) {
+                  var pit = rawItems[pi];
+                  if (!pit) continue;
+                  if (tagLow) {
+                    var pgTxt = (Array.isArray(pit.genres) ? pit.genres.join(' ') : String(pit.genres || '')).toLowerCase();
+                    if (pgTxt.indexOf(tagLow) === -1) continue;
+                  }
+                  if (fYear && String(pit.year || '').indexOf(fYear) !== 0) continue;
+                  var pid = String(pit.id || '');
+                  if (pid && !pSeen[pid]) {
+                    pSeen[pid] = 1;
+                    pCollected.push(pit);
+                  }
+                }
+                pCur++;
+                pAttempts++;
+                if ((tagLow || fYear) && pCollected.length < pgSize && pRawMore && pAttempts < 3) {
+                  return fetchPlatformStep();
+                }
+                return {
+                  items: pCollected,
+                  total: Math.max((tagLow || fYear) ? pCollected.length : pTotal, pCollected.length),
+                  hasMore: pRawMore,
+                  nextPage: pCur
+                };
+              });
+            };
+            reqPromise = fetchPlatformStep();
+          } else if (rootKey === 'all') {
             var halfSize = Math.max(12, Math.floor(pgSize / 2));
             reqPromise = Promise.all([
               callFilterCol(76177, halfSize, 'pelicula').catch(function () { return { items: [], total: 0 }; }),

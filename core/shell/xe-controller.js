@@ -1003,10 +1003,15 @@ setupLiveTvExternalBottomBar(e);
       })(card, sIdx, col);
       track.appendChild(card);
     }
-    var expPreset = { type: "all", genre: "all", year: "all", audio: "all", order: "rel" };
+    var expPreset = { type: "all", genre: "all", year: "all", country: "all", platform: "all", audio: "all", order: "rel" };
     var expSub = "En filtros";
     var secTitleLow = String(sec.title || "").toLowerCase();
-    if (secTitleLow.indexOf("acci") !== -1) { expPreset.type = "movie"; expPreset.genre = "accion"; expSub = "Más Acción"; }
+    if (secTitleLow.indexOf("netflix") !== -1) { expPreset.platform = "netflix"; expSub = "Todo Netflix"; }
+    else if (secTitleLow.indexOf("hbo") !== -1) { expPreset.platform = "hbo"; expSub = "Todo HBO"; }
+    else if (secTitleLow.indexOf("disney") !== -1) { expPreset.platform = "disney"; expSub = "Todo Disney+"; }
+    else if (secTitleLow.indexOf("prime") !== -1) { expPreset.platform = "prime"; expSub = "Todo Prime"; }
+    else if (secTitleLow.indexOf("apple") !== -1) { expPreset.platform = "apple"; expSub = "Todo Apple TV+"; }
+    else if (secTitleLow.indexOf("acci") !== -1) { expPreset.type = "movie"; expPreset.genre = "accion"; expSub = "Más Acción"; }
     else if (secTitleLow.indexOf("comedia") !== -1) { expPreset.genre = "comedia"; expSub = "Más Comedia"; }
     else if (secTitleLow.indexOf("terror") !== -1) { expPreset.genre = "terror"; expSub = "Más Terror"; }
     else if (secTitleLow.indexOf("ficci") !== -1) { expPreset.genre = "scifi"; expSub = "Más Sci-Fi"; }
@@ -2995,6 +3000,7 @@ function ejecutarBusqueda(isLive) {
    ============================================================================= */
 var filterState = {
   type: "all",
+  platform: "all",
   genre: "all",
   year: "all",
   country: "all",
@@ -3015,6 +3021,16 @@ var FILTER_CONFIG = {
     { id: "series", name: "Series" },
     { id: "anime", name: "Anime" },
     { id: "kids", name: "Infantil / Kids" }
+  ],
+  platform: [
+    { id: "all", name: "Todas" },
+    { id: "netflix", name: "Netflix" },
+    { id: "disney", name: "Disney+" },
+    { id: "hbo", name: "HBO / Max" },
+    { id: "prime", name: "Prime Video" },
+    { id: "apple", name: "Apple TV+" },
+    { id: "paramount", name: "Paramount+" },
+    { id: "hulu", name: "Hulu" }
   ],
   genre: [
     { id: "all", name: "Todos" },
@@ -3085,6 +3101,7 @@ var filterOptionEls = [];
 
 var FILTER_GROUP_META = [
   { key: "type", label: "TIPO", icon: '<path d="M4 4m0 2a2 2 0 0 1 2 -2h12a2 2 0 0 1 2 2v12a2 2 0 0 1 -2 2h-12a2 2 0 0 1 -2 -2z"/><path d="M8 4l0 16"/><path d="M16 4l0 16"/>' },
+  { key: "platform", label: "PLATAFORMA", icon: '<path d="M3 7m0 2a2 2 0 0 1 2 -2h14a2 2 0 0 1 2 2v9a2 2 0 0 1 -2 2h-14a2 2 0 0 1 -2 -2z"/><path d="M16 3l-4 4l-4 -4"/>' },
   { key: "genre", label: "GÉNERO", icon: '<path d="M4 4h6v6h-6z"/><path d="M14 4h6v6h-6z"/><path d="M4 14h6v6h-6z"/><path d="M17 17m-3 0a3 3 0 1 0 6 0a3 3 0 1 0 -6 0"/>' },
   { key: "year", label: "AÑO", icon: '<path d="M4 7a2 2 0 0 1 2 -2h12a2 2 0 0 1 2 2v12a2 2 0 0 1 -2 2h-12a2 2 0 0 1 -2 -2v-12z"/><path d="M16 3v4"/><path d="M8 3v4"/><path d="M4 11h16"/>' },
   { key: "country", label: "PAÍS", icon: '<path d="M3 12a9 9 0 1 0 18 0a9 9 0 0 0 -18 0"/><path d="M3.6 9h16.8"/><path d="M3.6 15h16.8"/><path d="M11.5 3a17 17 0 0 0 0 18"/><path d="M12.5 3a17 17 0 0 1 0 18"/>' },
@@ -3174,6 +3191,7 @@ function openFilterScreen(preset){
   }
   if(preset && typeof preset === "object"){
     filterState.type = preset.type || "all";
+    filterState.platform = preset.platform || "all";
     filterState.genre = preset.genre || "all";
     filterState.year = preset.year || "all";
     filterState.country = preset.country || "all";
@@ -3380,7 +3398,7 @@ function initFilterScreen(){
   var resetBtn = document.getElementById("filter-btn-reset");
   if(resetBtn){
     resetBtn._activate = function(){
-      filterState = { type: "all", genre: "all", year: "all", country: "all", audio: "all", order: "rel" };
+      filterState = { type: "all", platform: "all", genre: "all", year: "all", country: "all", audio: "all", order: "rel" };
       updateFilterPillSelection();
       applyCatalogFilters();
     };
@@ -3473,6 +3491,7 @@ function xeMapFilterServerParams(pageNum){
 
   return {
     root: filterState.type || "all",
+    platform: (filterState.platform && filterState.platform !== "all") ? filterState.platform : "",
     tags: tagVal,
     year: yearVal,
     originalCountry: countryVal,
