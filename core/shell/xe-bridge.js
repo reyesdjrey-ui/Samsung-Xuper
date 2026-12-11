@@ -5653,6 +5653,9 @@
             kdrama: 79106,
             turkish: 84219,
             telenovela: 76236,
+            kids_movies: 76805,
+            kids_series: 76806,
+            kids_family: 76807,
             anime_asia: 76219,
             anime_series: 76221,
             anime_movie: 76217,
@@ -5679,6 +5682,7 @@
                 for (var pi = 0; pi < rawItems.length; pi++) {
                   var pit = rawItems[pi];
                   if (!pit) continue;
+                  if (forceCat === 'infantil' && isUnsafeKidsNode(pit)) continue;
                   if (forceCat && !pit.category) pit.category = forceCat;
                   if (tagLow) {
                     var pgTxt = (Array.isArray(pit.genres) ? pit.genres.join(' ') : String(pit.genres || '')).toLowerCase();
@@ -5712,7 +5716,8 @@
             var pColId = (rootKey === 'movie' || rootKey === 'movies') ? pMap.movie : (rootKey === 'series' ? pMap.series : pMap.all);
             reqPromise = runShelfFiltered(pColId, null);
           } else if (SPECIAL_SHELF_COLS[rootKey]) {
-            reqPromise = runShelfFiltered(SPECIAL_SHELF_COLS[rootKey], 'serie');
+            var spCat = (rootKey.indexOf('kids_') === 0) ? 'infantil' : ((rootKey.indexOf('anime_') === 0) ? 'anime' : 'serie');
+            reqPromise = runShelfFiltered(SPECIAL_SHELF_COLS[rootKey], spCat);
           } else if (rootKey === 'all') {
             var halfSize = Math.max(12, Math.floor(pgSize / 2));
             reqPromise = Promise.all([

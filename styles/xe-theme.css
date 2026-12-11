@@ -222,14 +222,15 @@ div, section, span { outline: none; }
   white-space: nowrap;
 }
 .filter-options-divider {
-  margin: 14px 4px 8px;
-  padding-top: 12px;
+  margin: 16px 0 10px;
+  padding: 14px 8px 8px 8px;
   border-top: 1px solid rgba(255, 255, 255, 0.12);
-  font-size: 13px;
-  font-weight: 700;
-  letter-spacing: 1.4px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+  font-size: 23px;
+  font-weight: 800;
+  letter-spacing: 0.8px;
   text-transform: uppercase;
-  color: #38bdf8;
+  color: #7dd3fc;
   pointer-events: none;
 }
 @-webkit-keyframes splash-line-slide {
