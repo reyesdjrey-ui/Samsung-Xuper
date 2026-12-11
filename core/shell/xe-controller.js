@@ -3399,11 +3399,11 @@ function renderFilterGroups(){
     btn._onMove = function(dir){
       if("up" === dir){
         if(gIdx > 0 && filterGroupEls[gIdx - 1]){ Fe(filterGroupEls[gIdx - 1]); return true; }
-        if(resetBtn){ Fe(resetBtn); return true; }
         return true;
       }
       if("down" === dir){
         if(gIdx < filterGroupEls.length - 1 && filterGroupEls[gIdx + 1]){ Fe(filterGroupEls[gIdx + 1]); return true; }
+        if(resetBtn){ Fe(resetBtn); return true; }
         return true;
       }
       if("right" === dir){
@@ -3418,6 +3418,7 @@ function renderFilterGroups(){
     cont.appendChild(btn);
     filterGroupEls.push(btn);
   });
+  if(resetBtn) cont.appendChild(resetBtn);
 }
 
 function updateFilterGroupClasses(){
@@ -3535,18 +3536,32 @@ function initFilterScreen(){
   }
   filterInitialized = true;
 
+  var fTitleEl = document.querySelector("#screen-filter .filter-title");
+  if(fTitleEl) fTitleEl.textContent = "Filtros";
   var resetBtn = document.getElementById("filter-btn-reset");
+  var grpCol = document.getElementById("filter-groups-list");
+  if(resetBtn && grpCol && resetBtn.parentNode !== grpCol){
+    grpCol.appendChild(resetBtn);
+  }
   if(resetBtn){
     resetBtn._activate = function(){
       filterState = { type: "all", platform: "all", genre: "all", year: "all", country: "all", audio: "all", order: "recent" };
       updateFilterPillSelection();
       applyCatalogFilters();
     };
+    resetBtn._onFocus = function(){
+      setFilterPanelCollapsed(false);
+    };
     resetBtn._onMove = function(dir){
-      if("down" === dir){
-        var grp = filterGroupEls.filter(function(g){ return g.dataset.group === filterActiveGroup; })[0] || filterGroupEls[0];
-        if(grp){ Fe(grp); return true; }
+      if("up" === dir){
+        var lastGrp = filterGroupEls[filterGroupEls.length - 1];
+        if(lastGrp){ Fe(lastGrp); return true; }
       }
+      if("right" === dir){
+        var selOpt = filterOptionEls.filter(function(el){ return el.classList.contains("is-selected"); })[0] || filterOptionEls[0];
+        if(selOpt){ Fe(selOpt); scrollFilterOptionIntoView(selOpt); return true; }
+      }
+      if("down" === dir || "left" === dir) return true;
       return false;
     };
   }
@@ -3944,7 +3959,7 @@ function renderFilterWave(){
   var COLS = 5;
   var cardWidth = 282, cardHeight = 444;
   var colGap = 22, rowGap = 24;
-  var padX = 14, padY = 14;
+  var padX = 14, padY = 12;
   var nextEnd = Math.min(filterRenderedCount + FILTER_PAGE_SIZE, filterCurrentList.length);
 
   for(var idx = filterRenderedCount; idx < nextEnd; idx++){
@@ -3990,9 +4005,6 @@ function renderFilterWave(){
           if(row > 0 && filterCells[itemIndex - COLS]){
             var upPoster = filterCells[itemIndex - COLS].querySelector(".poster");
             if(upPoster){ Fe(upPoster); scrollFilterCellIntoView(filterCells[itemIndex - COLS]); return true; }
-          } else {
-            var rBtn = document.getElementById("filter-btn-reset");
-            if(rBtn){ Fe(rBtn); return true; }
           }
           return true;
         }
@@ -4035,12 +4047,14 @@ function scrollFilterCellIntoView(cell){
   if(!cell) return;
   var container = document.getElementById("filter-results-container");
   if(!container) return;
-  var cTop = container.scrollTop, cHeight = container.clientHeight;
-  var top = cell.offsetTop, height = cell.offsetHeight;
-  if(top < cTop + 40){
-    container.scrollTop = Math.max(0, top - 40);
-  } else if(top + height > cTop + cHeight - 40){
-    container.scrollTop = top + height - cHeight + 40;
+  var ROW_STRIDE = 468; // cardHeight (444) + rowGap (24)
+  var padY = 12;
+  var rowIdx = Math.max(0, Math.round((cell.offsetTop - padY) / ROW_STRIDE));
+  var topRow = Math.round(container.scrollTop / ROW_STRIDE);
+  if(rowIdx < topRow){
+    container.scrollTop = rowIdx * ROW_STRIDE;
+  } else if(rowIdx >= topRow + 2){
+    container.scrollTop = (rowIdx - 1) * ROW_STRIDE;
   }
 }
 
