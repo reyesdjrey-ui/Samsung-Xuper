@@ -902,8 +902,8 @@ body.xe-live-preview-active #screen-home {
 .bento-shade {
   position: absolute;
   left: 0; right: 0; bottom: 0;
-  height: 62%;
-  background: linear-gradient(to top, rgba(0,0,0,0.94) 0%, rgba(0,0,0,0.72) 38%, rgba(0,0,0,0.28) 70%, rgba(0,0,0,0) 100%) !important;
+  height: 46%;
+  background: linear-gradient(to top, rgba(0,0,0,0.90) 0%, rgba(0,0,0,0.55) 45%, rgba(0,0,0,0) 100%) !important;
   opacity: 1 !important;
   display: block !important;
   pointer-events: none;
