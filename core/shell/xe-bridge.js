@@ -5660,8 +5660,6 @@
             kdrama: 79106,
             turkish: 84219,
             telenovela: 76236,
-            kids_movies: 76805,
-            kids_series: 76806,
             kids_family: 76807,
             anime_asia: 76219,
             anime_classic: 76220,
@@ -5720,6 +5718,63 @@
             var pMap = PLATFORM_COLS[fPlatform];
             var pColId = (rootKey === 'movie' || rootKey === 'movies') ? pMap.movie : (rootKey === 'series' ? pMap.series : pMap.all);
             reqPromise = runShelfFiltered(pColId, null);
+          } else if (rootKey === 'kids_movies' || rootKey === 'kids_series') {
+            var kmColA = (rootKey === 'kids_movies') ? 76805 : 76806;
+            var kmColB = (rootKey === 'kids_movies') ? 76217 : 76221;
+            var kmCollected = [], kmSeen = {}, kmCur = pgNum, kmTotal = 0, kmRawMore = true, kmAttempts = 0;
+            var kmTagLow = fTags ? fTags.toLowerCase() : '';
+            var fetchKidsMergedStep = function () {
+              var halfK = Math.max(15, Math.ceil(pgSize / 2));
+              var callOneShelf = function (cId) {
+                return client.api.call(w.XuperConfig.EP.getShelveData, client.catalog._base({
+                  columnId: cId,
+                  columnType: '2',
+                  pageNum: kmCur,
+                  pageSize: halfK,
+                  encryptVersion: 0
+                })).then(function (r) {
+                  var d = (r && r.data) || r || {};
+                  return { items: extractFilterItems(d), total: Number(d.assetListTotalSize || d.totalSize || d.total) || 0 };
+                }).catch(function () { return { items: [], total: 0 }; });
+              };
+              return Promise.all([callOneShelf(kmColA), callOneShelf(kmColB)]).then(function (arr) {
+                var lA = arr[0].items || [], lB = arr[1].items || [];
+                var totAB = (arr[0].total || 0) + (arr[1].total || 0);
+                if (totAB > kmTotal) kmTotal = totAB;
+                kmRawMore = (kmCur * halfK < (arr[0].total || 0)) || (kmCur * halfK < (arr[1].total || 0));
+                var maxAB = Math.max(lA.length, lB.length);
+                var pushKidSafe = function (it) {
+                  if (!it || isUnsafeKidsNode(it)) return;
+                  if (kmTagLow) {
+                    var kgTxt = (Array.isArray(it.genres) ? it.genres.join(' ') : String(it.genres || '')).toLowerCase();
+                    if (kgTxt.indexOf(kmTagLow) === -1) return;
+                  }
+                  if (fYear && String(it.year || '').indexOf(fYear) !== 0) return;
+                  it.category = 'infantil';
+                  var kidId = String(it.id || '');
+                  if (kidId && !kmSeen[kidId]) {
+                    kmSeen[kidId] = 1;
+                    kmCollected.push(it);
+                  }
+                };
+                for (var mi = 0; mi < maxAB; mi++) {
+                  if (lA[mi]) pushKidSafe(lA[mi]);
+                  if (lB[mi]) pushKidSafe(lB[mi]);
+                }
+                kmCur++;
+                kmAttempts++;
+                if (kmCollected.length < pgSize && kmRawMore && kmAttempts < 3) {
+                  return fetchKidsMergedStep();
+                }
+                return {
+                  items: kmCollected,
+                  total: Math.max((kmTagLow || fYear) ? kmCollected.length : kmTotal, kmCollected.length),
+                  hasMore: kmRawMore,
+                  nextPage: kmCur
+                };
+              });
+            };
+            reqPromise = fetchKidsMergedStep();
           } else if (rootKey === 'anime_movie' || rootKey === 'anime_series') {
             var anColId = (rootKey === 'anime_movie') ? 76177 : 76178;
             var anCollected = [], anSeen = {}, anCur = pgNum, anTotal = 0, anRawMore = true, anAttempts = 0;
