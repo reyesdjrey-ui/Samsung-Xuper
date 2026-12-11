@@ -4754,9 +4754,11 @@
             var nm = String(a.name || a.title || '');
             if (isShonenAnimeName(nm)) return true;
             var tg = typeof a.tags === 'string' ? a.tags : (Array.isArray(a.tags) ? a.tags.join(',') : '');
-            if (/horror|terror|thriller|crime|crimen|suspenso|anime|er[oó]tic|hentai|18\+|guerra|\bwar\b/i.test(tg)) return true;
             var cStr = String(a.originalCountry || a.country || '');
             var isPureJp = /japan|jap[oó]n|\bjp\b/i.test(cStr) && !/united\s*states|estados\s*unidos|\busa\b|canada|united\s*kingdom|france|spain|mexico/i.test(cStr);
+            var isSafeFamilyAnim = !isPureJp && /animation|animaci[oó]n|cartoon/i.test(tg) && /family|familia/i.test(tg);
+            if (/horror|terror|thriller|suspenso|anime|er[oó]tic|hentai|18\+|guerra|\bwar\b/i.test(tg)) return true;
+            if (!isSafeFamilyAnim && /crime|crimen/i.test(tg)) return true;
             if (isPureJp && /action|acci[oó]n|drama/i.test(tg) && !/family|familia/i.test(tg)) return true;
             return false;
           };
@@ -5617,9 +5619,11 @@
             if (!it) return false;
             var nm = String(it.title || it.name || '');
             if (/naruto|shippuden|boruto|dragon\s*ball|one\s*piece|bleach|chainsaw\s*man|demon\s*slayer|kimetsu|jujutsu|attack\s*on\s*titan|shingeki|tokyo\s*ghoul|tokyo\s*revengers|death\s*note|hunter\s*x\s*hunter|my\s*hero\s*academia|boku\s*no\s*hero|solo\s*leveling|sword\s*art\s*online|higurashi|black\s*clover|fullmetal|evangelion|berserk|vinland\s*saga|dandadan|dan\s*da\s*dan|kaiju\s*no|frieren|overlord|re:zero|mushoku|shield\s*hero|tate\s*no\s*yuusha|ataque\s*a\s*los\s*titanes/i.test(nm)) return true;
-            var gTxt = (Array.isArray(it.genres) ? it.genres.join(' ') : String(it.genres || '')) + ' ' + String(it.tags || '');
-            if (/horror|terror|thriller|crime|crimen|suspenso|er[oó]tic|hentai|18\+|guerra|\bwar\b|\banime\b/i.test(gTxt)) return true;
             if (isPureJapanNode(it)) return true;
+            var gTxt = (Array.isArray(it.genres) ? it.genres.join(' ') : String(it.genres || '')) + ' ' + String(it.tags || '');
+            var isSafeFamilyAnim = /animation|animaci[oó]n|cartoon/i.test(gTxt) && /family|familia/i.test(gTxt);
+            if (/horror|terror|thriller|suspenso|er[oó]tic|hentai|18\+|guerra|\bwar\b|\banime\b/i.test(gTxt)) return true;
+            if (!isSafeFamilyAnim && /crime|crimen/i.test(gTxt)) return true;
             return false;
           };
           var callFilterCol = function (colId, size, forceKind, pageOverride, countryOverride) {
