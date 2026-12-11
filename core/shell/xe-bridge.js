@@ -4657,7 +4657,7 @@
             if (typeof a.tags === 'string') tStr = a.tags;
             else if (a.tags && a.tags.join) tStr = a.tags.join(',');
             else if (a.genres && a.genres.join) tStr = a.genres.join(',');
-            return /anime|animation|animaci[oó]n/i.test(tStr);
+            return /anime|animation|animaci[oó]n|cartoon|dise[ñn]o/i.test(tStr);
           };
 
           var isKidsPortalNode = function(a) {
@@ -4725,20 +4725,34 @@
             if (!a) return false;
             var nm = String(a.name || a.title || '');
             var tg = typeof a.tags === 'string' ? a.tags : (Array.isArray(a.tags) ? a.tags.join(',') : '');
-            if (/bongo\s*(cat|dog)|sesame\s*street|plaza\s*s[eé]samo|topa\s+el|peppa\s*pig|paw\s*patrol|cocomelon|baby\s*shark|mickey\s*mouse\s*club/i.test(nm)) return true;
+            if (/bongo\s*(cat|dog)|sesame\s*street|plaza\s*s[eé]samo|topa\s+el|peppa\s*pig|paw\s*patrol|cocomelon|baby\s*shark|mickey|minnie|pluto|snoopy|fraggle\s*rock|diario\s*de\s*greg|wimpy\s*kid|bebefinn|firebuds|gumball|pitufo|smurf|dasher/i.test(nm)) return true;
             if (/\bshort\b/i.test(tg) && /cartoon|animation|animaci[oó]n|family|familia/i.test(tg)) return true;
+            return false;
+          };
+          var isShonenAnimeName = function(nm) {
+            return /naruto|shippuden|boruto|dragon\s*ball|one\s*piece|bleach|chainsaw\s*man|demon\s*slayer|kimetsu|jujutsu|attack\s*on\s*titan|shingeki|tokyo\s*ghoul|tokyo\s*revengers|death\s*note|hunter\s*x\s*hunter|my\s*hero\s*academia|boku\s*no\s*hero|solo\s*leveling|sword\s*art\s*online|higurashi|black\s*clover|fullmetal|evangelion|berserk|vinland\s*saga|dan\s*da\s*dan|dandadan|kaiju\s*no|spy\s*x\s*family|frieren|overlord|re:zero|mushoku|shield\s*hero|tate\s*no\s*yuusha/i.test(String(nm || ''));
+          };
+          var isWesternCartoonNode = function(a) {
+            if (!a) return false;
+            var nm = String(a.name || a.title || '');
+            if (isShortBabyNode(a)) return true;
+            if (/los\s*tipos\s*malos|the\s*bad\s*guys|lilo\s*(y|&)\s*stitch|c[oó]mo\s*entrenar\s*a\s*tu\s*drag|zootr[oó]polis|zootopia|toy\s*story|minions|frozen|encanto|elio\b|despicable\s*me|mi\s*villano|ice\s*age|era\s*de\s*hielo|era\s*do\s*gelo|hora\s*de\s*aventura|adventure\s*time|fionna|rick\s*(y|&)\s*morty|simpson|family\s*guy|south\s*park|sponge\s*bob|bob\s*esponja|ben\s*10|scooby|looney\s*tunes|tom\s*(y|&)\s*jerry|marvel|avengers|spider-man|batman|superman|justice\s*league|kung\s*fu\s*panda|shrek|madagascar|cars\b|finding\s*nemo|buscando\s*a\s*nemo|incredibles|incre[ií]bles|ferdinand|christmas|navidad|santa\s*claus/i.test(nm)) return true;
+            var cStr = String(a.originalCountry || a.country || '');
+            if (/united\s*states|estados\s*unidos|\busa\b|united\s*kingdom|reino\s*unido|canada|france|francia|spain|espa[ñn]a/i.test(cStr) && !/japan|jap[oó]n|\bjp\b/i.test(cStr)) return true;
             return false;
           };
           var isKidsOrAnimeForMovies = function(a) {
             if (!a) return false;
             if (isShortBabyNode(a)) return true;
             var nm = String(a.name || a.title || '');
-            if (/chainsaw\s*man|demon\s*slayer|kimetsu|jujutsu|one\s*piece|dragon\s*ball|naruto|bleach|my\s*hero\s*academia|los\s*tipos\s*malos|the\s*bad\s*guys|paw\s*patrol|lilo\s*(y|&)\s*stitch|c[oó]mo\s*entrenar\s*a\s*tu\s*drag|zootr[oó]polis|zootopia|toy\s*story|minions|frozen|encanto|elio\b|despicable\s*me|mi\s*villano/i.test(nm)) return true;
+            if (isShonenAnimeName(nm) || isWesternCartoonNode(a)) return true;
             if (isKidsPortalNode(a) || isAnimePortalNode(a)) return true;
             return false;
           };
           var isUnsafeKidsHome = function(a) {
             if (!a) return true;
+            var nm = String(a.name || a.title || '');
+            if (isShonenAnimeName(nm)) return true;
             var tg = typeof a.tags === 'string' ? a.tags : (Array.isArray(a.tags) ? a.tags.join(',') : '');
             if (/horror|terror|thriller|crime|crimen|suspenso|anime|er[oó]tic|hentai|18\+|guerra|\bwar\b/i.test(tg)) return true;
             var cStr = String(a.originalCountry || a.country || '');
@@ -4863,16 +4877,19 @@
               }
               var aSer = lists[1] || [];
               for (var a1 = 0; a1 < aSer.length; a1++) {
+                if (isWesternCartoonNode(aSer[a1])) continue;
                 var an1 = mapServerNode(aSer[a1], 'anime', 'serie', { _rowTag: 'anime_series' });
                 if (an1) out.push(an1);
               }
               var aMov = lists[2] || [];
               for (var a2 = 0; a2 < aMov.length; a2++) {
+                if (isWesternCartoonNode(aMov[a2])) continue;
                 var an2 = mapServerNode(aMov[a2], 'anime', 'película', { _rowTag: 'anime_movie' });
                 if (an2) out.push(an2);
               }
               var aCla = lists[3] || [];
               for (var a3 = 0; a3 < aCla.length; a3++) {
+                if (isWesternCartoonNode(aCla[a3])) continue;
                 var an3 = mapServerNode(aCla[a3], 'anime', null, { _rowTag: 'anime_classic' });
                 if (an3) out.push(an3);
               }
