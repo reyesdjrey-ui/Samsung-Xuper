@@ -5557,10 +5557,10 @@ body.cactus-av-active #screen-player.is-mini.is-live-preview .player-frame {
   overflow: hidden;
 }
 .filter-split-card {
-  width: 500px;
+  width: 560px;
   height: 976px;
   margin-top: 58px;
-  margin-right: 34px;
+  margin-right: 26px;
   display: -webkit-box;
   display: flex;
   border-radius: 12px 24px 12px 24px;
@@ -5573,10 +5573,10 @@ body.cactus-av-active #screen-player.is-mini.is-live-preview .player-frame {
   transition: width 0.2s ease;
 }
 .filter-split-card.is-collapsed {
-  width: 216px;
+  width: 256px;
 }
 .filter-groups-col {
-  width: 216px;
+  width: 256px;
   height: 100%;
   background: linear-gradient(180deg, #20232b 0%, #181a21 100%);
   padding: 14px 12px;

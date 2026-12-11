@@ -3958,7 +3958,7 @@ function renderFilterWave(){
 
   var COLS = 5;
   var cardWidth = 282, cardHeight = 444;
-  var colGap = 22, rowGap = 32;
+  var colGap = 20, rowGap = 32;
   var padX = 20, padY = 20;
   var nextEnd = Math.min(filterRenderedCount + FILTER_PAGE_SIZE, filterCurrentList.length);
 
