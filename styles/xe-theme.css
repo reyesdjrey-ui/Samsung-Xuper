@@ -5834,7 +5834,8 @@ body.cactus-av-active #screen-player.is-mini.is-live-preview .player-frame {
   overflow-x: hidden;
   position: relative;
   scrollbar-width: none;
-  height: 1044px;
+  height: 944px;
+  margin-top: 50px;
 }
 .filter-results-container::-webkit-scrollbar {
   display: none;

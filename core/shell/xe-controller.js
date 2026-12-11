@@ -3694,9 +3694,9 @@ function xeSortFilterList(items){
 function updateFilterGridHeight(){
   var grid = document.getElementById("filter-results-grid");
   if(!grid) return;
-  var COLS = 5, cardHeight = 444, rowGap = 24, padY = 66;
+  var COLS = 5, cardHeight = 444, rowGap = 24, padY = 16;
   var totalRows = Math.ceil(filterCurrentList.length / COLS);
-  grid.style.height = (padY + totalRows * (cardHeight + rowGap) + 42) + "px";
+  grid.style.height = (padY + totalRows * (cardHeight + rowGap) + 16) + "px";
 }
 
 function loadMoreFilterServerPage(cb){
@@ -3959,7 +3959,7 @@ function renderFilterWave(){
   var COLS = 5;
   var cardWidth = 282, cardHeight = 444;
   var colGap = 22, rowGap = 24;
-  var padX = 14, padY = 66;
+  var padX = 14, padY = 16;
   var nextEnd = Math.min(filterRenderedCount + FILTER_PAGE_SIZE, filterCurrentList.length);
 
   for(var idx = filterRenderedCount; idx < nextEnd; idx++){
@@ -4048,7 +4048,7 @@ function scrollFilterCellIntoView(cell){
   var container = document.getElementById("filter-results-container");
   if(!container) return;
   var ROW_STRIDE = 468; // cardHeight (444) + rowGap (24)
-  var padY = 66;
+  var padY = 16;
   var rowIdx = Math.max(0, Math.round((cell.offsetTop - padY) / ROW_STRIDE));
   var topRow = Math.round(container.scrollTop / ROW_STRIDE);
   if(rowIdx < topRow){
