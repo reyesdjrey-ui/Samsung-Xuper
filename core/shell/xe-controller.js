@@ -3482,6 +3482,13 @@ function renderFilterOptions(groupKey){
     btn._activate = function(){
       if(filterState[groupKey] === opt.id) return;
       filterState[groupKey] = opt.id;
+      if(groupKey === "type"){
+        filterState.genre = "all";
+        filterState.platform = "all";
+        filterState.year = "all";
+        filterState.country = "all";
+        filterState.audio = "all";
+      }
       for(var k = 0; k < filterOptionEls.length; k++){
         var sel = (filterOptionEls[k].dataset.val === opt.id);
         filterOptionEls[k].classList.toggle("is-selected", sel);
@@ -3918,7 +3925,7 @@ function applyCatalogFilters(){
     var fetchPageOne = function(attempt){
       D("filterContent", reqParams, function(err, res){
         if(curSeq !== filterServerState.seq) return;
-        if(err || !res || !res.returnValue || !Array.isArray(res.items) || !res.items.length){
+        if(err || !res || !res.returnValue || !Array.isArray(res.items)){
           if(attempt < 1){
             setTimeout(function(){
               if(curSeq === filterServerState.seq) fetchPageOne(attempt + 1);
