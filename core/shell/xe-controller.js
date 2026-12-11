@@ -885,7 +885,7 @@ if(typeof isLiveCatsOpen!=="undefined"&&isLiveCatsOpen&&(461===t||10009===t||27=
   return"left"===dir&&(Ee[0]&&Fe(Ee[0]),!0);
 },X._activate=function(){hn("live")},e.appendChild(X);
 setupLiveTvExternalBottomBar(e);
-},function(e){var t=qt("destacado"),i=t.slice(0,6),a=!(!i[0]||!i[0]._portal);Mt(e,i,{titles:a,dots:a?4:0,shade:a});var n=t.slice(6);n.length&&Ot(e,n,772,"Destacados de hoy")},function(e){var t=qt("pelicula"),i=t.slice(0,6),a=!(!i[0]||!i[0]._portal);Mt(e,i,{titles:a,dots:a?4:0,shade:a});var n=t.slice(6);n.length&&Ot(e,n,772,"Películas recomendadas hoy")},function(e){var t=qt("serie"),i=t.slice(0,6),a=!(!i[0]||!i[0]._portal);Mt(e,i,{titles:a,dots:a?3:2,shade:a});var n=t.slice(6);n.length&&Ot(e,n,772,"Series recomendadas hoy")},function(e){var t=qt("infantil"),i=t.slice(0,6),a=!(!i[0]||!i[0]._portal);Mt(e,i,{titles:a,dots:a?3:2,shade:a});var n=t.slice(6);n.length&&Ot(e,n,772,"Recomendaciones para niños hoy")},function(e){var t=qt("anime"),i=t.slice(0,6),a=!(!i[0]||!i[0]._portal);Mt(e,i,{titles:a,dots:a?3:2,shade:a});var n=t.slice(6);n.length&&Ot(e,n,772,"Anime recomendado hoy")},function(e) {
+},function(e){var t=qt("destacado"),i=t.slice(0,6),a=!(!i[0]||!i[0]._portal);Mt(e,i,{titles:a,dots:a?4:0,shade:a});var n=t.slice(6);n.length&&Ot(e,n,772,"Destacados de hoy")},function(e){var t=qt("pelicula"),i=t.slice(0,6),a=!(!i[0]||!i[0]._portal);Mt(e,i,{titles:a,dots:a?4:0,shade:a});var n=t.slice(6);n.length&&Ot(e,n,772,"Películas recomendadas hoy")},function(e){var t=qt("serie"),i=t.slice(0,6),a=!(!i[0]||!i[0]._portal);Mt(e,i,{titles:a,dots:a?3:2,shade:a});var n=t.slice(6);n.length&&Ot(e,n,772,"Series recomendadas hoy")},function(e){var t=qt("infantil");var km=[],kmSeen={};for(var ki=0;ki<t.length;ki++){var x=t[ki];if(!x)continue;var isSerK=I(x)||"serie"===x.kind||"teleplay"===x.type||/\bT\d+\b|temp\.\s*\d+|temporada\s*\d+|canciones\s*infantiles/i.test(String(x.title||""));if(isSerK)continue;var baseK=String(x.title||"").toLowerCase().replace(/\b(t\d+|temp\.?\s*\d+|2|3|4|5)\b/g,"").trim();if(baseK&&kmSeen[baseK])continue;if(baseK)kmSeen[baseK]=1;if("kids_movies"===x._rowTag)km.unshift(x);else km.push(x);}var i=(km.length>=6?km:t).slice(0,6),a=!(!i[0]||!i[0]._portal);Mt(e,i,{titles:a,dots:a?3:2,shade:a});var heroIds={};for(var hi=0;hi<i.length;hi++)if(i[hi])heroIds[String(i[hi].id)]=1;var n=[];for(var ni=0;ni<t.length;ni++)if(t[ni]&&!heroIds[String(t[ni].id)])n.push(t[ni]);n.length&&Ot(e,n,772,"Recomendaciones para niños hoy")},function(e){var t=qt("anime"),i=t.slice(0,6),a=!(!i[0]||!i[0]._portal);Mt(e,i,{titles:a,dots:a?3:2,shade:a});var n=t.slice(6);n.length&&Ot(e,n,772,"Anime recomendado hoy")},function(e) {
   var t = u.length ? dailyRotatePool(u, "explorar_hero") : [];
   var bigExp = Tt(t[0], 192, 38.5, 1249, 703, {shade: true, noTitle: false, pageEl: e, highRes: true});
   var expSmalls = [];
@@ -2347,6 +2347,7 @@ function isAnimeItem(it){
 function isKidsItem(it){
   if(!it)return false;
   if(isAnimeItem(it))return false;
+  if(/naruto|shippuden|boruto|dragon\s*ball|one\s*piece|bleach|chainsaw\s*man|demon\s*slayer|kimetsu|jujutsu|attack\s*on\s*titan|shingeki|tokyo\s*ghoul|tokyo\s*revengers|death\s*note|hunter\s*x\s*hunter|my\s*hero\s*academia|solo\s*leveling|sword\s*art\s*online|higurashi|black\s*clover/i.test(String(it.title||it.name||"")))return false;
   var tStr="";
   if(typeof it.tags==="string")tStr+=it.tags+" ";
   if(it.genres&&it.genres.join)tStr+=it.genres.join(" ")+" ";
@@ -2433,7 +2434,7 @@ function qt(e){
       if(!it||/er[oó]tic|hentai|18\+|tr[aá]iler/i.test(it.title||""))continue;
       if("serie"===e&&isAnimeItem(it))continue;
       if("pelicula"===e&&(isKidsItem(it)||isAnimeItem(it)))continue;
-      if("infantil"===e&&(isAnimeItem(it)||/horror|terror|thriller|crime|crimen|suspenso|anime/i.test(String(it.tags||"")+" "+(it.genres&&it.genres.join?it.genres.join(" "):""))))continue;
+      if("infantil"===e&&(isAnimeItem(it)||!isKidsItem(it)||/horror|terror|thriller|crime|crimen|suspenso|anime/i.test(String(it.tags||"")+" "+(it.genres&&it.genres.join?it.genres.join(" "):""))))continue;
       if("anime"===e&&-1===c(it.category||"").split(",").indexOf("anime"))continue;
       var cats=c(it.category||"").split(",");
       if(-1!==cats.indexOf(e)||("infantil"===e&&isKidsItem(it))){
