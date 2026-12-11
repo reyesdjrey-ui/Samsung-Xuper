@@ -3236,8 +3236,8 @@ var filterOptionEls = [];
 
 var FILTER_GROUP_META = [
   { key: "type", label: "TIPO", icon: '<path d="M4 4m0 2a2 2 0 0 1 2 -2h12a2 2 0 0 1 2 2v12a2 2 0 0 1 -2 2h-12a2 2 0 0 1 -2 -2z"/><path d="M8 4l0 16"/><path d="M16 4l0 16"/>' },
-  { key: "platform", label: "PLATAFORMA", icon: '<path d="M3 7m0 2a2 2 0 0 1 2 -2h14a2 2 0 0 1 2 2v9a2 2 0 0 1 -2 2h-14a2 2 0 0 1 -2 -2z"/><path d="M16 3l-4 4l-4 -4"/>' },
   { key: "genre", label: "GÉNERO", icon: '<path d="M4 4h6v6h-6z"/><path d="M14 4h6v6h-6z"/><path d="M4 14h6v6h-6z"/><path d="M17 17m-3 0a3 3 0 1 0 6 0a3 3 0 1 0 -6 0"/>' },
+  { key: "platform", label: "PLATAFORMA", icon: '<path d="M3 7m0 2a2 2 0 0 1 2 -2h14a2 2 0 0 1 2 2v9a2 2 0 0 1 -2 2h-14a2 2 0 0 1 -2 -2z"/><path d="M16 3l-4 4l-4 -4"/>' },
   { key: "year", label: "AÑO", icon: '<path d="M4 7a2 2 0 0 1 2 -2h12a2 2 0 0 1 2 2v12a2 2 0 0 1 -2 2h-12a2 2 0 0 1 -2 -2v-12z"/><path d="M16 3v4"/><path d="M8 3v4"/><path d="M4 11h16"/>' },
   { key: "country", label: "PAÍS", icon: '<path d="M3 12a9 9 0 1 0 18 0a9 9 0 0 0 -18 0"/><path d="M3.6 9h16.8"/><path d="M3.6 15h16.8"/><path d="M11.5 3a17 17 0 0 0 0 18"/><path d="M12.5 3a17 17 0 0 1 0 18"/>' },
   { key: "audio", label: "AUDIO", icon: '<path d="M15 8a5 5 0 0 1 0 8"/><path d="M17.7 5a9 9 0 0 1 0 14"/><path d="M6 15h-2a1 1 0 0 1 -1 -1v-4a1 1 0 0 1 1 -1h2l3.5 -4.5a.8 .8 0 0 1 1.5 .5v14a.8 .8 0 0 1 -1.5 .5l-3.5 -4.5"/>' },
@@ -3365,7 +3365,8 @@ function renderFilterGroups(){
 
   FILTER_GROUP_META.forEach(function(meta, gIdx){
     var isActive = (filterActiveGroup === meta.key);
-    var btn = n("button", "filter-group-btn focusable" + (isActive ? " is-active" : ""));
+    var isSet = (meta.key !== "order" && filterState[meta.key] && filterState[meta.key] !== "all");
+    var btn = n("button", "filter-group-btn focusable" + (isActive ? " is-active" : "") + (isSet ? " is-filter-set" : ""));
     btn.dataset.group = meta.key;
 
     var left = n("div", "filter-group-left");
@@ -3425,7 +3426,9 @@ function updateFilterGroupClasses(){
   for(var i = 0; i < filterGroupEls.length; i++){
     var btn = filterGroupEls[i];
     var key = btn.dataset.group;
+    var isSet = (key !== "order" && filterState[key] && filterState[key] !== "all");
     btn.classList.toggle("is-active", key === filterActiveGroup);
+    btn.classList.toggle("is-filter-set", !!isSet);
     if(btn._valEl) btn._valEl.textContent = getFilterOptionLabel(key, filterState[key]);
   }
 }
@@ -3912,42 +3915,51 @@ function applyCatalogFilters(){
     }
     var reqParams = xeMapFilterServerParams(1);
     filterServerState.params = reqParams;
-    D("filterContent", reqParams, function(err, res){
-      if(curSeq !== filterServerState.seq) return;
-      if(err || !res || !res.returnValue || !Array.isArray(res.items) || !res.items.length){
-        runLocalFallback();
-        return;
-      }
-      var list = [];
-      for(var i = 0; i < res.items.length; i++){
-        var norm = T(res.items[i], i + 1);
-        norm._portal = true;
-        if(filterState.type === "kids" && isAnimeItem(norm)) continue;
-        var idKey = String(norm.id || norm.title || "");
-        if(idKey && !filterServerState.seenIds[idKey]){
-          filterServerState.seenIds[idKey] = 1;
-          list.push(norm);
+    var fetchPageOne = function(attempt){
+      D("filterContent", reqParams, function(err, res){
+        if(curSeq !== filterServerState.seq) return;
+        if(err || !res || !res.returnValue || !Array.isArray(res.items) || !res.items.length){
+          if(attempt < 1){
+            setTimeout(function(){
+              if(curSeq === filterServerState.seq) fetchPageOne(attempt + 1);
+            }, 600);
+            return;
+          }
+          runLocalFallback();
+          return;
         }
-      }
-      xeSortFilterList(list);
-      filterCurrentList = list;
-      filterServerState.page = 1;
-      filterServerState.nextPage = Number(res.nextPage) || 2;
-      filterServerState.total = Number(res.total) || list.length;
-      filterServerState.hasMore = !!res.hasMore;
+        var list = [];
+        for(var i = 0; i < res.items.length; i++){
+          var norm = T(res.items[i], i + 1);
+          norm._portal = true;
+          if(filterState.type === "kids" && isAnimeItem(norm)) continue;
+          var idKey = String(norm.id || norm.title || "");
+          if(idKey && !filterServerState.seenIds[idKey]){
+            filterServerState.seenIds[idKey] = 1;
+            list.push(norm);
+          }
+        }
+        xeSortFilterList(list);
+        filterCurrentList = list;
+        filterServerState.page = 1;
+        filterServerState.nextPage = Number(res.nextPage) || 2;
+        filterServerState.total = Number(res.total) || list.length;
+        filterServerState.hasMore = !!res.hasMore;
 
-      var displayTotal = Math.max(filterServerState.total, list.length);
-      if(countEl) countEl.textContent = displayTotal + (displayTotal === 1 ? " título" : " títulos");
-      if(!list.length){
+        var displayTotal = Math.max(filterServerState.total, list.length);
+        if(countEl) countEl.textContent = displayTotal + (displayTotal === 1 ? " título" : " títulos");
+        if(!list.length){
+          if(loadingEl) loadingEl.style.display = "none";
+          if(empty) empty.style.display = "flex";
+          return;
+        }
+        if(empty) empty.style.display = "none";
+        updateFilterGridHeight();
+        renderFilterWave();
         if(loadingEl) loadingEl.style.display = "none";
-        if(empty) empty.style.display = "flex";
-        return;
-      }
-      if(empty) empty.style.display = "none";
-      updateFilterGridHeight();
-      renderFilterWave();
-      if(loadingEl) loadingEl.style.display = "none";
-    });
+      });
+    };
+    fetchPageOne(0);
   }, 240);
 }
 

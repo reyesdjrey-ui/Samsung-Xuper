@@ -5700,7 +5700,7 @@
                 }
                 pCur++;
                 pAttempts++;
-                if ((tagLow || fYear || forceCat === 'infantil') && pCollected.length < pgSize && pRawMore && pAttempts < 3) {
+                if ((tagLow || fYear || forceCat === 'infantil') && pCollected.length < pgSize && pRawMore && pAttempts < 6) {
                   return fetchStep();
                 }
                 return {
