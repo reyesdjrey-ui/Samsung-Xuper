@@ -4863,35 +4863,31 @@
               return out;
             });
           } else if (rootName === 'anime') {
+            var fetchAnimeAsiaPage = function(pg, sz) {
+              return client.api.call(w.XuperConfig.EP.getShelveData, client.catalog._base({
+                columnId: 76219,
+                columnType: '2',
+                pageNum: pg,
+                pageSize: sz,
+                encryptVersion: 0
+              })).then(function(r) {
+                return (r && r.data && r.data.assetList) || [];
+              }).catch(function() { return []; });
+            };
             homePromise = Promise.all([
-              fetchShelf(76219, 45),
-              fetchShelf(76221, 35),
-              fetchShelf(76217, 30),
-              fetchShelf(76220, 25)
+              fetchAnimeAsiaPage(1, 50),
+              fetchAnimeAsiaPage(2, 50)
             ]).then(function(lists) {
               var out = [];
-              var asia = lists[0] || [];
-              for (var a0 = 0; a0 < asia.length; a0++) {
-                var an0 = mapServerNode(asia[a0], 'anime', null, a0 < 20 ? { _isTrending: true, _trendRank: a0 } : null);
+              var allAsia = [].concat(lists[0] || [], lists[1] || []);
+              for (var a0 = 0; a0 < allAsia.length; a0++) {
+                var rawA = allAsia[a0];
+                if (!rawA) continue;
+                var isSerA = rawA.programType === 'teleplay' || rawA.programType === 'series' || String(rawA.type) === '0' || (rawA.volumnCount && parseInt(rawA.volumnCount, 10) > 1);
+                var extraA = { _rowTag: isSerA ? 'anime_series' : 'anime_movie' };
+                if (a0 < 20) { extraA._isTrending = true; extraA._trendRank = a0; }
+                var an0 = mapServerNode(rawA, 'anime', isSerA ? 'serie' : 'película', extraA);
                 if (an0) out.push(an0);
-              }
-              var aSer = lists[1] || [];
-              for (var a1 = 0; a1 < aSer.length; a1++) {
-                if (isWesternCartoonNode(aSer[a1])) continue;
-                var an1 = mapServerNode(aSer[a1], 'anime', 'serie', { _rowTag: 'anime_series' });
-                if (an1) out.push(an1);
-              }
-              var aMov = lists[2] || [];
-              for (var a2 = 0; a2 < aMov.length; a2++) {
-                if (isWesternCartoonNode(aMov[a2])) continue;
-                var an2 = mapServerNode(aMov[a2], 'anime', 'película', { _rowTag: 'anime_movie' });
-                if (an2) out.push(an2);
-              }
-              var aCla = lists[3] || [];
-              for (var a3 = 0; a3 < aCla.length; a3++) {
-                if (isWesternCartoonNode(aCla[a3])) continue;
-                var an3 = mapServerNode(aCla[a3], 'anime', null, { _rowTag: 'anime_classic' });
-                if (an3) out.push(an3);
               }
               return out;
             });
