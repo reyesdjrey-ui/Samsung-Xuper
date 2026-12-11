@@ -4618,11 +4618,11 @@
         function getBackdropUrl(node) {
           if (!node) return '';
           var list = node.posterList || [];
-          for (var j = list.length - 1; j >= 0; j--) {
-            if (list[j] && list[j].fileType === 'stage' && list[j].fileUrl) return normalizePortalImgUrl(list[j].fileUrl);
-          }
           for (var i = 0; i < list.length; i++) {
             if (list[i] && list[i].fileType === 'poster' && list[i].fileUrl) return normalizePortalImgUrl(list[i].fileUrl);
+          }
+          for (var j = 0; j < list.length; j++) {
+            if (list[j] && list[j].fileType === 'stage' && list[j].fileUrl) return normalizePortalImgUrl(list[j].fileUrl);
           }
           return normalizePortalImgUrl(node.backdrop || node.landscape || '');
         }
