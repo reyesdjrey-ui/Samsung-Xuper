@@ -5652,7 +5652,13 @@
           var SPECIAL_SHELF_COLS = {
             kdrama: 79106,
             turkish: 84219,
-            telenovela: 76236
+            telenovela: 76236,
+            anime_asia: 76219,
+            anime_series: 76221,
+            anime_movie: 76217,
+            anime_classic: 76220,
+            anime_west: 76218,
+            anime_db: 76215
           };
           var runShelfFiltered = function (shelfColId, forceCat) {
             var pCollected = [], pSeen = {}, pCur = pgNum, pTotal = 0, pRawMore = true, pAttempts = 0;

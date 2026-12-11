@@ -221,6 +221,17 @@ div, section, span { outline: none; }
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+.filter-options-divider {
+  margin: 14px 4px 8px;
+  padding-top: 12px;
+  border-top: 1px solid rgba(255, 255, 255, 0.12);
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 1.4px;
+  text-transform: uppercase;
+  color: #38bdf8;
+  pointer-events: none;
+}
 @-webkit-keyframes splash-line-slide {
   0% { -webkit-transform: translateX(-110%); }
   100% { -webkit-transform: translateX(230%); }
