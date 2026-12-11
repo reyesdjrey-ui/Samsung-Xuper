@@ -5454,7 +5454,8 @@ body.cactus-av-active #screen-player.is-mini.is-live-preview .player-frame {
   display: block !important;
 }
 .filter-layout {
-  padding: 20px 52px 24px 52px;
+  position: relative;
+  padding: 18px 52px 18px 52px;
   width: 1920px;
   height: 1080px;
   box-sizing: border-box;
@@ -5464,15 +5465,19 @@ body.cactus-av-active #screen-player.is-mini.is-live-preview .player-frame {
   flex-direction: column;
 }
 .filter-header {
+  position: absolute;
+  left: 52px;
+  top: 22px;
+  width: 240px;
   display: -webkit-box;
   display: flex;
   -webkit-box-align: center;
   align-items: center;
-  -webkit-box-pack: justify;
-  justify-content: space-between;
+  -webkit-box-pack: start;
+  justify-content: flex-start;
   height: 44px;
-  margin-bottom: 12px;
-  flex-shrink: 0;
+  margin-bottom: 0;
+  z-index: 15;
 }
 .filter-header-left {
   display: -webkit-box;
@@ -5548,12 +5553,13 @@ body.cactus-av-active #screen-player.is-mini.is-live-preview .player-frame {
 .filter-body {
   display: -webkit-box;
   display: flex;
-  height: 980px;
+  height: 1044px;
   overflow: hidden;
 }
 .filter-split-card {
   width: 500px;
-  height: 960px;
+  height: 976px;
+  margin-top: 58px;
   margin-right: 34px;
   display: -webkit-box;
   display: flex;
@@ -5828,7 +5834,7 @@ body.cactus-av-active #screen-player.is-mini.is-live-preview .player-frame {
   overflow-x: hidden;
   position: relative;
   scrollbar-width: none;
-  height: 900px;
+  height: 1044px;
 }
 .filter-results-container::-webkit-scrollbar {
   display: none;
