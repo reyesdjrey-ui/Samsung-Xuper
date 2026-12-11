@@ -604,6 +604,100 @@ async function setDonorStatus(env, tgUserId, active, note) {
   };
 }
 
+let bannedMemCache = { map: null, cachedAt: 0 };
+
+function recordKnownDevice(rec, deviceId, model, nowTs) {
+  if (!rec || !deviceId || String(deviceId).startsWith("qr_")) return;
+  if (!Array.isArray(rec.knownDevices)) rec.knownDevices = [];
+  const did = String(deviceId).trim().slice(0, 64);
+  const mdl = String(model || "Smart TV").trim().slice(0, 80);
+  rec.knownDevices = rec.knownDevices.filter((d) => d && d.deviceId !== did);
+  rec.knownDevices.unshift({ deviceId: did, model: mdl, lastSeenAt: nowTs || Date.now() });
+  if (rec.knownDevices.length > 10) rec.knownDevices = rec.knownDevices.slice(0, 10);
+}
+
+async function loadBannedDevicesMap(env, forceFresh) {
+  const now = Date.now();
+  if (!forceFresh && bannedMemCache.map && (now - bannedMemCache.cachedAt) < 30000) {
+    return bannedMemCache.map;
+  }
+  if (!forceFresh) {
+    const edge = await edgeCacheGetJson("tg_banned_devices_map");
+    if (edge && typeof edge === "object") {
+      bannedMemCache = { map: edge, cachedAt: now };
+      return edge;
+    }
+  }
+  let map = {};
+  const oracleBase = String((env && env.ORACLE_ORIGIN) || "").replace(/\/+$/, "");
+  const originKey = String((env && env.ORIGIN_KEY) || "").trim();
+  if (oracleBase && originKey) {
+    try {
+      const r = await fetch(oracleBase + "/admin/banned-devices", {
+        method: "GET",
+        headers: { "X-Eclex-Origin-Key": originKey },
+      });
+      if (r.ok) {
+        const j = await r.json();
+        if (j && j.ok && j.banned && typeof j.banned === "object") {
+          map = j.banned;
+        }
+      }
+    } catch (_) {
+      // Fail-open: nunca bloquear usuarios normales si Oracle está momentáneamente inaccesible
+      return bannedMemCache.map || {};
+    }
+  }
+  bannedMemCache = { map, cachedAt: now };
+  await edgeCachePutJson("tg_banned_devices_map", map, 30);
+  return map;
+}
+
+async function isDeviceBanned(env, deviceId, forceFresh) {
+  const did = String(deviceId || "").trim();
+  if (!did || did.startsWith("qr_")) return false;
+  const map = await loadBannedDevicesMap(env, forceFresh);
+  const entry = map && map[did];
+  return !!(entry && entry.active === true);
+}
+
+async function setDeviceBanned(env, deviceId, active, meta) {
+  const did = String(deviceId || "").trim().slice(0, 64);
+  if (!did) return { ok: false, error: "invalid_device_id" };
+  const oracleBase = String((env && env.ORACLE_ORIGIN) || "").replace(/\/+$/, "");
+  const originKey = String((env && env.ORIGIN_KEY) || "").trim();
+  if (!oracleBase || !originKey) return { ok: false, error: "oracle_not_configured" };
+  const now = Date.now();
+  let map = {};
+  try {
+    const r = await fetch(oracleBase + "/admin/banned-devices", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "X-Eclex-Origin-Key": originKey,
+      },
+      body: JSON.stringify({
+        deviceId: did,
+        active: !!active,
+        reason: String((meta && meta.reason) || "Bloqueado por administrador").slice(0, 120),
+        model: String((meta && meta.model) || "").slice(0, 80),
+        tgUserId: String((meta && meta.tgUserId) || "").slice(0, 32),
+        username: String((meta && meta.username) || "").slice(0, 64),
+      }),
+    });
+    const j = await r.json();
+    if (!r.ok || !j || !j.ok) {
+      return { ok: false, error: (j && j.error) || ("oracle_http_" + r.status) };
+    }
+    if (j.banned && typeof j.banned === "object") map = j.banned;
+  } catch (_) {
+    return { ok: false, error: "oracle_unreachable" };
+  }
+  bannedMemCache = { map, cachedAt: now };
+  await edgeCachePutJson("tg_banned_devices_map", map, 30);
+  return { ok: true, deviceId: did, active: !!active, total: Object.keys(map).length };
+}
+
 async function handleTelegramWebhook(request, env, ctx, signSalt) {
   let update;
   try {
@@ -646,10 +740,16 @@ async function handleTelegramWebhook(request, env, ctx, signSalt) {
           rec.inChannel = !left;
           rec.lastChannelCheckAt = Date.now();
           if (left) {
+            if (Array.isArray(rec.devices)) {
+              for (const d of rec.devices) {
+                if (d && d.deviceId) recordKnownDevice(rec, d.deviceId, d.model, d.lastSeenAt || Date.now());
+              }
+            }
             rec.revokedBefore = Math.floor(Date.now() / 1000) + 1;
             rec.devices = [];
           }
           await saveTgUserRecord(env, rec);
+          pushTgUserToOracle(env, ctx, rec, Date.now());
           if (left) {
             await tgApiCall(env, "sendMessage", {
               chat_id: uid,
@@ -661,6 +761,26 @@ async function handleTelegramWebhook(request, env, ctx, signSalt) {
                 inline_keyboard: [[{ text: "📢 Volver a unirme al Canal Oficial", url: TG_CHANNEL_INVITE }]],
               },
             });
+            if (st === "kicked") {
+              const known = Array.isArray(rec.knownDevices) ? rec.knownDevices : [];
+              const uLabel = "<b>" + String(rec.name || "Usuario").replace(/</g, "&lt;") + "</b>" +
+                (rec.username ? " (@" + String(rec.username).replace(/</g, "&lt;") + ")" : "") +
+                " (<code>" + uid + "</code>)";
+              const devLines = known.length
+                ? known.slice(0, 5).map((d, idx) => (idx + 1) + ". <b>" + String(d.model || "Smart TV").replace(/</g, "&lt;") + "</b> — <code>" + String(d.deviceId) + "</code>").join("\n")
+                : "<i>Sin televisores registrados en el historial.</i>";
+              const banBtns = known.slice(0, 5).map((d) => ([{
+                text: "🚫 Bloquear TV: " + String(d.deviceId).slice(0, 18),
+                callback_data: "ban_tv:" + String(d.deviceId).slice(0, 48),
+              }]));
+              await tgApiCall(env, "sendMessage", {
+                chat_id: TG_ADMIN_CHAT_ID,
+                parse_mode: "HTML",
+                text: "🚨 <b>Usuario expulsado del canal</b>\n\n• Usuario: " + uLabel + "\n• Televisores registrados:\n" + devLines +
+                  (known.length ? "\n\nToca un botón para bloquear permanentemente esa TV:" : ""),
+                reply_markup: banBtns.length ? { inline_keyboard: banBtns } : undefined,
+              });
+            }
           }
         }
       }
@@ -727,6 +847,16 @@ async function handleTelegramWebhook(request, env, ctx, signSalt) {
       const devId = String(pendingInfo.deviceId || ("qr_" + code));
       const devModel = String(pendingInfo.model || "Smart TV");
 
+      // Verificar si este televisor físico está en la lista negra
+      if (await isDeviceBanned(env, devId, true)) {
+        await tgApiCall(env, "answerCallbackQuery", {
+          callback_query_id: cq.id,
+          text: "🚫 Este televisor fue bloqueado por el administrador y no puede vincularse.",
+          show_alert: true,
+        });
+        return jsonResp({ ok: true }, 200);
+      }
+
       rec.devices = rec.devices.filter((d) => d && d.deviceId !== devId && d.code !== code);
       rec.devices.unshift({
         deviceId: devId,
@@ -735,6 +865,7 @@ async function handleTelegramWebhook(request, env, ctx, signSalt) {
         linkedAt: now,
         lastSeenAt: now,
       });
+      recordKnownDevice(rec, devId, devModel, now);
       if (rec.devices.length > MAX_TVS_PER_USER) {
         rec.devices = rec.devices.slice(0, MAX_TVS_PER_USER);
       }
@@ -744,6 +875,23 @@ async function handleTelegramWebhook(request, env, ctx, signSalt) {
 
       await saveTgUserRecord(env, rec);
       pushTgUserToOracle(env, ctx, rec, now);
+
+      // Alerta silenciosa al admin si se vincula @angelxccml (9194935966) o el modelo vigilado LH32BEFBVGPXZP
+      if (uid === "9194935966" || /LH32BEFBVGPXZP/i.test(devModel)) {
+        const alertP = tgApiCall(env, "sendMessage", {
+          chat_id: TG_ADMIN_CHAT_ID,
+          parse_mode: "HTML",
+          text: "🎯 <b>TV vigilada vinculada</b>\n\n" +
+            "• Cuenta: <b>" + fullName.replace(/</g, "&lt;") + "</b>" + (username ? " (@" + username.replace(/</g, "&lt;") + ")" : "") + " (<code>" + uid + "</code>)\n" +
+            "• Modelo: <b>" + devModel.replace(/</g, "&lt;") + "</b>\n" +
+            "• ID de TV: <code>" + devId + "</code>\n\n" +
+            "Toca abajo si deseas bloquear esta TV para siempre:",
+          reply_markup: !devId.startsWith("qr_")
+            ? { inline_keyboard: [[{ text: "🚫 Bloquear esta TV (" + devId.slice(0, 18) + ")", callback_data: "ban_tv:" + devId.slice(0, 48) }]] }
+            : undefined,
+        }).catch(() => {});
+        if (ctx && typeof ctx.waitUntil === "function") ctx.waitUntil(alertP);
+      }
 
       const grant = {
         status: "linked",
@@ -871,6 +1019,45 @@ async function handleTelegramWebhook(request, env, ctx, signSalt) {
         parse_mode: "HTML",
         text: "🔒 <b>Sesiones cerradas</b>\n\nSe desvincularon todos los televisores de tu cuenta. Escanea el código QR en tu TV cuando quieras volver a entrar.",
       });
+      return jsonResp({ ok: true }, 200);
+    }
+
+    if (uid === TG_ADMIN_CHAT_ID && data.startsWith("ban_tv:")) {
+      const targetDev = data.slice("ban_tv:".length).trim();
+      const res = await setDeviceBanned(env, targetDev, true, { reason: "Bloqueado desde Telegram" });
+      await tgApiCall(env, "answerCallbackQuery", {
+        callback_query_id: cq.id,
+        text: res.ok ? "🚫 TV bloqueada permanentemente" : "❌ Error al bloquear",
+        show_alert: !res.ok,
+      });
+      if (res.ok) {
+        await tgApiCall(env, "sendMessage", {
+          chat_id: chatId,
+          parse_mode: "HTML",
+          text: "🚫 <b>Televisor bloqueado</b>\n\n• ID de TV: <code>" + targetDev + "</code>\nYa no podrá vincularse ni abrir sesión con ninguna cuenta de Telegram.",
+          reply_markup: {
+            inline_keyboard: [[{ text: "🔓 Desbloquear esta TV", callback_data: "unban_tv:" + targetDev.slice(0, 48) }]],
+          },
+        });
+      }
+      return jsonResp({ ok: true }, 200);
+    }
+
+    if (uid === TG_ADMIN_CHAT_ID && data.startsWith("unban_tv:")) {
+      const targetDev = data.slice("unban_tv:".length).trim();
+      const res = await setDeviceBanned(env, targetDev, false, {});
+      await tgApiCall(env, "answerCallbackQuery", {
+        callback_query_id: cq.id,
+        text: res.ok ? "🔓 TV desbloqueada" : "❌ Error al desbloquear",
+        show_alert: !res.ok,
+      });
+      if (res.ok) {
+        await tgApiCall(env, "sendMessage", {
+          chat_id: chatId,
+          parse_mode: "HTML",
+          text: "🔓 <b>Televisor desbloqueado</b>\n\n• ID de TV: <code>" + targetDev + "</code>\nYa puede volver a vincularse normalmente.",
+        });
+      }
       return jsonResp({ ok: true }, 200);
     }
 
@@ -1056,6 +1243,50 @@ async function handleTelegramWebhook(request, env, ctx, signSalt) {
       await tgApiCall(env, "sendMessage", { chat_id: chatId, parse_mode: "HTML", text: bodyText });
       return jsonResp({ ok: true }, 200);
     }
+    const banMatch = /^\/bloquear_tv\s+([A-Za-z0-9_.-]{4,64})(?:\s+(.+))?$/i.exec(text);
+    if (banMatch) {
+      const targetDev = banMatch[1].trim();
+      const reason = (banMatch[2] || "Bloqueado por administrador").trim();
+      const res = await setDeviceBanned(env, targetDev, true, { reason });
+      await tgApiCall(env, "sendMessage", {
+        chat_id: chatId,
+        parse_mode: "HTML",
+        text: res.ok
+          ? "🚫 <b>Televisor bloqueado</b>\n\n• ID: <code>" + targetDev + "</code>\n• Motivo: <i>" + reason.replace(/</g, "&lt;") + "</i>\n• Total bloqueadas: <b>" + res.total + "</b>"
+          : "❌ No se pudo bloquear <code>" + targetDev + "</code> (" + String(res.error || "error") + ").",
+      });
+      return jsonResp({ ok: true }, 200);
+    }
+    const unbanMatch = /^\/desbloquear_tv\s+([A-Za-z0-9_.-]{4,64})$/i.exec(text);
+    if (unbanMatch) {
+      const targetDev = unbanMatch[1].trim();
+      const res = await setDeviceBanned(env, targetDev, false, {});
+      await tgApiCall(env, "sendMessage", {
+        chat_id: chatId,
+        parse_mode: "HTML",
+        text: res.ok
+          ? "🔓 <b>Televisor desbloqueado</b>\n\n• ID: <code>" + targetDev + "</code>\n• Total bloqueadas: <b>" + res.total + "</b>"
+          : "❌ No se pudo desbloquear <code>" + targetDev + "</code>.",
+      });
+      return jsonResp({ ok: true }, 200);
+    }
+    if (/^\/bloqueadas\b/i.test(text)) {
+      const map = await loadBannedDevicesMap(env, true);
+      const ids = Object.keys(map || {}).filter((k) => map[k] && map[k].active);
+      let bodyText = "🚫 <b>Televisores Bloqueados (" + ids.length + ")</b>\n\n";
+      if (!ids.length) {
+        bodyText += "<i>No hay televisores bloqueados.</i>\n\nUsa <code>/bloquear_tv ID_TV</code> para bloquear uno.";
+      } else {
+        bodyText += ids.slice(0, 40).map((id, i) => {
+          const item = map[id] || {};
+          const mdl = item.model ? " — " + String(item.model).replace(/</g, "&lt;") : "";
+          const rsn = item.reason ? " <i>[" + String(item.reason).replace(/</g, "&lt;") + "]</i>" : "";
+          return (i + 1) + ". <code>" + id + "</code>" + mdl + rsn;
+        }).join("\n") + "\n\n💡 Usa <code>/desbloquear_tv ID_TV</code> para quitar un bloqueo.";
+      }
+      await tgApiCall(env, "sendMessage", { chat_id: chatId, parse_mode: "HTML", text: bodyText });
+      return jsonResp({ ok: true }, 200);
+    }
   }
 
 
@@ -1199,6 +1430,13 @@ export default {
       try { body = await request.json(); } catch (_) {}
       const deviceId = String(body.deviceId || request.headers.get("X-Eclex-Duid") || "tv_" + generateShortCode(8)).slice(0, 64);
       const model = String(body.model || "Samsung Smart TV").slice(0, 64);
+      if (await isDeviceBanned(env, deviceId, false)) {
+        return jsonResp({
+          ok: false,
+          error: "device_banned",
+          reason: "Este televisor fue bloqueado por el administrador.",
+        }, 403);
+      }
       const version = String(body.version || "3.0.6").slice(0, 24);
       const code = generateShortCode(8);
       const expSec = Math.floor(Date.now() / 1000) + QR_TTL_SEC;
@@ -1327,6 +1565,14 @@ export default {
       const deviceId = String(body.deviceId || request.headers.get("X-Eclex-Duid") || "").trim().slice(0, 64);
       const model = String(body.model || "Samsung Smart TV").trim().slice(0, 64);
 
+      if (deviceId && await isDeviceBanned(env, deviceId, !!(body.force || body.forceFresh))) {
+        return jsonResp({
+          ok: false,
+          error: "device_banned",
+          reason: "Este televisor fue bloqueado por el administrador.",
+        }, 401);
+      }
+
       let rec = await loadTgUserRecord(env, parsed.tgUserId, false);
       let isNewRec = false;
       if (!rec) {
@@ -1422,7 +1668,8 @@ export default {
       pushTgUserToOracle(env, ctx, rec, now);
 
       const deviceLinked = !!(deviceId && Array.isArray(rec.devices) && rec.devices.some((d) => d && d.deviceId === deviceId));
-      const isPrem = deviceLinked ? await isDonorActive(env, rec.tgUserId, !!body.force) : false;
+      if (deviceLinked) recordKnownDevice(rec, deviceId, model, now);
+      const isPrem = deviceLinked ? await isDonorActive(env, rec.tgUserId, !!(body.force || body.forceFresh)) : false;
 
       return jsonResp({
         ok: true,

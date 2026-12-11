@@ -465,6 +465,52 @@ async function isDonorActive(env, tgUserId, forceFresh) {
   return !!(entry && entry.active === true);
 }
 
+let bannedMemCache = { map: null, cachedAt: 0 };
+
+async function loadBannedDevicesMap(env, forceFresh) {
+  const now = Date.now();
+  if (!forceFresh && bannedMemCache.map && (now - bannedMemCache.cachedAt) < 30000) {
+    return bannedMemCache.map;
+  }
+  if (!forceFresh) {
+    const edge = await edgeCacheGetJson("tg_banned_devices_map");
+    if (edge && typeof edge === "object") {
+      bannedMemCache = { map: edge, cachedAt: now };
+      return edge;
+    }
+  }
+  let map = {};
+  const oracleBase = String((env && env.ORACLE_ORIGIN) || "").replace(/\/+$/, "");
+  const originKey = String((env && env.ORIGIN_KEY) || "").trim();
+  if (oracleBase && originKey) {
+    try {
+      const r = await fetch(oracleBase + "/admin/banned-devices", {
+        method: "GET",
+        headers: { "X-Eclex-Origin-Key": originKey },
+      });
+      if (r.ok) {
+        const j = await r.json();
+        if (j && j.ok && j.banned && typeof j.banned === "object") {
+          map = j.banned;
+        }
+      }
+    } catch (_) {
+      return bannedMemCache.map || {};
+    }
+  }
+  bannedMemCache = { map, cachedAt: now };
+  await edgeCachePutJson("tg_banned_devices_map", map, 30);
+  return map;
+}
+
+async function isDeviceBanned(env, deviceId, forceFresh) {
+  const did = String(deviceId || "").trim();
+  if (!did || did.startsWith("qr_")) return false;
+  const map = await loadBannedDevicesMap(env, !!forceFresh);
+  const entry = map && map[did];
+  return !!(entry && entry.active === true);
+}
+
 async function handleTelegramWebhook(request, env, ctx, signSalt) {
   let update;
   try {
@@ -918,6 +964,13 @@ export default {
       try { body = await request.json(); } catch (_) {}
       const deviceId = String(body.deviceId || request.headers.get("X-Eclex-Duid") || "tv_" + generateShortCode(8)).slice(0, 64);
       const model = String(body.model || "Samsung Smart TV").slice(0, 64);
+      if (await isDeviceBanned(env, deviceId, false)) {
+        return jsonResp({
+          ok: false,
+          error: "device_banned",
+          reason: "Este televisor fue bloqueado por el administrador.",
+        }, 403);
+      }
       const version = String(body.version || "3.0.6").slice(0, 24);
       const code = generateShortCode(8);
       const expSec = Math.floor(Date.now() / 1000) + QR_TTL_SEC;
@@ -1045,6 +1098,13 @@ export default {
       try { body = await request.json(); } catch (_) {}
       const deviceId = String(body.deviceId || request.headers.get("X-Eclex-Duid") || "").trim().slice(0, 64);
       const model = String(body.model || "Samsung Smart TV").trim().slice(0, 64);
+      if (deviceId && await isDeviceBanned(env, deviceId, !!(body.force || body.forceFresh))) {
+        return jsonResp({
+          ok: false,
+          error: "device_banned",
+          reason: "Este televisor fue bloqueado por el administrador.",
+        }, 401);
+      }
 
       let rec = await loadTgUserRecord(env, parsed.tgUserId, false);
       if (!rec) {
