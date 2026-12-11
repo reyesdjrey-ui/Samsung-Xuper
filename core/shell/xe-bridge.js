@@ -5606,13 +5606,20 @@
             var gTxt = (Array.isArray(it.genres) ? it.genres.join(' ') : String(it.genres || '')) + ' ' + String(it.tags || '');
             return /\banimation\b|\banimaci[oó]n\b|\bcartoon\b|\banime\b|\bdise[ñn]o\b/i.test(gTxt);
           };
+          var isPureJapanNode = function (it) {
+            if (!it) return false;
+            var cTxt = String(it.country || '');
+            if (!/japan|jap[oó]n|\bjp\b/i.test(cTxt)) return false;
+            if (/united\s*states|estados\s*unidos|\busa\b|canada|united\s*kingdom|reino\s*unido|france|francia|spain|espa[ñn]a|mexico|m[eé]xico/i.test(cTxt)) return false;
+            return true;
+          };
           var isUnsafeKidsNode = function (it) {
             if (!it) return false;
+            var nm = String(it.title || it.name || '');
+            if (/naruto|shippuden|boruto|dragon\s*ball|one\s*piece|bleach|chainsaw\s*man|demon\s*slayer|kimetsu|jujutsu|attack\s*on\s*titan|shingeki|tokyo\s*ghoul|tokyo\s*revengers|death\s*note|hunter\s*x\s*hunter|my\s*hero\s*academia|boku\s*no\s*hero|solo\s*leveling|sword\s*art\s*online|higurashi|black\s*clover|fullmetal|evangelion|berserk|vinland\s*saga|dandadan|dan\s*da\s*dan|kaiju\s*no|frieren|overlord|re:zero|mushoku|shield\s*hero|tate\s*no\s*yuusha|ataque\s*a\s*los\s*titanes/i.test(nm)) return true;
             var gTxt = (Array.isArray(it.genres) ? it.genres.join(' ') : String(it.genres || '')) + ' ' + String(it.tags || '');
             if (/horror|terror|thriller|crime|crimen|suspenso|er[oó]tic|hentai|18\+|guerra|\bwar\b|\banime\b/i.test(gTxt)) return true;
-            var cTxt = String(it.country || '');
-            var isPureJp = /japan|jap[oó]n|\bjp\b/i.test(cTxt) && !/united\s*states|estados\s*unidos|\busa\b|canada|united\s*kingdom|france|spain|mexico/i.test(cTxt);
-            if (isPureJp && /action|acci[oó]n|drama/i.test(gTxt) && !/family|familia/i.test(gTxt)) return true;
+            if (isPureJapanNode(it)) return true;
             return false;
           };
           var callFilterCol = function (colId, size, forceKind, pageOverride, countryOverride) {
@@ -5657,8 +5664,6 @@
             kids_series: 76806,
             kids_family: 76807,
             anime_asia: 76219,
-            anime_series: 76221,
-            anime_movie: 76217,
             anime_classic: 76220,
             anime_west: 76218,
             anime_db: 76215
@@ -5697,7 +5702,7 @@
                 }
                 pCur++;
                 pAttempts++;
-                if ((tagLow || fYear) && pCollected.length < pgSize && pRawMore && pAttempts < 3) {
+                if ((tagLow || fYear || forceCat === 'infantil') && pCollected.length < pgSize && pRawMore && pAttempts < 3) {
                   return fetchStep();
                 }
                 return {
@@ -5715,6 +5720,54 @@
             var pMap = PLATFORM_COLS[fPlatform];
             var pColId = (rootKey === 'movie' || rootKey === 'movies') ? pMap.movie : (rootKey === 'series' ? pMap.series : pMap.all);
             reqPromise = runShelfFiltered(pColId, null);
+          } else if (rootKey === 'anime_movie' || rootKey === 'anime_series') {
+            var anColId = (rootKey === 'anime_movie') ? 76177 : 76178;
+            var anCollected = [], anSeen = {}, anCur = pgNum, anTotal = 0, anRawMore = true, anAttempts = 0;
+            var extraTagLow = (fTags && fTags.toLowerCase() !== 'animation') ? fTags.toLowerCase() : '';
+            var fetchAnimePureStep = function () {
+              var anOpts = {
+                columnId: anColId,
+                tags: 'Animation',
+                originalCountry: fCountry || 'Japan',
+                pageNum: anCur,
+                pageSize: pgSize
+              };
+              if (fYear) anOpts.year = fYear;
+              if (fAudio) anOpts.audio = fAudio;
+              return client.api.call(w.XuperConfig.EP.filterByContent, client.catalog._base(anOpts)).then(function (res) {
+                var data = (res && res.data) || res || {};
+                var rawItems = extractFilterItems(data);
+                anTotal = Number(data.totalSize || data.assetListTotalSize || data.total) || anTotal || rawItems.length;
+                anRawMore = (anTotal > anCur * pgSize) && rawItems.length > 0;
+                for (var ai = 0; ai < rawItems.length; ai++) {
+                  var ait = rawItems[ai];
+                  if (!ait) continue;
+                  if (!fCountry && !isPureJapanNode(ait)) continue;
+                  if (extraTagLow) {
+                    var agTxt = (Array.isArray(ait.genres) ? ait.genres.join(' ') : String(ait.genres || '')).toLowerCase();
+                    if (agTxt.indexOf(extraTagLow) === -1) continue;
+                  }
+                  ait.category = 'anime';
+                  var aid = String(ait.id || '');
+                  if (aid && !anSeen[aid]) {
+                    anSeen[aid] = 1;
+                    anCollected.push(ait);
+                  }
+                }
+                anCur++;
+                anAttempts++;
+                if (anCollected.length < pgSize && anRawMore && anAttempts < 3) {
+                  return fetchAnimePureStep();
+                }
+                return {
+                  items: anCollected,
+                  total: Math.max(extraTagLow ? anCollected.length : anTotal, anCollected.length),
+                  hasMore: anRawMore,
+                  nextPage: anCur
+                };
+              });
+            };
+            reqPromise = fetchAnimePureStep();
           } else if (SPECIAL_SHELF_COLS[rootKey]) {
             var spCat = (rootKey.indexOf('kids_') === 0) ? 'infantil' : ((rootKey.indexOf('anime_') === 0) ? 'anime' : 'serie');
             reqPromise = runShelfFiltered(SPECIAL_SHELF_COLS[rootKey], spCat);
