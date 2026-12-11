@@ -4716,8 +4716,35 @@
             if (extraMeta) {
               if (extraMeta._isTrending) obj._isTrending = true;
               if (extraMeta._trendRank != null) obj._trendRank = extraMeta._trendRank;
+              if (extraMeta._rowTag) obj._rowTag = extraMeta._rowTag;
             }
             return obj;
+          };
+
+          var isShortBabyNode = function(a) {
+            if (!a) return false;
+            var nm = String(a.name || a.title || '');
+            var tg = typeof a.tags === 'string' ? a.tags : (Array.isArray(a.tags) ? a.tags.join(',') : '');
+            if (/bongo\s*(cat|dog)|sesame\s*street|plaza\s*s[eé]samo|topa\s+el|peppa\s*pig|paw\s*patrol|cocomelon|baby\s*shark|mickey\s*mouse\s*club/i.test(nm)) return true;
+            if (/\bshort\b/i.test(tg) && /cartoon|animation|animaci[oó]n|family|familia/i.test(tg)) return true;
+            return false;
+          };
+          var isKidsOrAnimeForMovies = function(a) {
+            if (!a) return false;
+            if (isShortBabyNode(a)) return true;
+            var nm = String(a.name || a.title || '');
+            if (/chainsaw\s*man|demon\s*slayer|kimetsu|jujutsu|one\s*piece|dragon\s*ball|naruto|bleach|my\s*hero\s*academia|los\s*tipos\s*malos|the\s*bad\s*guys|paw\s*patrol|lilo\s*(y|&)\s*stitch|c[oó]mo\s*entrenar\s*a\s*tu\s*drag|zootr[oó]polis|zootopia|toy\s*story|minions|frozen|encanto|elio\b|despicable\s*me|mi\s*villano/i.test(nm)) return true;
+            if (isKidsPortalNode(a) || isAnimePortalNode(a)) return true;
+            return false;
+          };
+          var isUnsafeKidsHome = function(a) {
+            if (!a) return true;
+            var tg = typeof a.tags === 'string' ? a.tags : (Array.isArray(a.tags) ? a.tags.join(',') : '');
+            if (/horror|terror|thriller|crime|crimen|suspenso|anime|er[oó]tic|hentai|18\+|guerra|\bwar\b/i.test(tg)) return true;
+            var cStr = String(a.originalCountry || a.country || '');
+            var isPureJp = /japan|jap[oó]n|\bjp\b/i.test(cStr) && !/united\s*states|estados\s*unidos|\busa\b|canada|united\s*kingdom|france|spain|mexico/i.test(cStr);
+            if (isPureJp && /action|acci[oó]n|drama/i.test(tg) && !/family|familia/i.test(tg)) return true;
+            return false;
           };
 
           var homePromise;
@@ -4726,14 +4753,26 @@
               var out = [];
               var topMovies = lists[2] || [];
               for (var t = 0; t < topMovies.length; t++) {
-                if (isKidsPortalNode(topMovies[t])) continue;
+                if (isKidsOrAnimeForMovies(topMovies[t])) continue;
                 var tm = mapServerNode(topMovies[t], 'pelicula', 'película', { _isTrending: true, _trendRank: t });
                 if (tm) out.push(tm);
               }
-              var raw = [].concat(lists[0] || [], lists[1] || [], lists[3] || []);
-              for (var i = 0; i < raw.length; i++) {
-                if (isKidsPortalNode(raw[i])) continue;
-                var m = mapServerNode(raw[i], 'pelicula', 'película');
+              var theatrical = lists[1] || [];
+              for (var th = 0; th < theatrical.length; th++) {
+                if (isKidsOrAnimeForMovies(theatrical[th])) continue;
+                var mTh = mapServerNode(theatrical[th], 'pelicula', 'película', { _rowTag: 'theatrical' });
+                if (mTh) out.push(mTh);
+              }
+              var y26 = lists[0] || [];
+              for (var y = 0; y < y26.length; y++) {
+                if (isKidsOrAnimeForMovies(y26[y])) continue;
+                var mY = mapServerNode(y26[y], 'pelicula', 'película', { _rowTag: 'year2026' });
+                if (mY) out.push(mY);
+              }
+              var allM = lists[3] || [];
+              for (var i = 0; i < allM.length; i++) {
+                if (isKidsOrAnimeForMovies(allM[i])) continue;
+                var m = mapServerNode(allM[i], 'pelicula', 'película');
                 if (m) out.push(m);
               }
               return out;
@@ -4750,13 +4789,25 @@
               var out = [];
               var topSeries = lists[2] || [];
               for (var t = 0; t < topSeries.length; t++) {
-                if (isAnimePortalNode(topSeries[t])) continue;
+                if (isAnimePortalNode(topSeries[t]) || isShortBabyNode(topSeries[t])) continue;
                 var ts = mapServerNode(topSeries[t], 'serie', 'serie', { _isTrending: true, _trendRank: t });
                 if (ts) out.push(ts);
               }
-              var raw = [].concat(lists[0] || [], lists[1] || [], lists[3] || [], lists[4] || [], lists[5] || []);
+              var s26 = lists[0] || [];
+              for (var y = 0; y < s26.length; y++) {
+                if (isAnimePortalNode(s26[y]) || isShortBabyNode(s26[y])) continue;
+                var sy = mapServerNode(s26[y], 'serie', 'serie', { _rowTag: 'year2026' });
+                if (sy) out.push(sy);
+              }
+              var tvS = lists[1] || [];
+              for (var tv = 0; tv < tvS.length; tv++) {
+                if (isAnimePortalNode(tvS[tv]) || isShortBabyNode(tvS[tv])) continue;
+                var stv = mapServerNode(tvS[tv], 'serie', 'serie', { _rowTag: 'tvseries' });
+                if (stv) out.push(stv);
+              }
+              var raw = [].concat(lists[3] || [], lists[4] || [], lists[5] || []);
               for (var i = 0; i < raw.length; i++) {
-                if (isAnimePortalNode(raw[i])) continue;
+                if (isAnimePortalNode(raw[i]) || isShortBabyNode(raw[i])) continue;
                 var s = mapServerNode(raw[i], 'serie', 'serie');
                 if (s) out.push(s);
               }
@@ -4766,73 +4817,93 @@
             homePromise = Promise.all([
               fetchShelf(76290, 20),
               fetchShelf(76291, 20),
-              fetchShelf(76293, 25),
-              client.catalog.getNextColumns('masnew_featured', 1, 15).catch(function(){ return null; })
+              fetchShelf(76293, 30),
+              fetchShelf(79673, 35)
             ]).then(function(resArr) {
               var out = [];
               var topM = resArr[0] || [];
               var topS = resArr[1] || [];
               var maxT = Math.max(topM.length, topS.length);
               for (var t = 0; t < maxT; t++) {
-                if (topM[t]) {
+                if (topM[t] && !isShortBabyNode(topM[t])) {
                   var fm = mapServerNode(topM[t], 'destacado', null, { _isTrending: true, _trendRank: t * 2 });
                   if (fm) out.push(fm);
                 }
-                if (topS[t]) {
+                if (topS[t] && !isShortBabyNode(topS[t])) {
                   var fs = mapServerNode(topS[t], 'destacado', null, { _isTrending: true, _trendRank: t * 2 + 1 });
                   if (fs) out.push(fs);
                 }
               }
-              var raw = (resArr[2] || []).slice();
-              var fCols = (resArr[3] && resArr[3].recommendList) || [];
-              for (var c = 0; c < fCols.length; c++) {
-                if (fCols[c] && !/tr[aá]iler/i.test(fCols[c].name || '') && fCols[c].assetList) {
-                  raw = raw.concat(fCols[c].assetList);
-                }
+              var theat = resArr[2] || [];
+              for (var th = 0; th < theat.length; th++) {
+                if (isShortBabyNode(theat[th])) continue;
+                var fTh = mapServerNode(theat[th], 'destacado', null, { _rowTag: 'theatrical' });
+                if (fTh) out.push(fTh);
               }
-              for (var i = 0; i < raw.length; i++) {
-                var f = mapServerNode(raw[i], 'destacado', null);
-                if (f) out.push(f);
+              var latest = resArr[3] || [];
+              for (var lt = 0; lt < latest.length; lt++) {
+                if (isShortBabyNode(latest[lt])) continue;
+                var fLt = mapServerNode(latest[lt], 'destacado', null, { _rowTag: 'latest' });
+                if (fLt) out.push(fLt);
               }
               return out;
             });
           } else if (rootName === 'anime') {
-            homePromise = Promise.all([fetchShelf(76210, 40), fetchShelf(76209, 40)]).then(function(lists) {
-              var raw = [].concat(lists[0] || [], lists[1] || []);
+            homePromise = Promise.all([
+              fetchShelf(76219, 45),
+              fetchShelf(76221, 35),
+              fetchShelf(76217, 30),
+              fetchShelf(76220, 25)
+            ]).then(function(lists) {
               var out = [];
-              for (var i = 0; i < raw.length; i++) {
-                var an = mapServerNode(raw[i], 'anime', null);
-                if (an) out.push(an);
+              var asia = lists[0] || [];
+              for (var a0 = 0; a0 < asia.length; a0++) {
+                var an0 = mapServerNode(asia[a0], 'anime', null, a0 < 20 ? { _isTrending: true, _trendRank: a0 } : null);
+                if (an0) out.push(an0);
+              }
+              var aSer = lists[1] || [];
+              for (var a1 = 0; a1 < aSer.length; a1++) {
+                var an1 = mapServerNode(aSer[a1], 'anime', 'serie', { _rowTag: 'anime_series' });
+                if (an1) out.push(an1);
+              }
+              var aMov = lists[2] || [];
+              for (var a2 = 0; a2 < aMov.length; a2++) {
+                var an2 = mapServerNode(aMov[a2], 'anime', 'película', { _rowTag: 'anime_movie' });
+                if (an2) out.push(an2);
+              }
+              var aCla = lists[3] || [];
+              for (var a3 = 0; a3 < aCla.length; a3++) {
+                var an3 = mapServerNode(aCla[a3], 'anime', null, { _rowTag: 'anime_classic' });
+                if (an3) out.push(an3);
               }
               return out;
             });
           } else if (rootName === 'kids' || rootName === 'infantil') {
             homePromise = Promise.all([
-              fetchShelf(76264, 45),
-              fetchShelf(76263, 45),
-              client.catalog.getNextColumns('masnew_kids', 1, 20).catch(function(){ return null; }),
               fetchShelf(76794, 40),
+              fetchShelf(76795, 30),
+              fetchShelf(76805, 30),
               fetchShelf(76806, 30),
-              fetchShelf(76805, 30)
+              fetchShelf(76807, 25)
             ]).then(function(resArr) {
               var out = [];
-              var newPool = [].concat(resArr[0] || [], resArr[1] || []);
-              for (var n = 0; n < newPool.length; n++) {
-                if (!isKidsPortalNode(newPool[n])) continue;
-                var kn = mapServerNode(newPool[n], 'infantil', null);
+              var kAll = [].concat(resArr[0] || [], resArr[1] || [], resArr[4] || []);
+              for (var n = 0; n < kAll.length; n++) {
+                if (isUnsafeKidsHome(kAll[n])) continue;
+                var kn = mapServerNode(kAll[n], 'infantil', null, n < 20 ? { _isTrending: true, _trendRank: n } : null);
                 if (kn) out.push(kn);
               }
-              var raw = [];
-              var kCols = (resArr[2] && resArr[2].recommendList) || [];
-              for (var c = 0; c < kCols.length; c++) {
-                if (kCols[c] && kCols[c].assetList) raw = raw.concat(kCols[c].assetList);
+              var kMov = resArr[2] || [];
+              for (var km = 0; km < kMov.length; km++) {
+                if (isUnsafeKidsHome(kMov[km])) continue;
+                var kmo = mapServerNode(kMov[km], 'infantil', 'película', { _rowTag: 'kids_movies' });
+                if (kmo) out.push(kmo);
               }
-              raw = raw.concat(resArr[3] || [], resArr[4] || [], resArr[5] || []);
-              for (var i = 0; i < raw.length; i++) {
-                var tStr = typeof raw[i].tags === 'string' ? raw[i].tags : '';
-                if (/horror|terror|thriller|crime|crimen|anime|er[oó]tic|hentai|18\+/i.test(tStr)) continue;
-                var kd = mapServerNode(raw[i], 'infantil', null);
-                if (kd) out.push(kd);
+              var kSer = resArr[3] || [];
+              for (var ks = 0; ks < kSer.length; ks++) {
+                if (isUnsafeKidsHome(kSer[ks])) continue;
+                var kso = mapServerNode(kSer[ks], 'infantil', 'serie', { _rowTag: 'kids_series' });
+                if (kso) out.push(kso);
               }
               return out;
             });
