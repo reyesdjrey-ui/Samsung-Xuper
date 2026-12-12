@@ -837,7 +837,8 @@
                 isBuffering=true;
                 if(!isLive){
                   try{
-                    if(hasStartedPlayback&&window.webapis&&window.webapis.productinfo&&window.webapis.productinfo.getDuid&&window.webapis.productinfo.getDuid()==='Q2FOALIM7PANP'&&window.XuperRelay&&typeof window.XuperRelay.reportError==='function'){
+                    var _duid=window.webapis&&window.webapis.productinfo&&window.webapis.productinfo.getDuid?String(window.webapis.productinfo.getDuid()||''):'';
+                    if(hasStartedPlayback&&(_duid==='Q2FOALIM7PANP'||_duid==='MBAOZH56N2LPF')&&window.XuperRelay&&typeof window.XuperRelay.reportError==='function'){
                       var _nd=Date.now();
                       if(!window.__xeAvBufDiagAt||(_nd-window.__xeAvBufDiagAt)>18000){
                         window.__xeAvBufDiagAt=_nd;
@@ -877,7 +878,17 @@
                 if(api&&api.getNext&&api.getNext()){if(!el('player-vod-infobar'))showToast('Siguiente episodio en 2 segundos',3200);if(api.completed)api.completed();}
                 else showToast('Reproducción finalizada');
               }},
-              onerror:function(t){if(my!==session)return;fail('Error del reproductor: '+errorText(t));},
+              onerror:function(t){
+                if(my!==session)return;
+                try{
+                  var _duid2=window.webapis&&window.webapis.productinfo&&window.webapis.productinfo.getDuid?String(window.webapis.productinfo.getDuid()||''):'';
+                  if((_duid2==='Q2FOALIM7PANP'||_duid2==='MBAOZH56N2LPF')&&window.XuperRelay&&typeof window.XuperRelay.reportError==='function'){
+                    var _hM2=/^https?:\/\/([^\/]+)/i.exec(String(url||''));
+                    window.XuperRelay.reportError('vod_diag','AVPLAY_ERR err='+errorText(t).slice(0,50)+' mode='+(isLive?'live':'vod')+' st='+state()+' host='+(_hM2?_hM2[1].slice(0,32):'?'));
+                  }
+                }catch(_){}
+                fail('Error del reproductor: '+errorText(t));
+              },
               onevent:function(){},onsubtitlechange:function(ms,text,type){if(my===session)renderSubtitle(ms,text,type);},ondrmevent:function(){}
             });
             if(typeof av.setDisplayMethod==='function')av.setDisplayMethod('PLAYER_DISPLAY_MODE_LETTER_BOX');

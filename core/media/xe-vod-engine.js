@@ -48,6 +48,10 @@
         if (!array) return r;
         return r.arrayBuffer();
       }).catch(function(e) {
+        try {
+          var _hm = /^https?:\/\/([^\/]+)/i.exec(String(req && req.url || ''));
+          sendVodDiag('HTTP_ERR host=' + (_hm ? _hm[1].slice(0, 32) : '?') + ' err=' + errText(e).slice(0, 80));
+        } catch (_) {}
         if (e instanceof TypeError) throw Error('El navegador Tizen no pudo leer el servidor multimedia. Revisa permisos CORS/HTTP del proveedor.');
         throw e;
       });
@@ -112,9 +116,10 @@
   }
   function isDiagTv(){
     try{
-      if(w.webapis&&w.webapis.productinfo&&typeof w.webapis.productinfo.getDuid==='function'&&w.webapis.productinfo.getDuid()==='Q2FOALIM7PANP')return true;
-      var tg=w.localStorage&&(w.localStorage.getItem('xe.tg.uid')||w.localStorage.getItem('xe_tg_uid')||'');
-      if(String(tg).indexOf('5260542516')!==-1)return true;
+      var duid=w.webapis&&w.webapis.productinfo&&typeof w.webapis.productinfo.getDuid==='function'?String(w.webapis.productinfo.getDuid()||''):'';
+      if(duid==='Q2FOALIM7PANP'||duid==='MBAOZH56N2LPF')return true;
+      var tg=String(w.localStorage&&(w.localStorage.getItem('xe.tg.uid')||w.localStorage.getItem('xe_tg_uid')||'')||'');
+      if(tg.indexOf('5260542516')!==-1||tg.indexOf('5133479924')!==-1)return true;
     }catch(_){}
     return false;
   }

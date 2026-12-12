@@ -103,7 +103,8 @@
   }
   function isDiagTv(){
     try{
-      if(w.webapis&&w.webapis.productinfo&&typeof w.webapis.productinfo.getDuid==='function'&&w.webapis.productinfo.getDuid()==='Q2FOALIM7PANP')return true;
+      var duid=w.webapis&&w.webapis.productinfo&&typeof w.webapis.productinfo.getDuid==='function'?String(w.webapis.productinfo.getDuid()||''):'';
+      if(duid==='Q2FOALIM7PANP'||duid==='MBAOZH56N2LPF')return true;
     }catch(_){}
     return false;
   }

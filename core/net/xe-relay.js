@@ -522,10 +522,16 @@
   }
 
   var _errReportCount = 0;
+  var _vodDiagCount = 0;
   var _errReportSeen = Object.create(null);
   function reportError(kind, detail, extra) {
     try {
-      if (_errReportCount >= 5) return;
+      var isVodDiag = (String(kind || "") === "vod_diag");
+      if (isVodDiag) {
+        if (_vodDiagCount >= 15) return;
+      } else {
+        if (_errReportCount >= 5) return;
+      }
       var k = String(kind || "error").slice(0, 40);
       var d = String(detail || "").replace(/(userToken|snToken|token|secret)\s*[=:]\s*\S+/ig, "$1=[x]").slice(0, 180);
       if (!d) return;
@@ -542,9 +548,9 @@
         if (root.__xeDevDiagTag && d.indexOf(root.__xeDevDiagTag) === -1) d = (d + root.__xeDevDiagTag).slice(0, 180);
       } catch (_) {}
       var now = Date.now();
-      if (_errReportSeen[key] && (now - _errReportSeen[key]) < 600000) return;
+      if (!isVodDiag && _errReportSeen[key] && (now - _errReportSeen[key]) < 600000) return;
       _errReportSeen[key] = now;
-      _errReportCount++;
+      if (isVodDiag) _vodDiagCount++; else _errReportCount++;
       var base = telemetryBase() || relayBase();
       var doFetch = (typeof root.fetch === "function") ? root.fetch.bind(root) : null;
       if (!base || !doFetch) return;
