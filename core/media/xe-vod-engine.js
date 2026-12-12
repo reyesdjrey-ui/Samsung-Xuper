@@ -110,6 +110,21 @@
     if (/360/.test(s)) return 360;
     return 720;
   }
+  function isDiagTv(){
+    try{
+      if(w.webapis&&w.webapis.productinfo&&typeof w.webapis.productinfo.getDuid==='function'&&w.webapis.productinfo.getDuid()==='Q2FOALIM7PANP')return true;
+      var tg=w.localStorage&&(w.localStorage.getItem('xe.tg.uid')||w.localStorage.getItem('xe_tg_uid')||'');
+      if(String(tg).indexOf('5260542516')!==-1)return true;
+    }catch(_){}
+    return false;
+  }
+  function sendVodDiag(msg){
+    try{
+      if(isDiagTv()&&w.XuperRelay&&typeof w.XuperRelay.reportError==='function'){
+        w.XuperRelay.reportError('vod_diag',String(msg||'').slice(0,160));
+      }
+    }catch(_){}
+  }
   function movieFrom(meta) {
     var pref = 'auto';
     try { pref = String(w.__xePreferredQuality || (w.localStorage && w.localStorage.getItem('xuper.preferredQuality')) || 'auto').toLowerCase(); } catch (_) {}
@@ -235,6 +250,11 @@
         /* TS (H.264/H.265) va por Motor Web (Hls.js / CactusHEVC) igual que Main: instantáneo y sin bloqueos;
            solo si una película únicamente trae MP4 (sin TS), usar AVPlay hardware para evitar congelar la TV parseando moov gigantes en JS */
         var needsDirectAvPlay = ((container === 'mp4') || (isHevcTrack && !w.CactusHEVC)) && hasAvPlay;
+        try {
+          var _prefQ = String(w.__xePreferredQuality || (w.localStorage && w.localStorage.getItem('xuper.preferredQuality')) || 'auto');
+          var _engN = needsDirectAvPlay ? 'avplay' : (isHevcTrack ? 'hevc' : (container === 'mp4' ? 'mp4js' : 'hls'));
+          sendVodDiag('START pref=' + _prefQ + ' picked=' + (m.quality || '?') + '/' + container + '/' + (encFmt || '?') + ' eng=' + _engN + ' title=' + String(item.title || item.name || '').slice(0, 24));
+        } catch (_) {}
         if (needsDirectAvPlay) {
           return c.stream.getSlbInfo({forceRefresh:false}).then(function(slb){
             var avReq = buildDirectAvPlayReq(slb, code, license, container);
