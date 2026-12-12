@@ -835,7 +835,22 @@
               onbufferingstart:function(){
                 if(my!==session)return;
                 isBuffering=true;
-                if(!isLive){if(!el('player-vod-infobar'))showToast('Cargando video…',2600);return;}
+                if(!isLive){
+                  try{
+                    if(hasStartedPlayback&&window.webapis&&window.webapis.productinfo&&window.webapis.productinfo.getDuid&&window.webapis.productinfo.getDuid()==='Q2FOALIM7PANP'&&window.XuperRelay&&typeof window.XuperRelay.reportError==='function'){
+                      var _nd=Date.now();
+                      if(!window.__xeAvBufDiagAt||(_nd-window.__xeAvBufDiagAt)>18000){
+                        window.__xeAvBufDiagAt=_nd;
+                        var _pSec=Math.round((Number(safely(function(){return av.getCurrentTime();},0))||0)/1000);
+                        var _dSec=Math.round((Number(duration)||0)/1000);
+                        var _hM=/^https?:\/\/([^\/]+)/i.exec(String(url||''));
+                        window.XuperRelay.reportError('vod_diag','AVPLAY_BUF t='+_pSec+'s/'+_dSec+'s st='+state()+' host='+(_hM?_hM[1].slice(0,28):'?'));
+                      }
+                    }
+                  }catch(_){}
+                  if(!el('player-vod-infobar'))showToast('Cargando video…',2600);
+                  return;
+                }
                 if(playing&&onError){
                   var now=Date.now();
                   avLiveStallTimes.push(now);
