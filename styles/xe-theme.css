@@ -5835,6 +5835,40 @@ body.cactus-av-active #screen-player.is-mini.is-live-preview .player-frame {
   font-size: 17px;
   color: #64748b;
 }
+.filter-options-divider {
+  margin: 16px 0 10px;
+  padding: 14px 8px 8px 8px;
+  border-top: 1px solid rgba(255, 255, 255, 0.12);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+  font-size: 23px;
+  font-weight: 800;
+  letter-spacing: 0.8px;
+  text-transform: uppercase;
+  color: #7dd3fc;
+  pointer-events: none;
+}
+.filter-group-btn.is-filter-set {
+  background: rgba(239, 68, 68, 0.16) !important;
+  border-color: rgba(248, 113, 113, 0.72) !important;
+  box-shadow: inset 0 2px 0 0 rgba(239, 68, 68, 0.85) !important;
+}
+.filter-group-btn.is-filter-set .filter-group-ic,
+.filter-group-btn.is-filter-set .filter-group-val {
+  color: #fca5a5 !important;
+  font-weight: 700;
+}
+.filter-group-btn.is-filter-set.is-focused {
+  background: -webkit-linear-gradient(315deg, #dc2626 0%, #ef4444 100%) !important;
+  background: linear-gradient(135deg, #dc2626 0%, #ef4444 100%) !important;
+  border-color: #ffffff !important;
+  box-shadow: 0 6px 20px rgba(239, 68, 68, 0.50) !important;
+}
+.filter-group-btn.is-filter-set.is-focused .filter-group-ic,
+.filter-group-btn.is-filter-set.is-focused .filter-group-val,
+.filter-group-btn.is-filter-set.is-focused .filter-group-name {
+  color: #ffffff !important;
+}
+
 
 /* Toast message for favorite actions */
 .player-toast {

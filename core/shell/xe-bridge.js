@@ -5236,124 +5236,21 @@
                   itemSubtitleCache[String(sId)] = rSubs;
                 }
               }
-              var matchResume = (w.__resumeStartTime > 0 && (!w.__resumeTargetId || String(w.__resumeTargetId) === String(sId))) ? w.__resumeStartTime : 0;
-              var startPos = params.startTime || params.resume || matchResume;
-              w.__resumeStartTime = 0;
-              w.__resumeTargetId = '';
-              if (data.engine === 'cactus-vod-ts' && data.needsAvPlay && (data.container === 'ts' || data.container === 'mp4') && w.CactusAVPlay && w.CactusAVPlay.available() && (data.avplayReq || (data.session && typeof data.session.mediaRequest === 'function'))) {
-                var mp4AvReq = data.avplayReq || null;
-                if (!mp4AvReq) {
-                  try {
-                    var mrMp4 = data.session.mediaRequest();
-                    if (mrMp4 && mrMp4.url) {
-                      var qMp4 = mrMp4.url.indexOf('?');
-                      var cleanMp4Url = qMp4 > 0 ? mrMp4.url.slice(0, qMp4) : mrMp4.url;
-                      var qMp4Str = qMp4 > 0 ? mrMp4.url.slice(qMp4 + 1) : '';
-                      var mp4Hdrs = {};
-                      if (mrMp4.headers && typeof mrMp4.headers === 'object') {
-                        for (var mk in mrMp4.headers) {
-                          if (Object.prototype.hasOwnProperty.call(mrMp4.headers, mk) && !/^range$/i.test(mk)) {
-                            mp4Hdrs[mk] = mrMp4.headers[mk];
-                          }
-                        }
-                      }
-                      if (qMp4Str && !mp4Hdrs['Content-Auth']) mp4Hdrs['Content-Auth'] = '/vod/?' + qMp4Str;
-                      mp4AvReq = { url: cleanMp4Url, headers: mp4Hdrs };
-                    }
-                  } catch (_) {}
-                }
-                if (mp4AvReq) {
-                  console.log('[xe-bridge] VOD (HEVC/fallback) -> Samsung AVPlay nativo:', mp4AvReq.url);
-                  w.CactusAVPlay.start({
-                    url: mp4AvReq.url,
-                    headers: mp4AvReq.headers,
-                    title: params.title || 'Reproducción',
-                    kind: 'vod',
-                    subtitles: data.subtitles || [],
-                    startTime: startPos,
-                    resume: startPos
-                  }).catch(function (avErr) {
-                    var avStr = String(avErr && avErr.message || avErr || '');
-                    if (!/cancelad/i.test(avStr)) {
-                      if (w.CactusVODBrowser && data.segments && data.segments.length) {
-                        console.warn('[xe-bridge] AVPlay falló, intentando CactusVODBrowser:', avStr);
-                        w.CactusVODBrowser.start(data, {
-                          title: params.title || 'Reproducción',
-                          resume: startPos,
-                          startTime: startPos,
-                          subtitles: data.subtitles || []
-                        }).catch(function (e2) {
-                          var s2 = String(e2 && e2.message || e2 || '');
-                          if (!/cancelad/i.test(s2) && w.__onStreamError) w.__onStreamError(s2);
-                        });
-                      } else if (w.__onStreamError) {
-                        w.__onStreamError(avStr);
-                      }
-                    }
-                  });
-                  return callback(null, {
-                    returnValue: true,
-                    proxyPath: '__cactus_avplay__',
-                    url: '__cactus_avplay__',
-                    mime: 'video/mp4',
-                    duration: data.duration || 0,
-                    subtitles: data.subtitles || [],
-                    data: data
-                  });
-                }
-              }
+              var startPos = params.startTime || params.resume || (w.__resumeStartTime || 0);
               if (data.engine === 'cactus-vod-ts' && w.CactusVODBrowser) {
-                // Asegurar que AVPlay (Live TV anterior) esté detenido y oculto para que <video> nunca quede negro
-                try { if (w.CactusAVPlay && typeof w.CactusAVPlay.stop === 'function') w.CactusAVPlay.stop(); } catch (_) {}
                 w.CactusVODBrowser.start(data, {
                   title: params.title || 'Reproducción',
                   resume: startPos,
                   startTime: startPos,
                   subtitles: data.subtitles || []
-                }).then(function () {
-                  console.log('[CactusVODBrowser] Started successfully (Motor Web MSE)');
+                }).then(function() {
+                  console.log('[CactusVODBrowser] Started successfully');
                 }).catch(function (err) {
                   var errStr = String(err && err.message || err || '');
-                  if (/cancelad/i.test(errStr)) return;
-                  var fbAvReq = data.avplayReq || null;
-                  if (!fbAvReq && data.session && typeof data.session.mediaRequest === 'function') {
-                    try {
-                      var mrFb = data.session.mediaRequest();
-                      if (mrFb && mrFb.url) {
-                        var qFb = mrFb.url.indexOf('?');
-                        var cleanFbUrl = qFb > 0 ? mrFb.url.slice(0, qFb) : mrFb.url;
-                        var qFbStr = qFb > 0 ? mrFb.url.slice(qFb + 1) : '';
-                        var fbHdrs = {};
-                        if (mrFb.headers && typeof mrFb.headers === 'object') {
-                          for (var fk in mrFb.headers) {
-                            if (Object.prototype.hasOwnProperty.call(mrFb.headers, fk) && !/^range$/i.test(fk)) {
-                              fbHdrs[fk] = mrFb.headers[fk];
-                            }
-                          }
-                        }
-                        if (qFbStr && !fbHdrs['Content-Auth']) fbHdrs['Content-Auth'] = '/vod/?' + qFbStr;
-                        fbAvReq = { url: cleanFbUrl, headers: fbHdrs };
-                      }
-                    } catch (_) {}
+                  if (!/cancelad/i.test(errStr)) {
+                    console.error('[CactusVODBrowser error]', err);
+                    if (w.__onStreamError) w.__onStreamError(errStr);
                   }
-                  if (fbAvReq && w.CactusAVPlay && w.CactusAVPlay.available()) {
-                    console.warn('[xe-bridge] CactusVODBrowser falló, activando respaldo AVPlay:', errStr);
-                    w.CactusAVPlay.start({
-                      url: fbAvReq.url,
-                      headers: fbAvReq.headers,
-                      title: params.title || 'Reproducción',
-                      kind: 'vod',
-                      subtitles: data.subtitles || [],
-                      startTime: startPos,
-                      resume: startPos
-                    }).catch(function (avErr) {
-                      var avStr = String(avErr && avErr.message || avErr || '');
-                      if (!/cancelad/i.test(avStr) && w.__onStreamError) w.__onStreamError(avStr);
-                    });
-                    return;
-                  }
-                  console.error('[CactusVODBrowser error]', err);
-                  if (w.__onStreamError) w.__onStreamError(errStr);
                 });
                 return callback(null, {
                   returnValue: true,
@@ -5403,6 +5300,202 @@
             });
           }).catch(function (err) {
             console.error('[resolve error]', err);
+            callback(err, { returnValue: false, errorText: String(err && err.message || err) });
+          });
+        }
+
+        if (method === 'resolveLive') {
+          var directStream = params.streamUrl || params.url || '';
+          if (directStream && /^https?:\/\//i.test(directStream)) {
+            if (w.CactusAVPlay && w.CactusAVPlay.available()) {
+              var directResolved = false, directFailHandled = false;
+              var handleDirectFail = function(err){
+                if (directFailHandled) return;
+                directFailHandled = true;
+                console.warn('[AVPlay live direct error, falling back to Hls.js]', err);
+                if (directResolved || (err && err.mpeg2Unsupported)) {
+                  if (w.__onStreamError) w.__onStreamError(String((err && err.message) || err || 'Señal interrumpida por el servidor del canal'));
+                } else if (typeof w.pn === 'function') {
+                  w.__xuperSkipAvFallbackNext = true;
+                  w.pn(directStream);
+                } else if (w.__onStreamError) {
+                  w.__onStreamError(String((err && err.message) || err || 'Canal no disponible por el momento'));
+                }
+              };
+              w.CactusAVPlay.start({
+                url: directStream,
+                title: params.name || 'Canal en vivo',
+                kind: 'live',
+                suppressStreamError: true,
+                onError: function(err){ if (directResolved) handleDirectFail(err); }
+              }).then(function(){
+                directResolved = true;
+                console.log('[AVPlay live direct success]');
+              }).catch(function(err){
+                if (!directResolved) handleDirectFail(err);
+              });
+              return callback(null, { returnValue: true, url: '__cactus_live__', proxyPath: '__cactus_live__', isHls: true });
+            }
+            return callback(null, { returnValue: true, url: directStream, proxyPath: directStream, isHls: true });
+          }
+          var tuneWithItem = function(chItem) {
+            var addrList = Array.isArray(chItem.liveAddressList) ? chItem.liveAddressList : [];
+            function tryAddressVariant(addrIdx) {
+              var variantItem = addrList.length > 1
+                ? Object.assign({}, chItem, { liveAddressList: [addrList[addrIdx]].concat(addrList.filter(function(_, x) { return x !== addrIdx; })) })
+                : chItem;
+              return w.CactusDirect.http('play', [variantItem]).then(function (res) {
+                return res.json().then(function (json) {
+                  var data = json && json.data;
+                  if (data && data.engine === 'cactus-live-15' && w.CactusAVPlay) {
+                    w.CactusAVPlay.start({
+                      kind: 'live',
+                      engine: 'cactus-live-15',
+                      title: variantItem.name,
+                      item: variantItem
+                    }).then(function() {
+                      console.log('[CactusLiveTV] Playing channel successfully');
+                    }).catch(function (err) {
+                      console.error('[CactusAVPlay live error]', err);
+                      if (addrIdx + 1 < addrList.length) {
+                        tryAddressVariant(addrIdx + 1);
+                      } else if (w.__onStreamError) {
+                        w.__onStreamError(String(err && err.message || err));
+                      }
+                    });
+                    return callback(null, {
+                      returnValue: true,
+                      url: '__cactus_live__',
+                      proxyPath: '__cactus_live__',
+                      isHls: true
+                    });
+                  }
+                  var directUrl = data && data.url;
+                  if (directUrl) {
+                    if (w.CactusAVPlay && w.CactusAVPlay.available()) {
+                      w.CactusAVPlay.start({
+                        url: directUrl,
+                        title: variantItem.name,
+                        kind: 'live'
+                      }).catch(function(err){
+                        console.error('[AVPlay live]', err);
+                        if (addrIdx + 1 < addrList.length) tryAddressVariant(addrIdx + 1);
+                      });
+                      return callback(null, { returnValue: true, url: '__cactus_live__', proxyPath: '__cactus_live__', isHls: true });
+                    }
+                    return callback(null, { returnValue: true, url: directUrl, proxyPath: directUrl, isHls: true });
+                  }
+                  if (addrIdx + 1 < addrList.length) {
+                    return tryAddressVariant(addrIdx + 1);
+                  }
+                  callback(new Error(json && json.error || 'No se pudo sintonizar el canal'), { returnValue: false });
+                });
+              }).catch(function (err) {
+                if (addrIdx + 1 < addrList.length) return tryAddressVariant(addrIdx + 1);
+                throw err;
+              });
+            }
+            return tryAddressVariant(0);
+          };
+
+          var isCacheFresh = channelCacheTs > 0 && (Date.now() - channelCacheTs) < CHANNEL_CACHE_TTL;
+          var cached = channelCache[params.channelCode] || {};
+          var fastList = (isCacheFresh && isLicenseValid(cached.liveAddressList))
+            ? cached.liveAddressList
+            : ((params.liveAddressList && params.liveAddressList.length && params.liveAddressList[0].license && isLicenseValid(params.liveAddressList))
+                ? params.liveAddressList
+                : (isLicenseValid(cached.liveAddressList) ? cached.liveAddressList : null));
+
+          var tryExternalBackupFallback = function () {
+            var bUrls = [];
+            if (Array.isArray(params.backupUrls)) {
+              for (var bi = 0; bi < params.backupUrls.length; bi++) {
+                var bu = String(params.backupUrls[bi] || '').trim();
+                if (/^https?:\/\//i.test(bu) && bUrls.indexOf(bu) === -1) bUrls.push(bu);
+              }
+            }
+            if (!bUrls.length && params.name) {
+              var famTarget = normalizeMenuFamilyKey(params.name);
+              var extraLists = [w.__EPIC_SPORTS_CHANNELS, w.__xePortalCache];
+              for (var eli = 0; eli < extraLists.length; eli++) {
+                var elArr = extraLists[eli];
+                if (!Array.isArray(elArr)) continue;
+                for (var ei2 = 0; ei2 < elArr.length; ei2++) {
+                  var ec = elArr[ei2];
+                  if (ec && famTarget && normalizeMenuFamilyKey(ec.name || '') === famTarget) {
+                    var eu = String(ec.streamUrl || ec.url || '').trim();
+                    if (/^https?:\/\//i.test(eu) && bUrls.indexOf(eu) === -1) bUrls.push(eu);
+                  }
+                }
+              }
+            }
+            if (bUrls.length) {
+              var fbCodeParam = /^(epicm-|epic247-|espn-|epic-|portal-)/i.test(String(params.channelCode || ''))
+                ? params.channelCode
+                : ('portal-' + String(params.channelCode || 'backup'));
+              return serviceCall('resolveLive', {
+                channelCode: fbCodeParam,
+                name: params.name || 'Canal en vivo',
+                streamUrl: bUrls[0],
+                backupUrls: bUrls.slice(1)
+              }, callback);
+            }
+            return false;
+          };
+
+          if (fastList && fastList.length && fastList[0].license) {
+            return tuneWithItem({
+              channelCode: params.channelCode,
+              name: params.name || cached.name || 'Canal en vivo',
+              liveAddressList: fastList
+            }).catch(function (err) {
+              console.warn('[resolveLive fastList tune failed, attempting refreshMasterChannelCache]', err);
+              return refreshMasterChannelCache(client, true).then(function() {
+                var fresh = channelCache[params.channelCode];
+                var freshList = (fresh && isLicenseValid(fresh.liveAddressList)) ? fresh.liveAddressList : null;
+                if (freshList && freshList.length) {
+                  return tuneWithItem({
+                    channelCode: params.channelCode,
+                    name: params.name || (fresh && fresh.name) || 'Canal en vivo',
+                    liveAddressList: freshList
+                  });
+                }
+                throw err;
+              }).catch(function (err2) {
+                if (tryExternalBackupFallback()) return;
+                console.error('[resolveLive error]', err2);
+                callback(err2, { returnValue: false, errorText: String(err2 && err2.message || err2) });
+              });
+            });
+          }
+
+          return refreshMasterChannelCache(client, !isCacheFresh).then(function () {
+            var fresh = channelCache[params.channelCode];
+            var fallbackList = (fresh && isLicenseValid(fresh.liveAddressList))
+              ? fresh.liveAddressList
+              : (isLicenseValid(params.liveAddressList) ? params.liveAddressList : ((fresh && fresh.liveAddressList) || params.liveAddressList || []));
+            if (fallbackList && fallbackList.length) {
+              return tuneWithItem({
+                channelCode: params.channelCode,
+                name: params.name || (fresh && fresh.name) || 'Canal en vivo',
+                liveAddressList: fallbackList
+              });
+            }
+            throw new Error('Canal sin licencia de emisión disponible');
+          }).catch(function (err) {
+            var fallback = isLicenseValid(params.liveAddressList) ? params.liveAddressList : (cached.liveAddressList || []);
+            if (fallback && fallback.length) {
+              return tuneWithItem({
+                channelCode: params.channelCode,
+                name: params.name || cached.name || 'Canal en vivo',
+                liveAddressList: fallback
+              }).catch(function (err2) {
+                if (tryExternalBackupFallback()) return;
+                callback(err2, { returnValue: false, errorText: String(err2 && err2.message || err2) });
+              });
+            }
+            if (tryExternalBackupFallback()) return;
+            console.error('[resolveLive error after refresh]', err);
             callback(err, { returnValue: false, errorText: String(err && err.message || err) });
           });
         }

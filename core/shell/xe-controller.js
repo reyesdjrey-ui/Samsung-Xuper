@@ -3420,7 +3420,17 @@ function applyCatalogFilters(){
     var reqParams = xeMapFilterServerParams(1);
     filterServerState.params = reqParams;
     var fetchPageOne = function(attempt){
+      var settled = false;
+      var safetyTm = setTimeout(function(){
+        if(settled || curSeq !== filterServerState.seq) return;
+        settled = true;
+        if(attempt < 1){ fetchPageOne(attempt + 1); return; }
+        runLocalFallback();
+      }, 9500);
       D("filterContent", reqParams, function(err, res){
+        if(settled) return;
+        settled = true;
+        clearTimeout(safetyTm);
         if(curSeq !== filterServerState.seq) return;
         if(err || !res || !res.returnValue || !Array.isArray(res.items)){
           if(attempt < 1){
@@ -3432,6 +3442,7 @@ function applyCatalogFilters(){
           runLocalFallback();
           return;
         }
+        try {
         var list = [];
         for(var i = 0; i < res.items.length; i++){
           var norm = T(res.items[i], i + 1);
@@ -3461,6 +3472,10 @@ function applyCatalogFilters(){
         updateFilterGridHeight();
         renderFilterWave();
         if(loadingEl) loadingEl.style.display = "none";
+        } catch(renderErr) {
+          console.warn("[Filter render err]", renderErr);
+          runLocalFallback();
+        }
       });
     };
     fetchPageOne(0);
