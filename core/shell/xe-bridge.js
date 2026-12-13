@@ -4799,11 +4799,407 @@
           });
         }
 
+        var __xeFilterCache = w.__xeFilterCache || (w.__xeFilterCache = {});
         if (method === 'filterContent') {
-          var rootCol2 = (params && (params.root || params.columnCode)) || 'movies';
-          return client.catalog.filterContent(rootCol2, params || {}).then(function (res) {
-            var items = extractFromApi(res);
-            callback(null, { returnValue: true, items: items, total: items.length });
+          var ROOT_COL_IDS = { featured: 76176, movie: 76177, movies: 76177, series: 76178, anime: 76180, kids: 76783 };
+          var rootKey = String((params && (params.root || params.columnCode || params.type)) || 'movies').toLowerCase();
+          var pgNum = Math.max(1, parseInt(params && params.pageNum, 10) || 1);
+          var pgSize = Math.max(1, Math.min(60, parseInt(params && params.pageSize, 10) || 40));
+          var fTags = String((params && params.tags) || '').trim();
+          var fYear = String((params && params.year) || '').trim();
+          var fCountry = String((params && params.originalCountry) || '').trim();
+          var fAudio = String((params && params.audio) || '').trim();
+          var fPlatform = String((params && params.platform) || '').trim().toLowerCase();
+          var cacheKey = [rootKey, fPlatform, fTags, fYear, fCountry, fAudio, pgNum, pgSize].join('|');
+          w.__xeFilterCache = w.__xeFilterCache || {};
+          var cachedF = w.__xeFilterCache[cacheKey];
+          if (cachedF && (Date.now() - cachedF.ts) < 600000) {
+            return callback(null, {
+              returnValue: true,
+              items: cachedF.items,
+              total: cachedF.total,
+              hasMore: cachedF.hasMore,
+              pageNum: pgNum,
+              nextPage: cachedF.nextPage || (pgNum + 1),
+              cached: true
+            });
+          }
+          var extractFilterItems = function (obj) {
+            var res = [], seenMap = {};
+            var pushNode = function (node) {
+              if (!node || typeof node !== 'object') return;
+              if (node.contentId || (node.id && (node.title || node.name))) {
+                var id = String(node.contentId || node.id);
+                if (!seenMap[id]) {
+                  seenMap[id] = true;
+                  var isSeries = (node.programType === 'teleplay' || node.programType === 'series' || String(node.type) === '0' || (node.volumnCount && parseInt(node.volumnCount, 10) > 1));
+                  var pUrl = getPosterUrl(node);
+                  var bUrl = getBackdropUrl(node) || pUrl;
+                  res.push({
+                    id: id,
+                    contentId: id,
+                    title: node.name || node.title || '',
+                    score: node.score || '—',
+                    year: node.releaseTime ? String(node.releaseTime).slice(0, 4) : (node.year || '—'),
+                    poster: pUrl,
+                    landscape: bUrl,
+                    backdrop: bUrl,
+                    type: isSeries ? 'teleplay' : 'movie',
+                    kind: isSeries ? 'serie' : 'película',
+                    programType: isSeries ? 'teleplay' : 'movie',
+                    rawType: isSeries ? '0' : '1',
+                    genres: node.tags ? (typeof node.tags === 'string' ? node.tags.split(',') : node.tags) : (node.genres || []),
+                    director: node.director || '',
+                    actors: node.actorDisplay || node.actors || '',
+                    synopsis: node.description || node.synopsis || '',
+                    alias: node.alias || node.enName || node.name || '',
+                    country: node.originalCountry || node.country || '',
+                    releaseDate: node.releaseTime || node.releaseDate || '',
+                    updateTime: node.updateTime || node.shelveTime || '',
+                    updateCount: parseInt(node.updateCount, 10) || 0,
+                    volumeCount: parseInt(node.volumnCount || node.volumeCount, 10) || 0,
+                    _portal: true
+                  });
+                }
+              }
+            };
+            if (obj && Array.isArray(obj.assetList)) {
+              for (var ai = 0; ai < obj.assetList.length; ai++) pushNode(obj.assetList[ai]);
+            }
+            if (!res.length && obj && typeof obj === 'object') {
+              var walk = function (node) {
+                if (!node || typeof node !== 'object') return;
+                if (Array.isArray(node)) { for (var i = 0; i < node.length; i++) walk(node[i]); return; }
+                pushNode(node);
+                var ks = Object.keys(node);
+                for (var k = 0; k < ks.length; k++) {
+                  if (typeof node[ks[k]] === 'object') walk(node[ks[k]]);
+                }
+              };
+              walk(obj);
+            }
+            return res;
+          };
+          var isAnimatedNode = function (it) {
+            if (!it) return false;
+            var gTxt = (Array.isArray(it.genres) ? it.genres.join(' ') : String(it.genres || '')) + ' ' + String(it.tags || '');
+            return /\banimation\b|\banimaci[oó]n\b|\bcartoon\b|\banime\b|\bdise[ñn]o\b/i.test(gTxt);
+          };
+          var isPureJapanNode = function (it) {
+            if (!it) return false;
+            var cTxt = String(it.country || '');
+            if (!/japan|jap[oó]n|\bjp\b/i.test(cTxt)) return false;
+            if (/united\s*states|estados\s*unidos|\busa\b|canada|united\s*kingdom|reino\s*unido|france|francia|spain|espa[ñn]a|mexico|m[eé]xico/i.test(cTxt)) return false;
+            return true;
+          };
+          var isUnsafeKidsNode = function (it) {
+            if (!it) return false;
+            var nm = String(it.title || it.name || '');
+            if (/naruto|shippuden|boruto|dragon\s*ball|one\s*piece|bleach|chainsaw\s*man|demon\s*slayer|kimetsu|jujutsu|attack\s*on\s*titan|shingeki|tokyo\s*ghoul|tokyo\s*revengers|death\s*note|hunter\s*x\s*hunter|my\s*hero\s*academia|boku\s*no\s*hero|solo\s*leveling|sword\s*art\s*online|higurashi|black\s*clover|fullmetal|evangelion|berserk|vinland\s*saga|dandadan|dan\s*da\s*dan|kaiju\s*no|frieren|overlord|re:zero|mushoku|shield\s*hero|tate\s*no\s*yuusha|ataque\s*a\s*los\s*titanes/i.test(nm)) return true;
+            if (isPureJapanNode(it)) return true;
+            var gTxt = (Array.isArray(it.genres) ? it.genres.join(' ') : String(it.genres || '')) + ' ' + String(it.tags || '');
+            var isSafeFamilyAnim = /animation|animaci[oó]n|cartoon/i.test(gTxt) && /family|familia/i.test(gTxt);
+            if (/horror|terror|thriller|suspenso|er[oó]tic|hentai|18\+|guerra|\bwar\b|\banime\b/i.test(gTxt)) return true;
+            if (!isSafeFamilyAnim && /crime|crimen/i.test(gTxt)) return true;
+            return false;
+          };
+          var callFilterCol = function (colId, size, forceKind, pageOverride, countryOverride) {
+            var usePage = pageOverride || pgNum;
+            var useCountry = (typeof countryOverride === 'string') ? countryOverride : fCountry;
+            var baseOpts = {
+              columnId: colId,
+              pageNum: usePage,
+              pageSize: size
+            };
+            if (fTags) baseOpts.tags = fTags;
+            if (fYear) baseOpts.year = fYear;
+            if (useCountry) baseOpts.originalCountry = useCountry;
+            if (fAudio) baseOpts.audio = fAudio;
+            var payload = client.catalog._base(baseOpts);
+            return client.api.call(w.XuperConfig.EP.filterByContent, payload).then(function (res) {
+              var data = (res && res.data) || res || {};
+              var rawItems = extractFilterItems(data);
+              if (forceKind) {
+                for (var fi = 0; fi < rawItems.length; fi++) {
+                  if (rawItems[fi] && !rawItems[fi].category) rawItems[fi].category = forceKind;
+                }
+              }
+              var totalSz = Number(data.totalSize || data.assetListTotalSize || data.total) || rawItems.length;
+              return { items: rawItems, total: totalSz };
+            });
+          };
+          var PLATFORM_COLS = {
+            netflix:   { all: 77473, movie: 77429, series: 77430 },
+            disney:    { all: 76804, movie: 77431, series: 77432 },
+            hbo:       { all: 77589, movie: 76266, series: 76243 },
+            prime:     { all: 77407, movie: 76267, series: 76238 },
+            apple:     { all: 77579, movie: 76268, series: 83897 },
+            paramount: { all: 79782, movie: 83893, series: 83899 },
+            hulu:      { all: 77584, movie: 76270, series: 83898 }
+          };
+          var SPECIAL_SHELF_COLS = {
+            kdrama: 79106,
+            turkish: 84219,
+            telenovela: 76236,
+            kids_family: 76807,
+            anime_asia: 76219,
+            anime_classic: 76220,
+            anime_west: 76218,
+            anime_db: 76215
+          };
+          var runShelfFiltered = function (shelfColId, forceCat) {
+            var pCollected = [], pSeen = {}, pCur = pgNum, pTotal = 0, pRawMore = true, pAttempts = 0;
+            var tagLow = fTags ? fTags.toLowerCase() : '';
+            var fetchStep = function () {
+              var pPayload = client.catalog._base({
+                columnId: shelfColId,
+                columnType: '2',
+                pageNum: pCur,
+                pageSize: pgSize,
+                encryptVersion: 0
+              });
+              return client.api.call(w.XuperConfig.EP.getShelveData, pPayload).then(function (res) {
+                var data = (res && res.data) || res || {};
+                var rawItems = extractFilterItems(data);
+                pTotal = Number(data.assetListTotalSize || data.totalSize || data.total) || pTotal || rawItems.length;
+                pRawMore = (pTotal > pCur * pgSize) && rawItems.length > 0;
+                for (var pi = 0; pi < rawItems.length; pi++) {
+                  var pit = rawItems[pi];
+                  if (!pit) continue;
+                  if (forceCat === 'infantil' && isUnsafeKidsNode(pit)) continue;
+                  if (forceCat && !pit.category) pit.category = forceCat;
+                  if (tagLow) {
+                    var pgTxt = (Array.isArray(pit.genres) ? pit.genres.join(' ') : String(pit.genres || '')).toLowerCase();
+                    if (pgTxt.indexOf(tagLow) === -1) continue;
+                  }
+                  if (fYear && String(pit.year || '').indexOf(fYear) !== 0) continue;
+                  var pid = String(pit.id || '');
+                  if (pid && !pSeen[pid]) {
+                    pSeen[pid] = 1;
+                    pCollected.push(pit);
+                  }
+                }
+                pCur++;
+                pAttempts++;
+                if ((tagLow || fYear || forceCat === 'infantil') && pCollected.length < pgSize && pRawMore && pAttempts < 6) {
+                  return fetchStep();
+                }
+                return {
+                  items: pCollected,
+                  total: Math.max((tagLow || fYear) ? pCollected.length : pTotal, pCollected.length),
+                  hasMore: pRawMore,
+                  nextPage: pCur
+                };
+              });
+            };
+            return fetchStep();
+          };
+          var reqPromise;
+          if (fPlatform && PLATFORM_COLS[fPlatform]) {
+            var pMap = PLATFORM_COLS[fPlatform];
+            var pColId = (rootKey === 'movie' || rootKey === 'movies') ? pMap.movie : (rootKey === 'series' ? pMap.series : pMap.all);
+            reqPromise = runShelfFiltered(pColId, null);
+          } else if (rootKey === 'kids_movies' || rootKey === 'kids_series') {
+            var kmColId = (rootKey === 'kids_movies') ? 76177 : 76783;
+            var kmCollected = [], kmSeen = {}, kmCur = pgNum, kmTotal = 0, kmRawMore = true, kmAttempts = 0;
+            var kmExtraTag = (fTags && fTags.toLowerCase() !== 'animation') ? fTags.toLowerCase() : '';
+            var fetchKidsPureStep = function () {
+              var kmOpts = {
+                columnId: kmColId,
+                pageNum: kmCur,
+                pageSize: pgSize
+              };
+              if (rootKey === 'kids_movies') kmOpts.tags = 'Animation';
+              else if (fTags) kmOpts.tags = fTags;
+              if (fYear) kmOpts.year = fYear;
+              if (fCountry) kmOpts.originalCountry = fCountry;
+              if (fAudio) kmOpts.audio = fAudio;
+              return client.api.call(w.XuperConfig.EP.filterByContent, client.catalog._base(kmOpts)).then(function (res) {
+                var data = (res && res.data) || res || {};
+                var rawItems = extractFilterItems(data);
+                kmTotal = Number(data.totalSize || data.assetListTotalSize || data.total) || kmTotal || rawItems.length;
+                kmRawMore = (kmTotal > kmCur * pgSize) && rawItems.length > 0;
+                for (var mi = 0; mi < rawItems.length; mi++) {
+                  var it = rawItems[mi];
+                  if (!it || isUnsafeKidsNode(it)) continue;
+                  var isSerK = (it.type === 'teleplay' || it.programType === 'teleplay' || it.kind === 'serie' || String(it.rawType) === '0');
+                  if (rootKey === 'kids_series' && !isSerK) continue;
+                  if (rootKey === 'kids_movies' && isSerK) continue;
+                  if (rootKey === 'kids_movies' && kmExtraTag) {
+                    var kgTxt = (Array.isArray(it.genres) ? it.genres.join(' ') : String(it.genres || '')).toLowerCase();
+                    if (kgTxt.indexOf(kmExtraTag) === -1) continue;
+                  }
+                  it.category = 'infantil';
+                  var kidId = String(it.id || '');
+                  if (kidId && !kmSeen[kidId]) {
+                    kmSeen[kidId] = 1;
+                    kmCollected.push(it);
+                  }
+                }
+                kmCur++;
+                kmAttempts++;
+                if (kmCollected.length < pgSize && kmRawMore && kmAttempts < 4) {
+                  return fetchKidsPureStep();
+                }
+                return {
+                  items: kmCollected,
+                  total: Math.max((kmExtraTag || rootKey === 'kids_series') ? kmCollected.length : kmTotal, kmCollected.length),
+                  hasMore: kmRawMore,
+                  nextPage: kmCur
+                };
+              });
+            };
+            reqPromise = fetchKidsPureStep();
+          } else if (rootKey === 'anime_movie' || rootKey === 'anime_series') {
+            var anColId = (rootKey === 'anime_movie') ? 76177 : 76178;
+            var anCollected = [], anSeen = {}, anCur = pgNum, anTotal = 0, anRawMore = true, anAttempts = 0;
+            var extraTagLow = (fTags && fTags.toLowerCase() !== 'animation') ? fTags.toLowerCase() : '';
+            var fetchAnimePureStep = function () {
+              var anOpts = {
+                columnId: anColId,
+                tags: 'Animation',
+                originalCountry: fCountry || 'Japan',
+                pageNum: anCur,
+                pageSize: pgSize
+              };
+              if (fYear) anOpts.year = fYear;
+              if (fAudio) anOpts.audio = fAudio;
+              return client.api.call(w.XuperConfig.EP.filterByContent, client.catalog._base(anOpts)).then(function (res) {
+                var data = (res && res.data) || res || {};
+                var rawItems = extractFilterItems(data);
+                anTotal = Number(data.totalSize || data.assetListTotalSize || data.total) || anTotal || rawItems.length;
+                anRawMore = (anTotal > anCur * pgSize) && rawItems.length > 0;
+                for (var ai = 0; ai < rawItems.length; ai++) {
+                  var ait = rawItems[ai];
+                  if (!ait) continue;
+                  if (!fCountry && !isPureJapanNode(ait)) continue;
+                  if (extraTagLow) {
+                    var agTxt = (Array.isArray(ait.genres) ? ait.genres.join(' ') : String(ait.genres || '')).toLowerCase();
+                    if (agTxt.indexOf(extraTagLow) === -1) continue;
+                  }
+                  ait.category = 'anime';
+                  var aid = String(ait.id || '');
+                  if (aid && !anSeen[aid]) {
+                    anSeen[aid] = 1;
+                    anCollected.push(ait);
+                  }
+                }
+                anCur++;
+                anAttempts++;
+                if (anCollected.length < pgSize && anRawMore && anAttempts < 3) {
+                  return fetchAnimePureStep();
+                }
+                return {
+                  items: anCollected,
+                  total: Math.max(extraTagLow ? anCollected.length : anTotal, anCollected.length),
+                  hasMore: anRawMore,
+                  nextPage: anCur
+                };
+              });
+            };
+            reqPromise = fetchAnimePureStep();
+          } else if (SPECIAL_SHELF_COLS[rootKey]) {
+            var spCat = (rootKey.indexOf('kids_') === 0) ? 'infantil' : ((rootKey.indexOf('anime_') === 0) ? 'anime' : 'serie');
+            reqPromise = runShelfFiltered(SPECIAL_SHELF_COLS[rootKey], spCat);
+          } else if (rootKey === 'all') {
+            var halfSize = Math.max(12, Math.floor(pgSize / 2));
+            reqPromise = Promise.all([
+              callFilterCol(76177, halfSize, 'pelicula').catch(function () { return { items: [], total: 0 }; }),
+              callFilterCol(76178, halfSize, 'serie').catch(function () { return { items: [], total: 0 }; })
+            ]).then(function (arr) {
+              var mList = arr[0].items || [], sList = arr[1].items || [];
+              var merged = [], seenIds = {};
+              var maxLen = Math.max(mList.length, sList.length);
+              for (var mi = 0; mi < maxLen; mi++) {
+                if (mList[mi] && !seenIds[String(mList[mi].id)]) { seenIds[String(mList[mi].id)] = 1; merged.push(mList[mi]); }
+                if (sList[mi] && !seenIds[String(sList[mi].id)]) { seenIds[String(sList[mi].id)] = 1; merged.push(sList[mi]); }
+              }
+              var tot = (arr[0].total || 0) + (arr[1].total || 0);
+              var more = (pgNum * halfSize < (arr[0].total || 0)) || (pgNum * halfSize < (arr[1].total || 0));
+              return { items: merged, total: Math.max(tot, merged.length), hasMore: more, nextPage: pgNum + 1 };
+            });
+          } else if (rootKey === 'anime' && !fTags && !fYear && !fCountry && !fAudio) {
+            var shelfPayload = client.catalog._base({
+              columnId: 76219,
+              columnType: '2',
+              pageNum: pgNum,
+              pageSize: pgSize,
+              encryptVersion: 0
+            });
+            reqPromise = client.api.call(w.XuperConfig.EP.getShelveData, shelfPayload).then(function (res) {
+              var data = (res && res.data) || res || {};
+              var rawItems = extractFilterItems(data);
+              for (var fi = 0; fi < rawItems.length; fi++) {
+                if (rawItems[fi]) rawItems[fi].category = 'anime';
+              }
+              var totalSz = Number(data.assetListTotalSize || data.totalSize || data.total) || rawItems.length;
+              var more = totalSz > (pgNum * pgSize) && rawItems.length > 0;
+              return { items: rawItems, total: Math.max(totalSz, rawItems.length), hasMore: more, nextPage: pgNum + 1 };
+            });
+          } else if (rootKey === 'anime') {
+            var animeCountry = fCountry || 'Japan';
+            reqPromise = callFilterCol(76180, pgSize, 'anime', pgNum, animeCountry).then(function (r) {
+              var more = r.total > (pgNum * pgSize) && r.items.length > 0;
+              return { items: r.items, total: Math.max(r.total, r.items.length), hasMore: more, nextPage: pgNum + 1 };
+            });
+          } else if (rootKey === 'series') {
+            var collected = [], seenSer = {}, curP = pgNum, lastTotal = 0, rawMore = true, attempts = 0;
+            var fetchSeriesStep = function () {
+              return callFilterCol(76178, pgSize, 'serie', curP).then(function (r) {
+                lastTotal = r.total || lastTotal;
+                var list = r.items || [];
+                rawMore = (lastTotal > curP * pgSize) && list.length > 0;
+                for (var si = 0; si < list.length; si++) {
+                  var it = list[si];
+                  if (!it || isAnimatedNode(it)) continue;
+                  var sid = String(it.id || '');
+                  if (sid && !seenSer[sid]) {
+                    seenSer[sid] = 1;
+                    collected.push(it);
+                  }
+                }
+                curP++;
+                attempts++;
+                if (collected.length < pgSize && rawMore && attempts < 3) {
+                  return fetchSeriesStep();
+                }
+                return {
+                  items: collected,
+                  total: Math.max(lastTotal, collected.length),
+                  hasMore: rawMore,
+                  nextPage: curP
+                };
+              });
+            };
+            reqPromise = fetchSeriesStep();
+          } else if (rootKey === 'kids') {
+            reqPromise = callFilterCol(76783, pgSize, 'infantil').then(function (r) {
+              var clean = [];
+              for (var ki = 0; ki < r.items.length; ki++) {
+                if (r.items[ki] && !isUnsafeKidsNode(r.items[ki])) clean.push(r.items[ki]);
+              }
+              var more = r.total > (pgNum * pgSize) && r.items.length > 0;
+              return { items: clean, total: Math.max(r.total, clean.length), hasMore: more, nextPage: pgNum + 1 };
+            });
+          } else {
+            var colId = ROOT_COL_IDS[rootKey] || 76177;
+            reqPromise = callFilterCol(colId, pgSize, 'pelicula').then(function (r) {
+              var more = r.total > (pgNum * pgSize) && r.items.length > 0;
+              return { items: r.items, total: Math.max(r.total, r.items.length), hasMore: more, nextPage: pgNum + 1 };
+            });
+          }
+          return reqPromise.then(function (out) {
+            var keys = Object.keys(w.__xeFilterCache);
+            if (keys.length >= 40) delete w.__xeFilterCache[keys[0]];
+            w.__xeFilterCache[cacheKey] = { ts: Date.now(), items: out.items, total: out.total, hasMore: out.hasMore, nextPage: out.nextPage || (pgNum + 1) };
+            callback(null, {
+              returnValue: true,
+              items: out.items,
+              total: out.total,
+              hasMore: out.hasMore,
+              pageNum: pgNum,
+              nextPage: out.nextPage || (pgNum + 1)
+            });
           }).catch(function (err) {
             console.warn('[filterContent error]', err);
             callback(null, { returnValue: false, errorText: String(err && err.message || err) });
@@ -4840,21 +5236,124 @@
                   itemSubtitleCache[String(sId)] = rSubs;
                 }
               }
-              var startPos = params.startTime || params.resume || (w.__resumeStartTime || 0);
+              var matchResume = (w.__resumeStartTime > 0 && (!w.__resumeTargetId || String(w.__resumeTargetId) === String(sId))) ? w.__resumeStartTime : 0;
+              var startPos = params.startTime || params.resume || matchResume;
+              w.__resumeStartTime = 0;
+              w.__resumeTargetId = '';
+              if (data.engine === 'cactus-vod-ts' && data.needsAvPlay && (data.container === 'ts' || data.container === 'mp4') && w.CactusAVPlay && w.CactusAVPlay.available() && (data.avplayReq || (data.session && typeof data.session.mediaRequest === 'function'))) {
+                var mp4AvReq = data.avplayReq || null;
+                if (!mp4AvReq) {
+                  try {
+                    var mrMp4 = data.session.mediaRequest();
+                    if (mrMp4 && mrMp4.url) {
+                      var qMp4 = mrMp4.url.indexOf('?');
+                      var cleanMp4Url = qMp4 > 0 ? mrMp4.url.slice(0, qMp4) : mrMp4.url;
+                      var qMp4Str = qMp4 > 0 ? mrMp4.url.slice(qMp4 + 1) : '';
+                      var mp4Hdrs = {};
+                      if (mrMp4.headers && typeof mrMp4.headers === 'object') {
+                        for (var mk in mrMp4.headers) {
+                          if (Object.prototype.hasOwnProperty.call(mrMp4.headers, mk) && !/^range$/i.test(mk)) {
+                            mp4Hdrs[mk] = mrMp4.headers[mk];
+                          }
+                        }
+                      }
+                      if (qMp4Str && !mp4Hdrs['Content-Auth']) mp4Hdrs['Content-Auth'] = '/vod/?' + qMp4Str;
+                      mp4AvReq = { url: cleanMp4Url, headers: mp4Hdrs };
+                    }
+                  } catch (_) {}
+                }
+                if (mp4AvReq) {
+                  console.log('[xe-bridge] VOD (HEVC/fallback) -> Samsung AVPlay nativo:', mp4AvReq.url);
+                  w.CactusAVPlay.start({
+                    url: mp4AvReq.url,
+                    headers: mp4AvReq.headers,
+                    title: params.title || 'Reproducción',
+                    kind: 'vod',
+                    subtitles: data.subtitles || [],
+                    startTime: startPos,
+                    resume: startPos
+                  }).catch(function (avErr) {
+                    var avStr = String(avErr && avErr.message || avErr || '');
+                    if (!/cancelad/i.test(avStr)) {
+                      if (w.CactusVODBrowser && data.segments && data.segments.length) {
+                        console.warn('[xe-bridge] AVPlay falló, intentando CactusVODBrowser:', avStr);
+                        w.CactusVODBrowser.start(data, {
+                          title: params.title || 'Reproducción',
+                          resume: startPos,
+                          startTime: startPos,
+                          subtitles: data.subtitles || []
+                        }).catch(function (e2) {
+                          var s2 = String(e2 && e2.message || e2 || '');
+                          if (!/cancelad/i.test(s2) && w.__onStreamError) w.__onStreamError(s2);
+                        });
+                      } else if (w.__onStreamError) {
+                        w.__onStreamError(avStr);
+                      }
+                    }
+                  });
+                  return callback(null, {
+                    returnValue: true,
+                    proxyPath: '__cactus_avplay__',
+                    url: '__cactus_avplay__',
+                    mime: 'video/mp4',
+                    duration: data.duration || 0,
+                    subtitles: data.subtitles || [],
+                    data: data
+                  });
+                }
+              }
               if (data.engine === 'cactus-vod-ts' && w.CactusVODBrowser) {
+                // Asegurar que AVPlay (Live TV anterior) esté detenido y oculto para que <video> nunca quede negro
+                try { if (w.CactusAVPlay && typeof w.CactusAVPlay.stop === 'function') w.CactusAVPlay.stop(); } catch (_) {}
                 w.CactusVODBrowser.start(data, {
                   title: params.title || 'Reproducción',
                   resume: startPos,
                   startTime: startPos,
                   subtitles: data.subtitles || []
-                }).then(function() {
-                  console.log('[CactusVODBrowser] Started successfully');
+                }).then(function () {
+                  console.log('[CactusVODBrowser] Started successfully (Motor Web MSE)');
                 }).catch(function (err) {
                   var errStr = String(err && err.message || err || '');
-                  if (!/cancelad/i.test(errStr)) {
-                    console.error('[CactusVODBrowser error]', err);
-                    if (w.__onStreamError) w.__onStreamError(errStr);
+                  if (/cancelad/i.test(errStr)) return;
+                  var fbAvReq = data.avplayReq || null;
+                  if (!fbAvReq && data.session && typeof data.session.mediaRequest === 'function') {
+                    try {
+                      var mrFb = data.session.mediaRequest();
+                      if (mrFb && mrFb.url) {
+                        var qFb = mrFb.url.indexOf('?');
+                        var cleanFbUrl = qFb > 0 ? mrFb.url.slice(0, qFb) : mrFb.url;
+                        var qFbStr = qFb > 0 ? mrFb.url.slice(qFb + 1) : '';
+                        var fbHdrs = {};
+                        if (mrFb.headers && typeof mrFb.headers === 'object') {
+                          for (var fk in mrFb.headers) {
+                            if (Object.prototype.hasOwnProperty.call(mrFb.headers, fk) && !/^range$/i.test(fk)) {
+                              fbHdrs[fk] = mrFb.headers[fk];
+                            }
+                          }
+                        }
+                        if (qFbStr && !fbHdrs['Content-Auth']) fbHdrs['Content-Auth'] = '/vod/?' + qFbStr;
+                        fbAvReq = { url: cleanFbUrl, headers: fbHdrs };
+                      }
+                    } catch (_) {}
                   }
+                  if (fbAvReq && w.CactusAVPlay && w.CactusAVPlay.available()) {
+                    console.warn('[xe-bridge] CactusVODBrowser falló, activando respaldo AVPlay:', errStr);
+                    w.CactusAVPlay.start({
+                      url: fbAvReq.url,
+                      headers: fbAvReq.headers,
+                      title: params.title || 'Reproducción',
+                      kind: 'vod',
+                      subtitles: data.subtitles || [],
+                      startTime: startPos,
+                      resume: startPos
+                    }).catch(function (avErr) {
+                      var avStr = String(avErr && avErr.message || avErr || '');
+                      if (!/cancelad/i.test(avStr) && w.__onStreamError) w.__onStreamError(avStr);
+                    });
+                    return;
+                  }
+                  console.error('[CactusVODBrowser error]', err);
+                  if (w.__onStreamError) w.__onStreamError(errStr);
                 });
                 return callback(null, {
                   returnValue: true,
@@ -4904,202 +5403,6 @@
             });
           }).catch(function (err) {
             console.error('[resolve error]', err);
-            callback(err, { returnValue: false, errorText: String(err && err.message || err) });
-          });
-        }
-
-        if (method === 'resolveLive') {
-          var directStream = params.streamUrl || params.url || '';
-          if (directStream && /^https?:\/\//i.test(directStream)) {
-            if (w.CactusAVPlay && w.CactusAVPlay.available()) {
-              var directResolved = false, directFailHandled = false;
-              var handleDirectFail = function(err){
-                if (directFailHandled) return;
-                directFailHandled = true;
-                console.warn('[AVPlay live direct error, falling back to Hls.js]', err);
-                if (directResolved || (err && err.mpeg2Unsupported)) {
-                  if (w.__onStreamError) w.__onStreamError(String((err && err.message) || err || 'Señal interrumpida por el servidor del canal'));
-                } else if (typeof w.pn === 'function') {
-                  w.__xuperSkipAvFallbackNext = true;
-                  w.pn(directStream);
-                } else if (w.__onStreamError) {
-                  w.__onStreamError(String((err && err.message) || err || 'Canal no disponible por el momento'));
-                }
-              };
-              w.CactusAVPlay.start({
-                url: directStream,
-                title: params.name || 'Canal en vivo',
-                kind: 'live',
-                suppressStreamError: true,
-                onError: function(err){ if (directResolved) handleDirectFail(err); }
-              }).then(function(){
-                directResolved = true;
-                console.log('[AVPlay live direct success]');
-              }).catch(function(err){
-                if (!directResolved) handleDirectFail(err);
-              });
-              return callback(null, { returnValue: true, url: '__cactus_live__', proxyPath: '__cactus_live__', isHls: true });
-            }
-            return callback(null, { returnValue: true, url: directStream, proxyPath: directStream, isHls: true });
-          }
-          var tuneWithItem = function(chItem) {
-            var addrList = Array.isArray(chItem.liveAddressList) ? chItem.liveAddressList : [];
-            function tryAddressVariant(addrIdx) {
-              var variantItem = addrList.length > 1
-                ? Object.assign({}, chItem, { liveAddressList: [addrList[addrIdx]].concat(addrList.filter(function(_, x) { return x !== addrIdx; })) })
-                : chItem;
-              return w.CactusDirect.http('play', [variantItem]).then(function (res) {
-                return res.json().then(function (json) {
-                  var data = json && json.data;
-                  if (data && data.engine === 'cactus-live-15' && w.CactusAVPlay) {
-                    w.CactusAVPlay.start({
-                      kind: 'live',
-                      engine: 'cactus-live-15',
-                      title: variantItem.name,
-                      item: variantItem
-                    }).then(function() {
-                      console.log('[CactusLiveTV] Playing channel successfully');
-                    }).catch(function (err) {
-                      console.error('[CactusAVPlay live error]', err);
-                      if (addrIdx + 1 < addrList.length) {
-                        tryAddressVariant(addrIdx + 1);
-                      } else if (w.__onStreamError) {
-                        w.__onStreamError(String(err && err.message || err));
-                      }
-                    });
-                    return callback(null, {
-                      returnValue: true,
-                      url: '__cactus_live__',
-                      proxyPath: '__cactus_live__',
-                      isHls: true
-                    });
-                  }
-                  var directUrl = data && data.url;
-                  if (directUrl) {
-                    if (w.CactusAVPlay && w.CactusAVPlay.available()) {
-                      w.CactusAVPlay.start({
-                        url: directUrl,
-                        title: variantItem.name,
-                        kind: 'live'
-                      }).catch(function(err){
-                        console.error('[AVPlay live]', err);
-                        if (addrIdx + 1 < addrList.length) tryAddressVariant(addrIdx + 1);
-                      });
-                      return callback(null, { returnValue: true, url: '__cactus_live__', proxyPath: '__cactus_live__', isHls: true });
-                    }
-                    return callback(null, { returnValue: true, url: directUrl, proxyPath: directUrl, isHls: true });
-                  }
-                  if (addrIdx + 1 < addrList.length) {
-                    return tryAddressVariant(addrIdx + 1);
-                  }
-                  callback(new Error(json && json.error || 'No se pudo sintonizar el canal'), { returnValue: false });
-                });
-              }).catch(function (err) {
-                if (addrIdx + 1 < addrList.length) return tryAddressVariant(addrIdx + 1);
-                throw err;
-              });
-            }
-            return tryAddressVariant(0);
-          };
-
-          var isCacheFresh = channelCacheTs > 0 && (Date.now() - channelCacheTs) < CHANNEL_CACHE_TTL;
-          var cached = channelCache[params.channelCode] || {};
-          var fastList = (isCacheFresh && isLicenseValid(cached.liveAddressList))
-            ? cached.liveAddressList
-            : ((params.liveAddressList && params.liveAddressList.length && params.liveAddressList[0].license && isLicenseValid(params.liveAddressList))
-                ? params.liveAddressList
-                : (isLicenseValid(cached.liveAddressList) ? cached.liveAddressList : null));
-
-          var tryExternalBackupFallback = function () {
-            var bUrls = [];
-            if (Array.isArray(params.backupUrls)) {
-              for (var bi = 0; bi < params.backupUrls.length; bi++) {
-                var bu = String(params.backupUrls[bi] || '').trim();
-                if (/^https?:\/\//i.test(bu) && bUrls.indexOf(bu) === -1) bUrls.push(bu);
-              }
-            }
-            if (!bUrls.length && params.name) {
-              var famTarget = normalizeMenuFamilyKey(params.name);
-              var extraLists = [w.__EPIC_SPORTS_CHANNELS, w.__xePortalCache];
-              for (var eli = 0; eli < extraLists.length; eli++) {
-                var elArr = extraLists[eli];
-                if (!Array.isArray(elArr)) continue;
-                for (var ei2 = 0; ei2 < elArr.length; ei2++) {
-                  var ec = elArr[ei2];
-                  if (ec && famTarget && normalizeMenuFamilyKey(ec.name || '') === famTarget) {
-                    var eu = String(ec.streamUrl || ec.url || '').trim();
-                    if (/^https?:\/\//i.test(eu) && bUrls.indexOf(eu) === -1) bUrls.push(eu);
-                  }
-                }
-              }
-            }
-            if (bUrls.length) {
-              var fbCodeParam = /^(epicm-|epic247-|espn-|epic-|portal-)/i.test(String(params.channelCode || ''))
-                ? params.channelCode
-                : ('portal-' + String(params.channelCode || 'backup'));
-              return serviceCall('resolveLive', {
-                channelCode: fbCodeParam,
-                name: params.name || 'Canal en vivo',
-                streamUrl: bUrls[0],
-                backupUrls: bUrls.slice(1)
-              }, callback);
-            }
-            return false;
-          };
-
-          if (fastList && fastList.length && fastList[0].license) {
-            return tuneWithItem({
-              channelCode: params.channelCode,
-              name: params.name || cached.name || 'Canal en vivo',
-              liveAddressList: fastList
-            }).catch(function (err) {
-              console.warn('[resolveLive fastList tune failed, attempting refreshMasterChannelCache]', err);
-              return refreshMasterChannelCache(client, true).then(function() {
-                var fresh = channelCache[params.channelCode];
-                var freshList = (fresh && isLicenseValid(fresh.liveAddressList)) ? fresh.liveAddressList : null;
-                if (freshList && freshList.length) {
-                  return tuneWithItem({
-                    channelCode: params.channelCode,
-                    name: params.name || (fresh && fresh.name) || 'Canal en vivo',
-                    liveAddressList: freshList
-                  });
-                }
-                throw err;
-              }).catch(function (err2) {
-                if (tryExternalBackupFallback()) return;
-                console.error('[resolveLive error]', err2);
-                callback(err2, { returnValue: false, errorText: String(err2 && err2.message || err2) });
-              });
-            });
-          }
-
-          return refreshMasterChannelCache(client, !isCacheFresh).then(function () {
-            var fresh = channelCache[params.channelCode];
-            var fallbackList = (fresh && isLicenseValid(fresh.liveAddressList))
-              ? fresh.liveAddressList
-              : (isLicenseValid(params.liveAddressList) ? params.liveAddressList : ((fresh && fresh.liveAddressList) || params.liveAddressList || []));
-            if (fallbackList && fallbackList.length) {
-              return tuneWithItem({
-                channelCode: params.channelCode,
-                name: params.name || (fresh && fresh.name) || 'Canal en vivo',
-                liveAddressList: fallbackList
-              });
-            }
-            throw new Error('Canal sin licencia de emisión disponible');
-          }).catch(function (err) {
-            var fallback = isLicenseValid(params.liveAddressList) ? params.liveAddressList : (cached.liveAddressList || []);
-            if (fallback && fallback.length) {
-              return tuneWithItem({
-                channelCode: params.channelCode,
-                name: params.name || cached.name || 'Canal en vivo',
-                liveAddressList: fallback
-              }).catch(function (err2) {
-                if (tryExternalBackupFallback()) return;
-                callback(err2, { returnValue: false, errorText: String(err2 && err2.message || err2) });
-              });
-            }
-            if (tryExternalBackupFallback()) return;
-            console.error('[resolveLive error after refresh]', err);
             callback(err, { returnValue: false, errorText: String(err && err.message || err) });
           });
         }
