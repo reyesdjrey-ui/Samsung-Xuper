@@ -4178,6 +4178,11 @@
             homeCache = {};
             homeCacheDay = curDayStamp;
           }
+          if (!params.force && Array.isArray(homeCache[rootName]) && homeCache[rootName].length > 0) {
+            return setTimeout(function() {
+              callback(null, { returnValue: true, root: rootName, items: homeCache[rootName] });
+            }, 0);
+          }
           var fetchShelf = function(colId, pgSize) {
             if (!client || !client.api || !client.catalog || !w.XuperConfig) return Promise.resolve([]);
             return client.api.call(w.XuperConfig.EP.getShelveData, client.catalog._base({
@@ -4190,10 +4195,32 @@
               return (r && r.data && r.data.assetList) || [];
             }).catch(function() { return []; });
           };
-          var mapServerNode = function(a, catTag, forceKind) {
+          var isAnimePortalNode = function(a) {
+            if (!a) return false;
+            var tStr = '';
+            if (typeof a.tags === 'string') tStr = a.tags;
+            else if (a.tags && a.tags.join) tStr = a.tags.join(',');
+            else if (a.genres && a.genres.join) tStr = a.genres.join(',');
+            return /anime|animation|animaci[oó]n|cartoon|dise[ñn]o/i.test(tStr);
+          };
+
+          var isKidsPortalNode = function(a) {
+            if (!a) return false;
+            var tStr = '';
+            if (typeof a.tags === 'string') tStr = a.tags;
+            else if (a.tags && a.tags.join) tStr = a.tags.join(',');
+            else if (a.genres && a.genres.join) tStr = a.genres.join(',');
+            var countryStr = String(a.originalCountry || a.country || '');
+            if (/horror|terror|thriller|crime|crimen|anime|er[oó]tic|hentai|18\+/i.test(tStr)) return false;
+            if (/japan|jap[oó]n|\bjp\b/i.test(countryStr) && /animation|animaci[oó]n/i.test(tStr)) return false;
+            if (/cartoon|kids|children|infantil|animation|animaci[oó]n/i.test(tStr)) return true;
+            return false;
+          };
+
+          var mapServerNode = function(a, catTag, forceKind, extraMeta) {
             if (!a || !(a.contentId || a.id)) return null;
             var titleStr = a.name || a.title || '';
-            if (/er[oó]tic|hentai|18\+/i.test(titleStr)) return null;
+            if (/er[oó]tic|hentai|18\+|tr[aá]iler/i.test(titleStr)) return null;
             var isSer = forceKind === 'serie' || a.programType === 'teleplay' || a.programType === 'series' || String(a.type) === '0' || (a.volumnCount && parseInt(a.volumnCount, 10) > 1);
             var pUrl = getPosterUrl(a);
             if (!pUrl) return null;
@@ -4201,7 +4228,7 @@
             var rel = String(a.releaseTime || a.releaseDate || '');
             var yr = rel.slice(0, 4) || (a.year ? String(a.year) : '2026');
             var gArr = a.tags ? (typeof a.tags === 'string' ? a.tags.split(',') : a.tags) : (a.genres || []);
-            return {
+            var obj = {
               id: String(a.contentId || a.id),
               contentId: String(a.contentId || a.id),
               rawType: isSer ? '0' : '1',
@@ -4216,6 +4243,7 @@
               shelveTime: a.shelveTime || a.updateTime || '',
               duration: a.duration || '',
               genres: gArr,
+              tags: typeof a.tags === 'string' ? a.tags : (gArr.join ? gArr.join(',') : ''),
               director: a.director || '—',
               actors: a.actorDisplay || a.actors || '—',
               synopsis: a.description || a.synopsis || 'Sin sinopsis disponible.',
@@ -4229,24 +4257,117 @@
               portal: true,
               _portal: true
             };
+            if (extraMeta) {
+              if (extraMeta._isTrending) obj._isTrending = true;
+              if (extraMeta._trendRank != null) obj._trendRank = extraMeta._trendRank;
+              if (extraMeta._rowTag) obj._rowTag = extraMeta._rowTag;
+            }
+            return obj;
+          };
+
+          var isShortBabyNode = function(a) {
+            if (!a) return false;
+            var nm = String(a.name || a.title || '');
+            var tg = typeof a.tags === 'string' ? a.tags : (Array.isArray(a.tags) ? a.tags.join(',') : '');
+            if (/bongo\s*(cat|dog)|sesame\s*street|plaza\s*s[eé]samo|topa\s+el|peppa\s*pig|paw\s*patrol|cocomelon|baby\s*shark|mickey|minnie|pluto|snoopy|fraggle\s*rock|diario\s*de\s*greg|wimpy\s*kid|bebefinn|firebuds|gumball|pitufo|smurf|dasher/i.test(nm)) return true;
+            if (/\bshort\b/i.test(tg) && /cartoon|animation|animaci[oó]n|family|familia/i.test(tg)) return true;
+            return false;
+          };
+          var isShonenAnimeName = function(nm) {
+            return /naruto|shippuden|boruto|dragon\s*ball|one\s*piece|bleach|chainsaw\s*man|demon\s*slayer|kimetsu|jujutsu|attack\s*on\s*titan|shingeki|tokyo\s*ghoul|tokyo\s*revengers|death\s*note|hunter\s*x\s*hunter|my\s*hero\s*academia|boku\s*no\s*hero|solo\s*leveling|sword\s*art\s*online|higurashi|black\s*clover|fullmetal|evangelion|berserk|vinland\s*saga|dan\s*da\s*dan|dandadan|kaiju\s*no|spy\s*x\s*family|frieren|overlord|re:zero|mushoku|shield\s*hero|tate\s*no\s*yuusha/i.test(String(nm || ''));
+          };
+          var isWesternCartoonNode = function(a) {
+            if (!a) return false;
+            var nm = String(a.name || a.title || '');
+            if (isShortBabyNode(a)) return true;
+            if (/los\s*tipos\s*malos|the\s*bad\s*guys|lilo\s*(y|&)\s*stitch|c[oó]mo\s*entrenar\s*a\s*tu\s*drag|zootr[oó]polis|zootopia|toy\s*story|minions|frozen|encanto|elio\b|despicable\s*me|mi\s*villano|ice\s*age|era\s*de\s*hielo|era\s*do\s*gelo|hora\s*de\s*aventura|adventure\s*time|fionna|rick\s*(y|&)\s*morty|simpson|family\s*guy|south\s*park|sponge\s*bob|bob\s*esponja|ben\s*10|scooby|looney\s*tunes|tom\s*(y|&)\s*jerry|marvel|avengers|spider-man|batman|superman|justice\s*league|kung\s*fu\s*panda|shrek|madagascar|cars\b|finding\s*nemo|buscando\s*a\s*nemo|incredibles|incre[ií]bles|ferdinand|christmas|navidad|santa\s*claus/i.test(nm)) return true;
+            var cStr = String(a.originalCountry || a.country || '');
+            if (/united\s*states|estados\s*unidos|\busa\b|united\s*kingdom|reino\s*unido|canada|france|francia|spain|espa[ñn]a/i.test(cStr) && !/japan|jap[oó]n|\bjp\b/i.test(cStr)) return true;
+            return false;
+          };
+          var isKidsOrAnimeForMovies = function(a) {
+            if (!a) return false;
+            if (isShortBabyNode(a)) return true;
+            var nm = String(a.name || a.title || '');
+            if (isShonenAnimeName(nm) || isWesternCartoonNode(a)) return true;
+            if (isKidsPortalNode(a) || isAnimePortalNode(a)) return true;
+            return false;
+          };
+          var isUnsafeKidsHome = function(a) {
+            if (!a) return true;
+            var nm = String(a.name || a.title || '');
+            if (isShonenAnimeName(nm)) return true;
+            var tg = typeof a.tags === 'string' ? a.tags : (Array.isArray(a.tags) ? a.tags.join(',') : '');
+            var cStr = String(a.originalCountry || a.country || '');
+            var isPureJp = /japan|jap[oó]n|\bjp\b/i.test(cStr) && !/united\s*states|estados\s*unidos|\busa\b|canada|united\s*kingdom|france|spain|mexico/i.test(cStr);
+            var isSafeFamilyAnim = !isPureJp && /animation|animaci[oó]n|cartoon/i.test(tg) && /family|familia/i.test(tg);
+            if (/horror|terror|thriller|suspenso|anime|er[oó]tic|hentai|18\+|guerra|\bwar\b/i.test(tg)) return true;
+            if (!isSafeFamilyAnim && /crime|crimen/i.test(tg)) return true;
+            if (isPureJp && /action|acci[oó]n|drama/i.test(tg) && !/family|familia/i.test(tg)) return true;
+            return false;
           };
 
           var homePromise;
           if (rootName === 'movies' || rootName === 'pelicula') {
-            homePromise = Promise.all([fetchShelf(76264, 45), fetchShelf(76263, 45), fetchShelf(79105, 35)]).then(function(lists) {
-              var raw = [].concat(lists[0] || [], lists[1] || [], lists[2] || []);
+            homePromise = Promise.all([fetchShelf(76264, 45), fetchShelf(79105, 35), fetchShelf(76290, 20), fetchShelf(76263, 45)]).then(function(lists) {
               var out = [];
-              for (var i = 0; i < raw.length; i++) {
-                var m = mapServerNode(raw[i], 'pelicula', 'película');
+              var topMovies = lists[2] || [];
+              for (var t = 0; t < topMovies.length; t++) {
+                if (isKidsOrAnimeForMovies(topMovies[t])) continue;
+                var tm = mapServerNode(topMovies[t], 'pelicula', 'película', { _isTrending: true, _trendRank: t });
+                if (tm) out.push(tm);
+              }
+              var theatrical = lists[1] || [];
+              for (var th = 0; th < theatrical.length; th++) {
+                if (isKidsOrAnimeForMovies(theatrical[th])) continue;
+                var mTh = mapServerNode(theatrical[th], 'pelicula', 'película', { _rowTag: 'theatrical' });
+                if (mTh) out.push(mTh);
+              }
+              var y26 = lists[0] || [];
+              for (var y = 0; y < y26.length; y++) {
+                if (isKidsOrAnimeForMovies(y26[y])) continue;
+                var mY = mapServerNode(y26[y], 'pelicula', 'película', { _rowTag: 'year2026' });
+                if (mY) out.push(mY);
+              }
+              var allM = lists[3] || [];
+              for (var i = 0; i < allM.length; i++) {
+                if (isKidsOrAnimeForMovies(allM[i])) continue;
+                var m = mapServerNode(allM[i], 'pelicula', 'película');
                 if (m) out.push(m);
               }
               return out;
             });
           } else if (rootName === 'series' || rootName === 'serie') {
-            homePromise = Promise.all([fetchShelf(76237, 45), fetchShelf(76235, 45)]).then(function(lists) {
-              var raw = [].concat(lists[0] || [], lists[1] || []);
+            homePromise = Promise.all([
+              fetchShelf(76237, 45),
+              fetchShelf(79785, 35),
+              fetchShelf(76291, 20),
+              fetchShelf(76243, 25),
+              fetchShelf(76238, 25),
+              fetchShelf(76235, 45)
+            ]).then(function(lists) {
               var out = [];
+              var topSeries = lists[2] || [];
+              for (var t = 0; t < topSeries.length; t++) {
+                if (isAnimePortalNode(topSeries[t]) || isShortBabyNode(topSeries[t])) continue;
+                var ts = mapServerNode(topSeries[t], 'serie', 'serie', { _isTrending: true, _trendRank: t });
+                if (ts) out.push(ts);
+              }
+              var s26 = lists[0] || [];
+              for (var y = 0; y < s26.length; y++) {
+                if (isAnimePortalNode(s26[y]) || isShortBabyNode(s26[y])) continue;
+                var sy = mapServerNode(s26[y], 'serie', 'serie', { _rowTag: 'year2026' });
+                if (sy) out.push(sy);
+              }
+              var tvS = lists[1] || [];
+              for (var tv = 0; tv < tvS.length; tv++) {
+                if (isAnimePortalNode(tvS[tv]) || isShortBabyNode(tvS[tv])) continue;
+                var stv = mapServerNode(tvS[tv], 'serie', 'serie', { _rowTag: 'tvseries' });
+                if (stv) out.push(stv);
+              }
+              var raw = [].concat(lists[3] || [], lists[4] || [], lists[5] || []);
               for (var i = 0; i < raw.length; i++) {
+                if (isAnimePortalNode(raw[i]) || isShortBabyNode(raw[i])) continue;
                 var s = mapServerNode(raw[i], 'serie', 'serie');
                 if (s) out.push(s);
               }
@@ -4254,50 +4375,94 @@
             });
           } else if (rootName === 'featured' || rootName === 'destacado') {
             homePromise = Promise.all([
-              fetchShelf(79105, 30),
-              fetchShelf(76264, 20),
-              fetchShelf(76237, 20),
-              client.catalog.getNextColumns('masnew_featured', 1, 15).catch(function(){ return null; })
+              fetchShelf(76290, 20),
+              fetchShelf(76291, 20),
+              fetchShelf(76293, 30),
+              fetchShelf(79673, 35)
             ]).then(function(resArr) {
-              var raw = [].concat(resArr[0] || [], resArr[1] || [], resArr[2] || []);
-              var fCols = (resArr[3] && resArr[3].recommendList) || [];
-              for (var c = 0; c < fCols.length; c++) {
-                if (fCols[c] && !/tr[aá]iler/i.test(fCols[c].name || '') && fCols[c].assetList) {
-                  raw = raw.concat(fCols[c].assetList);
+              var out = [];
+              var topM = resArr[0] || [];
+              var topS = resArr[1] || [];
+              var maxT = Math.max(topM.length, topS.length);
+              for (var t = 0; t < maxT; t++) {
+                if (topM[t] && !isShortBabyNode(topM[t])) {
+                  var fm = mapServerNode(topM[t], 'destacado', null, { _isTrending: true, _trendRank: t * 2 });
+                  if (fm) out.push(fm);
+                }
+                if (topS[t] && !isShortBabyNode(topS[t])) {
+                  var fs = mapServerNode(topS[t], 'destacado', null, { _isTrending: true, _trendRank: t * 2 + 1 });
+                  if (fs) out.push(fs);
                 }
               }
-              var out = [];
-              for (var i = 0; i < raw.length; i++) {
-                var f = mapServerNode(raw[i], 'destacado', null);
-                if (f) out.push(f);
+              var theat = resArr[2] || [];
+              for (var th = 0; th < theat.length; th++) {
+                if (isShortBabyNode(theat[th])) continue;
+                var fTh = mapServerNode(theat[th], 'destacado', null, { _rowTag: 'theatrical' });
+                if (fTh) out.push(fTh);
+              }
+              var latest = resArr[3] || [];
+              for (var lt = 0; lt < latest.length; lt++) {
+                if (isShortBabyNode(latest[lt])) continue;
+                var fLt = mapServerNode(latest[lt], 'destacado', null, { _rowTag: 'latest' });
+                if (fLt) out.push(fLt);
               }
               return out;
             });
           } else if (rootName === 'anime') {
-            homePromise = Promise.all([fetchShelf(76210, 40), fetchShelf(76209, 40)]).then(function(lists) {
-              var raw = [].concat(lists[0] || [], lists[1] || []);
+            var fetchAnimeAsiaPage = function(pg, sz) {
+              return client.api.call(w.XuperConfig.EP.getShelveData, client.catalog._base({
+                columnId: 76219,
+                columnType: '2',
+                pageNum: pg,
+                pageSize: sz,
+                encryptVersion: 0
+              })).then(function(r) {
+                return (r && r.data && r.data.assetList) || [];
+              }).catch(function() { return []; });
+            };
+            homePromise = Promise.all([
+              fetchAnimeAsiaPage(1, 50),
+              fetchAnimeAsiaPage(2, 50)
+            ]).then(function(lists) {
               var out = [];
-              for (var i = 0; i < raw.length; i++) {
-                var an = mapServerNode(raw[i], 'anime', null);
-                if (an) out.push(an);
+              var allAsia = [].concat(lists[0] || [], lists[1] || []);
+              for (var a0 = 0; a0 < allAsia.length; a0++) {
+                var rawA = allAsia[a0];
+                if (!rawA) continue;
+                var isSerA = rawA.programType === 'teleplay' || rawA.programType === 'series' || String(rawA.type) === '0' || (rawA.volumnCount && parseInt(rawA.volumnCount, 10) > 1);
+                var extraA = { _rowTag: isSerA ? 'anime_series' : 'anime_movie' };
+                if (a0 < 20) { extraA._isTrending = true; extraA._trendRank = a0; }
+                var an0 = mapServerNode(rawA, 'anime', isSerA ? 'serie' : 'película', extraA);
+                if (an0) out.push(an0);
               }
               return out;
             });
           } else if (rootName === 'kids' || rootName === 'infantil') {
             homePromise = Promise.all([
-              client.catalog.getNextColumns('masnew_kids', 1, 20).catch(function(){ return null; }),
-              fetchShelf(76794, 40)
+              fetchShelf(76794, 40),
+              fetchShelf(76795, 30),
+              fetchShelf(76805, 30),
+              fetchShelf(76806, 30),
+              fetchShelf(76807, 25)
             ]).then(function(resArr) {
-              var raw = [];
-              var kCols = (resArr[0] && resArr[0].recommendList) || [];
-              for (var c = 0; c < kCols.length; c++) {
-                if (kCols[c] && kCols[c].assetList) raw = raw.concat(kCols[c].assetList);
-              }
-              raw = raw.concat(resArr[1] || []);
               var out = [];
-              for (var i = 0; i < raw.length; i++) {
-                var kd = mapServerNode(raw[i], 'infantil', null);
-                if (kd) out.push(kd);
+              var kAll = [].concat(resArr[0] || [], resArr[1] || [], resArr[4] || []);
+              for (var n = 0; n < kAll.length; n++) {
+                if (isUnsafeKidsHome(kAll[n])) continue;
+                var kn = mapServerNode(kAll[n], 'infantil', null, n < 20 ? { _isTrending: true, _trendRank: n } : null);
+                if (kn) out.push(kn);
+              }
+              var kMov = resArr[2] || [];
+              for (var km = 0; km < kMov.length; km++) {
+                if (isUnsafeKidsHome(kMov[km])) continue;
+                var kmo = mapServerNode(kMov[km], 'infantil', 'película', { _rowTag: 'kids_movies' });
+                if (kmo) out.push(kmo);
+              }
+              var kSer = resArr[3] || [];
+              for (var ks = 0; ks < kSer.length; ks++) {
+                if (isUnsafeKidsHome(kSer[ks])) continue;
+                var kso = mapServerNode(kSer[ks], 'infantil', 'serie', { _rowTag: 'kids_series' });
+                if (kso) out.push(kso);
               }
               return out;
             });
@@ -4306,7 +4471,7 @@
           }
 
           var homeTimeout = new Promise(function(_, reject) {
-            setTimeout(function() { reject(new Error('home live timeout')); }, 8000);
+            setTimeout(function() { reject(new Error('home live timeout')); }, 14000);
           });
 
           return Promise.race([homePromise, homeTimeout]).then(function(liveItems) {
@@ -4799,11 +4964,407 @@
           });
         }
 
+        var __xeFilterCache = w.__xeFilterCache || (w.__xeFilterCache = {});
         if (method === 'filterContent') {
-          var rootCol2 = (params && (params.root || params.columnCode)) || 'movies';
-          return client.catalog.filterContent(rootCol2, params || {}).then(function (res) {
-            var items = extractFromApi(res);
-            callback(null, { returnValue: true, items: items, total: items.length });
+          var ROOT_COL_IDS = { featured: 76176, movie: 76177, movies: 76177, series: 76178, anime: 76180, kids: 76783 };
+          var rootKey = String((params && (params.root || params.columnCode || params.type)) || 'movies').toLowerCase();
+          var pgNum = Math.max(1, parseInt(params && params.pageNum, 10) || 1);
+          var pgSize = Math.max(1, Math.min(60, parseInt(params && params.pageSize, 10) || 40));
+          var fTags = String((params && params.tags) || '').trim();
+          var fYear = String((params && params.year) || '').trim();
+          var fCountry = String((params && params.originalCountry) || '').trim();
+          var fAudio = String((params && params.audio) || '').trim();
+          var fPlatform = String((params && params.platform) || '').trim().toLowerCase();
+          var cacheKey = [rootKey, fPlatform, fTags, fYear, fCountry, fAudio, pgNum, pgSize].join('|');
+          w.__xeFilterCache = w.__xeFilterCache || {};
+          var cachedF = w.__xeFilterCache[cacheKey];
+          if (cachedF && (Date.now() - cachedF.ts) < 600000) {
+            return callback(null, {
+              returnValue: true,
+              items: cachedF.items,
+              total: cachedF.total,
+              hasMore: cachedF.hasMore,
+              pageNum: pgNum,
+              nextPage: cachedF.nextPage || (pgNum + 1),
+              cached: true
+            });
+          }
+          var extractFilterItems = function (obj) {
+            var res = [], seenMap = {};
+            var pushNode = function (node) {
+              if (!node || typeof node !== 'object') return;
+              if (node.contentId || (node.id && (node.title || node.name))) {
+                var id = String(node.contentId || node.id);
+                if (!seenMap[id]) {
+                  seenMap[id] = true;
+                  var isSeries = (node.programType === 'teleplay' || node.programType === 'series' || String(node.type) === '0' || (node.volumnCount && parseInt(node.volumnCount, 10) > 1));
+                  var pUrl = getPosterUrl(node);
+                  var bUrl = getBackdropUrl(node) || pUrl;
+                  res.push({
+                    id: id,
+                    contentId: id,
+                    title: node.name || node.title || '',
+                    score: node.score || '—',
+                    year: node.releaseTime ? String(node.releaseTime).slice(0, 4) : (node.year || '—'),
+                    poster: pUrl,
+                    landscape: bUrl,
+                    backdrop: bUrl,
+                    type: isSeries ? 'teleplay' : 'movie',
+                    kind: isSeries ? 'serie' : 'película',
+                    programType: isSeries ? 'teleplay' : 'movie',
+                    rawType: isSeries ? '0' : '1',
+                    genres: node.tags ? (typeof node.tags === 'string' ? node.tags.split(',') : node.tags) : (node.genres || []),
+                    director: node.director || '',
+                    actors: node.actorDisplay || node.actors || '',
+                    synopsis: node.description || node.synopsis || '',
+                    alias: node.alias || node.enName || node.name || '',
+                    country: node.originalCountry || node.country || '',
+                    releaseDate: node.releaseTime || node.releaseDate || '',
+                    updateTime: node.updateTime || node.shelveTime || '',
+                    updateCount: parseInt(node.updateCount, 10) || 0,
+                    volumeCount: parseInt(node.volumnCount || node.volumeCount, 10) || 0,
+                    _portal: true
+                  });
+                }
+              }
+            };
+            if (obj && Array.isArray(obj.assetList)) {
+              for (var ai = 0; ai < obj.assetList.length; ai++) pushNode(obj.assetList[ai]);
+            }
+            if (!res.length && obj && typeof obj === 'object') {
+              var walk = function (node) {
+                if (!node || typeof node !== 'object') return;
+                if (Array.isArray(node)) { for (var i = 0; i < node.length; i++) walk(node[i]); return; }
+                pushNode(node);
+                var ks = Object.keys(node);
+                for (var k = 0; k < ks.length; k++) {
+                  if (typeof node[ks[k]] === 'object') walk(node[ks[k]]);
+                }
+              };
+              walk(obj);
+            }
+            return res;
+          };
+          var isAnimatedNode = function (it) {
+            if (!it) return false;
+            var gTxt = (Array.isArray(it.genres) ? it.genres.join(' ') : String(it.genres || '')) + ' ' + String(it.tags || '');
+            return /\banimation\b|\banimaci[oó]n\b|\bcartoon\b|\banime\b|\bdise[ñn]o\b/i.test(gTxt);
+          };
+          var isPureJapanNode = function (it) {
+            if (!it) return false;
+            var cTxt = String(it.country || '');
+            if (!/japan|jap[oó]n|\bjp\b/i.test(cTxt)) return false;
+            if (/united\s*states|estados\s*unidos|\busa\b|canada|united\s*kingdom|reino\s*unido|france|francia|spain|espa[ñn]a|mexico|m[eé]xico/i.test(cTxt)) return false;
+            return true;
+          };
+          var isUnsafeKidsNode = function (it) {
+            if (!it) return false;
+            var nm = String(it.title || it.name || '');
+            if (/naruto|shippuden|boruto|dragon\s*ball|one\s*piece|bleach|chainsaw\s*man|demon\s*slayer|kimetsu|jujutsu|attack\s*on\s*titan|shingeki|tokyo\s*ghoul|tokyo\s*revengers|death\s*note|hunter\s*x\s*hunter|my\s*hero\s*academia|boku\s*no\s*hero|solo\s*leveling|sword\s*art\s*online|higurashi|black\s*clover|fullmetal|evangelion|berserk|vinland\s*saga|dandadan|dan\s*da\s*dan|kaiju\s*no|frieren|overlord|re:zero|mushoku|shield\s*hero|tate\s*no\s*yuusha|ataque\s*a\s*los\s*titanes/i.test(nm)) return true;
+            if (isPureJapanNode(it)) return true;
+            var gTxt = (Array.isArray(it.genres) ? it.genres.join(' ') : String(it.genres || '')) + ' ' + String(it.tags || '');
+            var isSafeFamilyAnim = /animation|animaci[oó]n|cartoon/i.test(gTxt) && /family|familia/i.test(gTxt);
+            if (/horror|terror|thriller|suspenso|er[oó]tic|hentai|18\+|guerra|\bwar\b|\banime\b/i.test(gTxt)) return true;
+            if (!isSafeFamilyAnim && /crime|crimen/i.test(gTxt)) return true;
+            return false;
+          };
+          var callFilterCol = function (colId, size, forceKind, pageOverride, countryOverride) {
+            var usePage = pageOverride || pgNum;
+            var useCountry = (typeof countryOverride === 'string') ? countryOverride : fCountry;
+            var baseOpts = {
+              columnId: colId,
+              pageNum: usePage,
+              pageSize: size
+            };
+            if (fTags) baseOpts.tags = fTags;
+            if (fYear) baseOpts.year = fYear;
+            if (useCountry) baseOpts.originalCountry = useCountry;
+            if (fAudio) baseOpts.audio = fAudio;
+            var payload = client.catalog._base(baseOpts);
+            return client.api.call(w.XuperConfig.EP.filterByContent, payload).then(function (res) {
+              var data = (res && res.data) || res || {};
+              var rawItems = extractFilterItems(data);
+              if (forceKind) {
+                for (var fi = 0; fi < rawItems.length; fi++) {
+                  if (rawItems[fi] && !rawItems[fi].category) rawItems[fi].category = forceKind;
+                }
+              }
+              var totalSz = Number(data.totalSize || data.assetListTotalSize || data.total) || rawItems.length;
+              return { items: rawItems, total: totalSz };
+            });
+          };
+          var PLATFORM_COLS = {
+            netflix:   { all: 77473, movie: 77429, series: 77430 },
+            disney:    { all: 76804, movie: 77431, series: 77432 },
+            hbo:       { all: 77589, movie: 76266, series: 76243 },
+            prime:     { all: 77407, movie: 76267, series: 76238 },
+            apple:     { all: 77579, movie: 76268, series: 83897 },
+            paramount: { all: 79782, movie: 83893, series: 83899 },
+            hulu:      { all: 77584, movie: 76270, series: 83898 }
+          };
+          var SPECIAL_SHELF_COLS = {
+            kdrama: 79106,
+            turkish: 84219,
+            telenovela: 76236,
+            kids_family: 76807,
+            anime_asia: 76219,
+            anime_classic: 76220,
+            anime_west: 76218,
+            anime_db: 76215
+          };
+          var runShelfFiltered = function (shelfColId, forceCat) {
+            var pCollected = [], pSeen = {}, pCur = pgNum, pTotal = 0, pRawMore = true, pAttempts = 0;
+            var tagLow = fTags ? fTags.toLowerCase() : '';
+            var fetchStep = function () {
+              var pPayload = client.catalog._base({
+                columnId: shelfColId,
+                columnType: '2',
+                pageNum: pCur,
+                pageSize: pgSize,
+                encryptVersion: 0
+              });
+              return client.api.call(w.XuperConfig.EP.getShelveData, pPayload).then(function (res) {
+                var data = (res && res.data) || res || {};
+                var rawItems = extractFilterItems(data);
+                pTotal = Number(data.assetListTotalSize || data.totalSize || data.total) || pTotal || rawItems.length;
+                pRawMore = (pTotal > pCur * pgSize) && rawItems.length > 0;
+                for (var pi = 0; pi < rawItems.length; pi++) {
+                  var pit = rawItems[pi];
+                  if (!pit) continue;
+                  if (forceCat === 'infantil' && isUnsafeKidsNode(pit)) continue;
+                  if (forceCat && !pit.category) pit.category = forceCat;
+                  if (tagLow) {
+                    var pgTxt = (Array.isArray(pit.genres) ? pit.genres.join(' ') : String(pit.genres || '')).toLowerCase();
+                    if (pgTxt.indexOf(tagLow) === -1) continue;
+                  }
+                  if (fYear && String(pit.year || '').indexOf(fYear) !== 0) continue;
+                  var pid = String(pit.id || '');
+                  if (pid && !pSeen[pid]) {
+                    pSeen[pid] = 1;
+                    pCollected.push(pit);
+                  }
+                }
+                pCur++;
+                pAttempts++;
+                if ((tagLow || fYear || forceCat === 'infantil') && pCollected.length < pgSize && pRawMore && pAttempts < 6) {
+                  return fetchStep();
+                }
+                return {
+                  items: pCollected,
+                  total: Math.max((tagLow || fYear) ? pCollected.length : pTotal, pCollected.length),
+                  hasMore: pRawMore,
+                  nextPage: pCur
+                };
+              });
+            };
+            return fetchStep();
+          };
+          var reqPromise;
+          if (fPlatform && PLATFORM_COLS[fPlatform]) {
+            var pMap = PLATFORM_COLS[fPlatform];
+            var pColId = (rootKey === 'movie' || rootKey === 'movies') ? pMap.movie : (rootKey === 'series' ? pMap.series : pMap.all);
+            reqPromise = runShelfFiltered(pColId, null);
+          } else if (rootKey === 'kids_movies' || rootKey === 'kids_series') {
+            var kmColId = (rootKey === 'kids_movies') ? 76177 : 76783;
+            var kmCollected = [], kmSeen = {}, kmCur = pgNum, kmTotal = 0, kmRawMore = true, kmAttempts = 0;
+            var kmExtraTag = (fTags && fTags.toLowerCase() !== 'animation') ? fTags.toLowerCase() : '';
+            var fetchKidsPureStep = function () {
+              var kmOpts = {
+                columnId: kmColId,
+                pageNum: kmCur,
+                pageSize: pgSize
+              };
+              if (rootKey === 'kids_movies') kmOpts.tags = 'Animation';
+              else if (fTags) kmOpts.tags = fTags;
+              if (fYear) kmOpts.year = fYear;
+              if (fCountry) kmOpts.originalCountry = fCountry;
+              if (fAudio) kmOpts.audio = fAudio;
+              return client.api.call(w.XuperConfig.EP.filterByContent, client.catalog._base(kmOpts)).then(function (res) {
+                var data = (res && res.data) || res || {};
+                var rawItems = extractFilterItems(data);
+                kmTotal = Number(data.totalSize || data.assetListTotalSize || data.total) || kmTotal || rawItems.length;
+                kmRawMore = (kmTotal > kmCur * pgSize) && rawItems.length > 0;
+                for (var mi = 0; mi < rawItems.length; mi++) {
+                  var it = rawItems[mi];
+                  if (!it || isUnsafeKidsNode(it)) continue;
+                  var isSerK = (it.type === 'teleplay' || it.programType === 'teleplay' || it.kind === 'serie' || String(it.rawType) === '0');
+                  if (rootKey === 'kids_series' && !isSerK) continue;
+                  if (rootKey === 'kids_movies' && isSerK) continue;
+                  if (rootKey === 'kids_movies' && kmExtraTag) {
+                    var kgTxt = (Array.isArray(it.genres) ? it.genres.join(' ') : String(it.genres || '')).toLowerCase();
+                    if (kgTxt.indexOf(kmExtraTag) === -1) continue;
+                  }
+                  it.category = 'infantil';
+                  var kidId = String(it.id || '');
+                  if (kidId && !kmSeen[kidId]) {
+                    kmSeen[kidId] = 1;
+                    kmCollected.push(it);
+                  }
+                }
+                kmCur++;
+                kmAttempts++;
+                if (kmCollected.length < pgSize && kmRawMore && kmAttempts < 4) {
+                  return fetchKidsPureStep();
+                }
+                return {
+                  items: kmCollected,
+                  total: Math.max((kmExtraTag || rootKey === 'kids_series') ? kmCollected.length : kmTotal, kmCollected.length),
+                  hasMore: kmRawMore,
+                  nextPage: kmCur
+                };
+              });
+            };
+            reqPromise = fetchKidsPureStep();
+          } else if (rootKey === 'anime_movie' || rootKey === 'anime_series') {
+            var anColId = (rootKey === 'anime_movie') ? 76177 : 76178;
+            var anCollected = [], anSeen = {}, anCur = pgNum, anTotal = 0, anRawMore = true, anAttempts = 0;
+            var extraTagLow = (fTags && fTags.toLowerCase() !== 'animation') ? fTags.toLowerCase() : '';
+            var fetchAnimePureStep = function () {
+              var anOpts = {
+                columnId: anColId,
+                tags: 'Animation',
+                originalCountry: fCountry || 'Japan',
+                pageNum: anCur,
+                pageSize: pgSize
+              };
+              if (fYear) anOpts.year = fYear;
+              if (fAudio) anOpts.audio = fAudio;
+              return client.api.call(w.XuperConfig.EP.filterByContent, client.catalog._base(anOpts)).then(function (res) {
+                var data = (res && res.data) || res || {};
+                var rawItems = extractFilterItems(data);
+                anTotal = Number(data.totalSize || data.assetListTotalSize || data.total) || anTotal || rawItems.length;
+                anRawMore = (anTotal > anCur * pgSize) && rawItems.length > 0;
+                for (var ai = 0; ai < rawItems.length; ai++) {
+                  var ait = rawItems[ai];
+                  if (!ait) continue;
+                  if (!fCountry && !isPureJapanNode(ait)) continue;
+                  if (extraTagLow) {
+                    var agTxt = (Array.isArray(ait.genres) ? ait.genres.join(' ') : String(ait.genres || '')).toLowerCase();
+                    if (agTxt.indexOf(extraTagLow) === -1) continue;
+                  }
+                  ait.category = 'anime';
+                  var aid = String(ait.id || '');
+                  if (aid && !anSeen[aid]) {
+                    anSeen[aid] = 1;
+                    anCollected.push(ait);
+                  }
+                }
+                anCur++;
+                anAttempts++;
+                if (anCollected.length < pgSize && anRawMore && anAttempts < 3) {
+                  return fetchAnimePureStep();
+                }
+                return {
+                  items: anCollected,
+                  total: Math.max(extraTagLow ? anCollected.length : anTotal, anCollected.length),
+                  hasMore: anRawMore,
+                  nextPage: anCur
+                };
+              });
+            };
+            reqPromise = fetchAnimePureStep();
+          } else if (SPECIAL_SHELF_COLS[rootKey]) {
+            var spCat = (rootKey.indexOf('kids_') === 0) ? 'infantil' : ((rootKey.indexOf('anime_') === 0) ? 'anime' : 'serie');
+            reqPromise = runShelfFiltered(SPECIAL_SHELF_COLS[rootKey], spCat);
+          } else if (rootKey === 'all') {
+            var halfSize = Math.max(12, Math.floor(pgSize / 2));
+            reqPromise = Promise.all([
+              callFilterCol(76177, halfSize, 'pelicula').catch(function () { return { items: [], total: 0 }; }),
+              callFilterCol(76178, halfSize, 'serie').catch(function () { return { items: [], total: 0 }; })
+            ]).then(function (arr) {
+              var mList = arr[0].items || [], sList = arr[1].items || [];
+              var merged = [], seenIds = {};
+              var maxLen = Math.max(mList.length, sList.length);
+              for (var mi = 0; mi < maxLen; mi++) {
+                if (mList[mi] && !seenIds[String(mList[mi].id)]) { seenIds[String(mList[mi].id)] = 1; merged.push(mList[mi]); }
+                if (sList[mi] && !seenIds[String(sList[mi].id)]) { seenIds[String(sList[mi].id)] = 1; merged.push(sList[mi]); }
+              }
+              var tot = (arr[0].total || 0) + (arr[1].total || 0);
+              var more = (pgNum * halfSize < (arr[0].total || 0)) || (pgNum * halfSize < (arr[1].total || 0));
+              return { items: merged, total: Math.max(tot, merged.length), hasMore: more, nextPage: pgNum + 1 };
+            });
+          } else if (rootKey === 'anime' && !fTags && !fYear && !fCountry && !fAudio) {
+            var shelfPayload = client.catalog._base({
+              columnId: 76219,
+              columnType: '2',
+              pageNum: pgNum,
+              pageSize: pgSize,
+              encryptVersion: 0
+            });
+            reqPromise = client.api.call(w.XuperConfig.EP.getShelveData, shelfPayload).then(function (res) {
+              var data = (res && res.data) || res || {};
+              var rawItems = extractFilterItems(data);
+              for (var fi = 0; fi < rawItems.length; fi++) {
+                if (rawItems[fi]) rawItems[fi].category = 'anime';
+              }
+              var totalSz = Number(data.assetListTotalSize || data.totalSize || data.total) || rawItems.length;
+              var more = totalSz > (pgNum * pgSize) && rawItems.length > 0;
+              return { items: rawItems, total: Math.max(totalSz, rawItems.length), hasMore: more, nextPage: pgNum + 1 };
+            });
+          } else if (rootKey === 'anime') {
+            var animeCountry = fCountry || 'Japan';
+            reqPromise = callFilterCol(76180, pgSize, 'anime', pgNum, animeCountry).then(function (r) {
+              var more = r.total > (pgNum * pgSize) && r.items.length > 0;
+              return { items: r.items, total: Math.max(r.total, r.items.length), hasMore: more, nextPage: pgNum + 1 };
+            });
+          } else if (rootKey === 'series') {
+            var collected = [], seenSer = {}, curP = pgNum, lastTotal = 0, rawMore = true, attempts = 0;
+            var fetchSeriesStep = function () {
+              return callFilterCol(76178, pgSize, 'serie', curP).then(function (r) {
+                lastTotal = r.total || lastTotal;
+                var list = r.items || [];
+                rawMore = (lastTotal > curP * pgSize) && list.length > 0;
+                for (var si = 0; si < list.length; si++) {
+                  var it = list[si];
+                  if (!it || isAnimatedNode(it)) continue;
+                  var sid = String(it.id || '');
+                  if (sid && !seenSer[sid]) {
+                    seenSer[sid] = 1;
+                    collected.push(it);
+                  }
+                }
+                curP++;
+                attempts++;
+                if (collected.length < pgSize && rawMore && attempts < 3) {
+                  return fetchSeriesStep();
+                }
+                return {
+                  items: collected,
+                  total: Math.max(lastTotal, collected.length),
+                  hasMore: rawMore,
+                  nextPage: curP
+                };
+              });
+            };
+            reqPromise = fetchSeriesStep();
+          } else if (rootKey === 'kids') {
+            reqPromise = callFilterCol(76783, pgSize, 'infantil').then(function (r) {
+              var clean = [];
+              for (var ki = 0; ki < r.items.length; ki++) {
+                if (r.items[ki] && !isUnsafeKidsNode(r.items[ki])) clean.push(r.items[ki]);
+              }
+              var more = r.total > (pgNum * pgSize) && r.items.length > 0;
+              return { items: clean, total: Math.max(r.total, clean.length), hasMore: more, nextPage: pgNum + 1 };
+            });
+          } else {
+            var colId = ROOT_COL_IDS[rootKey] || 76177;
+            reqPromise = callFilterCol(colId, pgSize, 'pelicula').then(function (r) {
+              var more = r.total > (pgNum * pgSize) && r.items.length > 0;
+              return { items: r.items, total: Math.max(r.total, r.items.length), hasMore: more, nextPage: pgNum + 1 };
+            });
+          }
+          return reqPromise.then(function (out) {
+            var keys = Object.keys(w.__xeFilterCache);
+            if (keys.length >= 40) delete w.__xeFilterCache[keys[0]];
+            w.__xeFilterCache[cacheKey] = { ts: Date.now(), items: out.items, total: out.total, hasMore: out.hasMore, nextPage: out.nextPage || (pgNum + 1) };
+            callback(null, {
+              returnValue: true,
+              items: out.items,
+              total: out.total,
+              hasMore: out.hasMore,
+              pageNum: pgNum,
+              nextPage: out.nextPage || (pgNum + 1)
+            });
           }).catch(function (err) {
             console.warn('[filterContent error]', err);
             callback(null, { returnValue: false, errorText: String(err && err.message || err) });

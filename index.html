@@ -71,7 +71,7 @@
     <div class="search-hot" id="search-hot">
       <div class="search-hot-title">Búsqueda popular</div>
       <div class="search-hot-refresh">Actualizar</div>
-      <div class="search-hot-total">Total: <span>10</span></div>
+      <div class="search-hot-total">Total: <span>50</span></div>
       <div class="search-grid scrollable" id="search-hot-grid"></div>
     </div>
     <div class="search-results" id="search-results">
@@ -181,59 +181,41 @@
       <header class="filter-header">
         <div class="filter-header-left">
           <div class="filter-title-icon">
-            <svg viewBox="0 0 24 24"><path fill="currentColor" d="M10 18h4v-2h-4v2zM3 6v2h18V6H3zm3 7h12v-2H6v2z"/></svg>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h6v6h-6z"/><path d="M14 4h6v6h-6z"/><path d="M4 14h6v6h-6z"/><path d="M17 17m-3 0a3 3 0 1 0 6 0a3 3 0 1 0 -6 0"/></svg>
           </div>
-          <h1 class="filter-title">Filtros de Catálogo</h1>
+          <h1 class="filter-title">Filtros</h1>
           <span class="filter-count" id="filter-count"></span>
         </div>
         <div class="filter-header-right">
           <button class="filter-reset-btn focusable" id="filter-btn-reset">
-            <svg viewBox="0 0 24 24"><path fill="currentColor" d="M17.65 6.35A7.958 7.958 0 0 0 12 4c-4.42 0-7.99 3.58-7.99 8s3.57 8 7.99 8c3.73 0 6.84-2.55 7.73-6h-2.08A5.99 5.99 0 0 1 12 18c-3.31 0-6-2.69-6-6s2.69-6 6-6c1.66 0 3.14.69 4.22 1.78L13 11h7V4l-2.35 2.35z"/></svg>
-            <span>Restablecer</span>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11a8.1 8.1 0 0 0 -15.5 -2m-.5 -4v4h4"/><path d="M4 13a8.1 8.1 0 0 0 15.5 2m.5 4v-4h-4"/></svg>
+            <span>Restablecer todo</span>
           </button>
         </div>
       </header>
 
-      <!-- Filas de opciones de filtro -->
-      <div class="filter-rows-container">
-        <!-- Fila 1: Tipo / Sección -->
-        <div class="filter-row" id="filter-row-type">
-          <span class="filter-row-label">Tipo:</span>
-          <div class="filter-pills scrollable" id="filter-pills-type"></div>
+      <!-- Cuerpo: Tarjeta Dividida Izquierda + Cuadrícula Derecha -->
+      <div class="filter-body">
+        <div class="filter-split-card">
+          <div class="filter-groups-col" id="filter-groups-list"></div>
+          <div class="filter-options-col">
+            <div class="filter-options-title" id="filter-options-title">Género</div>
+            <div class="filter-options-list scrollable" id="filter-options-list"></div>
+          </div>
         </div>
-        <!-- Fila 2: Género -->
-        <div class="filter-row" id="filter-row-genre">
-          <span class="filter-row-label">Género:</span>
-          <div class="filter-pills scrollable" id="filter-pills-genre"></div>
-        </div>
-        <!-- Fila 3: Año -->
-        <div class="filter-row" id="filter-row-year">
-          <span class="filter-row-label">Año:</span>
-          <div class="filter-pills scrollable" id="filter-pills-year"></div>
-        </div>
-        <!-- Fila 4: Audio / Idioma -->
-        <div class="filter-row" id="filter-row-audio">
-          <span class="filter-row-label">Audio:</span>
-          <div class="filter-pills scrollable" id="filter-pills-audio"></div>
-        </div>
-        <!-- Fila 5: Ordenar -->
-        <div class="filter-row" id="filter-row-order">
-          <span class="filter-row-label">Ordenar:</span>
-          <div class="filter-pills scrollable" id="filter-pills-order"></div>
-        </div>
-      </div>
 
-      <!-- Cuadrícula de resultados (6 columnas de posters con carga fluida) -->
-      <div class="filter-results-container scrollable" id="filter-results-container">
-        <div class="filter-loading" id="filter-loading" style="display:none;">
-          <div class="filter-spinner"></div>
-          <div class="filter-loading-text">Cargando catálogo…</div>
-        </div>
-        <div class="filter-results-grid" id="filter-results-grid"></div>
-        <div class="filter-empty" id="filter-empty" style="display:none;">
-          <div class="filter-empty-icon">🔍</div>
-          <div class="filter-empty-text">No se encontraron títulos con los filtros seleccionados</div>
-          <div class="filter-empty-sub">Prueba cambiando o limpiando algunos filtros</div>
+        <!-- Cuadrícula de resultados (5 columnas × 2 filas = 10 portadas completas) -->
+        <div class="filter-results-container scrollable" id="filter-results-container">
+          <div class="filter-loading" id="filter-loading" style="display:none;">
+            <div class="filter-spinner"></div>
+            <div class="filter-loading-text">Cargando catálogo…</div>
+          </div>
+          <div class="filter-results-grid" id="filter-results-grid"></div>
+          <div class="filter-empty" id="filter-empty" style="display:none;">
+            <div class="filter-empty-icon">🔍</div>
+            <div class="filter-empty-text">No se encontraron títulos con los filtros seleccionados</div>
+            <div class="filter-empty-sub">Prueba cambiando o limpiando algunos filtros</div>
+          </div>
         </div>
       </div>
     </div>
