@@ -144,8 +144,8 @@
           s.session.rotateHost();
           return request(s,num,attempt+1);
         }
-        if(s.sessionOpts&&!s._slbRetryOnce){
-          s._slbRetryOnce=true;
+        if(s.sessionOpts&&(!s._lastSlbRenewAt||(Date.now()-s._lastSlbRenewAt)>25000)){
+          s._lastSlbRenewAt=Date.now();
           return renewSession(s).then(function(){return request(s,num,attempt+1);});
         }
       }
@@ -481,13 +481,52 @@
       });
       s.recoverCount=Number(info&&info._recoverCount)||0;
       s.lastRecoverAt=Number(info&&info._lastRecoverAt)||0;
+      s.fallbackToAvPlay=function(reason,targetSec){
+        try{
+          if(!w.CactusAVPlay||typeof w.CactusAVPlay.available!=='function'||!w.CactusAVPlay.available()||typeof w.CactusAVPlay.play!=='function')return false;
+          if(!s.source||(!s.source.buildAvPlayReq&&!s.source.avplayReq))return false;
+          var resumeAt=typeof targetSec==='number'&&isFinite(targetSec)&&targetSec>=0?targetSec:(s.video&&isFinite(s.video.currentTime)?s.video.currentTime:0);
+          var srcRef=s.source;
+          var subRef=s.subtitles;
+          var titleRef=info&&info.title;
+          var audioLangRef=info&&info.audioLanguage;
+          console.warn('[CactusHEVC] Pasando a AVPlay hardware ('+reason+') en '+resumeAt.toFixed(1)+'s');
+          if(typeof w.showPlayerToast==='function')try{w.showPlayerToast('Reconectando video…',2800);}catch(_){}
+          var getFreshSlb=function(){
+            try{
+              var c=w.XuperCactus&&w.XuperCactus.client?w.XuperCactus.client:null;
+              if(c&&c.stream&&typeof c.stream.getSlbInfo==='function')return c.stream.getSlbInfo({forceRefresh:true});
+            }catch(_){}
+            return Promise.resolve(null);
+          };
+          dispose();
+          getFreshSlb().catch(function(){return null;}).then(function(freshSlb){
+            var avReq=typeof srcRef.buildAvPlayReq==='function'?srcRef.buildAvPlayReq(freshSlb):srcRef.avplayReq;
+            if(!avReq||!avReq.url)return;
+            w.CactusAVPlay.play(avReq.url,{
+              headers:avReq.headers||{},
+              title:titleRef||'',
+              resume:resumeAt,
+              subtitles:subRef||[],
+              audioLanguage:audioLangRef
+            });
+          });
+          return true;
+        }catch(e){
+          console.warn('[CactusHEVC] Error en fallbackToAvPlay:',e);
+          return false;
+        }
+      };
       s.recoverInPlace=function(reason,targetSec){
         if(s.ended||active!==s||s._recovering)return false;
         var nowMs=Date.now();
-        if(s.recoverCount>=3||(s.lastRecoverAt&&nowMs-s.lastRecoverAt<15000))return false;
+        if(s.recoverCount>=3||(s.lastRecoverAt&&nowMs-s.lastRecoverAt<15000)){
+          return s.fallbackToAvPlay('recover_limit_'+reason,targetSec);
+        }
         s._recovering=true;
         var resumeAt=typeof targetSec==='number'&&isFinite(targetSec)&&targetSec>=0?targetSec:(s.video&&isFinite(s.video.currentTime)?s.video.currentTime:0);
-        console.warn('[CactusHEVC] Autorrecuperando MSE ('+reason+') en '+resumeAt.toFixed(1)+'s (intento '+(s.recoverCount+1)+'/3)');
+        console.warn('[CactusHEVC] Renovando enlace y autorrecuperando MSE ('+reason+') en '+resumeAt.toFixed(1)+'s (intento '+(s.recoverCount+1)+'/3)');
+        if(typeof w.showPlayerToast==='function')try{w.showPlayerToast('Reconectando video…',2600);}catch(_){}
         var nextInfo={
           title:info&&info.title,
           resume:resumeAt,
@@ -501,8 +540,16 @@
           _recoverCount:s.recoverCount+1,
           _lastRecoverAt:nowMs
         };
-        start(s.source,nextInfo,s.legacyStart).catch(function(re){
-          console.warn('[CactusHEVC] Falló autorrecuperación:',re);
+        var renewFirst=(s.sessionOpts?renewSession(s).catch(function(){}):Promise.resolve());
+        renewFirst.then(function(){
+          if(s.ended||active!==s)return;
+          return start(s.source,nextInfo,s.legacyStart);
+        }).catch(function(re){
+          console.warn('[CactusHEVC] Falló autorrecuperación MSE, intentando AVPlay:',re);
+          s._recovering=false;
+          if(!s.fallbackToAvPlay('recover_failed_'+reason,resumeAt)){
+            if(typeof w.showPlayerToast==='function')try{w.showPlayerToast('Señal interrumpida. Reintenta Reanudar.',3500);}catch(_){}
+          }
         });
         return true;
       };
@@ -570,9 +617,9 @@
           }
 
           // Watchdog contra congelamientos, seeks atascados o micro-huecos en Tizen MSE
-          var lastWatchTime=-1,stallTicks=0,seekingTicks=0,hardStallCycles=0;
+          var lastWatchTime=-1,stallTicks=0,seekingTicks=0,hardStallCycles=0,goodPlayTicks=0;
           s.stalled=false;
-          s.stallReset=function(){lastWatchTime=-1;stallTicks=-2;seekingTicks=0;hardStallCycles=0;s.stalled=false;};
+          s.stallReset=function(){lastWatchTime=-1;stallTicks=-2;seekingTicks=0;hardStallCycles=0;goodPlayTicks=0;s.stalled=false;};
           s.stallTimer=setInterval(function(){
             if(s.ended||active!==s||s.ms!==myMs||!s.started||!s.video)return;
             if(s.video.error||myMs.readyState!=='open'){
@@ -628,13 +675,31 @@
                 }
                 if(!jumped&&stallTicks>=4){
                   stallTicks=0;
+                  goodPlayTicks=0;
                   hardStallCycles++;
-                  if(hardStallCycles>=2){
+                  var fwdNow=getFwdBuf();
+                  // Caso real Tizen 5.5 HEVC: búfer lleno (>=6s) pero reloj congelado en t=0s tras ~12s -> pasar a AVPlay hardware
+                  if(hardStallCycles>=2&&cur<1.5&&fwdNow>=6){
                     hardStallCycles=0;
-                    if(s.recoverInPlace('hard_stall_12s',cur))return;
+                    if(s.fallbackToAvPlay('hevc_stuck_t0',cur))return;
+                  }
+                  // En el ciclo 2 (~12s): primero rotar servidor / renovar enlace en segundo plano SIN apagar la pantalla
+                  if(hardStallCycles===2){
+                    if(s.session&&typeof s.session.rotateHost==='function'&&s.session.hasNextHost&&s.session.hasNextHost()){
+                      try{s.session.rotateHost();}catch(_){}
+                    }
+                    if(s.sessionOpts&&(!s._lastSlbRenewAt||(Date.now()-s._lastSlbRenewAt)>25000)){
+                      s._lastSlbRenewAt=Date.now();
+                      renewSession(s).catch(function(){});
+                    }
+                  }
+                  // Solo tras ~24s reales congelado, renovar enlace y reabrir (con fallback automático a AVPlay)
+                  if(hardStallCycles>=4){
+                    hardStallCycles=0;
+                    if(s.recoverInPlace('hard_stall_24s',cur))return;
                   }
                   var expectedIdx=segmentAt(s.segments,cur);
-                  if(idx>expectedIdx+3&&getFwdBuf()<1){
+                  if(idx>expectedIdx+3&&fwdNow<1){
                     console.warn('[CactusHEVC] Buffer atascado lejos del cursor; reajustando idx',idx,'->',expectedIdx);
                     s.seekIndex=Math.max(0,expectedIdx);
                     s.seekTargetTime=cur;
@@ -656,6 +721,12 @@
               stallTicks=0;
               hardStallCycles=0;
               s.stalled=false;
+              goodPlayTicks++;
+              // Igual que EXU TV v1.25.1: si reproduce bien >25s seguidos, reiniciar contador de rescates
+              if(goodPlayTicks>=17&&s.recoverCount>0){
+                s.recoverCount=0;
+                goodPlayTicks=0;
+              }
             }
           },1500);
 

@@ -334,6 +334,8 @@
               return {
                 segments:inspectIdxg(index,total),
                 session:session,
+                avplayReq:buildDirectAvPlayReq(slb, code, license, container),
+                buildAvPlayReq:function(freshSlb){ return buildDirectAvPlayReq(freshSlb || slb, code, license, container); },
                 sessionOpts:{mediaCode:code,license:license,container:container},
                 subtitles:w.CactusTracks?w.CactusTracks.collectSelected(meta,m,item):[]
               };
