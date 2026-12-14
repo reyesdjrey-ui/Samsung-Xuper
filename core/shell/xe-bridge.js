@@ -972,8 +972,7 @@
       if (typeof w.fetch !== 'function') return Promise.resolve('');
 
       var regHdrs = getEpicAccessHeaders({
-        'Accept': 'application/json',
-        'X-App-Version': String(getEpicVersionCode())
+        'Accept': 'application/json'
       }, { forRegister: true });
       w.__xeEpicRegPromise = epicFetch(EPIC_REGISTRAR_URL, 'GET', regHdrs, 5000)
         .then(function (j) {

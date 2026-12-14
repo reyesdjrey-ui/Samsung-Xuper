@@ -1,10 +1,10 @@
 {
-  "rev": 136,
+  "rev": 137,
   "version": "v3.2.1",
   "minBaseRev": 1,
-  "bundle": "bundle-136.json",
-  "sha256": "5c90383839ebef4da96de51c06f1abb3396d4e155f4c0b08e59e9cf937c18bd7",
-  "sig": "b884084b0bae0d0c8eee5fe85cbdfff2",
-  "notes": "Actualizacion OTA rev 136",
-  "updatedAt": "2026-12-13T21:40:41.784Z"
+  "bundle": "bundle-137.json",
+  "sha256": "6a626b06539ebdaceb828b4d74b89238b8d37f1fc0a6ac24c2ed3e3541499af2",
+  "sig": "55a8db977dbacc9289447bf7bddd99e3",
+  "notes": "fix(/registrar): quitar header X-App-Version que causaba HTTP 429 en nuevos registros Epic+",
+  "updatedAt": "2026-12-14T05:05:56.218Z"
 }
