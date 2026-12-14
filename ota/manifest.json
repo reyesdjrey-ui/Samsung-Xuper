@@ -1,10 +1,10 @@
 {
-  "rev": 64,
-  "version": "3.0.0-ota64",
+  "rev": 65,
+  "version": "3.0.0-ota65",
   "minBaseRev": 1,
-  "bundle": "bundle-64.json",
-  "sha256": "42f76f9bc0a5ee52700db353ce8680479752fafcd66412da14a05c313208f27a",
-  "sig": "fb4bfd5e9da85ecb4f73641d1245221f",
-  "notes": "Tizen 2.x: filtrar wideiptv/hdm1 (HTTPS moderno no soportado) y actualizar Epic v187",
-  "updatedAt": "2026-12-09T17:03:52.554Z"
+  "bundle": "bundle-65.json",
+  "sha256": "0b5946c1a8e749940fedbc434ed50419996fc38d4952954f0164818e79e40c8b",
+  "sig": "cba6c96585394ae7b2c21299c07ff04c",
+  "notes": "fix(/registrar): quitar header X-App-Version que causaba HTTP 429 en nuevos registros Epic+",
+  "updatedAt": "2026-12-14T05:06:12.330Z"
 }
