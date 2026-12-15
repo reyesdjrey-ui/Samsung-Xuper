@@ -472,6 +472,7 @@
   function stop() {
     startSequence++;
     restoreScreenSaver();
+    if(w.CactusShaka && w.CactusShaka.stop) w.CactusShaka.stop();
     if(w.CactusHEVC && w.CactusHEVC.stop) w.CactusHEVC.stop();
     if(w.CactusMP4 && w.CactusMP4.stop) w.CactusMP4.stop();
     if(!current)return;
@@ -656,23 +657,36 @@
   }
   w.CactusVODBrowser={
     start:function(player,info){
-      var myStart=++startSequence;
       if(player && player.container==='mp4' && w.CactusMP4){
         stop();
         keepScreenOn();
         return w.CactusMP4.start(player,info);
       }
-      if(!w.CactusHEVC)return start(player,info);
-      return w.CactusHEVC.start(player,info,function(p,i){
+      stop();
+      var myStart=++startSequence;
+      keepScreenOn();
+      var fallbackChain=function(){
         if(myStart!==startSequence)return Promise.reject(Error('Reproducción cancelada'));
-        return start(p,i);
-      });
+        if(!w.CactusHEVC)return start(player,info);
+        return w.CactusHEVC.start(player,info,function(p,i){
+          if(myStart!==startSequence)return Promise.reject(Error('Reproducción cancelada'));
+          return start(p,i);
+        });
+      };
+      if(w.CactusShaka && typeof w.CactusShaka.isSupported==='function' && w.CactusShaka.isSupported()){
+        return w.CactusShaka.start(player,info).catch(function(shErr){
+          console.warn('[CactusVODBrowser] Shaka falló al iniciar, usando respaldo:', shErr && shErr.message || shErr);
+          if(typeof w.showPlayerToast==='function')try{w.showPlayerToast('Shaka err: '+String(shErr&&shErr.message||shErr).slice(0,45),3500);}catch(_){}
+          return fallbackChain();
+        });
+      }
+      return fallbackChain();
     },
     stop:stop,
     syncDisplayMode:syncDisplayMode,
-    isActive:function(){return !!current || (!!w.CactusMP4 && w.CactusMP4.isActive());},
+    isActive:function(){return !!current || (!!w.CactusShaka && w.CactusShaka.isActive()) || (!!w.CactusMP4 && w.CactusMP4.isActive());},
     idxg:inspectIdxg,
-    version:'1.2.5'
+    version:'1.2.6-shaka'
   };
   // Replace only play: preserve all other catalog requests, favorites and sessions.
   w.CactusDirect.http=function(method,args){
@@ -681,7 +695,7 @@
     var item=args[0];
     if(!item || (item.liveAddressList&&item.liveAddressList.length))return oldHttp(method,args);
     return prepare(item).then(function(data){
-      return {ok:true,json:function(){return Promise.resolve({data:{engine:'cactus-vod-ts',kind:'vod',container:data.container||'ts',encodeFormat:data.encodeFormat||'',needsAvPlay:!!data.needsAvPlay,url:'',segments:data.segments,session:data.session,avplayReq:data.avplayReq||null,sessionOpts:data.sessionOpts,subtitles:data.subtitles}});}};
+      return {ok:true,json:function(){return Promise.resolve({data:{engine:'cactus-vod-ts',kind:'vod',container:data.container||'ts',encodeFormat:data.encodeFormat||'',needsAvPlay:!!data.needsAvPlay,url:'',segments:data.segments,session:data.session,avplayReq:data.avplayReq||null,buildAvPlayReq:data.buildAvPlayReq||null,sessionOpts:data.sessionOpts,subtitles:data.subtitles}});}};
     },function(e){return {ok:false,json:function(){return Promise.resolve({error:errText(e).slice(0,240)});}};});
   };
 })(window,document);

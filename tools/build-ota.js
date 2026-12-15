@@ -33,7 +33,7 @@ if (fs.existsSync(manifestPath)) {
 
 const rev = Number(getArg('--rev') || (prevRev + 1));
 const minBaseRev = Number(getArg('--min-base-rev') || 1);
-const version = getArg('--version') || 'v3.2.1';
+const version = getArg('--version') || 'v3.2.2';
 const notes = getArg('--notes') || ('Actualizacion OTA rev ' + rev);
 const includeStores = args.includes('--include-stores');
 
@@ -130,7 +130,23 @@ for (const rel of targetFiles) {
   if (rel.endsWith('.js')) {
     execFileSync(process.execPath, ['-c', full], { stdio: 'inherit' });
   }
-  filesMap[rel] = fs.readFileSync(full, 'utf8');
+  if (rel === 'core/media/xe-hevc-engine.js') {
+    const shakaLib = path.join(rootDir, 'lib/shaka-player.compiled.js');
+    const shakaEng = path.join(rootDir, 'core/media/xe-shaka-engine.js');
+    let combined = '';
+    if (fs.existsSync(shakaLib)) {
+      execFileSync(process.execPath, ['-c', shakaLib], { stdio: 'inherit' });
+      combined += fs.readFileSync(shakaLib, 'utf8') + '\n;\n';
+    }
+    if (fs.existsSync(shakaEng)) {
+      execFileSync(process.execPath, ['-c', shakaEng], { stdio: 'inherit' });
+      combined += fs.readFileSync(shakaEng, 'utf8') + '\n;\n';
+    }
+    combined += fs.readFileSync(full, 'utf8');
+    filesMap[rel] = combined;
+  } else {
+    filesMap[rel] = fs.readFileSync(full, 'utf8');
+  }
 }
 
 if (!fs.existsSync(otaDir)) fs.mkdirSync(otaDir, { recursive: true });

@@ -1,10 +1,10 @@
 {
-  "rev": 137,
-  "version": "v3.2.1",
+  "rev": 138,
+  "version": "v3.2.2",
   "minBaseRev": 1,
-  "bundle": "bundle-137.json",
-  "sha256": "6a626b06539ebdaceb828b4d74b89238b8d37f1fc0a6ac24c2ed3e3541499af2",
-  "sig": "55a8db977dbacc9289447bf7bddd99e3",
-  "notes": "fix(/registrar): quitar header X-App-Version que causaba HTTP 429 en nuevos registros Epic+",
-  "updatedAt": "2026-12-14T05:05:56.218Z"
+  "bundle": "bundle-138.json",
+  "sha256": "8e1e100a802f6cb91f0f5e2109fa2eadcacb777d5d4eec53fe7460467b4be5b5",
+  "sig": "9ac344229b8a88ec53bf43fcd66f3b49",
+  "notes": "v3.2.2: Shaka Player para VOD y TV en vivo + acelerador Rust WASM AES-128 + version actualizada en Configuracion",
+  "updatedAt": "2026-12-15T16:15:27.576Z"
 }
