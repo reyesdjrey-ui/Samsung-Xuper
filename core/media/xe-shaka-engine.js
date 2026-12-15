@@ -26,6 +26,17 @@
     return arr.buffer;
   }
 
+  function buildMasterM3u8(encodeFormat) {
+    var isHevc = /265|hevc|hvc1|hev1/i.test(String(encodeFormat || ''));
+    var codecs = isHevc ? 'hvc1.1.6.L120.90,mp4a.40.2' : 'avc1.640028,mp4a.40.2';
+    return [
+      '#EXTM3U',
+      '#EXT-X-VERSION:3',
+      '#EXT-X-STREAM-INF:BANDWIDTH=3500000,CODECS="' + codecs + '"',
+      'xupershaka://media.m3u8'
+    ].join('\n') + '\n';
+  }
+
   function buildVirtualM3u8(segments) {
     var maxDur = 1;
     for (var i = 0; i < segments.length; i++) {
@@ -162,7 +173,15 @@
           if (!s || s.ended) {
             return reject(new w.shaka.util.Error(w.shaka.util.Error.Severity.RECOVERABLE, w.shaka.util.Error.Category.NETWORK, w.shaka.util.Error.Code.OPERATION_ABORTED));
           }
-          if (/playlist\.m3u8/i.test(uri)) {
+          if (/master\.m3u8/i.test(uri)) {
+            return resolve({
+              uri: uri,
+              originalUri: uri,
+              data: encodeUtf8(s.masterM3u8),
+              headers: { 'content-type': 'application/vnd.apple.mpegurl' }
+            });
+          }
+          if (/media\.m3u8|playlist\.m3u8/i.test(uri)) {
             return resolve({
               uri: uri,
               originalUri: uri,
@@ -361,6 +380,7 @@
       session: source.session,
       sessionOpts: source.sessionOpts,
       subtitles: source.subtitles || (info && info.subtitles) || [],
+      masterM3u8: buildMasterM3u8(source.encodeFormat),
       m3u8Text: buildVirtualM3u8(source.segments),
       video: video,
       panel: panel,
@@ -471,7 +491,7 @@
         video.addEventListener('ended', s.onEnded);
 
         var startTimeArg = (resumeSec > 2) ? resumeSec : null;
-        return player.load('xupershaka://playlist.m3u8', startTimeArg, 'application/x-mpegurl');
+        return player.load('xupershaka://master.m3u8', startTimeArg, 'application/x-mpegurl');
       }).then(function () {
         if (s.ended || active !== s || mySeq !== startSeq) return;
         if (info && info.pausedAfterStart) {
