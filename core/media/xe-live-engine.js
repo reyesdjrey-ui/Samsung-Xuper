@@ -1437,6 +1437,8 @@
         if(settled)return;
         settled=true;clearTimeout(tm);
         note(s,'');
+        if(s.label)s.label.hidden=true;
+        if(w.__onStreamPlaying)try{w.__onStreamPlaying();}catch(_){}
         resolve(true);
       }
       function fail(err){
@@ -1475,9 +1477,19 @@
         var onPlaying=function(){
           if(playing!==s||s.stopped)return;
           s.video.removeEventListener('playing',onPlaying);
+          s.video.removeEventListener('timeupdate',onTime);
           ok();
         };
+        var onTime=function(){
+          if(playing!==s||s.stopped)return;
+          if(s.video&&s.video.currentTime>0.1&&!s.video.paused){
+            s.video.removeEventListener('playing',onPlaying);
+            s.video.removeEventListener('timeupdate',onTime);
+            ok();
+          }
+        };
         s.video.addEventListener('playing',onPlaying);
+        s.video.addEventListener('timeupdate',onTime);
         return player.load('xuperlive://master.m3u8',null,'application/x-mpegurl');
       }).then(function(){
         if(playing!==s||s.stopped)return;
