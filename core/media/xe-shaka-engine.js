@@ -298,6 +298,10 @@
       try { s.player.destroy(); } catch (_) {}
       s.player = null;
     }
+    if (s.panel) {
+      s.panel.classList.remove('cactus-browser-vod', 'cactus-hevc-vod');
+    }
+    d.documentElement.classList.remove('modal-open');
     if (s.video) {
       try { s.video.pause(); s.video.removeAttribute('src'); s.video.load(); } catch (_) {}
     }
@@ -323,6 +327,27 @@
     if (w.CactusHEVC && w.CactusHEVC.stop) try { w.CactusHEVC.stop(); } catch (_) {}
 
     var mini = isMiniPanel(panel);
+    if (!mini) {
+      panel.classList.remove('is-mini');
+      d.documentElement.classList.add('modal-open');
+    } else {
+      panel.classList.add('is-mini');
+      d.documentElement.classList.remove('modal-open');
+    }
+    panel.classList.add('cactus-browser-vod', 'cactus-hevc-vod');
+    var titleEl = q('vod-infobar-title') || q('player-title');
+    if (titleEl) titleEl.textContent = (info && info.title) || 'Película';
+    if (!q('cactus-hevc-vod-style')) {
+      var style = d.createElement('style');
+      style.id = 'cactus-hevc-vod-style';
+      style.textContent =
+        '#screen-player:not(.is-mini).cactus-hevc-vod #player-video,#player:not(.is-mini).cactus-hevc-vod #video{display:block!important;position:absolute;top:0;left:0;width:1920px;height:1080px;z-index:5;object-fit:contain;background:#000}' +
+        '#screen-player.is-mini.cactus-hevc-vod #player-video{display:block!important;position:absolute;top:0;left:0;width:765px!important;height:430px!important;z-index:5;background:#000;object-fit:contain}' +
+        '#screen-player.is-mini #cactus-hevc-hint{display:none!important}' +
+        '#player.cactus-hevc-vod #player-ui{display:none!important}' +
+        '#cactus-hevc-hint{display:none!important}';
+      d.head.appendChild(style);
+    }
     video.style.display = 'block';
     video.style.visibility = 'visible';
     video.muted = !!(info && info.mutedAfterStart);
