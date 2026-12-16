@@ -1,10 +1,10 @@
 {
-  "rev": 285,
+  "rev": 286,
   "version": "v3.1.3",
   "minBaseRev": 1,
-  "bundle": "bundle-285.json",
-  "sha256": "e56ce1160b0c5468b419944e9339628dd53ebe64d0cca0bb99adce1a1a49274d",
-  "sig": "8ea6bbc0986d642f0a40363c909fda9c",
-  "notes": "Fast catalog snapshot + LQIP + Cloudflare Pages CDN (xuper-catalog.pages.dev)",
-  "updatedAt": "2026-12-16T14:16:56.659Z"
+  "bundle": "bundle-286.json",
+  "sha256": "9568bfa5d3499eba5d2291672e8c11e08ecbc858ec8054fb202c7be680efeba3",
+  "sig": "051b6453c3b28a940e7b489bad3f2e81",
+  "notes": "Nueva pantalla elegante de actualizacion al iniciar la app (solo boton Actualizar ahora)",
+  "updatedAt": "2026-12-16T14:34:14.834Z"
 }

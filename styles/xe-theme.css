@@ -8868,3 +8868,178 @@ html.xe-tier-modern .pc-is-act.is-focused {
   transform: translateZ(0) scale(1.06);
   box-shadow: 0 8px 22px rgba(16, 185, 129, 0.52);
 }
+
+/* =============================================================================
+   OTA UPDATE MODAL (Solo boton Actualizar ahora — Tizen 4.0+ Chromium 56+)
+   ============================================================================= */
+@-webkit-keyframes xeOtaSlide {
+  0% { -webkit-transform: translateX(-100%); transform: translateX(-100%); }
+  100% { -webkit-transform: translateX(260%); transform: translateX(260%); }
+}
+@keyframes xeOtaSlide {
+  0% { -webkit-transform: translateX(-100%); transform: translateX(-100%); }
+  100% { -webkit-transform: translateX(260%); transform: translateX(260%); }
+}
+.xe-ota-overlay {
+  position: fixed;
+  left: 0; top: 0; right: 0; bottom: 0;
+  z-index: 999999;
+  background: rgba(5, 8, 16, 0.90);
+  display: -webkit-box;
+  display: -ms-flexbox;
+  display: flex;
+  -webkit-box-align: center;
+  -ms-flex-align: center;
+  align-items: center;
+  -webkit-box-pack: center;
+  -ms-flex-pack: center;
+  justify-content: center;
+  opacity: 0;
+  -webkit-transition: opacity 0.22s ease;
+  transition: opacity 0.22s ease;
+}
+.xe-ota-overlay.is-visible {
+  opacity: 1;
+}
+.xe-ota-card {
+  position: relative;
+  width: 740px;
+  padding: 44px 48px 40px 48px;
+  box-sizing: border-box;
+  border-radius: 24px;
+  background: linear-gradient(160deg, #121a2b 0%, #090d16 100%);
+  border: 1.5px solid rgba(52, 211, 153, 0.38);
+  box-shadow: 0 28px 70px rgba(0, 0, 0, 0.78), 0 0 40px rgba(16, 185, 129, 0.14);
+  text-align: center;
+  overflow: hidden;
+  -webkit-transform: translateZ(0) scale(0.96);
+  transform: translateZ(0) scale(0.96);
+  -webkit-transition: -webkit-transform 0.22s ease;
+  transition: transform 0.22s ease;
+}
+.xe-ota-overlay.is-visible .xe-ota-card {
+  -webkit-transform: translateZ(0) scale(1);
+  transform: translateZ(0) scale(1);
+}
+.xe-ota-accent {
+  position: absolute;
+  left: 0; top: 0; right: 0;
+  height: 5px;
+  background: linear-gradient(90deg, #059669 0%, #34d399 50%, #10b981 100%);
+}
+.xe-ota-icon {
+  width: 78px;
+  height: 78px;
+  margin: 0 auto 20px auto;
+  border-radius: 50%;
+  background: rgba(16, 185, 129, 0.16);
+  border: 2px solid rgba(52, 211, 153, 0.55);
+  box-shadow: 0 0 26px rgba(16, 185, 129, 0.28);
+  display: -webkit-box;
+  display: -ms-flexbox;
+  display: flex;
+  -webkit-box-align: center;
+  -ms-flex-align: center;
+  align-items: center;
+  -webkit-box-pack: center;
+  -ms-flex-pack: center;
+  justify-content: center;
+  color: #34d399;
+}
+.xe-ota-icon svg {
+  width: 38px;
+  height: 38px;
+  display: block;
+}
+.xe-ota-kicker {
+  font-size: 18px;
+  font-weight: 700;
+  letter-spacing: 2.2px;
+  text-transform: uppercase;
+  color: #34d399;
+  margin-bottom: 10px;
+}
+.xe-ota-title {
+  font-size: 36px;
+  font-weight: 800;
+  line-height: 44px;
+  color: #f8fafc;
+  margin-bottom: 14px;
+}
+.xe-ota-ver {
+  display: inline-block;
+  padding: 6px 18px;
+  border-radius: 999px;
+  background: rgba(16, 185, 129, 0.18);
+  border: 1px solid rgba(52, 211, 153, 0.42);
+  color: #a7f3d0;
+  font-size: 20px;
+  font-weight: 700;
+  margin-bottom: 22px;
+}
+.xe-ota-notes {
+  padding: 18px 22px;
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.045);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  color: #e2e8f0;
+  font-size: 22px;
+  line-height: 32px;
+  margin-bottom: 26px;
+  max-height: 132px;
+  overflow: hidden;
+}
+.xe-ota-progress-wrap {
+  display: none;
+  width: 100%;
+  height: 10px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.10);
+  overflow: hidden;
+  margin-bottom: 22px;
+}
+.xe-ota-progress-wrap.is-active {
+  display: block;
+}
+.xe-ota-progress-bar {
+  width: 40%;
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #059669 0%, #34d399 60%, #a7f3d0 100%);
+  -webkit-animation: xeOtaSlide 1.25s linear infinite;
+  animation: xeOtaSlide 1.25s linear infinite;
+}
+.xe-ota-status {
+  min-height: 28px;
+  font-size: 20px;
+  font-weight: 600;
+  color: #94a3b8;
+  margin-bottom: 18px;
+}
+.xe-ota-status.is-error {
+  color: #fda4af;
+}
+.xe-ota-btn {
+  display: block;
+  width: 100%;
+  height: 74px;
+  line-height: 70px;
+  border-radius: 16px;
+  background: linear-gradient(135deg, #059669 0%, #10b981 100%);
+  border: 3px solid #ffffff;
+  color: #ffffff;
+  font-size: 26px;
+  font-weight: 800;
+  letter-spacing: 0.4px;
+  box-shadow: 0 0 0 5px rgba(52, 211, 153, 0.30), 0 14px 34px rgba(16, 185, 129, 0.48);
+  -webkit-transform: translateZ(0) scale(1.02);
+  transform: translateZ(0) scale(1.02);
+  -webkit-transition: -webkit-transform 0.14s ease, opacity 0.14s ease;
+  transition: transform 0.14s ease, opacity 0.14s ease;
+  box-sizing: border-box;
+}
+.xe-ota-btn.is-busy {
+  opacity: 0.72;
+  -webkit-transform: translateZ(0) scale(1);
+  transform: translateZ(0) scale(1);
+}

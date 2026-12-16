@@ -6617,4 +6617,165 @@
     }, 2500);
   } catch (_) {}
 
+  /* =========================================================================
+     OTA STARTUP UPDATE MODAL (Solo boton "Actualizar ahora")
+     ========================================================================= */
+  try {
+    (function initOtaStartupModal() {
+      var modalOpen = false;
+      var busy = false;
+      var overlayEl = null;
+
+      function getCurrentOtaRev() {
+        try {
+          var raw = w.localStorage && w.localStorage.getItem('xuper.ota.boot_state');
+          if (raw) {
+            var st = JSON.parse(raw);
+            if (st && Number(st.rev)) return Number(st.rev);
+          }
+        } catch (_) {}
+        return (w.XuperOTA && Number(w.XuperOTA.BASE_REV)) || 105;
+      }
+
+      function fetchManifestFresh(cb) {
+        var baseUrl = (w.XuperOTA && w.XuperOTA.MANIFEST_URL)
+          || 'https://raw.githubusercontent.com/reyesdjrey-ui/Samsung-Xuper/exp-tizen4/ota/manifest.json';
+        var fallbackUrl = baseUrl.replace(
+          'https://raw.githubusercontent.com/reyesdjrey-ui/Samsung-Xuper/exp-tizen4/',
+          'https://cdn.jsdelivr.net/gh/reyesdjrey-ui/Samsung-Xuper@exp-tizen4/'
+        );
+        var qs = '?t=' + Date.now();
+        function tryUrl(u, next) {
+          try {
+            var x = new XMLHttpRequest();
+            x.open('GET', u + qs, true);
+            x.timeout = 5000;
+            x.onload = function () {
+              if (x.status >= 200 && x.status < 300 && x.responseText) {
+                try { return cb(JSON.parse(x.responseText)); } catch (_) {}
+              }
+              if (next) next(); else cb(null);
+            };
+            x.onerror = x.ontimeout = function () { if (next) next(); else cb(null); };
+            x.send();
+          } catch (_) {
+            if (next) next(); else cb(null);
+          }
+        }
+        tryUrl(baseUrl, function () { tryUrl(fallbackUrl, null); });
+      }
+
+      function showUpdateModal(manifest) {
+        if (modalOpen || !d.body) return;
+        modalOpen = true;
+        busy = false;
+
+        var ov = d.createElement('div');
+        ov.id = 'xe-ota-update-modal';
+        ov.className = 'xe-ota-overlay';
+
+        var verTxt = String((manifest && manifest.version) || 'Nueva versión');
+        var revTxt = (manifest && manifest.rev) ? (' · Rev ' + manifest.rev) : '';
+        var notesTxt = String((manifest && manifest.notes) || 'Mejoras de velocidad, estabilidad y rendimiento para tu Smart TV.');
+
+        ov.innerHTML =
+          '<div class="xe-ota-card">' +
+            '<div class="xe-ota-accent"></div>' +
+            '<div class="xe-ota-icon">' +
+              '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">' +
+                '<path d="M12 3v12"/>' +
+                '<path d="M7 11l5 5 5-5"/>' +
+                '<path d="M4 19h16"/>' +
+              '</svg>' +
+            '</div>' +
+            '<div class="xe-ota-kicker">ACTUALIZACIÓN DE XUPER ECLECTIC</div>' +
+            '<div class="xe-ota-title">¡Nueva actualización disponible!</div>' +
+            '<div class="xe-ota-ver"></div>' +
+            '<div class="xe-ota-notes"></div>' +
+            '<div class="xe-ota-progress-wrap" id="xe-ota-prog"><div class="xe-ota-progress-bar"></div></div>' +
+            '<div class="xe-ota-status" id="xe-ota-status">Presiona OK en tu control remoto para actualizar</div>' +
+            '<div class="xe-ota-btn" id="xe-ota-btn">Actualizar ahora</div>' +
+          '</div>';
+
+        ov.querySelector('.xe-ota-ver').textContent = verTxt + revTxt;
+        ov.querySelector('.xe-ota-notes').textContent = notesTxt;
+        d.body.appendChild(ov);
+        overlayEl = ov;
+
+        setTimeout(function () {
+          if (overlayEl) overlayEl.classList.add('is-visible');
+        }, 30);
+
+        var btnEl = d.getElementById('xe-ota-btn');
+        var progEl = d.getElementById('xe-ota-prog');
+        var statusEl = d.getElementById('xe-ota-status');
+
+        function triggerUpdate() {
+          if (busy) return;
+          busy = true;
+          if (btnEl) {
+            btnEl.classList.add('is-busy');
+            btnEl.textContent = 'Descargando actualización...';
+          }
+          if (progEl) progEl.classList.add('is-active');
+          if (statusEl) {
+            statusEl.classList.remove('is-error');
+            statusEl.textContent = 'No apagues tu televisor, solo tomará unos segundos...';
+          }
+          if (w.XuperOTA && typeof w.XuperOTA.checkAfterLogin === 'function') {
+            w.XuperOTA.checkAfterLogin(function (updated) {
+              if (updated) {
+                if (btnEl) btnEl.textContent = '¡Listo! Reiniciando...';
+                if (statusEl) statusEl.textContent = 'Aplicando nueva versión...';
+                setTimeout(function () { w.location.reload(); }, 650);
+              } else {
+                busy = false;
+                if (progEl) progEl.classList.remove('is-active');
+                if (btnEl) {
+                  btnEl.classList.remove('is-busy');
+                  btnEl.textContent = 'Reintentar actualización';
+                }
+                if (statusEl) {
+                  statusEl.classList.add('is-error');
+                  statusEl.textContent = 'No se pudo descargar ahora. Presiona OK para reintentar.';
+                }
+              }
+            });
+          } else {
+            setTimeout(function () { w.location.reload(); }, 400);
+          }
+        }
+
+        if (btnEl) btnEl.onclick = triggerUpdate;
+
+        w.addEventListener('keydown', function (ev) {
+          if (!modalOpen) return;
+          var kc = ev.keyCode || ev.which || 0;
+          ev.preventDefault();
+          ev.stopImmediatePropagation();
+          if (kc === 13 || kc === 65376) {
+            triggerUpdate();
+          }
+        }, true);
+      }
+
+      function checkStartupOta() {
+        var curRev = getCurrentOtaRev();
+        fetchManifestFresh(function (m) {
+          if (!m || !Number(m.rev)) return;
+          if (Number(m.rev) > curRev) {
+            showUpdateModal(m);
+          }
+        });
+      }
+
+      w.XuperUpdateUI = {
+        checkNow: checkStartupOta,
+        showModal: showUpdateModal
+      };
+
+      setTimeout(checkStartupOta, 1800);
+    })();
+  } catch (_) {}
+
 })(window, document);

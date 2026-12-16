@@ -422,6 +422,10 @@
           return;
         }
         console.log("[xe-ota] Descargando actualizacion rev=" + manifest.rev + " (" + manifest.version + ")...");
+        try {
+          var spSub = d.querySelector("#splash-screen .splash-status, #splash-screen .splash-sub");
+          if (spSub) spSub.textContent = "Actualizando a " + String(manifest.version || "") + "...";
+        } catch (_) {}
         fetchBundle(manifest, function (freshBundle) {
           if (!freshBundle) {
             loadScriptsSequential(cached);
