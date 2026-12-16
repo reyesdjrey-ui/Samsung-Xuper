@@ -1,10 +1,10 @@
 {
-  "rev": 287,
+  "rev": 288,
   "version": "v3.1.3",
   "minBaseRev": 1,
-  "bundle": "bundle-287.json",
-  "sha256": "d93b04d9acd11a13b9ff9cd924075b52ec3d29179ab1aeff05abf475efab90a1",
-  "sig": "d453e31234fa69265f4795a31d63812d",
+  "bundle": "bundle-288.json",
+  "sha256": "88fccf96ff10daaa76a96f1e0e92c6bef2db13f7a10e9c8cf8332b5fa283ecce",
+  "sig": "24d72c4d60e1d4459bc7bd18dda42ee8",
   "notes": "Mejoras de velocidad: portadas instantáneas y nueva pantalla de actualización para tu Smart TV.",
-  "updatedAt": "2026-12-16T14:39:59.391Z"
+  "updatedAt": "2026-12-16T14:43:25.408Z"
 }

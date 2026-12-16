@@ -6665,7 +6665,22 @@
         tryUrl(baseUrl, function () { tryUrl(fallbackUrl, null); });
       }
 
-      function showUpdateModal(manifest) {
+      var SEEN_REV_KEY = 'xuper.ota.seen_rev';
+
+      function getSeenOtaRev() {
+        try {
+          var v = w.localStorage && w.localStorage.getItem(SEEN_REV_KEY);
+          return v ? Number(v) : 0;
+        } catch (_) { return 0; }
+      }
+
+      function setSeenOtaRev(rev) {
+        try {
+          if (w.localStorage && rev) w.localStorage.setItem(SEEN_REV_KEY, String(rev));
+        } catch (_) {}
+      }
+
+      function showUpdateModal(manifest, alreadyDownloaded) {
         if (modalOpen || !d.body) return;
         modalOpen = true;
         busy = false;
@@ -6675,7 +6690,8 @@
         ov.className = 'xe-ota-overlay';
 
         var verTxt = String((manifest && manifest.version) || 'Nueva versión');
-        var revTxt = (manifest && manifest.rev) ? (' · Rev ' + manifest.rev) : '';
+        var revNum = Number((manifest && manifest.rev) || getCurrentOtaRev() || 0);
+        var revTxt = revNum ? (' · Rev ' + revNum) : '';
         var notesTxt = String((manifest && manifest.notes) || 'Mejoras de velocidad, estabilidad y rendimiento para tu Smart TV.');
 
         ov.innerHTML =
@@ -6710,21 +6726,43 @@
         var progEl = d.getElementById('xe-ota-prog');
         var statusEl = d.getElementById('xe-ota-status');
 
+        function closeModalClean() {
+          modalOpen = false;
+          if (overlayEl) {
+            overlayEl.classList.remove('is-visible');
+            var ref = overlayEl;
+            overlayEl = null;
+            setTimeout(function () {
+              try { if (ref.parentNode) ref.parentNode.removeChild(ref); } catch (_) {}
+            }, 240);
+          }
+        }
+
         function triggerUpdate() {
           if (busy) return;
           busy = true;
           if (btnEl) {
             btnEl.classList.add('is-busy');
-            btnEl.textContent = 'Descargando actualización...';
+            btnEl.textContent = alreadyDownloaded ? 'Aplicando actualización...' : 'Descargando actualización...';
           }
           if (progEl) progEl.classList.add('is-active');
           if (statusEl) {
             statusEl.classList.remove('is-error');
             statusEl.textContent = 'No apagues tu televisor, solo tomará unos segundos...';
           }
+          if (alreadyDownloaded) {
+            setSeenOtaRev(revNum);
+            setTimeout(function () {
+              if (btnEl) btnEl.textContent = '¡Actualización lista!';
+              if (statusEl) statusEl.textContent = 'Disfruta la nueva versión de Xuper Eclectic';
+              setTimeout(closeModalClean, 700);
+            }, 1300);
+            return;
+          }
           if (w.XuperOTA && typeof w.XuperOTA.checkAfterLogin === 'function') {
             w.XuperOTA.checkAfterLogin(function (updated) {
               if (updated) {
+                setSeenOtaRev(revNum);
                 if (btnEl) btnEl.textContent = '¡Listo! Reiniciando...';
                 if (statusEl) statusEl.textContent = 'Aplicando nueva versión...';
                 setTimeout(function () { w.location.reload(); }, 650);
@@ -6742,29 +6780,43 @@
               }
             });
           } else {
+            setSeenOtaRev(revNum);
             setTimeout(function () { w.location.reload(); }, 400);
           }
         }
 
         if (btnEl) btnEl.onclick = triggerUpdate;
 
-        w.addEventListener('keydown', function (ev) {
-          if (!modalOpen) return;
+        var onKey = function (ev) {
+          if (!modalOpen) {
+            w.removeEventListener('keydown', onKey, true);
+            return;
+          }
           var kc = ev.keyCode || ev.which || 0;
           ev.preventDefault();
           ev.stopImmediatePropagation();
           if (kc === 13 || kc === 65376) {
             triggerUpdate();
           }
-        }, true);
+        };
+        w.addEventListener('keydown', onKey, true);
       }
 
       function checkStartupOta() {
         var curRev = getCurrentOtaRev();
+        var seenRev = getSeenOtaRev();
         fetchManifestFresh(function (m) {
-          if (!m || !Number(m.rev)) return;
-          if (Number(m.rev) > curRev) {
-            showUpdateModal(m);
+          if (m && Number(m.rev) > curRev) {
+            showUpdateModal(m, false);
+            return;
+          }
+          if (curRev > seenRev) {
+            var info = (m && Number(m.rev) === curRev) ? m : {
+              rev: curRev,
+              version: (w.__XE_APP_VERSION || 'v3.1.3'),
+              notes: 'Mejoras de velocidad, portadas instantáneas y mayor estabilidad para tu Smart TV.'
+            };
+            showUpdateModal(info, true);
           }
         });
       }
@@ -6774,7 +6826,7 @@
         showModal: showUpdateModal
       };
 
-      setTimeout(checkStartupOta, 1800);
+      setTimeout(checkStartupOta, 1200);
     })();
   } catch (_) {}
 
