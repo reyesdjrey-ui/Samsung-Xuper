@@ -1,10 +1,10 @@
 {
-  "rev": 284,
+  "rev": 285,
   "version": "v3.1.3",
   "minBaseRev": 1,
-  "bundle": "bundle-284.json",
-  "sha256": "4ac28b5e1ec1c8926676e384caab52b8f03f6dd0eb74fdbf4548938a5380d476",
-  "sig": "d1a0afd1a14a000830044781309ed438",
-  "notes": "Actualizacion OTA rev 284",
-  "updatedAt": "2026-12-15T19:35:06.047Z"
+  "bundle": "bundle-285.json",
+  "sha256": "e56ce1160b0c5468b419944e9339628dd53ebe64d0cca0bb99adce1a1a49274d",
+  "sig": "8ea6bbc0986d642f0a40363c909fda9c",
+  "notes": "Fast catalog snapshot + LQIP + Cloudflare Pages CDN (xuper-catalog.pages.dev)",
+  "updatedAt": "2026-12-16T14:16:56.659Z"
 }
