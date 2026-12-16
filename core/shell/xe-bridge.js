@@ -6804,7 +6804,7 @@
             '<div class="xe-ota-ver"></div>' +
             '<div class="xe-ota-notes"></div>' +
             '<div class="xe-ota-progress-wrap" id="xe-ota-prog"><div class="xe-ota-progress-bar"></div></div>' +
-            '<div class="xe-ota-status" id="xe-ota-status">Presiona OK en tu control remoto para actualizar</div>' +
+            '<div class="xe-ota-status" id="xe-ota-status">NOTA: No te preocupes, aunque actualices sigue siendo gratis, no rompe nada, solo mejora con cada actualización.</div>' +
             '<div class="xe-ota-btn" id="xe-ota-btn">Actualizar ahora</div>' +
           '</div>';
 
