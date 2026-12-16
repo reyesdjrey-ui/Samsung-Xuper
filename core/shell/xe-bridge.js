@@ -455,7 +455,7 @@
     return buildPairedLiveCategories(mainCats);
   }
 
-  // 4. Puente de servicios: Reemplaza las llamadas de webOS Luna service por CactusDirect nativo
+  // 4. Puente de servicios: Resuelve las llamadas internas de la app mediante CactusDirect nativo
   function serviceCall(method, params, callback) {
     params = params || {};
     callback = callback || function () {};
@@ -4648,14 +4648,7 @@
               try { w.CactusDirect.connect().catch(function () {}); } catch (_) {}
               return;
             }
-            if (w.webOS && w.webOS.service && typeof w.webOS.service.request === 'function') {
-              w.webOS.service.request('luna://com.xuper.service', {
-                method: 'home',
-                parameters: Object.assign({}, params, { force: true }),
-                onSuccess: function (res) { callback(null, res); },
-                onFailure: function (err) { callback(err, { returnValue: false }); }
-              });
-            }
+            serviceCall('home', Object.assign({}, params, { force: true }), callback);
           });
           return true;
         }
@@ -6543,24 +6536,7 @@
     return true;
   }
 
-  // Exportar el puente como mock de webOS.service para máxima compatibilidad con el controlador
-  w.webOS = w.webOS || {};
-  w.webOS.service = {
-    request: function (uri, opts) {
-      opts = opts || {};
-      var method = opts.method;
-      var params = opts.parameters;
-      serviceCall(method, params, function (err, res) {
-        if (err || (res && res.returnValue === false)) {
-          if (opts.onFailure) opts.onFailure(err || res);
-        } else {
-          if (opts.onSuccess) opts.onSuccess(res);
-        }
-      });
-      return { cancel: function () {} };
-    }
-  };
-
+  // Exportar el puente nativo de Tizen para el controlador
   w.XuperTizenBridge = {
     call: serviceCall,
     fitResolution: fitResolution,

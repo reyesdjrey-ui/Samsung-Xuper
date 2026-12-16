@@ -1,10 +1,10 @@
 {
-  "rev": 293,
+  "rev": 294,
   "version": "v3.1.3",
   "minBaseRev": 1,
-  "bundle": "bundle-293.json",
-  "sha256": "13ac4fd41fc06caf98cd8cbecad9adbc5fe50bfdf9b9aa22149f62a442cf9fcb",
-  "sig": "4e0ca804d4170af7525857be67cea680",
-  "notes": "Mejoras de velocidad: portadas instantáneas y mayor estabilidad.",
-  "updatedAt": "2026-12-16T15:58:34.687Z"
+  "bundle": "bundle-294.json",
+  "sha256": "24998e07fac1d244150f1d64c4a5590c3fbfadd41a672a7d906831f9e8c6c38a",
+  "sig": "e72e6734de988583104f3a0bed0defd2",
+  "notes": "Limpieza interna de compatibilidad Tizen.",
+  "updatedAt": "2026-12-16T18:19:01.114Z"
 }
