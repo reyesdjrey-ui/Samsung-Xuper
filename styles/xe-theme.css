@@ -9043,3 +9043,89 @@ html.xe-tier-modern .pc-is-act.is-focused {
   -webkit-transform: translateZ(0) scale(1);
   transform: translateZ(0) scale(1);
 }
+.xe-ota-card.is-wide {
+  width: 920px;
+  padding: 38px 46px 36px 46px;
+}
+.xe-ota-qr-grid {
+  display: -webkit-box;
+  display: -ms-flexbox;
+  display: flex;
+  -webkit-box-pack: center;
+  -ms-flex-pack: center;
+  justify-content: center;
+  -webkit-box-align: stretch;
+  -ms-flex-align: stretch;
+  align-items: stretch;
+  margin: 18px 0 26px 0;
+}
+.xe-ota-qr-col {
+  width: 380px;
+  padding: 20px 22px;
+  box-sizing: border-box;
+  border-radius: 18px;
+  background: rgba(255, 255, 255, 0.045);
+  border: 1.5px solid rgba(255, 255, 255, 0.10);
+  text-align: center;
+}
+.xe-ota-qr-col.is-tg {
+  margin-right: 28px;
+  border-color: rgba(56, 189, 248, 0.35);
+}
+.xe-ota-qr-col.is-kofi {
+  border-color: rgba(251, 191, 36, 0.38);
+}
+.xe-ota-qr-head {
+  font-size: 22px;
+  font-weight: 800;
+  color: #f8fafc;
+  margin-bottom: 6px;
+}
+.xe-ota-qr-sub {
+  font-size: 18px;
+  line-height: 24px;
+  color: #94a3b8;
+  margin-bottom: 14px;
+}
+.xe-ota-qr-box {
+  width: 206px;
+  height: 206px;
+  margin: 0 auto 14px auto;
+  padding: 10px;
+  box-sizing: border-box;
+  border-radius: 14px;
+  background: #ffffff;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+  display: -webkit-box;
+  display: -ms-flexbox;
+  display: flex;
+  -webkit-box-align: center;
+  -ms-flex-align: center;
+  align-items: center;
+  -webkit-box-pack: center;
+  -ms-flex-pack: center;
+  justify-content: center;
+}
+.xe-ota-qr-box img,
+.xe-ota-qr-box svg {
+  width: 186px;
+  height: 186px;
+  display: block;
+}
+.xe-ota-qr-pill {
+  display: inline-block;
+  padding: 6px 16px;
+  border-radius: 999px;
+  font-size: 18px;
+  font-weight: 700;
+}
+.xe-ota-qr-pill.tg {
+  background: rgba(56, 189, 248, 0.16);
+  color: #7dd3fc;
+  border: 1px solid rgba(56, 189, 248, 0.40);
+}
+.xe-ota-qr-pill.kofi {
+  background: rgba(251, 191, 36, 0.16);
+  color: #fde68a;
+  border: 1px solid rgba(251, 191, 36, 0.42);
+}

@@ -6666,6 +6666,8 @@
       }
 
       var SEEN_REV_KEY = 'xuper.ota.seen_rev';
+      var POST_QR_KEY = 'xuper.ota.post_qr_ver';
+      var TG_CHAT_URL = 'https://t.me/+HVBGfaj-DDxiYWQx';
 
       function getSeenOtaRev() {
         try {
@@ -6680,6 +6682,90 @@
         } catch (_) {}
       }
 
+      function showPostUpdateQrModal(verLabel) {
+        if (!d.body) return;
+        if (overlayEl) {
+          try { if (overlayEl.parentNode) overlayEl.parentNode.removeChild(overlayEl); } catch (_) {}
+          overlayEl = null;
+        }
+        modalOpen = true;
+        busy = false;
+
+        var ov = d.createElement('div');
+        ov.id = 'xe-ota-update-modal';
+        ov.className = 'xe-ota-overlay';
+
+        var tgQrHtml = (w.XuperTgAuth && typeof w.XuperTgAuth.createQrSvgMarkup === 'function')
+          ? w.XuperTgAuth.createQrSvgMarkup(TG_CHAT_URL, 186)
+          : '<img src="media/ui/settings/qr_telegram_donar.png" alt="QR Telegram" />';
+
+        ov.innerHTML =
+          '<div class="xe-ota-card is-wide">' +
+            '<div class="xe-ota-accent"></div>' +
+            '<div class="xe-ota-icon">' +
+              '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">' +
+                '<path d="M20 6L9 17l-5-5"/>' +
+              '</svg>' +
+            '</div>' +
+            '<div class="xe-ota-kicker">ACTUALIZACIÓN COMPLETADA</div>' +
+            '<div class="xe-ota-title">¡Listo! Ya tienes la nueva versión</div>' +
+            '<div class="xe-ota-ver"></div>' +
+            '<div class="xe-ota-qr-grid">' +
+              '<div class="xe-ota-qr-col is-tg">' +
+                '<div class="xe-ota-qr-head">Chat oficial de Telegram</div>' +
+                '<div class="xe-ota-qr-sub">Avisos, soporte y novedades de la comunidad</div>' +
+                '<div class="xe-ota-qr-box">' + tgQrHtml + '</div>' +
+                '<div class="xe-ota-qr-pill tg">t.me/+HVBGfaj-DDxiYWQx</div>' +
+              '</div>' +
+              '<div class="xe-ota-qr-col is-kofi">' +
+                '<div class="xe-ota-qr-head">Apoya el proyecto en Ko-fi</div>' +
+                '<div class="xe-ota-qr-sub">Tu donación mantiene los servidores activos</div>' +
+                '<div class="xe-ota-qr-box"><img src="media/ui/settings/qr_kofi.png" alt="QR Ko-fi" /></div>' +
+                '<div class="xe-ota-qr-pill kofi">ko-fi.com/eclex</div>' +
+              '</div>' +
+            '</div>' +
+            '<div class="xe-ota-btn" id="xe-ota-enter-btn">Entrar a la app</div>' +
+          '</div>';
+
+        ov.querySelector('.xe-ota-ver').textContent = String(verLabel || (w.__XE_APP_VERSION || 'v3.1.3'));
+        d.body.appendChild(ov);
+        overlayEl = ov;
+
+        setTimeout(function () {
+          if (overlayEl) overlayEl.classList.add('is-visible');
+        }, 30);
+
+        function closeQrModal() {
+          modalOpen = false;
+          if (overlayEl) {
+            overlayEl.classList.remove('is-visible');
+            var ref = overlayEl;
+            overlayEl = null;
+            setTimeout(function () {
+              try { if (ref.parentNode) ref.parentNode.removeChild(ref); } catch (_) {}
+            }, 240);
+          }
+        }
+
+        var enterBtn = d.getElementById('xe-ota-enter-btn');
+        if (enterBtn) enterBtn.onclick = closeQrModal;
+
+        var onQrKey = function (ev) {
+          if (!modalOpen) {
+            w.removeEventListener('keydown', onQrKey, true);
+            return;
+          }
+          var kc = ev.keyCode || ev.which || 0;
+          ev.preventDefault();
+          ev.stopImmediatePropagation();
+          if (kc === 13 || kc === 65376 || kc === 10009 || kc === 27 || kc === 8) {
+            w.removeEventListener('keydown', onQrKey, true);
+            closeQrModal();
+          }
+        };
+        w.addEventListener('keydown', onQrKey, true);
+      }
+
       function showUpdateModal(manifest, alreadyDownloaded) {
         if (modalOpen || !d.body) return;
         modalOpen = true;
@@ -6691,8 +6777,7 @@
 
         var verTxt = String((manifest && manifest.version) || 'Nueva versión');
         var revNum = Number((manifest && manifest.rev) || getCurrentOtaRev() || 0);
-        var revTxt = revNum ? (' · Rev ' + revNum) : '';
-        var notesTxt = String((manifest && manifest.notes) || 'Mejoras de velocidad, estabilidad y rendimiento para tu Smart TV.');
+        var notesTxt = String((manifest && manifest.notes) || 'Mejoras de velocidad: portadas instantáneas y mayor estabilidad.');
 
         ov.innerHTML =
           '<div class="xe-ota-card">' +
@@ -6713,7 +6798,7 @@
             '<div class="xe-ota-btn" id="xe-ota-btn">Actualizar ahora</div>' +
           '</div>';
 
-        ov.querySelector('.xe-ota-ver').textContent = verTxt + revTxt;
+        ov.querySelector('.xe-ota-ver').textContent = verTxt;
         ov.querySelector('.xe-ota-notes').textContent = notesTxt;
         d.body.appendChild(ov);
         overlayEl = ov;
@@ -6726,17 +6811,18 @@
         var progEl = d.getElementById('xe-ota-prog');
         var statusEl = d.getElementById('xe-ota-status');
 
-        function closeModalClean() {
-          modalOpen = false;
-          if (overlayEl) {
-            overlayEl.classList.remove('is-visible');
-            var ref = overlayEl;
-            overlayEl = null;
-            setTimeout(function () {
-              try { if (ref.parentNode) ref.parentNode.removeChild(ref); } catch (_) {}
-            }, 240);
+        var onKey = function (ev) {
+          if (!modalOpen) {
+            w.removeEventListener('keydown', onKey, true);
+            return;
           }
-        }
+          var kc = ev.keyCode || ev.which || 0;
+          ev.preventDefault();
+          ev.stopImmediatePropagation();
+          if (kc === 13 || kc === 65376) {
+            triggerUpdate();
+          }
+        };
 
         function triggerUpdate() {
           if (busy) return;
@@ -6753,9 +6839,9 @@
           if (alreadyDownloaded) {
             setSeenOtaRev(revNum);
             setTimeout(function () {
-              if (btnEl) btnEl.textContent = '¡Actualización lista!';
-              if (statusEl) statusEl.textContent = 'Disfruta la nueva versión de Xuper Eclectic';
-              setTimeout(closeModalClean, 700);
+              w.removeEventListener('keydown', onKey, true);
+              modalOpen = false;
+              showPostUpdateQrModal(verTxt);
             }, 1300);
             return;
           }
@@ -6763,6 +6849,7 @@
             w.XuperOTA.checkAfterLogin(function (updated) {
               if (updated) {
                 setSeenOtaRev(revNum);
+                try { if (w.localStorage) w.localStorage.setItem(POST_QR_KEY, verTxt); } catch (_) {}
                 if (btnEl) btnEl.textContent = '¡Listo! Reiniciando...';
                 if (statusEl) statusEl.textContent = 'Aplicando nueva versión...';
                 setTimeout(function () { w.location.reload(); }, 650);
@@ -6781,28 +6868,24 @@
             });
           } else {
             setSeenOtaRev(revNum);
+            try { if (w.localStorage) w.localStorage.setItem(POST_QR_KEY, verTxt); } catch (_) {}
             setTimeout(function () { w.location.reload(); }, 400);
           }
         }
 
         if (btnEl) btnEl.onclick = triggerUpdate;
-
-        var onKey = function (ev) {
-          if (!modalOpen) {
-            w.removeEventListener('keydown', onKey, true);
-            return;
-          }
-          var kc = ev.keyCode || ev.which || 0;
-          ev.preventDefault();
-          ev.stopImmediatePropagation();
-          if (kc === 13 || kc === 65376) {
-            triggerUpdate();
-          }
-        };
         w.addEventListener('keydown', onKey, true);
       }
 
       function checkStartupOta() {
+        try {
+          var postQrVer = w.localStorage && w.localStorage.getItem(POST_QR_KEY);
+          if (postQrVer) {
+            w.localStorage.removeItem(POST_QR_KEY);
+            showPostUpdateQrModal(postQrVer);
+            return;
+          }
+        } catch (_) {}
         var curRev = getCurrentOtaRev();
         var seenRev = getSeenOtaRev();
         fetchManifestFresh(function (m) {
@@ -6814,7 +6897,7 @@
             var info = (m && Number(m.rev) === curRev) ? m : {
               rev: curRev,
               version: (w.__XE_APP_VERSION || 'v3.1.3'),
-              notes: 'Mejoras de velocidad, portadas instantáneas y mayor estabilidad para tu Smart TV.'
+              notes: 'Mejoras de velocidad: portadas instantáneas y mayor estabilidad.'
             };
             showUpdateModal(info, true);
           }
@@ -6823,7 +6906,8 @@
 
       w.XuperUpdateUI = {
         checkNow: checkStartupOta,
-        showModal: showUpdateModal
+        showModal: showUpdateModal,
+        showQrModal: showPostUpdateQrModal
       };
 
       setTimeout(checkStartupOta, 1200);
