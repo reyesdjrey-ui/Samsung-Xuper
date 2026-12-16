@@ -1,10 +1,10 @@
 {
-  "rev": 286,
+  "rev": 287,
   "version": "v3.1.3",
   "minBaseRev": 1,
-  "bundle": "bundle-286.json",
-  "sha256": "9568bfa5d3499eba5d2291672e8c11e08ecbc858ec8054fb202c7be680efeba3",
-  "sig": "051b6453c3b28a940e7b489bad3f2e81",
-  "notes": "Nueva pantalla elegante de actualizacion al iniciar la app (solo boton Actualizar ahora)",
-  "updatedAt": "2026-12-16T14:34:14.834Z"
+  "bundle": "bundle-287.json",
+  "sha256": "d93b04d9acd11a13b9ff9cd924075b52ec3d29179ab1aeff05abf475efab90a1",
+  "sig": "d453e31234fa69265f4795a31d63812d",
+  "notes": "Mejoras de velocidad: portadas instantáneas y nueva pantalla de actualización para tu Smart TV.",
+  "updatedAt": "2026-12-16T14:39:59.391Z"
 }
