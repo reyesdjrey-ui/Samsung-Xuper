@@ -1,10 +1,10 @@
 {
-  "rev": 292,
+  "rev": 293,
   "version": "v3.1.3",
   "minBaseRev": 1,
-  "bundle": "bundle-292.json",
-  "sha256": "51950890673c3a7aa7abd5f877fcb9b9b939e7d9ff67af866dd8ae2d2df39af3",
-  "sig": "8e97763d6c9b0c873f641c42af066db4",
+  "bundle": "bundle-293.json",
+  "sha256": "13ac4fd41fc06caf98cd8cbecad9adbc5fe50bfdf9b9aa22149f62a442cf9fcb",
+  "sig": "4e0ca804d4170af7525857be67cea680",
   "notes": "Mejoras de velocidad: portadas instantáneas y mayor estabilidad.",
-  "updatedAt": "2026-12-16T15:47:21.903Z"
+  "updatedAt": "2026-12-16T15:58:34.687Z"
 }

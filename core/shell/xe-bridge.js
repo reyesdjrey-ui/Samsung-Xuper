@@ -6849,17 +6849,27 @@
           if (alreadyDownloaded) {
             setSeenOtaRev(revNum);
             setTimeout(function () {
-              w.removeEventListener('keydown', onKey, true);
-              modalOpen = false;
-              showPostUpdateQrModal(verTxt);
-            }, 1300);
+              if (btnEl) btnEl.textContent = '¡Actualización lista!';
+              if (statusEl) statusEl.textContent = 'Disfruta la nueva versión de Xuper Eclectic';
+              setTimeout(function () {
+                w.removeEventListener('keydown', onKey, true);
+                modalOpen = false;
+                if (overlayEl) {
+                  overlayEl.classList.remove('is-visible');
+                  var ref = overlayEl;
+                  overlayEl = null;
+                  setTimeout(function () {
+                    try { if (ref.parentNode) ref.parentNode.removeChild(ref); } catch (_) {}
+                  }, 240);
+                }
+              }, 700);
+            }, 1100);
             return;
           }
           if (w.XuperOTA && typeof w.XuperOTA.checkAfterLogin === 'function') {
             w.XuperOTA.checkAfterLogin(function (updated) {
               if (updated) {
                 setSeenOtaRev(revNum);
-                try { if (w.localStorage) w.localStorage.setItem(POST_QR_KEY, verTxt); } catch (_) {}
                 if (btnEl) btnEl.textContent = '¡Listo! Reiniciando...';
                 if (statusEl) statusEl.textContent = 'Aplicando nueva versión...';
                 setTimeout(function () { w.location.reload(); }, 650);
@@ -6878,7 +6888,6 @@
             });
           } else {
             setSeenOtaRev(revNum);
-            try { if (w.localStorage) w.localStorage.setItem(POST_QR_KEY, verTxt); } catch (_) {}
             setTimeout(function () { w.location.reload(); }, 400);
           }
         }
