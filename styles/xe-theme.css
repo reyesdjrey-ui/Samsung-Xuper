@@ -9080,7 +9080,27 @@ html.xe-tier-modern .pc-is-act.is-focused {
   font-weight: 800;
   color: #f8fafc;
   margin-bottom: 6px;
+  display: -webkit-box;
+  display: -ms-flexbox;
+  display: flex;
+  -webkit-box-align: center;
+  -ms-flex-align: center;
+  align-items: center;
+  -webkit-box-pack: center;
+  -ms-flex-pack: center;
+  justify-content: center;
 }
+.xe-ota-qr-ico {
+  width: 24px;
+  height: 24px;
+  margin-right: 9px;
+  display: inline-block;
+  vertical-align: middle;
+  -ms-flex-negative: 0;
+  flex-shrink: 0;
+}
+.xe-ota-qr-ico.is-tg { color: #38bdf8; }
+.xe-ota-qr-ico.is-heart { color: #fb7185; }
 .xe-ota-qr-sub {
   font-size: 18px;
   line-height: 24px;
