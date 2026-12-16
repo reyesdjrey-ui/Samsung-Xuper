@@ -1,10 +1,10 @@
 {
-  "rev": 138,
-  "version": "v3.2.2",
+  "rev": 139,
+  "version": "v3.2.3",
   "minBaseRev": 1,
-  "bundle": "bundle-138.json",
-  "sha256": "8e1e100a802f6cb91f0f5e2109fa2eadcacb777d5d4eec53fe7460467b4be5b5",
-  "sig": "9ac344229b8a88ec53bf43fcd66f3b49",
-  "notes": "v3.2.2: Shaka Player para VOD y TV en vivo + acelerador Rust WASM AES-128 + version actualizada en Configuracion",
-  "updatedAt": "2026-12-15T16:15:27.576Z"
+  "bundle": "bundle-139.json",
+  "sha256": "88262c0fec219b61eb6ea1c6e5db1b6d35953accf3708ccd0f2023ff53a9a4a0",
+  "sig": "910967d9bb78838c584d0738cac819a6",
+  "notes": "Mejoras de velocidad: portadas instantáneas y mayor estabilidad.",
+  "updatedAt": "2026-12-16T15:58:39.598Z"
 }
