@@ -6667,7 +6667,7 @@
 
       var SEEN_REV_KEY = 'xuper.ota.seen_rev';
       var POST_QR_KEY = 'xuper.ota.post_qr_ver';
-      var TG_CHAT_URL = 'https://t.me/+HVBGfaj-DDxiYWQx';
+      var TG_CHAT_URL = 'https://t.me/+dk41Z35swOBjNTA5';
 
       function getSeenOtaRev() {
         try {
@@ -6715,7 +6715,7 @@
                 '<div class="xe-ota-qr-head">Chat oficial de Telegram</div>' +
                 '<div class="xe-ota-qr-sub">Avisos, soporte y novedades de la comunidad</div>' +
                 '<div class="xe-ota-qr-box">' + tgQrHtml + '</div>' +
-                '<div class="xe-ota-qr-pill tg">t.me/+HVBGfaj-DDxiYWQx</div>' +
+                '<div class="xe-ota-qr-pill tg">t.me/+dk41Z35swOBjNTA5</div>' +
               '</div>' +
               '<div class="xe-ota-qr-col is-kofi">' +
                 '<div class="xe-ota-qr-head">Apoya el proyecto en Ko-fi</div>' +
