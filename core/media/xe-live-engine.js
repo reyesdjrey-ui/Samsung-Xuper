@@ -143,6 +143,7 @@
     if(!s||!s.session||typeof s.session.rotateHost!=='function')return false;
     var maxRot=Math.max(2,((s.session.hostCount)||1)*2);
     if((s._rotCount||0)>=maxRot)return false;
+    if(typeof s.session.penalizeCurrentHost==='function')try{s.session.penalizeCurrentHost();}catch(_){}
     if(!s.session.rotateHost())return false;
     s._rotCount=(s._rotCount||0)+1;
     resetSegmentState(s);
@@ -1451,11 +1452,13 @@
       s.shakaPlayer=player;
       player.attach(s.video).then(function(){
         if(playing!==s||s.stopped)return fail(Error('Sintonización cancelada.'));
+        var _lcfg=w.XuperEngineConfig||{};
+        var _lT4=!!(_lcfg&&_lcfg.tizenVersion>0&&_lcfg.tizenVersion<=4.0);
         player.configure({
           streaming:{
-            bufferingGoal:12,
+            bufferingGoal:_lT4?10:12,
             rebufferingGoal:2,
-            bufferBehind:12,
+            bufferBehind:_lT4?8:12,
             lowLatencyMode:false,
             ignoreTextStreamFailures:true,
             stallEnabled:true,
