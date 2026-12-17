@@ -1,10 +1,10 @@
 {
-  "rev": 139,
-  "version": "v3.2.3",
+  "rev": 140,
+  "version": "v3.2.4",
   "minBaseRev": 1,
-  "bundle": "bundle-139.json",
-  "sha256": "88262c0fec219b61eb6ea1c6e5db1b6d35953accf3708ccd0f2023ff53a9a4a0",
-  "sig": "910967d9bb78838c584d0738cac819a6",
-  "notes": "Mejoras de velocidad: portadas instantáneas y mayor estabilidad.",
-  "updatedAt": "2026-12-16T15:58:39.598Z"
+  "bundle": "bundle-140.json",
+  "sha256": "8915ad24d49117dd71041c771fa908842cef213958b2dbbacae86b8f9409729c",
+  "sig": "10a0e10313ad9a43143c177bfed9f5b6",
+  "notes": "Mayor estabilidad en películas y canales: cambio automático al servidor más rápido ante saturación nocturna y mejor uso de memoria en televisores antiguos.",
+  "updatedAt": "2026-12-17T03:42:34.059Z"
 }

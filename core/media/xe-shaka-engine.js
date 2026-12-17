@@ -95,13 +95,18 @@
       return Promise.reject(new Error('URL multimedia no válida'));
     }
 
+    var cfg = w.XuperEngineConfig || {};
+    var isT4 = !!(cfg && cfg.tizenVersion > 0 && cfg.tizenVersion <= 4.0);
+    var hasBackupHost = !!(s.session && typeof s.session.hasNextHost === 'function' && s.session.hasNextHost());
+    var segTimeoutMs = (attempt === 0 && hasBackupHost) ? (isT4 ? 7000 : 8000) : (isT4 ? 14000 : 15000);
+
     var ctrl = (typeof w.AbortController === 'function') ? new w.AbortController() : null;
     if (abortState && ctrl) abortState.ctrl = ctrl;
     var timedOut = false;
     var timer = setTimeout(function () {
       timedOut = true;
       if (ctrl) try { ctrl.abort(); } catch (_) {}
-    }, 22000);
+    }, segTimeoutMs);
 
     var fetchOpts = {
       method: 'GET',
@@ -122,6 +127,7 @@
       }
       if ((r.status === 404 || r.status >= 500) && attempt < Math.max(3, (s.session && s.session.hostCount ? s.session.hostCount + 1 : 3))) {
         if (s.session && typeof s.session.rotateHost === 'function' && s.session.hasNextHost && s.session.hasNextHost() && attempt < (s.session.hostCount || 1)) {
+          if (typeof s.session.penalizeCurrentHost === 'function') try { s.session.penalizeCurrentHost(); } catch (_) {}
           s.session.rotateHost();
           return fetchSegmentBytes(s, segIdx, attempt + 1, abortState);
         }
@@ -148,9 +154,10 @@
       if (s.ended || active !== s || (abortState && abortState.aborted)) throw err;
       if (attempt < 3) {
         if (s.session && typeof s.session.rotateHost === 'function' && s.session.hasNextHost && s.session.hasNextHost()) {
+          if (typeof s.session.penalizeCurrentHost === 'function') try { s.session.penalizeCurrentHost(); } catch (_) {}
           try { s.session.rotateHost(); } catch (_) {}
         }
-        return new Promise(function (res) { setTimeout(res, 500 * (attempt + 1)); }).then(function () {
+        return new Promise(function (res) { setTimeout(res, timedOut ? 150 : 500 * (attempt + 1)); }).then(function () {
           return fetchSegmentBytes(s, segIdx, attempt + 1, abortState);
         });
       }
@@ -419,22 +426,24 @@
 
       player.attach(video).then(function () {
         if (s.ended || active !== s || mySeq !== startSeq) return;
+        var _ecfg = w.XuperEngineConfig || {};
+        var _isT4 = !!(_ecfg && _ecfg.tizenVersion > 0 && _ecfg.tizenVersion <= 4.0);
         player.configure({
           preferredAudioLanguage: (info && info.audioLanguage) || 'es',
           streaming: {
-            bufferingGoal: 20,
+            bufferingGoal: _isT4 ? 14 : 20,
             rebufferingGoal: 2,
-            bufferBehind: 15,
+            bufferBehind: _isT4 ? 10 : 12,
             ignoreTextStreamFailures: true,
             stallEnabled: true,
             stallThreshold: 1,
             stallSkip: 0.25,
             retryParameters: {
               maxAttempts: 4,
-              baseDelay: 600,
+              baseDelay: 500,
               backoffFactor: 2,
               fuzzFactor: 0.3,
-              timeout: 25000
+              timeout: _isT4 ? 16000 : 18000
             }
           }
         });
