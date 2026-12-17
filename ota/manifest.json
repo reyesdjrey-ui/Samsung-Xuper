@@ -1,10 +1,10 @@
 {
-  "rev": 295,
+  "rev": 296,
   "version": "v3.1.3",
   "minBaseRev": 1,
-  "bundle": "bundle-295.json",
-  "sha256": "ca3987aea99bdf0bb920d063b4d9d5a994021da893c04f6e31e4014004c69c96",
-  "sig": "0bf2cbf134fecc67f56dd5c50f2305a1",
-  "notes": "exp: Google CDN primero en VOD + castigo 25m/15m estilo EXU + salto rapido 7-8s + buffer T4/T5+ adaptativo",
-  "updatedAt": "2026-12-17T01:52:05.142Z"
+  "bundle": "bundle-296.json",
+  "sha256": "d7de0780e7a88a4fc897f6ab71841cf670fc957d1b9f3ea62ff975d1a0db520f",
+  "sig": "4cccdbc7ee31a07387abd954fcb8d6f7",
+  "notes": "exp: canales en vivo con motor Hls.js estable y recuperacion automatica (Shaka solo en VOD)",
+  "updatedAt": "2026-12-17T23:54:30.670Z"
 }

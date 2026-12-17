@@ -1458,7 +1458,7 @@
           streaming:{
             bufferingGoal:_lT4?10:12,
             rebufferingGoal:2,
-            bufferBehind:_lT4?8:12,
+            bufferBehind:_lT4?10:12,
             lowLatencyMode:false,
             ignoreTextStreamFailures:true,
             stallEnabled:true,
@@ -1567,14 +1567,6 @@
             console.log('[LiveTV] Using Hls.js engine (h264Start)');
             note(s,'Iniciando reproducción…');return h264Start(s);
           };
-          if(result&&result.video&&(/^hvc1\./.test(result.video.codec)||/^avc1\./.test(result.video.codec))&&ensureShakaLiveScheme()){
-            console.log('[LiveTV] Using Shaka Player engine:', result.video.codec);
-            note(s,'Iniciando reproducción…');
-            return shakaLiveStart(s,result).catch(function(shErr){
-              console.warn('[LiveTV] Shaka Live falló, usando motor respaldo:', shErr&&shErr.message||shErr);
-              return runLegacyLiveEngine();
-            });
-          }
           return runLegacyLiveEngine();
         });
       });

@@ -433,7 +433,7 @@
           streaming: {
             bufferingGoal: _isT4 ? 14 : 20,
             rebufferingGoal: 2,
-            bufferBehind: _isT4 ? 8 : 12,
+            bufferBehind: _isT4 ? 10 : 12,
             ignoreTextStreamFailures: true,
             stallEnabled: true,
             stallThreshold: 1,
