@@ -1519,17 +1519,80 @@
       });
     });
   }
+  function buildIcdnLiveSession(edge,item,fallbackSession){
+    var list=(item&&item.liveAddressList)||[];
+    var addr=null;
+    for(var i=0;i<list.length;i++){if(list[i]&&String(list[i].cdnType)==='1'&&list[i].license){addr=list[i];break;}}
+    if(!addr)addr=list[0]||null;
+    var lic=(addr&&addr.license)||(fallbackSession&&fallbackSession.license)||'';
+    var playCode=(addr&&addr.playCode)||(fallbackSession&&fallbackSession.playCode)||'';
+    var mcMatch=/media_code=([^&]+)/.exec(lic);
+    var mediaCode=(mcMatch&&mcMatch[1])||playCode;
+    var origin=String(edge.origin||'').replace(/\/+$/,'');
+    var cleanHost=origin.replace(/^https?:\/\//i,'');
+    var signFn=w.signO3||(w.XuperDigest&&w.XuperDigest.signO3);
+    function mkHeaders(){
+      var ts=String(Date.now());
+      var auth=edge.authBase+'&sign2_method=sign_o3&instance=0&start_moment='+ts+'&sign2='+(signFn?signFn(edge.token,ts,'0'):'');
+      return {
+        'Content-Auth':auth,
+        'Content-License':lic,
+        'User-Agent':'Ranger/4.13.9-e84208b9'
+      };
+    }
+    return {
+      kind:'live',
+      playCode:playCode,
+      mediaCode:mediaCode,
+      license:lic,
+      host:cleanHost,
+      hosts:[cleanHost],
+      hostCount:1,
+      token:edge.token,
+      expired:Number(edge.expired)||0,
+      manifestUrl:origin+'/live/'+mediaCode+'.m3u8',
+      hasNextHost:function(){return false;},
+      rotateHost:function(){return false;},
+      headers:mkHeaders,
+      manifestRequest:function(){return {url:this.manifestUrl,headers:mkHeaders()};},
+      segmentRequest:function(u){return {url:u,headers:mkHeaders()};}
+    };
+  }
+  function tryIcdnRescue(s,opt){
+    if(!s||s._icdnTried||!s.slb||!w.XuperRelay||typeof w.XuperRelay.resolveIcdnLive!=='function')return Promise.resolve(false);
+    s._icdnTried=true;
+    note(s,'Activando servidor principal de rescate…');
+    var dev=(w.XuperCactus&&w.XuperCactus.client&&w.XuperCactus.client.device)||null;
+    return w.XuperRelay.resolveIcdnLive(s.slb,dev,false).then(function(edge){
+      if(!edge||!edge.origin||!edge.token||playing!==s||s.stopped)return false;
+      console.warn('[LiveTV] Rescate ICDN #1 activado ->',edge.origin);
+      s.session=buildIcdnLiveSession(edge,s.rawItem,s.session);
+      resetSegmentState(s);
+      s._rotCount=0;
+      return true;
+    }).catch(function(){return false;});
+  }
   function start(s,opt){
     stop();keepScreenOn();playing=s;s.abort=new AbortController();s.map={};s.stopped=false;
     s.suppressStreamError=!!(opt&&opt.hasNextVariant);
     s.segCache=Object.create(null);s.segOrder=[];s.segFail=Object.create(null);s.uriToSeq=Object.create(null);s.nextSeq=1000;
-    s.lastM3uSeq=null;s.originJumpCount=0;s.consecSegFail=0;s.consecManFail=0;s._rotCount=0;
+    s.lastM3uSeq=null;s.originJumpCount=0;s.consecSegFail=0;s.consecManFail=0;s._rotCount=0;s._icdnTried=false;
     s.title=(opt&&opt.title)||s.title||'TV en vivo';
     s._lastCt=null;s._stallTicks=0;s._starveTicks=0;
     render(s,s.title);
     note(s,'Conectando con el canal real…');
-    return refreshWithSelfHeal(s).then(function(info){
-      return fetchFirstSegment(s,info,false).then(function(picked){
+    function bootPipeline(){
+      return refreshWithSelfHeal(s).then(function(info){
+        return fetchFirstSegment(s,info,false);
+      });
+    }
+    return bootPipeline().catch(function(firstErr){
+      if(playing!==s||s.stopped||(firstErr&&firstErr.name==='AbortError'))throw firstErr;
+      return tryIcdnRescue(s,opt).then(function(ok){
+        if(!ok)throw firstErr;
+        return bootPipeline();
+      });
+    }).then(function(picked){
         if(playing!==s)throw Error('Sintonización cancelada.');
         var bytes=picked.bytes,chunks=picked.chunks,startIdx=picked.startIdx,first=picked.first;
         var result=null,finalBytes=bytes,finalSeq=first.seq;
@@ -1581,7 +1644,6 @@
           };
           return runLegacyLiveEngine();
         });
-      });
     }).catch(function(err){
       if(s.stopped||playing!==s||(err&&err.name==='AbortError'))return;
       var message=errorMessage(err);
@@ -1603,7 +1665,7 @@
       return c.stream.getSlbInfo({forceRefresh:!!forceFreshSlb}).then(function(slb){
         var session=c.stream.createCflSession('live',item,slb);
         if(!session||!session.manifestRequest||!session.segmentRequest)throw Error('El proveedor no concedió una sesión multimedia utilizable.');
-        return {session:session,map:{},title:item.name||item.title||'TV en vivo',channelCode:item.channelCode||'',rawItem:item};
+        return {session:session,slb:slb,map:{},title:item.name||item.title||'TV en vivo',channelCode:item.channelCode||'',rawItem:item};
       });
     });
   }

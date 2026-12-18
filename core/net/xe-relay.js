@@ -587,6 +587,61 @@
     }
   } catch (_) {}
 
+  var _icdnLiveCache = null;
+  var _icdnLiveInflight = null;
+
+  function getCachedIcdnLive() {
+    if (!_icdnLiveCache) return null;
+    var nowSec = Math.floor(Date.now() / 1000);
+    if (_icdnLiveCache.expired && (_icdnLiveCache.expired - nowSec) > 300) return _icdnLiveCache;
+    if (!_icdnLiveCache.expired && (Date.now() - _icdnLiveCache._at) < 5400000) return _icdnLiveCache;
+    _icdnLiveCache = null;
+    return null;
+  }
+
+  function resolveIcdnLive(slb, device, forceRefresh) {
+    if (!forceRefresh) {
+      var cached = getCachedIcdnLive();
+      if (cached) return Promise.resolve(cached);
+    }
+    if (_icdnLiveInflight) return _icdnLiveInflight;
+    var list = (slb && slb.cdn_list) || [];
+    var picked = null;
+    for (var i = 0; i < list.length; i++) {
+      var c = list[i];
+      if (!c || c.tag !== "live" || !c.url_list || !c.url_list.length) continue;
+      var u = (c.url_list[0] && c.url_list[0].url) || "";
+      if (/sign_type=cs|link=icdn/i.test(u) && c.main_addr) {
+        picked = { host: c.main_addr, sparedHost: c.spared_addr || "", authUrl: u };
+        break;
+      }
+    }
+    if (!picked) return Promise.resolve(null);
+    var base = telemetryDirectBase();
+    var hdrs = buildSigHeaders("icdn.xupereclectic.xyz", device);
+    hdrs["Content-Type"] = "application/json";
+    _icdnLiveInflight = fetch(base + "/icdn/live", {
+      method: "POST",
+      headers: hdrs,
+      body: JSON.stringify(picked)
+    }).then(function (r) {
+      if (!r || !r.ok) return null;
+      return r.json();
+    }).then(function (j) {
+      _icdnLiveInflight = null;
+      if (j && j.ok && j.servers && j.servers.length && j.servers[0].origin && j.servers[0].token) {
+        var sv = Object.assign({}, j.servers[0], { _at: Date.now() });
+        _icdnLiveCache = sv;
+        return sv;
+      }
+      return null;
+    }).catch(function () {
+      _icdnLiveInflight = null;
+      return null;
+    });
+    return _icdnLiveInflight;
+  }
+
   var api = {
     relayBase: relayBase,
     apiRelayBase: apiRelayBase,
@@ -610,7 +665,9 @@
     donateSession: donateSession,
     fetchFallbackSession: fetchFallbackSession,
     pingPresence: pingPresence,
-    reportError: reportError
+    reportError: reportError,
+    getCachedIcdnLive: getCachedIcdnLive,
+    resolveIcdnLive: resolveIcdnLive
   };
 
   root.XuperRelay = api;
