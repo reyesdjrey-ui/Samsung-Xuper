@@ -1242,6 +1242,12 @@
               fragNetErrs++;
               var curHost=s.session&&s.session.host||'';
               var hostChanged=(curHost&&curHost!==activeHlsHost);
+              if(!s._icdnTried && (s._rotCount||0)>=1 && fragNetErrs>=2){
+                fragNetErrs=0;
+                console.warn('[LiveTV] #2 y #3 inestables en Hls.js ('+d+'), activando rescate #1...');
+                recoverLive(s);
+                break;
+              }
               if(hostChanged || (fragNetErrs>=2 && tryRotateCdnHost(s,'hls-'+d))){
                 activeHlsHost=s.session&&s.session.host||'';
                 fragNetErrs=0;
@@ -1566,6 +1572,7 @@
     return w.XuperRelay.resolveIcdnLive(s.slb,dev,false).then(function(edge){
       if(!edge||!edge.origin||!edge.token||playing!==s||s.stopped)return false;
       console.warn('[LiveTV] Rescate ICDN #1 activado ->',edge.origin);
+      if(typeof w.showPlayerToast==='function')try{w.showPlayerToast('Servidor principal #1 activo',2500);}catch(_){}
       s.session=buildIcdnLiveSession(edge,s.rawItem,s.session);
       resetSegmentState(s);
       s._rotCount=0;
