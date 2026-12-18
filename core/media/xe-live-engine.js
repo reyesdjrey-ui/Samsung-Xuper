@@ -143,7 +143,6 @@
     if(!s||!s.session||typeof s.session.rotateHost!=='function')return false;
     var maxRot=Math.max(2,((s.session.hostCount)||1)*2);
     if((s._rotCount||0)>=maxRot)return false;
-    if(typeof s.session.penalizeCurrentHost==='function')try{s.session.penalizeCurrentHost();}catch(_){}
     if(!s.session.rotateHost())return false;
     s._rotCount=(s._rotCount||0)+1;
     resetSegmentState(s);
@@ -500,7 +499,16 @@
     if(s.key)d.removeEventListener('keydown',s.key,true);
     if(s.hls)try{s.hls.destroy();}catch(_){ }
     if(s.shakaPlayer)try{s.shakaPlayer.destroy();s.shakaPlayer=null;}catch(_){ }
-    if(s.video){try{s.video.pause();s.video.removeAttribute('src');}catch(_){ }}
+    if(s.video){
+      try{s.video.pause();}catch(_){}
+      try{if(s.video.getAttribute('src')||s.video.src){s.video.removeAttribute('src');s.video.load();}}catch(_){}
+    }
+    try{
+      if(w.__xeSharedAudioCtx&&w.__xeSharedAudioCtx.state==='running'&&typeof w.__xeSharedAudioCtx.suspend==='function'){
+        var _spLive=w.__xeSharedAudioCtx.suspend();
+        if(_spLive&&_spLive.catch)_spLive.catch(function(){});
+      }
+    }catch(_){}
     if(s.url)try{URL.revokeObjectURL(s.url);}catch(_){ }
     if(s.segCache){s.segCache=null;s.segOrder=null;}
     if(s.uriToSeq){s.uriToSeq=null;}
@@ -1540,32 +1548,36 @@
           s._firstSeg = { bytes: finalBytes, seq: finalSeq, parsed: result };
           var runLegacyLiveEngine = function(){
             if(playing!==s||s.stopped)return Promise.reject(Error('Sintonización cancelada.'));
-            if(result&&result.video&&/^hvc1\./.test(result.video.codec)){
-              var hevcMime='video/mp4; codecs="'+result.video.codec+'"';
-              if(!MS||!MS.isTypeSupported(hevcMime)){
-                var avProm=tryHardwareAvFallback(s,opt,result.video.codec);
-                if(avProm)return avProm;
+            var waitAv=(av&&typeof av.waitAudioFree==='function')?av.waitAudioFree(600):Promise.resolve();
+            return waitAv.then(function(){
+              if(playing!==s||s.stopped)return Promise.reject(Error('Sintonización cancelada.'));
+              if(result&&result.video&&/^hvc1\./.test(result.video.codec)){
+                var hevcMime='video/mp4; codecs="'+result.video.codec+'"';
+                if(!MS||!MS.isTypeSupported(hevcMime)){
+                  var avProm=tryHardwareAvFallback(s,opt,result.video.codec);
+                  if(avProm)return avProm;
+                }
+                console.log('[LiveTV] MSE Direct HEVC codec:', result.video.codec, 'vSamples:', result.video.samples.length, 'aTracks:', result.audio?result.audio.length:0);
+                note(s,'Canal HEVC: preparando MSE directo…');
+                return liveMSEStart(s,finalBytes,finalSeq,result,false);
               }
-              console.log('[LiveTV] MSE Direct HEVC codec:', result.video.codec, 'vSamples:', result.video.samples.length, 'aTracks:', result.audio?result.audio.length:0);
-              note(s,'Canal HEVC: preparando MSE directo…');
-              return liveMSEStart(s,finalBytes,finalSeq,result,false);
-            }
-            if(!result||!result.video||!(/^hvc1\./.test(result.video.codec)||/^avc1\./.test(result.video.codec))){
-              var unsupportedAv=tryHardwareAvFallback(s,opt,(result&&result.video&&result.video.codec)||'no-h264');
-              if(unsupportedAv)return unsupportedAv;
-            }
-            var cfg = w.XuperEngineConfig || {};
-            if((w.__xeLivePreferMuxed || cfg.isEmulator) && result && result.video && result.audio && result.audio.length && MS){
-              var muxMime = 'video/mp4; codecs="' + result.video.codec + ',' + result.audio[0].codec + '"';
-              if(MS.isTypeSupported(muxMime)){
-                console.log('[LiveTV] Using single muxed SourceBuffer:', muxMime);
-                s.singleMuxedTried = true;
-                note(s,'Iniciando reproducción…');
-                return liveMSEStart(s,finalBytes,finalSeq,result,true);
+              if(!result||!result.video||!(/^hvc1\./.test(result.video.codec)||/^avc1\./.test(result.video.codec))){
+                var unsupportedAv=tryHardwareAvFallback(s,opt,(result&&result.video&&result.video.codec)||'no-h264');
+                if(unsupportedAv)return unsupportedAv;
               }
-            }
-            console.log('[LiveTV] Using Hls.js engine (h264Start)');
-            note(s,'Iniciando reproducción…');return h264Start(s);
+              var cfg = w.XuperEngineConfig || {};
+              if((w.__xeLivePreferMuxed || cfg.isEmulator) && result && result.video && result.audio && result.audio.length && MS){
+                var muxMime = 'video/mp4; codecs="' + result.video.codec + ',' + result.audio[0].codec + '"';
+                if(MS.isTypeSupported(muxMime)){
+                  console.log('[LiveTV] Using single muxed SourceBuffer:', muxMime);
+                  s.singleMuxedTried = true;
+                  note(s,'Iniciando reproducción…');
+                  return liveMSEStart(s,finalBytes,finalSeq,result,true);
+                }
+              }
+              console.log('[LiveTV] Using Hls.js engine (h264Start)');
+              note(s,'Iniciando reproducción…');return h264Start(s);
+            });
           };
           return runLegacyLiveEngine();
         });

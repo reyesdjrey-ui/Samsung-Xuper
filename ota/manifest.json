@@ -1,10 +1,10 @@
 {
-  "rev": 141,
-  "version": "v3.2.5",
+  "rev": 142,
+  "version": "v3.2.6",
   "minBaseRev": 1,
-  "bundle": "bundle-141.json",
-  "sha256": "4d628b628b2798e0deef627581f67f092c86ccd0205175e5f2873f2dfbd00576",
-  "sig": "9c4da4d4de941c392da162c352484d20",
-  "notes": "Corrección de congelamiento en canales de TV; series y películas MP4 ahora cuentan con doble servidor automático para evitar cortes en horas pico.",
-  "updatedAt": "2026-12-18T02:57:19.754Z"
+  "bundle": "bundle-142.json",
+  "sha256": "910a5c0359f070117acaafdfbb26fe26a80437894453011d088ceec5419ec379",
+  "sig": "c9f2117f7cc83216d12f192732b99bbf",
+  "notes": "Corrección de audio mudo al cambiar entre canales de TV y películas o series, y mejor estabilidad al sintonizar canales en vivo.",
+  "updatedAt": "2026-12-18T17:48:29.664Z"
 }

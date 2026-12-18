@@ -667,6 +667,7 @@
       return fetchSliceBytes(nextUri,65536,headersObj,2000).then(function(b){return {mpeg2:scanTsMpeg2Only(b),preferHls:false};});
     }).catch(function(){return {mpeg2:false,preferHls:false};});
   }
+  var lastCloseAt=0;
   function stop(keepLiveTicket){
     if(!keepLiveTicket)window.__xuperLiveResolveTicket=(window.__xuperLiveResolveTicket||0)+1;
     var wasLive=isLive;
@@ -684,6 +685,7 @@
         if(preparingSession!==0)preparingSession=0;
         try{var s=state();if(s==='PLAYING'||s==='PAUSED'||s==='READY'){av.stop();closedActive=true;}}catch(e){}
         try{if(state()!=='NONE'){av.close();closedActive=true;}}catch(e){}
+        if(closedActive)lastCloseAt=Date.now();
       }
     }
     active=false;playing=false;busy=false;isBuffering=false;initialSeekMs=0;seekAfterBuffer=null;seekTicket++;seekLockUntil=0;seekLockTarget=0;seekTarget=0;seekFromMs=0;lastPosition=0;isLive=false;mode='';duration=0;menu=null;
@@ -1229,6 +1231,33 @@
       return false;
     }
   }
+  function waitAudioFree(maxWaitMs){
+    var limit=Number(maxWaitMs)||600;
+    var minGap=220;
+    if(!av||(preparingSession===0&&state()==='NONE'&&(Date.now()-lastCloseAt)>=minGap)){
+      return Promise.resolve();
+    }
+    var startedAt=Date.now();
+    return new Promise(function(resolve){
+      function check(){
+        if(!av||active)return resolve();
+        if(preparingSession===0){
+          try{
+            var st=state();
+            if(st!=='NONE'){
+              if(st==='PLAYING'||st==='PAUSED'||st==='READY')try{av.stop();}catch(_){}
+              try{av.close();}catch(_){}
+              lastCloseAt=Date.now();
+            }
+          }catch(_){}
+          if((Date.now()-lastCloseAt)>=minGap)return resolve();
+        }
+        if((Date.now()-startedAt)>=limit)return resolve();
+        setTimeout(check,40);
+      }
+      check();
+    });
+  }
   // Registrar en fase de carga (antes de app.js) para no romper los botones del reproductor
   // ni el zapping existente cuando el panel de controles esta oculto.
   window.addEventListener('keydown',keydown,true);
@@ -1237,6 +1266,8 @@
     available:available,
     start:start,
     stop:stop,
+    waitAudioFree:waitAudioFree,
+    isPreparing:function(){return preparingSession!==0;},
     pause:toggle,
     toggle:toggle,
     isPaused:function(){return state()==='PAUSED';},
