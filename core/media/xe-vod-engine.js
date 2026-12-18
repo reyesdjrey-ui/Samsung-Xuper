@@ -224,7 +224,24 @@
         var isHevcTrack = /265|hevc|hvc1/.test(encFmt);
         function buildDirectAvPlayReq(slb, mediaCode, lic, ext) {
           var list = (slb && slb.cdn_list) || [];
-          var picked = null;
+          var seen = Object.create(null);
+          var cands = [];
+          function addCand(rawHost, authStr) {
+            var cleanHost = String(rawHost || '').replace(/^https?:\/\//i, '').replace(/\/+$/, '');
+            if (!cleanHost || seen[cleanHost]) return;
+            seen[cleanHost] = true;
+            cands.push({
+              host: cleanHost,
+              url: 'http://' + cleanHost + '/vod/' + mediaCode + '_media.' + ext,
+              headers: {
+                'Content-Auth': authStr,
+                'Content-License': lic,
+                'User-Agent': 'Ranger/4.9.4-17294ac0',
+                'App': 'com.android.msandroid',
+                'App-Version': '49920'
+              }
+            });
+          }
           for (var ci = 0; ci < list.length; ci++) {
             var x = list[ci];
             if (!x || x.tag !== 'vod' || !x.url_list || !x.url_list.length) continue;
@@ -233,23 +250,31 @@
               if (x.url_list[ui] && x.url_list[ui].tag === 'free' && x.url_list[ui].url) { freeU = x.url_list[ui].url; break; }
             }
             if (!freeU) freeU = x.url_list[0] && x.url_list[0].url;
-            if (!freeU) continue;
-            if (/sign_type=goog|link=google/i.test(freeU)) {
-              picked = { host: x.main_addr || x.spared_addr, auth: freeU };
-              break;
+            if (!freeU || /sign_type=cs(?:&|$)/i.test(freeU)) continue;
+            if (/sign_type=(?:goog|cfl|fast)|link=(?:google|cf)/i.test(freeU)) {
+              if (x.main_addr) addCand(x.main_addr, freeU);
+              if (x.spared_addr) addCand(x.spared_addr, freeU);
             }
           }
-          if (!picked || !picked.host) return null;
-          var cleanHost = String(picked.host).replace(/^https?:\/\//i, '').replace(/\/+$/, '');
-          return {
-            url: 'http://' + cleanHost + '/vod/' + mediaCode + '_media.' + ext,
-            headers: {
-              'Content-Auth': picked.auth,
-              'Content-License': lic,
-              'User-Agent': 'Ranger/4.9.4-17294ac0',
-              'App': 'com.android.msandroid',
-              'App-Version': '49920'
+          if (!cands.length) return null;
+          var S = w.XuperStream && w.XuperStream.Stream;
+          if (cands.length > 1 && S && typeof S.isCdnPenalized === 'function') {
+            var good = [], bad = [];
+            for (var k = 0; k < cands.length; k++) {
+              if (S.isCdnPenalized('vod', cands[k].host)) bad.push(cands[k]);
+              else good.push(cands[k]);
             }
+            cands = good.concat(bad);
+          }
+          var first = cands[0];
+          var backups = [];
+          for (var bi = 1; bi < cands.length; bi++) {
+            backups.push({ url: cands[bi].url, headers: cands[bi].headers });
+          }
+          return {
+            url: first.url,
+            headers: first.headers,
+            backupUrls: backups
           };
         }
         /* TS (H.264/H.265) va por Motor Web (Hls.js / CactusHEVC) igual que Main: instantáneo y sin bloqueos;
@@ -273,6 +298,7 @@
                 segments: [],
                 session: cflFallback,
                 avplayReq: avReq,
+                buildAvPlayReq: function(freshSlb){ return buildDirectAvPlayReq(freshSlb || slb, code, license, container); },
                 sessionOpts: {mediaCode:code, license:license, container:container},
                 subtitles: w.CactusTracks ? w.CactusTracks.collectSelected(meta,m,item) : []
               };
