@@ -526,12 +526,15 @@
     var now=Date.now();
     if(now-recoverGate<8000)return;
     recoverGate=now;
-    var title=s.title;
+    var title=s.title, prevSlb=s.slb||null, prevSession=s.session||null;
     console.warn('[LiveTV] Señal congelada detectada, re-sintonizando canal…');
     note(s,'Señal congelada, re-sintonizando…');
     if(s.video){try{s.video.pause();s.video.removeAttribute('src');s.video.load();}catch(_){}}
     stop();
-    prepare(item,true).then(function(info){
+    prepare(item,false).catch(function(){
+      if(prevSession&&prevSlb)return {session:prevSession,slb:prevSlb,map:{},title:title,channelCode:s.channelCode||'',rawItem:item};
+      return prepare(item,true);
+    }).then(function(info){
       start(info,{title:title,preferIcdn:true});
     }).catch(function(e){
       console.warn('[LiveTV] Re-sintonización falló:', errorMessage(e));

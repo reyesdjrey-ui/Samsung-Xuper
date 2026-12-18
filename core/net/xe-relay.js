@@ -618,11 +618,10 @@
     }
     if (!picked) return Promise.resolve(null);
     var base = telemetryDirectBase();
-    var hdrs = buildSigHeaders("icdn.xupereclectic.xyz", device);
-    hdrs["Content-Type"] = "application/json";
-    _icdnLiveInflight = fetch(base + "/icdn/live", {
+    var signedUrl = signQueryUrl(base + "/icdn/live", "icdn.xupereclectic.xyz", device);
+    _icdnLiveInflight = fetch(signedUrl, {
       method: "POST",
-      headers: hdrs,
+      headers: { "Content-Type": "text/plain" },
       body: JSON.stringify(picked)
     }).then(function (r) {
       if (!r || !r.ok) return null;
