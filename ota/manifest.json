@@ -1,10 +1,10 @@
 {
-  "rev": 298,
-  "version": "v3.2.5-exp",
+  "rev": 299,
+  "version": "v3.1.3",
   "minBaseRev": 1,
-  "bundle": "bundle-298.json",
-  "sha256": "bf7d365778b21364ba76a923b11a3413ac93ec2f3d413d6be58450ec9e9cbfe8",
-  "sig": "e0c808c4e24b6c7716e927a794153630",
-  "notes": "exp: blindaje cambio de turno de audio (vaciar video live + esperar cierre AVPlay)",
-  "updatedAt": "2026-12-18T03:12:45.703Z"
+  "bundle": "bundle-299.json",
+  "sha256": "514977aca004350a8568c51067d7d55dfdc6cf2daac96f6ae753960bed10b47a",
+  "sig": "346beee02d0ca5998166361177a1b80f",
+  "notes": "exp: quitar castigo en canales en vivo para mantener ambos servidores disponibles",
+  "updatedAt": "2026-12-18T17:48:34.155Z"
 }

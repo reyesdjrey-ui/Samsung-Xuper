@@ -143,7 +143,6 @@
     if(!s||!s.session||typeof s.session.rotateHost!=='function')return false;
     var maxRot=Math.max(2,((s.session.hostCount)||1)*2);
     if((s._rotCount||0)>=maxRot)return false;
-    if(typeof s.session.penalizeCurrentHost==='function')try{s.session.penalizeCurrentHost();}catch(_){}
     if(!s.session.rotateHost())return false;
     s._rotCount=(s._rotCount||0)+1;
     resetSegmentState(s);
