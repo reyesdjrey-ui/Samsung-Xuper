@@ -6062,6 +6062,8 @@
                   w.CactusAVPlay.start({
                     url: mp4AvReq.url,
                     headers: mp4AvReq.headers,
+                    backupUrls: mp4AvReq.backupUrls || [],
+                    buildAvPlayReq: data.buildAvPlayReq || null,
                     title: params.title || 'Reproducción',
                     kind: 'vod',
                     subtitles: data.subtitles || [],

@@ -1,10 +1,10 @@
 {
-  "rev": 140,
-  "version": "v3.2.4",
+  "rev": 141,
+  "version": "v3.2.5",
   "minBaseRev": 1,
-  "bundle": "bundle-140.json",
-  "sha256": "8915ad24d49117dd71041c771fa908842cef213958b2dbbacae86b8f9409729c",
-  "sig": "10a0e10313ad9a43143c177bfed9f5b6",
-  "notes": "Mayor estabilidad en películas y canales: cambio automático al servidor más rápido ante saturación nocturna y mejor uso de memoria en televisores antiguos.",
-  "updatedAt": "2026-12-17T03:42:34.059Z"
+  "bundle": "bundle-141.json",
+  "sha256": "4d628b628b2798e0deef627581f67f092c86ccd0205175e5f2873f2dfbd00576",
+  "sig": "9c4da4d4de941c392da162c352484d20",
+  "notes": "Corrección de congelamiento en canales de TV; series y películas MP4 ahora cuentan con doble servidor automático para evitar cortes en horas pico.",
+  "updatedAt": "2026-12-18T02:57:19.754Z"
 }

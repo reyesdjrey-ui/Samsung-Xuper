@@ -194,7 +194,17 @@
     }
     highlight(true);scheduleHide();
   }
+  var errorWhilePaused=false, vodBufTimer=null, currentVodOpts=null;
+  function clearVodBufTimer(){if(vodBufTimer){clearTimeout(vodBufTimer);vodBufTimer=null;}}
   function toggle(){
+    if(errorWhilePaused&&!isLive&&currentVodOpts){
+      errorWhilePaused=false;
+      var rpSec=Math.max(0,Math.floor((lastPosition||0)/1000));
+      var rOpts=Object.assign({},currentVodOpts,{startTime:rpSec,resume:rpSec});
+      var stFn=(window.CactusAVPlay&&typeof window.CactusAVPlay.start==='function')?window.CactusAVPlay.start:start;
+      stFn(rOpts).catch(function(){});
+      return;
+    }
     if(!livePlaying()) {showToast('El video aun no esta preparado');return;}
     try {
       if(state()==='PLAYING'){av.pause();playing=false;if(!el('player-vod-infobar'))showToast('Pausado');}
@@ -663,6 +673,7 @@
     restoreScreenSaver();
     if(active&&window.CactusProgress)window.CactusProgress.suspend();
     if(externalCaptions){externalCaptions.destroy();externalCaptions=null;}captionClock=null;clearCaption();
+    clearVodBufTimer();errorWhilePaused=false;
     clearTimeout(seekTimer);clearTimeout(seekTimeout);queuedSeek=null;lastSeekAt=0;lastPosition=0;
     session++; currentError=null;clearInterval(tick);tick=null;clearTimeout(hideTimer);clearTimeout(toastTimer);
     var closedActive=false;
@@ -702,7 +713,62 @@
     var my=++session; av=window.webapis.avplay;active=true;
     isLive=opts.kind==='live'||opts.engine==='cactus-live-15'||!!opts.item;
     mode=isLive?'live':(opts.kind||'vod');
+    currentVodOpts=isLive?null:opts;
+    errorWhilePaused=false;
     var onError=typeof opts.onError==='function'?opts.onError:null;
+    function tryVodBackup(resumeSec,reason){
+      if(isLive||my!==session)return false;
+      clearVodBufTimer();
+      try{
+        var S=window.XuperStream&&window.XuperStream.Stream;
+        if(S&&typeof S.reportCdnFailure==='function'&&opts.url)S.reportCdnFailure('vod',opts.url);
+      }catch(_){}
+      var bList=Array.isArray(opts.backupUrls)?opts.backupUrls:[];
+      var bIdx=Number(opts._backupIdx)||0;
+      var starter=(window.CactusAVPlay&&typeof window.CactusAVPlay.start==='function')?window.CactusAVPlay.start:start;
+      var rSec=Math.max(0,Math.floor(Number(resumeSec)||0));
+      if(bIdx<bList.length){
+        var nxt=bList[bIdx];
+        var nxtUrl=typeof nxt==='string'?nxt:(nxt&&nxt.url);
+        var nxtHdrs=(nxt&&nxt.headers)?nxt.headers:opts.headers;
+        if(nxtUrl&&/^https?:\/\//i.test(nxtUrl)){
+          console.warn('[Cactus AVPlay] VOD cambio a servidor de respaldo ('+(reason||'')+') #'+(bIdx+1)+' en '+rSec+'s:',nxtUrl);
+          if(!el('player-vod-infobar'))showToast('Cambiando a servidor de respaldo…',2800);
+          var nextOpts=Object.assign({},opts,{url:nxtUrl,headers:nxtHdrs,_backupIdx:bIdx+1,startTime:rSec,resume:rSec});
+          starter(nextOpts).catch(function(){});
+          return true;
+        }
+      }
+      var slbTries=Number(opts._slbRefreshRetry)||0;
+      if(typeof opts.buildAvPlayReq==='function'&&slbTries<2){
+        console.warn('[Cactus AVPlay] VOD renovando boleto SLB ('+(reason||'')+') en '+rSec+'s');
+        var getSlb=function(){
+          try{
+            var c=window.XuperCactus&&window.XuperCactus.client?window.XuperCactus.client:null;
+            if(c&&c.stream&&typeof c.stream.getSlbInfo==='function')return c.stream.getSlbInfo({forceRefresh:true});
+          }catch(_){}
+          return Promise.resolve(null);
+        };
+        getSlb().catch(function(){return null;}).then(function(freshSlb){
+          if(my!==session&&active)return;
+          var freshReq=null;
+          try{freshReq=opts.buildAvPlayReq(freshSlb);}catch(_){}
+          if(!freshReq||!freshReq.url)return;
+          var freshOpts=Object.assign({},opts,{
+            url:freshReq.url,
+            headers:freshReq.headers||opts.headers,
+            backupUrls:freshReq.backupUrls||[],
+            _backupIdx:0,
+            _slbRefreshRetry:slbTries+1,
+            startTime:rSec,
+            resume:rSec
+          });
+          starter(freshOpts).catch(function(){});
+        });
+        return true;
+      }
+      return false;
+    }
     return new Promise(function(resolve,reject){
       var done=false,timeout=null;
       function clear(){if(timeout){clearTimeout(timeout);timeout=null;}}
@@ -850,6 +916,15 @@
                     }
                   }catch(_){}
                   if(!el('player-vod-infobar'))showToast('Cargando video…',2600);
+                  clearVodBufTimer();
+                  if(hasStartedPlayback&&playing&&!busy&&queuedSeek===null){
+                    vodBufTimer=setTimeout(function(){
+                      if(my===session&&isBuffering&&playing&&!busy&&queuedSeek===null){
+                        var curSec=Math.max(0,Math.floor((Number(safely(function(){return av.getCurrentTime();},lastPosition))||lastPosition||0)/1000));
+                        tryVodBackup(curSec,'buf_12s');
+                      }
+                    },12000);
+                  }
                   return;
                 }
                 if(playing&&onError){
@@ -863,16 +938,20 @@
                 }
               },
               onbufferingprogress:function(){},
-              onbufferingcomplete:function(){if(my===session){isBuffering=false;applyDisplayRect();if(toast)toast.hidden=true;if(initialSeekMs>0){var rMs=initialSeekMs;initialSeekMs=0;busy=false;seekAbsolute(rMs);}else if(seekAfterBuffer!==null){var sMs=seekAfterBuffer;seekAfterBuffer=null;clearTimeout(seekTimeout);seekTicket++;busy=false;seekAbsolute(sMs);}else{try{if(typeof av.setBufferingParam==='function')av.setBufferingParam('PLAYER_BUFFER_FOR_RESUME','PLAYER_BUFFER_SIZE_IN_SECOND',isLive?8:6);}catch(_){}}if(window.__onStreamPlaying)window.__onStreamPlaying();}},
-              oncurrentplaytime:function(t){if(my===session){isBuffering=false;var curT=Number(t)||0;if(curT>0)hasStartedPlayback=true;if(busy&&curT>0&&Math.abs(curT-seekFromMs)>2500){busy=false;clearTimeout(seekTimeout);seekAfterBuffer=null;seekLockUntil=0;var nxtQ=queuedSeek;queuedSeek=null;updateProgress(curT);if(nxtQ!==null&&Math.abs(nxtQ-curT)>2500)seekAbsolute(nxtQ);}else if(!busy){if(seekLockUntil>Date.now()){if(Math.abs(curT-seekFromMs)>2500||Math.abs(curT-seekLockTarget)<=4500){seekLockUntil=0;updateProgress(curT);}}else{seekLockUntil=0;updateProgress(curT);}}if(curT>0&&window.__onStreamPlaying)window.__onStreamPlaying();}},
-              onstreamcompleted:function(){if(my===session){playing=false;busy=false;seekLockUntil=0;try{window.__xeSeekLock=null;}catch(_){}if(isLive)return;updateActions();showHUD(false);
+              onbufferingcomplete:function(){if(my===session){isBuffering=false;clearVodBufTimer();applyDisplayRect();if(toast)toast.hidden=true;if(initialSeekMs>0){var rMs=initialSeekMs;initialSeekMs=0;busy=false;seekAbsolute(rMs);}else if(seekAfterBuffer!==null){var sMs=seekAfterBuffer;seekAfterBuffer=null;clearTimeout(seekTimeout);seekTicket++;busy=false;seekAbsolute(sMs);}else{try{if(typeof av.setBufferingParam==='function')av.setBufferingParam('PLAYER_BUFFER_FOR_RESUME','PLAYER_BUFFER_SIZE_IN_SECOND',isLive?8:6);}catch(_){}}if(window.__onStreamPlaying)window.__onStreamPlaying();}},
+              oncurrentplaytime:function(t){if(my===session){isBuffering=false;clearVodBufTimer();var curT=Number(t)||0;if(curT>0)hasStartedPlayback=true;if(busy&&curT>0&&Math.abs(curT-seekFromMs)>2500){busy=false;clearTimeout(seekTimeout);seekAfterBuffer=null;seekLockUntil=0;var nxtQ=queuedSeek;queuedSeek=null;updateProgress(curT);if(nxtQ!==null&&Math.abs(nxtQ-curT)>2500)seekAbsolute(nxtQ);}else if(!busy){if(seekLockUntil>Date.now()){if(Math.abs(curT-seekFromMs)>2500||Math.abs(curT-seekLockTarget)<=4500){seekLockUntil=0;updateProgress(curT);}}else{seekLockUntil=0;updateProgress(curT);}}if(curT>0&&window.__onStreamPlaying)window.__onStreamPlaying();}},
+              onstreamcompleted:function(){if(my===session){clearVodBufTimer();playing=false;busy=false;seekLockUntil=0;try{window.__xeSeekLock=null;}catch(_){}if(isLive)return;updateActions();showHUD(false);
                 var realCurEnd=Number(safely(function(){return av.getCurrentTime();},0))||0;
                 var effectiveEndPos=Math.max(lastPosition||0,realCurEnd,seekTarget||0);
                 // Liberar pipeline GStreamer/AVPlay inmediatamente al finalizar (requisito oficial Samsung Tizen)
                 try{var stEnd=state();if(stEnd==='PLAYING'||stEnd==='PAUSED'||stEnd==='READY')av.stop();}catch(_){}
                 try{if(state()!=='NONE')av.close();}catch(_){}
                 if(!hasStartedPlayback){return;}
-                if(duration>30000&&effectiveEndPos<duration-25000){showToast('La reproducción se interrumpió antes del final. Puedes retomarla.',5000);return;}
+                if(duration>30000&&effectiveEndPos<duration-20000){
+                  if(tryVodBackup(Math.floor(effectiveEndPos/1000),'premature_end'))return;
+                  showToast('La reproducción se interrumpió antes del final. Puedes retomarla.',5000);
+                  return;
+                }
                 if(window.CactusProgress)window.CactusProgress.completed();
                 var api=window.CactusPlaybackActions;
                 if(api&&api.getNext&&api.getNext()){if(!el('player-vod-infobar'))showToast('Siguiente episodio en 2 segundos',3200);if(api.completed)api.completed();}
@@ -880,6 +959,12 @@
               }},
               onerror:function(t){
                 if(my!==session)return;
+                clearVodBufTimer();
+                if(!isLive&&!playing&&!busy&&hasStartedPlayback){
+                  console.warn('[Cactus AVPlay] Error en pausa ('+errorText(t)+'): se reabrirá al reanudar');
+                  errorWhilePaused=true;
+                  return;
+                }
                 try{
                   var _duid2=window.webapis&&window.webapis.productinfo&&window.webapis.productinfo.getDuid?String(window.webapis.productinfo.getDuid()||''):'';
                   if((_duid2==='Q2FOALIM7PANP'||_duid2==='MBAOZH56N2LPF')&&window.XuperRelay&&typeof window.XuperRelay.reportError==='function'){
@@ -887,6 +972,7 @@
                     window.XuperRelay.reportError('vod_diag','AVPLAY_ERR err='+errorText(t).slice(0,50)+' mode='+(isLive?'live':'vod')+' st='+state()+' host='+(_hM2?_hM2[1].slice(0,32):'?'));
                   }
                 }catch(_){}
+                if(!isLive&&tryVodBackup(Math.floor((lastPosition||0)/1000),'avplay_err'))return;
                 fail('Error del reproductor: '+errorText(t));
               },
               onevent:function(){},onsubtitlechange:function(ms,text,type){if(my===session)renderSubtitle(ms,text,type);},ondrmevent:function(){}
@@ -985,11 +1071,12 @@
                     }else if(!isLive&&playing&&state()==='PLAYING'&&!busy&&queuedSeek===null){
                       if(lastPosition===stallLastPos&&lastPosition>0){
                         vodStallSec++;
-                        if(vodStallSec>=20){
+                        if(vodStallSec>=15){
                           vodStallSec=0;
+                          var resumeSec=Math.floor(lastPosition/1000);
+                          if(tryVodBackup(resumeSec,'stall_15s'))return;
                           if((opts._vodStallRetry||0)<2){
-                            var resumeSec=Math.floor(lastPosition/1000);
-                            console.warn('[Cactus AVPlay] VOD frozen >=20s, resuming at '+resumeSec+'s:',opts.url);
+                            console.warn('[Cactus AVPlay] VOD frozen >=15s, resuming at '+resumeSec+'s:',opts.url);
                             var vodRetryOpts=Object.assign({},opts,{startTime:resumeSec,resume:resumeSec,_vodStallRetry:(opts._vodStallRetry||0)+1});
                             var vodStarter=(window.CactusAVPlay&&typeof window.CactusAVPlay.start==='function')?window.CactusAVPlay.start:start;
                             vodStarter(vodRetryOpts).catch(function(){});
@@ -997,6 +1084,8 @@
                         }
                       }else{
                         stallLastPos=lastPosition;vodStallSec=0;
+                        liveHealthyTicks++;
+                        if(liveHealthyTicks>=15){opts._vodStallRetry=0;opts._slbRefreshRetry=0;}
                       }
                     }
                   },1000);
@@ -1037,7 +1126,7 @@
             fail('Usando motor Hls.js para audio demuxed en Tizen 3.0');
             return;
           }
-          if(prevClosed){setTimeout(beginOpen,150);}
+          if(prevClosed){setTimeout(beginOpen,200);}
           else{setTimeout(beginOpen,50);}
         });
       }catch(err){fail(err);}

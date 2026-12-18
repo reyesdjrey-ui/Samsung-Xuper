@@ -293,6 +293,8 @@
         if (!avReq || !avReq.url) return;
         w.CactusAVPlay.play(avReq.url, {
           headers: avReq.headers || {},
+          backupUrls: avReq.backupUrls || [],
+          buildAvPlayReq: srcRef.buildAvPlayReq || null,
           title: titleRef || '',
           resume: resumeAt,
           subtitles: subRef || [],

@@ -1567,14 +1567,6 @@
             console.log('[LiveTV] Using Hls.js engine (h264Start)');
             note(s,'Iniciando reproducción…');return h264Start(s);
           };
-          if(result&&result.video&&(/^hvc1\./.test(result.video.codec)||/^avc1\./.test(result.video.codec))&&ensureShakaLiveScheme()){
-            console.log('[LiveTV] Using Shaka Player engine:', result.video.codec);
-            note(s,'Iniciando reproducción…');
-            return shakaLiveStart(s,result).catch(function(shErr){
-              console.warn('[LiveTV] Shaka Live falló, usando motor respaldo:', shErr&&shErr.message||shErr);
-              return runLegacyLiveEngine();
-            });
-          }
           return runLegacyLiveEngine();
         });
       });
