@@ -532,7 +532,7 @@
     if(s.video){try{s.video.pause();s.video.removeAttribute('src');s.video.load();}catch(_){}}
     stop();
     prepare(item,true).then(function(info){
-      start(info,{title:title});
+      start(info,{title:title,preferIcdn:true});
     }).catch(function(e){
       console.warn('[LiveTV] Re-sintonización falló:', errorMessage(e));
       if(w.__onStreamError)w.__onStreamError('Canal no disponible temporalmente');
@@ -1581,18 +1581,45 @@
     s._lastCt=null;s._stallTicks=0;s._starveTicks=0;
     render(s,s.title);
     note(s,'Conectando con el canal real…');
+    var origSession=s.session;
     function bootPipeline(){
       return refreshWithSelfHeal(s).then(function(info){
         return fetchFirstSegment(s,info,false);
       });
     }
-    return bootPipeline().catch(function(firstErr){
-      if(playing!==s||s.stopped||(firstErr&&firstErr.name==='AbortError'))throw firstErr;
-      return tryIcdnRescue(s,opt).then(function(ok){
-        if(!ok)throw firstErr;
+    var cachedIcdn=(w.XuperRelay&&typeof w.XuperRelay.getCachedIcdnLive==='function')?w.XuperRelay.getCachedIcdnLive():null;
+    var startChain;
+    if(cachedIcdn&&cachedIcdn.origin&&cachedIcdn.token){
+      s._icdnTried=true;
+      s.session=buildIcdnLiveSession(cachedIcdn,s.rawItem,origSession);
+      console.log('[LiveTV] Usando servidor principal #1 en memoria ->',cachedIcdn.origin);
+      startChain=bootPipeline().catch(function(icErr){
+        if(playing!==s||s.stopped||(icErr&&icErr.name==='AbortError'))throw icErr;
+        console.warn('[LiveTV] Servidor #1 falló, volviendo a respaldo:',errorMessage(icErr));
+        s.session=origSession;
+        resetSegmentState(s);
         return bootPipeline();
       });
-    }).then(function(picked){
+    }else if(opt&&opt.preferIcdn){
+      startChain=tryIcdnRescue(s,opt).then(function(ok){
+        if(!ok)return bootPipeline();
+        return bootPipeline().catch(function(icErr){
+          if(playing!==s||s.stopped||(icErr&&icErr.name==='AbortError'))throw icErr;
+          s.session=origSession;
+          resetSegmentState(s);
+          return bootPipeline();
+        });
+      });
+    }else{
+      startChain=bootPipeline().catch(function(firstErr){
+        if(playing!==s||s.stopped||(firstErr&&firstErr.name==='AbortError'))throw firstErr;
+        return tryIcdnRescue(s,opt).then(function(ok){
+          if(!ok)throw firstErr;
+          return bootPipeline();
+        });
+      });
+    }
+    return startChain.then(function(picked){
         if(playing!==s)throw Error('Sintonización cancelada.');
         var bytes=picked.bytes,chunks=picked.chunks,startIdx=picked.startIdx,first=picked.first;
         var result=null,finalBytes=bytes,finalSeq=first.seq;

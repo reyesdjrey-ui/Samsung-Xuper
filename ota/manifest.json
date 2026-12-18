@@ -1,10 +1,10 @@
 {
-  "rev": 300,
+  "rev": 301,
   "version": "v3.1.3",
   "minBaseRev": 1,
-  "bundle": "bundle-300.json",
-  "sha256": "dd00679be97e28a874cb1499e3d679e633ca4dae77bf7aa9eddc1a07f320f00e",
-  "sig": "7576fff18084014aa8b067ff6fb1595c",
-  "notes": "exp: rescate inteligente con servidor principal de canales via Oracle protegido",
-  "updatedAt": "2026-12-18T23:38:29.116Z"
+  "bundle": "bundle-301.json",
+  "sha256": "6015ecc65243ac7660785a71272a295dae50ca44d547d40270aa01e70261342f",
+  "sig": "abccff8ce3df649f22f61ee522a4ea96",
+  "notes": "exp: activar rescate servidor #1 tambien al congelarse en reproduccion + reutilizar pase en memoria 2h",
+  "updatedAt": "2026-12-18T23:46:46.956Z"
 }
