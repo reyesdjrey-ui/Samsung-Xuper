@@ -1655,6 +1655,38 @@
     }
     var canNativeIcdnAv=!!(w.webapis&&w.webapis.avplay&&typeof oldStart==='function');
     var myTicket=ticket;
+    function launchBackupAv(bIdx){
+      if(!origSession||typeof origSession.manifestRequest!=='function')return null;
+      var maxHosts=Math.max(1,Number(origSession.hostCount)||1);
+      if(bIdx>=maxHosts)return null;
+      for(var sk=0;sk<maxHosts&&isDeadLiveHost(origSession.host);sk++){
+        if(typeof origSession.rotateHost==='function'&&!origSession.rotateHost())break;
+      }
+      var bmr=origSession.manifestRequest();
+      if(!bmr||!/^https?:\/\//i.test(bmr.url||''))return null;
+      var curBackupHost=origSession.host||'';
+      console.log('[LiveTV] Respaldo #'+(bIdx+1)+' directo en AVPlay nativo ->',bmr.url);
+      var fallbackInfo={session:origSession,slb:s.slb,map:{},title:s.title,channelCode:s.channelCode||'',rawItem:s.rawItem};
+      stop();
+      var avTicket=ticket;
+      return Promise.resolve(oldStart.call(av,{
+        url:bmr.url,
+        headers:bmr.headers||{},
+        title:s.title||'TV en vivo',
+        kind:'live',
+        suppressStreamError:true
+      })).catch(function(bErr){
+        if(avTicket!==ticket)return;
+        var bMsg=errorMessage(bErr);
+        if(curBackupHost)markDeadLiveHost(curBackupHost);
+        console.warn('[LiveTV] Respaldo AVPlay ('+curBackupHost+') falló:',bMsg);
+        if(bIdx+1<maxHosts&&typeof origSession.rotateHost==='function'&&origSession.rotateHost()){
+          var nxtP=launchBackupAv(bIdx+1);
+          if(nxtP)return nxtP;
+        }
+        return start(fallbackInfo,Object.assign({},opt,{skipIcdnFirst:true}));
+      });
+    }
     function launchIcdnNativeAv(retryCount){
       var attempt=retryCount||0;
       if(!s||!s.session||!s.session.isIcdn)return null;
@@ -1681,12 +1713,14 @@
             return launchIcdnNativeAv(attempt+1);
           });
         }
-        console.warn('[LiveTV] Servidor #1 en AVPlay falló, volviendo a respaldo web:',msg);
+        console.warn('[LiveTV] Servidor #1 en AVPlay falló, pasando a respaldo en AVPlay:',msg);
         try{
           if(w.XuperRelay&&typeof w.XuperRelay.reportError==='function'){
             w.XuperRelay.reportError('live_icdn_av_fb','['+(s.session&&s.session.host||'?')+'] '+msg,{ch:s.title||''});
           }
         }catch(_){}
+        var bkP=launchBackupAv(0);
+        if(bkP)return bkP;
         return start(fallbackInfo,Object.assign({},opt,{skipIcdnFirst:true}));
       });
     }
@@ -1718,6 +1752,8 @@
             var navP2=launchIcdnNativeAv();
             if(navP2)return navP2;
           }
+          var bkStart=launchBackupAv(0);
+          if(bkStart)return bkStart;
           return start({session:origSession,slb:s.slb,map:{},title:s.title,channelCode:s.channelCode||'',rawItem:s.rawItem},Object.assign({},opt,{skipIcdnFirst:true}));
         });
       }
