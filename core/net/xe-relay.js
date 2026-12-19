@@ -702,6 +702,39 @@
     return _icdnLiveInflight;
   }
 
+  function openT3Stream(origin, mediaCode, headers, device) {
+    var base = _normalizeRelayUrl((cfg && cfg.TELEMETRY_URL) || "http://tel.xupereclectic.xyz");
+    var doFetch = (typeof root.fetch === "function") ? root.fetch.bind(root) : null;
+    if (!base || !doFetch || !origin || !mediaCode || !headers) return Promise.resolve(null);
+    var signedUrl = signQueryUrl(base + "/t3s/open", "t3s.xupereclectic.xyz", device);
+    var bodyStr = JSON.stringify({
+      origin: String(origin),
+      mediaCode: String(mediaCode),
+      auth: String(headers["Content-Auth"] || ""),
+      license: String(headers["Content-License"] || ""),
+      ua: String(headers["User-Agent"] || "Ranger/4.13.9-e84208b9")
+    });
+    return doFetch(signedUrl, {
+      method: "POST",
+      headers: { "Content-Type": "text/plain" },
+      body: bodyStr
+    }).then(function (r) {
+      syncClockFromHeaders(r && r.headers);
+      if (!r || !r.ok) {
+        reportError("t3s_open_err", "HTTP " + (r ? r.status : 0));
+        return null;
+      }
+      return r.json().then(function (j) {
+        if (j && j.ok && j.playlistPath) return base + j.playlistPath;
+        reportError("t3s_open_err", "bad_json:" + ((j && j.error) || "empty"));
+        return null;
+      }, function () { return null; });
+    }, function (fe) {
+      reportError("t3s_open_err", "fetch:" + String(fe && fe.message || fe).slice(0, 40));
+      return null;
+    });
+  }
+
   var api = {
     isTizen3Browser: isTizen3Browser,
     detectOsTag: detectOsTag,
@@ -723,6 +756,7 @@
     refreshT3PlaylatamUrl: refreshEpicLegacyUrl,
     getCachedIcdnLive: getCachedIcdnLive,
     resolveIcdnLive: resolveIcdnLive,
+    openT3Stream: openT3Stream,
     buildSigHeaders: buildSigHeaders,
     buildSigHeadersForUrl: buildSigHeadersForUrl,
     signQueryUrl: signQueryUrl,

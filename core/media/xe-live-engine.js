@@ -1549,6 +1549,43 @@
     }
     return icdnPrepPromise.then(function(){
       if(playing!==s||s.stopped)throw Error('Sintonización cancelada.');
+      if(s.session&&s.session.isIcdn&&w.webapis&&w.webapis.avplay&&typeof oldStart==='function'&&w.XuperRelay&&typeof w.XuperRelay.openT3Stream==='function'){
+        var mr=s.session.manifestRequest();
+        var icdnOrigin='http://'+String(s.session.host||'').replace(/^https?:\/\//i,'');
+        var icdnHost=s.session.host||'?';
+        var fallbackInfo={session:origSession,slb:s.slb,map:{},title:s.title,channelCode:s.channelCode||'',rawItem:s.rawItem};
+        return w.XuperRelay.openT3Stream(icdnOrigin,s.session.mediaCode,mr.headers||{},null).then(function(t3Url){
+          if(playing!==s||s.stopped)return;
+          if(!t3Url){
+            return start(fallbackInfo,Object.assign({},opt,{skipIcdnFirst:true}));
+          }
+          console.log('[LiveTV] Tizen 3.0 Servidor #1 via traductor T3S en AVPlay ->',t3Url);
+          stop();
+          var avTicket=ticket;
+          return Promise.resolve(oldStart.call(av,{
+            url:t3Url,
+            headers:{},
+            title:s.title||'TV en vivo',
+            kind:'live',
+            fastLive:true,
+            skipMpeg2Probe:true,
+            suppressStreamError:true
+          })).then(function(res){
+            if(avTicket===ticket){
+              if(typeof w.showPlayerToast==='function')try{w.showPlayerToast('Servidor #1 (AVPlay)',2200);}catch(_){}
+              try{w.XuperRelay.reportError('live_t3_ok','PLAYING #1 AVPlay (t3s) '+icdnHost,{ch:s.title||''});}catch(_){}
+            }
+            return res;
+          }).catch(function(avErr){
+            if(avTicket!==ticket)return;
+            var msg=errorMessage(avErr);
+            console.warn('[LiveTV] T3S AVPlay falló, pasando a respaldo #3/#2:',msg);
+            try{w.XuperRelay.reportError('icdn_t3_err','[t3s_av|'+icdnHost+'] '+msg,{ch:s.title||''});}catch(_){}
+            return start(fallbackInfo,Object.assign({},opt,{skipIcdnFirst:true}));
+          });
+        });
+      }
+      if(s.session&&s.session.isIcdn&&origSession)s.session=origSession;
       return refreshWithSelfHeal(s,false).then(function(info){
         return fetchFirstSegment(s,info,0,false).then(function(picked){
           if(playing!==s)throw Error('Sintonización cancelada.');
