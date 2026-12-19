@@ -1674,6 +1674,7 @@
         headers:bmr.headers||{},
         title:s.title||'TV en vivo',
         kind:'live',
+        fastLive:true,
         suppressStreamError:true
       })).catch(function(bErr){
         if(avTicket!==ticket)return;
@@ -1702,6 +1703,7 @@
         headers:mr.headers||{},
         title:s.title||'TV en vivo',
         kind:'live',
+        fastLive:true,
         suppressStreamError:true
       })).catch(function(avErr){
         if(avTicket!==ticket)return;
