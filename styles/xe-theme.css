@@ -1278,8 +1278,8 @@ body.xe-live-preview-active #screen-home {
   background: transparent !important;
   border-top: 50px solid #000000;
   border-right: 80px solid #000000;
-  border-bottom: 600px solid #000000;
-  border-left: 1075px solid #000000;
+  border-bottom: 598px solid #000000;
+  border-left: 1072px solid #000000;
   box-shadow: none !important;
   pointer-events: none;
   z-index: 1;
@@ -1449,11 +1449,11 @@ body.cactus-av-active #screen-detail .detail-ts {
 }
 #screen-detail.is-synopsis-open .detail-synopsis .text { max-height: none; }
 
-/* mPlayerWindow : 765px x 430px, top 50px, right 80px */
+/* mPlayerWindow : 768px x 432px (16:9 par alineado a 16 para Tizen 4.0), top 50px, right 80px */
 .detail-player {
   position: absolute;
   right: 80px; top: 50px;
-  width: 765px; height: 430px;
+  width: 768px; height: 432px;
   background: transparent;
   overflow: hidden;
   z-index: 6;
@@ -1470,11 +1470,11 @@ body.cactus-av-active #screen-detail .detail-ts {
   pointer-events: none;
 }
 
-/* mTvTs : 765px x 48px, top 480px, right 80px (GONE by default) */
+/* mTvTs : 768px x 48px, top 482px, right 80px (GONE by default) */
 .detail-ts {
   position: absolute;
-  right: 80px; top: 480px;
-  width: 765px; height: 48px;
+  right: 80px; top: 482px;
+  width: 768px; height: 48px;
   padding-left: 52px;
   font-size: 28px;
   line-height: 48px;
@@ -2783,22 +2783,22 @@ body.cactus-av-active #player-video,
   z-index: 0 !important;
 }
 #screen-player.is-mini .player-stage {
-  left: 1075px;
+  left: 1072px;
   top: 50px;
-  width: 765px;
-  height: 430px;
+  width: 768px;
+  height: 432px;
   background: transparent !important;
   overflow: hidden;
   pointer-events: auto;
   box-shadow: 0 4px 24px rgba(0,0,0,0.7);
 }
 #screen-player.is-mini .player-frame {
-  width: 765px;
-  height: 430px;
+  width: 768px;
+  height: 432px;
 }
 #screen-player.is-mini .player-video {
-  width: 765px;
-  height: 430px;
+  width: 768px;
+  height: 432px;
   object-fit: contain;
 }
 #screen-player:not(.is-mini) .player-video:not(.aspect-4-3) {

@@ -46,12 +46,22 @@
       if (!isFinite(s) || s <= 0) s = 1;
       var ox = Math.max(0, Math.round((vw - 1920 * s) / 2));
       var oy = Math.max(0, Math.round((vh - 1080 * s) / 2));
+      function evenPx(v) { return Math.max(0, Math.round(v / 2) * 2); }
       if (isX86Emulator()) {
         av.setDisplayRect(0, 0, vw, vh);
       } else if (p && p.classList.contains('is-live-preview')) {
-        av.setDisplayRect(Math.round(ox + 192 * s), Math.round(oy + 140 * s), Math.round(1280 * s), Math.round(720 * s));
+        var box = p.getBoundingClientRect ? p.getBoundingClientRect() : null;
+        if (!box || box.width < 100 || box.height < 60) {
+          var lm = document.querySelector('.live-main');
+          if (lm && lm.getBoundingClientRect) box = lm.getBoundingClientRect();
+        }
+        if (box && box.width >= 100 && box.height >= 60) {
+          av.setDisplayRect(evenPx(box.left), evenPx(box.top), evenPx(box.width), evenPx(box.height));
+        } else {
+          av.setDisplayRect(evenPx(ox + 192 * s), evenPx(oy + 140 * s), evenPx(1280 * s), evenPx(720 * s));
+        }
       } else if (isMiniPanel()) {
-        av.setDisplayRect(Math.round(ox + 1075 * s), Math.round(oy + 50 * s), Math.round(765 * s), Math.round(430 * s));
+        av.setDisplayRect(evenPx(ox + 1072 * s), evenPx(oy + 50 * s), evenPx(768 * s), evenPx(432 * s));
       } else {
         av.setDisplayRect(ox, oy, Math.round(1920 * s), Math.round(1080 * s));
       }
