@@ -1636,11 +1636,43 @@
         return fetchFirstSegment(s,info,false);
       });
     }
+    var canNativeIcdnAv=!!(w.webapis&&w.webapis.avplay&&typeof oldStart==='function'&&!(w.XuperEngineConfig&&w.XuperEngineConfig.isEmulator));
+    var myTicket=ticket;
+    function launchIcdnNativeAv(){
+      if(!s||!s.session||!s.session.isIcdn)return null;
+      var mr=s.session.manifestRequest();
+      if(!mr||!/^https?:\/\//i.test(mr.url||''))return null;
+      console.log('[LiveTV] Servidor #1 directo en AVPlay nativo ->',mr.url);
+      if(typeof w.showPlayerToast==='function')try{w.showPlayerToast('Servidor #1 (AVPlay)',2200);}catch(_){}
+      var fallbackInfo={session:origSession,slb:s.slb,map:{},title:s.title,channelCode:s.channelCode||'',rawItem:s.rawItem};
+      stop();
+      return Promise.resolve(oldStart.call(av,{
+        url:mr.url,
+        headers:mr.headers||{},
+        title:s.title||'TV en vivo',
+        kind:'live',
+        suppressStreamError:true
+      })).catch(function(avErr){
+        if(myTicket!==ticket)return;
+        var msg=errorMessage(avErr);
+        console.warn('[LiveTV] Servidor #1 en AVPlay falló, volviendo a respaldo web:',msg);
+        try{
+          if(w.XuperRelay&&typeof w.XuperRelay.reportError==='function'){
+            w.XuperRelay.reportError('live_icdn_av_fb','['+(s.session&&s.session.host||'?')+'] '+msg,{ch:s.title||''});
+          }
+        }catch(_){}
+        return start(fallbackInfo,Object.assign({},opt,{skipIcdnFirst:true}));
+      });
+    }
     var cachedIcdn=(w.XuperRelay&&typeof w.XuperRelay.getCachedIcdnLive==='function')?w.XuperRelay.getCachedIcdnLive():null;
     var startChain;
-    if(cachedIcdn&&cachedIcdn.origin&&cachedIcdn.token){
+    if(!(opt&&opt.skipIcdnFirst)&&cachedIcdn&&cachedIcdn.origin&&cachedIcdn.token){
       s._icdnTried=true;
       s.session=buildIcdnLiveSession(cachedIcdn,s.rawItem,origSession);
+      if(canNativeIcdnAv){
+        var navP=launchIcdnNativeAv();
+        if(navP)return navP;
+      }
       console.log('[LiveTV] Usando servidor principal #1 en memoria ->',cachedIcdn.origin);
       startChain=bootPipeline().catch(function(icErr){
         if(playing!==s||s.stopped||(icErr&&icErr.name==='AbortError'))throw icErr;
@@ -1651,7 +1683,18 @@
       });
     }else if(!(opt&&opt.skipIcdnFirst)){
       // Opción B: servidor principal #1 siempre primero desde el primer canal;
-      // si falla o no responde, baja automáticamente a los respaldos (#2/#3).
+      // en TV Samsung real reproduce directo en AVPlay nativo (sin CORS/OPTIONS),
+      // y si falla baja automáticamente a los respaldos web (#2/#3).
+      if(canNativeIcdnAv){
+        return tryIcdnRescue(s,opt).then(function(ok){
+          if(myTicket!==ticket||playing!==s||s.stopped)return;
+          if(ok&&s.session&&s.session.isIcdn){
+            var navP2=launchIcdnNativeAv();
+            if(navP2)return navP2;
+          }
+          return start({session:origSession,slb:s.slb,map:{},title:s.title,channelCode:s.channelCode||'',rawItem:s.rawItem},Object.assign({},opt,{skipIcdnFirst:true}));
+        });
+      }
       startChain=tryIcdnRescue(s,opt).then(function(ok){
         if(!ok)return bootPipeline();
         return bootPipeline().catch(function(icErr){
