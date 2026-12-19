@@ -702,36 +702,111 @@
     return _icdnLiveInflight;
   }
 
-  function openT3Stream(origin, mediaCode, headers, device) {
-    var base = _normalizeRelayUrl((cfg && cfg.TELEMETRY_URL) || "http://tel.xupereclectic.xyz");
-    var doFetch = (typeof root.fetch === "function") ? root.fetch.bind(root) : null;
-    if (!base || !doFetch || !origin || !mediaCode || !headers) return Promise.resolve(null);
-    var signedUrl = signQueryUrl(base + "/t3s/open", "t3s.xupereclectic.xyz", device);
-    var bodyStr = JSON.stringify({
-      origin: String(origin),
-      mediaCode: String(mediaCode),
-      auth: String(headers["Content-Auth"] || ""),
-      license: String(headers["Content-License"] || ""),
-      ua: String(headers["User-Agent"] || "Ranger/4.13.9-e84208b9")
+  var _localProxyReady = false;
+  var _localProxyStartPromise = null;
+  var LOCAL_PROXY_BASE = "http://127.0.0.1:2729";
+
+  function _pingLocalProxy(timeoutMs) {
+    return new Promise(function (resolve) {
+      try {
+        var x = new XMLHttpRequest();
+        x.open("GET", LOCAL_PROXY_BASE + "/health", true);
+        x.timeout = timeoutMs || 1200;
+        x.onload = function () { resolve(x.status === 200); };
+        x.onerror = x.ontimeout = function () { resolve(false); };
+        x.send();
+      } catch (_) { resolve(false); }
     });
-    return doFetch(signedUrl, {
-      method: "POST",
-      headers: { "Content-Type": "text/plain" },
-      body: bodyStr
-    }).then(function (r) {
-      syncClockFromHeaders(r && r.headers);
-      if (!r || !r.ok) {
-        reportError("t3s_open_err", "HTTP " + (r ? r.status : 0));
-        return null;
+  }
+
+  function ensureLocalProxy() {
+    if (_localProxyReady) return Promise.resolve(true);
+    if (_localProxyStartPromise) return _localProxyStartPromise;
+    _localProxyStartPromise = _pingLocalProxy(800).then(function (ok) {
+      if (ok) { _localProxyReady = true; _localProxyStartPromise = null; return true; }
+      var svcId = "XupEcExp01.LocalProxyService";
+      try {
+        var app = root.tizen && root.tizen.application && root.tizen.application.getCurrentApplication && root.tizen.application.getCurrentApplication();
+        var pkg = app && app.appInfo && app.appInfo.packageId;
+        if (pkg) svcId = String(pkg).trim() + ".LocalProxyService";
+      } catch (_) {}
+      var launchErr = "";
+      try {
+        if (root.tizen && root.tizen.application) {
+          if (typeof root.tizen.application.launchAppControl === "function" && typeof root.tizen.ApplicationControl === "function") {
+            var ac = new root.tizen.ApplicationControl("http://tizen.org/appcontrol/operation/default");
+            root.tizen.application.launchAppControl(ac, svcId, function () {}, function (e1) {
+              launchErr = "ac:" + String(e1 && e1.message || e1);
+              try {
+                if (typeof root.tizen.application.launch === "function") {
+                  root.tizen.application.launch(svcId, function () {}, function (e2) { launchErr += "|l:" + String(e2 && e2.message || e2); });
+                }
+              } catch (_) {}
+            });
+          } else if (typeof root.tizen.application.launch === "function") {
+            root.tizen.application.launch(svcId, function () {}, function (e2) { launchErr = "l:" + String(e2 && e2.message || e2); });
+          }
+        }
+      } catch (le) { launchErr = "ex:" + String(le && le.message || le); }
+      var delays = [350, 700, 1200, 1800];
+      function poll(i) {
+        if (i >= delays.length) {
+          _localProxyStartPromise = null;
+          reportError("local_proxy_err", "no_response svc=" + svcId + (launchErr ? " " + launchErr : ""));
+          return Promise.resolve(false);
+        }
+        return new Promise(function (r) { setTimeout(r, delays[i]); }).then(function () {
+          return _pingLocalProxy(900).then(function (alive) {
+            if (alive) {
+              _localProxyReady = true;
+              _localProxyStartPromise = null;
+              reportError("local_proxy_ok", "STARTED 127.0.0.1:2729 svc=" + svcId);
+              return true;
+            }
+            return poll(i + 1);
+          });
+        });
       }
-      return r.json().then(function (j) {
-        if (j && j.ok && j.playlistPath) return base + j.playlistPath;
-        reportError("t3s_open_err", "bad_json:" + ((j && j.error) || "empty"));
+      return poll(0);
+    });
+    return _localProxyStartPromise;
+  }
+
+  // Arrancar el proxy local silenciosamente al cargar en Tizen 3.0
+  try {
+    if (isTizen3Browser()) setTimeout(function () { ensureLocalProxy(); }, 1200);
+  } catch (_) {}
+
+  function openT3Stream(origin, mediaCode, headers, device) {
+    var doFetch = (typeof root.fetch === "function") ? root.fetch.bind(root) : null;
+    if (!doFetch || !origin || !mediaCode || !headers) return Promise.resolve(null);
+    return ensureLocalProxy().then(function (ready) {
+      if (!ready) return null;
+      var bodyStr = JSON.stringify({
+        origin: String(origin),
+        mediaCode: String(mediaCode),
+        auth: String(headers["Content-Auth"] || ""),
+        license: String(headers["Content-License"] || ""),
+        ua: String(headers["User-Agent"] || "Ranger/4.13.9-e84208b9")
+      });
+      return doFetch(LOCAL_PROXY_BASE + "/open", {
+        method: "POST",
+        headers: { "Content-Type": "text/plain" },
+        body: bodyStr
+      }).then(function (r) {
+        if (!r || !r.ok) {
+          reportError("local_proxy_err", "open HTTP " + (r ? r.status : 0));
+          return null;
+        }
+        return r.json().then(function (j) {
+          if (j && j.ok && j.playlistUrl) return j.playlistUrl;
+          return null;
+        }, function () { return null; });
+      }, function (fe) {
+        _localProxyReady = false;
+        reportError("local_proxy_err", "open fetch:" + String(fe && fe.message || fe).slice(0, 40));
         return null;
-      }, function () { return null; });
-    }, function (fe) {
-      reportError("t3s_open_err", "fetch:" + String(fe && fe.message || fe).slice(0, 40));
-      return null;
+      });
     });
   }
 
