@@ -553,7 +553,7 @@
   var _errReportSeen = Object.create(null);
   function reportError(kind, detail, extra) {
     try {
-      if (_errReportCount >= 5) return;
+      if (_errReportCount >= 20) return;
       var k = String(kind || "error").slice(0, 40);
       var d = String(detail || "").replace(/(userToken|snToken|token|secret)\s*[=:]\s*\S+/ig, "$1=[x]").slice(0, 180);
       if (!d) return;
@@ -638,7 +638,10 @@
         break;
       }
     }
-    if (!picked) return Promise.resolve(null);
+    if (!picked) {
+      reportError("icdn_t3_diag", "no_picked_in_slb count=" + list.length);
+      return Promise.resolve(null);
+    }
     var bases = [];
     function addBase(b) {
       var nb = _normalizeRelayUrl(b);
@@ -649,27 +652,42 @@
     addBase("http://eclex-gate-b.eclecticempire02.workers.dev");
     addBase((cfg && cfg.TELEMETRY_URL) || "http://tel.xupereclectic.xyz");
     var doFetch = (typeof root.fetch === "function") ? root.fetch.bind(root) : null;
-    if (!bases.length || !doFetch) return Promise.resolve(null);
+    if (!bases.length || !doFetch) {
+      reportError("icdn_t3_diag", "no_bases_or_fetch");
+      return Promise.resolve(null);
+    }
     var bodyStr = JSON.stringify(picked);
+    var failNotes = [];
     function tryBase(idx) {
-      if (idx >= bases.length) return Promise.resolve(null);
+      if (idx >= bases.length) {
+        reportError("icdn_t3_diag", "all_bases_failed: " + failNotes.join(" | "));
+        return Promise.resolve(null);
+      }
       var signedUrl = signQueryUrl(bases[idx] + "/icdn/live", "icdn.xupereclectic.xyz", device);
       return doFetch(signedUrl, {
         method: "POST",
         headers: { "Content-Type": "text/plain" },
         body: bodyStr
       }).then(function (r) {
-        if (!r || !r.ok) return tryBase(idx + 1);
+        syncClockFromHeaders(r && r.headers);
+        if (!r || !r.ok) {
+          failNotes.push(bases[idx].replace(/^https?:\/\//, "") + "=HTTP" + (r ? r.status : 0));
+          return tryBase(idx + 1);
+        }
         return r.json().then(function (j) {
           if (j && j.ok && j.servers && j.servers.length && j.servers[0].origin && j.servers[0].token) {
             var s0 = j.servers[0];
+            reportError("icdn_t3_diag", "OK edge=" + s0.origin + " via=" + bases[idx].replace(/^https?:\/\//, ""));
             return { origin: s0.origin, authBase: s0.authBase, token: s0.token, expired: s0.expired, _at: Date.now() };
           }
+          failNotes.push(bases[idx].replace(/^https?:\/\//, "") + "=bad_json:" + ((j && j.error) || "empty"));
           return tryBase(idx + 1);
-        }, function () {
+        }, function (je) {
+          failNotes.push(bases[idx].replace(/^https?:\/\//, "") + "=json_err:" + String(je && je.message || je).slice(0, 30));
           return tryBase(idx + 1);
         });
-      }, function () {
+      }, function (fe) {
+        failNotes.push(bases[idx].replace(/^https?:\/\//, "") + "=fetch_err:" + String(fe && fe.message || fe).slice(0, 30));
         return tryBase(idx + 1);
       });
     }

@@ -1544,8 +1544,11 @@
       return refreshWithSelfHeal(s,false).then(function(info){
         return fetchFirstSegment(s,info,0,false).then(function(picked){
           if(playing!==s)throw Error('Sintonización cancelada.');
-          if(s.session&&s.session.isIcdn&&typeof w.showPlayerToast==='function'){
-            try{w.showPlayerToast('Servidor #1 (Tizen 3)',2200);}catch(_){}
+          if(s.session&&s.session.isIcdn){
+            if(typeof w.showPlayerToast==='function')try{w.showPlayerToast('Servidor #1 (Tizen 3)',2200);}catch(_){}
+            try{if(w.XuperRelay&&typeof w.XuperRelay.reportError==='function')w.XuperRelay.reportError('live_t3_ok','PLAYING #1 '+s.session.host,{ch:s.title||''});}catch(_){}
+          }else{
+            try{if(w.XuperRelay&&typeof w.XuperRelay.reportError==='function')w.XuperRelay.reportError('live_t3_ok','PLAYING #23 '+(s.session&&s.session.host||'?'),{ch:s.title||''});}catch(_){}
           }
           var bytes=picked.bytes,chunks=picked.chunks,startIdx=picked.startIdx,first=picked.first;
           var result=null,finalBytes=bytes,finalSeq=first.seq;
