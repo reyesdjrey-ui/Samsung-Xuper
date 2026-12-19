@@ -72,8 +72,9 @@
       if(!req||!/^https?:\/\//i.test(req.url||''))return Promise.reject(Error('El proveedor no devolvió una dirección multimedia válida.'));
       var ctrl=(typeof AbortController==='function')?new AbortController():null;
       var timedOut=false,timer=null,onParentAbort=null;
+      var attemptTimeout=(fastRetry&&attempt===0&&reqTimeout>=4500)?3800:reqTimeout;
       if(ctrl){
-        timer=setTimeout(function(){timedOut=true;try{ctrl.abort();}catch(_){}},reqTimeout);
+        timer=setTimeout(function(){timedOut=true;try{ctrl.abort();}catch(_){}},attemptTimeout);
         if(signal&&typeof signal.addEventListener==='function'){
           onParentAbort=function(){try{ctrl.abort();}catch(_){}};
           signal.addEventListener('abort',onParentAbort,{once:true});
@@ -87,7 +88,8 @@
         }
       }
       function retryDelay(){
-        return fastRetry?Math.min(350,150+attempt*50):Math.min(1000,Math.round(200*Math.pow(1.5,attempt)));
+        if(fastRetry)return attempt<=1?30:Math.min(250,80+attempt*40);
+        return Math.min(1000,Math.round(200*Math.pow(1.5,attempt)));
       }
       return fetch(req.url,{method:'GET',headers:req.headers||{},signal:ctrl?ctrl.signal:(signal||undefined),cache:'no-store',redirect:'follow'}).then(function(r){
         if(!r.ok){
@@ -158,7 +160,7 @@
   function prefetchLiveSegments(s,startSeq,count){
     if(!s||s.stopped||!s.map||!s.session||!s.abort)return;
     var isIcdn=!!(s.session&&s.session.isIcdn);
-    var targetCount=isIcdn?Math.min(count||1,1):(count||4),current=startSeq||0,queued=0,now=Date.now();
+    var targetCount=isIcdn?Math.min(count||3,3):(count||4),current=startSeq||0,queued=0,now=Date.now();
     var keys=Object.keys(s.map||{}).map(Number).sort(function(a,b){return a-b;});
     s.segCache=s.segCache||Object.create(null);
     s.segOrder=s.segOrder||[];
@@ -168,10 +170,10 @@
       if(seq>=current&&!s.segCache[seq]){
         var candUrl=s.map&&s.map[seq];
         if(!candUrl)continue;
-        if(s.segFail[candUrl]&&(now-s.segFail[candUrl])<(isIcdn?1500:6000))continue;
+        if(s.segFail[candUrl]&&(now-s.segFail[candUrl])<(isIcdn?1000:6000))continue;
         (function(seqNo,url){
           var cacheRef=s.segCache,failRef=s.segFail,sessRef=s.session;
-          var p=request(function(){return sessRef.segmentRequest(url);},'arraybuffer',s.abort.signal,isIcdn?1:0,isIcdn?5500:9000,isIcdn).then(function(buf){
+          var p=request(function(){return sessRef.segmentRequest(url);},'arraybuffer',s.abort.signal,isIcdn?2:0,isIcdn?6000:9000,isIcdn).then(function(buf){
             if(failRef)delete failRef[url];
             if(cacheRef)cacheRef[seqNo]=buf;
             return buf;
@@ -307,7 +309,7 @@
   function getSegment(s,n,maxRetries,timeoutMs){
     var url=s.map[n];if(!url)return Promise.reject(Error('El fragmento '+n+' ya salió de la ventana de emisión.'));
     var isIcdn=!!(s.session&&s.session.isIcdn);
-    prefetchLiveSegments(s,n+1,isIcdn?1:4);
+    prefetchLiveSegments(s,n+1,isIcdn?3:4);
     function stripBuf(buf){
       return (w.XuperMediaUtils&&w.XuperMediaUtils.stripPngWrapper)?w.XuperMediaUtils.stripPngWrapper(buf):buf;
     }
