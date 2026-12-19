@@ -146,17 +146,45 @@
     s.consecSegFail=0;
     s.consecManFail=0;
   }
-  var _deadLiveHosts=Object.create(null);
+  var _hostHealth=Object.create(null);
   function markDeadLiveHost(host){
     if(!host)return;
-    _deadLiveHosts[String(host).toLowerCase()]=Date.now()+60000;
+    var k=String(host).toLowerCase();
+    var rec=_hostHealth[k]||{fails:0,until:0};
+    rec.fails=(rec.fails||0)+1;
+    var penalty=rec.fails===1?30000:(rec.fails===2?180000:900000);
+    rec.until=Date.now()+penalty;
+    _hostHealth[k]=rec;
+    console.warn('[LiveTV] Servidor castigado ('+rec.fails+'x -> '+Math.round(penalty/1000)+'s):',k);
+  }
+  function markHealthyLiveHost(host){
+    if(!host)return;
+    delete _hostHealth[String(host).toLowerCase()];
   }
   function isDeadLiveHost(host){
     if(!host)return false;
-    var k=String(host).toLowerCase(),exp=_deadLiveHosts[k];
-    if(!exp)return false;
-    if(Date.now()>exp){delete _deadLiveHosts[k];return false;}
-    return true;
+    var rec=_hostHealth[String(host).toLowerCase()];
+    return !!(rec&&Date.now()<rec.until);
+  }
+  function getHostFailCount(host){
+    if(!host)return 0;
+    var rec=_hostHealth[String(host).toLowerCase()];
+    return rec?(rec.fails||0):0;
+  }
+  function pickHealthiestHost(sess){
+    if(!sess||typeof sess.rotateHost!=='function')return;
+    var hc=Math.max(1,Number(sess.hostCount)||1);
+    if(hc<=1)return;
+    var bestIdx=0,bestScore=1e9;
+    for(var i=0;i<hc;i++){
+      var h=sess.host||'';
+      var score=(isDeadLiveHost(h)?1000:0)+getHostFailCount(h);
+      if(score<bestScore){bestScore=score;bestIdx=i;}
+      if(i<hc-1)sess.rotateHost();
+    }
+    // Rotate back to bestIdx (currently at hc-1)
+    var steps=(bestIdx+1)%hc;
+    for(var j=0;j<steps;j++)sess.rotateHost();
   }
   function tryRotateCdnHost(s,reason){
     if(!s||!s.session||typeof s.session.rotateHost!=='function')return false;
@@ -350,6 +378,7 @@
       }).then(function(buf){
         s.consecSegFail=0;
         s._rotCount=0;
+        if(s.session&&s.session.host)markHealthyLiveHost(s.session.host);
         if(s.segFail)delete s.segFail[url];
         return stripBuf(buf);
       });
@@ -1659,9 +1688,7 @@
       if(!origSession||typeof origSession.manifestRequest!=='function')return null;
       var maxHosts=Math.max(1,Number(origSession.hostCount)||1);
       if(bIdx>=maxHosts)return null;
-      for(var sk=0;sk<maxHosts&&isDeadLiveHost(origSession.host);sk++){
-        if(typeof origSession.rotateHost==='function'&&!origSession.rotateHost())break;
-      }
+      if(bIdx===0)pickHealthiestHost(origSession);
       var bmr=origSession.manifestRequest();
       if(!bmr||!/^https?:\/\//i.test(bmr.url||''))return null;
       var curBackupHost=origSession.host||'';
@@ -1676,7 +1703,10 @@
         kind:'live',
         fastLive:true,
         suppressStreamError:true
-      })).catch(function(bErr){
+      })).then(function(res){
+        if(curBackupHost)markHealthyLiveHost(curBackupHost);
+        return res;
+      }).catch(function(bErr){
         if(avTicket!==ticket)return;
         var bMsg=errorMessage(bErr);
         if(curBackupHost)markDeadLiveHost(curBackupHost);
@@ -1856,10 +1886,7 @@
         }catch(_){}
         var session=c.stream.createCflSession('live',item,slb);
         if(!session||!session.manifestRequest||!session.segmentRequest)throw Error('El proveedor no concedió una sesión multimedia utilizable.');
-        var hc=Number(session.hostCount)||1;
-        for(var sk=0;sk<hc-1&&isDeadLiveHost(session.host);sk++){
-          if(typeof session.rotateHost==='function'&&!session.rotateHost())break;
-        }
+        pickHealthiestHost(session);
         return {session:session,slb:slb,map:{},title:item.name||item.title||'TV en vivo',channelCode:item.channelCode||'',rawItem:item};
       });
     });
