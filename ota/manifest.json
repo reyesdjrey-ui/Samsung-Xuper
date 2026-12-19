@@ -1,10 +1,10 @@
 {
-  "rev": 62,
-  "version": "3.0.0-ota62",
+  "rev": 63,
+  "version": "3.0.0-ota63",
   "minBaseRev": 1,
-  "bundle": "bundle-62.json",
-  "sha256": "f2de0e4d4a99dcbd3abf69b51f5b0034170f2f9d35fe9a707e0e02dbbcfa6cca",
-  "sig": "4f08f853ff5e7c7b4b321ca4a3d0cc40",
-  "notes": "Actualizacion OTA rev 62",
-  "updatedAt": "2026-12-19T23:08:24.003Z"
+  "bundle": "bundle-63.json",
+  "sha256": "dc5f9c9cf32908da35fb82f483226b2d5b4568fee7ad3f13e7ba9ab257370a42",
+  "sig": "9f775925a6da696285dabfd6244ff3bf",
+  "notes": "Actualizacion OTA rev 63",
+  "updatedAt": "2026-12-19T23:24:03.226Z"
 }

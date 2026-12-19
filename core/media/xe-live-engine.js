@@ -1549,7 +1549,7 @@
     }
     return icdnPrepPromise.then(function(){
       if(playing!==s||s.stopped)throw Error('Sintonización cancelada.');
-      if(s.session&&s.session.isIcdn&&w.webapis&&w.webapis.avplay&&typeof oldStart==='function'&&w.XuperRelay&&typeof w.XuperRelay.openT3Stream==='function'){
+      if(s.session&&s.session.isIcdn&&w.XuperRelay&&typeof w.XuperRelay.openT3Stream==='function'){
         var mr=s.session.manifestRequest();
         var icdnOrigin='http://'+String(s.session.host||'').replace(/^https?:\/\//i,'');
         var icdnHost=s.session.host||'?';
@@ -1559,28 +1559,62 @@
           if(!t3Url){
             return start(fallbackInfo,Object.assign({},opt,{skipIcdnFirst:true}));
           }
-          console.log('[LiveTV] Tizen 3.0 Servidor #1 via traductor T3S en AVPlay ->',t3Url);
-          stop();
-          var avTicket=ticket;
-          return Promise.resolve(oldStart.call(av,{
-            url:t3Url,
-            headers:{},
-            title:s.title||'TV en vivo',
+          console.log('[LiveTV] Tizen 3.0 Servidor #1 via proxy local 127.0.0.1:2729 ->',t3Url);
+          s.session={
             kind:'live',
-            fastLive:true,
-            skipMpeg2Probe:true,
-            suppressStreamError:true
-          })).then(function(res){
-            if(avTicket===ticket){
-              if(typeof w.showPlayerToast==='function')try{w.showPlayerToast('Servidor #1 (AVPlay)',2200);}catch(_){}
-              try{w.XuperRelay.reportError('live_t3_ok','PLAYING #1 AVPlay (t3s) '+icdnHost,{ch:s.title||''});}catch(_){}
-            }
-            return res;
-          }).catch(function(avErr){
-            if(avTicket!==ticket)return;
-            var msg=errorMessage(avErr);
-            console.warn('[LiveTV] T3S AVPlay falló, pasando a respaldo #3/#2:',msg);
-            try{w.XuperRelay.reportError('icdn_t3_err','[t3s_av|'+icdnHost+'] '+msg,{ch:s.title||''});}catch(_){}
+            isIcdn:true,
+            isLocalProxy:true,
+            playCode:s.session.playCode,
+            mediaCode:s.session.mediaCode,
+            host:icdnHost,
+            hosts:[icdnHost],
+            hostCount:1,
+            manifestUrl:t3Url,
+            hasNextHost:function(){return false;},
+            rotateHost:function(){return false;},
+            manifestRequest:function(){return {url:t3Url,headers:{}};},
+            segmentRequest:function(u){return {url:u,headers:{}};},
+            headers:function(){return {};}
+          };
+          return refreshWithSelfHeal(s,false).then(function(info){
+            return fetchFirstSegment(s,info,0,false).then(function(picked){
+              if(playing!==s)throw Error('Sintonización cancelada.');
+              if(typeof w.showPlayerToast==='function')try{w.showPlayerToast('Servidor #1 (Directo)',2200);}catch(_){}
+              try{w.XuperRelay.reportError('live_t3_ok','PLAYING #1 LOCAL '+icdnHost,{ch:s.title||''});}catch(_){}
+              var bytes=picked.bytes,chunks=picked.chunks,startIdx=picked.startIdx,first=picked.first;
+              var result=null,finalBytes=bytes,finalSeq=first.seq;
+              if(w.CactusFmp4&&bytes.byteLength>=376){try{result=w.CactusFmp4.demux(new Uint8Array(bytes));}catch(e){}}
+              var nextChunk=(!result||!result.video)?(chunks[startIdx+1]||chunks[startIdx-1]||null):null;
+              var nextProm=nextChunk?getSegment(s,nextChunk.seq).then(function(bytes2){
+                var u1=new Uint8Array(bytes),u2=new Uint8Array(bytes2);
+                var comb=new Uint8Array(u1.length+u2.length);
+                if(nextChunk.seq>first.seq){comb.set(u1,0);comb.set(u2,u1.length);finalSeq=nextChunk.seq;}
+                else{comb.set(u2,0);comb.set(u1,u2.length);finalSeq=first.seq;}
+                finalBytes=comb.buffer;
+                try{result=w.CactusFmp4.demux(comb);}catch(e){}
+              }).catch(function(){}):Promise.resolve();
+              return nextProm.then(function(){
+                if(playing!==s)throw Error('Sintonización cancelada.');
+                s._firstSeg={bytes:finalBytes,seq:finalSeq,parsed:result};
+                if(result&&result.video&&/^hvc1\./.test(result.video.codec)){
+                  note(s,'Canal HEVC: preparando MSE directo…');
+                  return liveMSEStart(s,finalBytes,finalSeq,result,false);
+                }
+                var cfg=w.XuperEngineConfig||{};
+                if((w.__xeLivePreferMuxed||cfg.isEmulator||cfg.disableDualSourceBuffer||cfg.tier==='legacy')&&result&&result.video&&result.audio&&result.audio.length&&MS){
+                  var muxMime='video/mp4; codecs="'+result.video.codec+','+result.audio[0].codec+'"';
+                  if(MS.isTypeSupported(muxMime)){
+                    s.singleMuxedTried=true;
+                    note(s,'Iniciando reproducción…');
+                    return liveMSEStart(s,finalBytes,finalSeq,result,true);
+                  }
+                }
+                note(s,'Iniciando reproducción…');return h264Start(s);
+              });
+            });
+          }).catch(function(lErr){
+            if(playing!==s||s.stopped)return;
+            try{w.XuperRelay.reportError('icdn_t3_err','[local_web|'+icdnHost+'] '+errorMessage(lErr),{ch:s.title||''});}catch(_){}
             return start(fallbackInfo,Object.assign({},opt,{skipIcdnFirst:true}));
           });
         });
