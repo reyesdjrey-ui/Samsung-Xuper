@@ -885,14 +885,22 @@
               console.warn('[AVPlay header config warn]', hdrErr);
             }
             try {
-              if (typeof av.setTimeoutForBuffering === 'function') av.setTimeoutForBuffering(isLive ? 20 : 30);
+              if (isLive && typeof av.setStreamingProperty === 'function') {
+                var tzMaj = parseInt((/Tizen\s+(\d+)/i.exec(navigator.userAgent || '') || [])[1], 10);
+                if (tzMaj > 0 && tzMaj <= 4) {
+                  av.setStreamingProperty('ADAPTIVE_INFO', 'STARTBITRATE=LOWEST');
+                }
+              }
+            } catch (_) {}
+            try {
+              if (typeof av.setTimeoutForBuffering === 'function') av.setTimeoutForBuffering(isLive ? 10 : 30);
             } catch (bufErr1) {
               console.warn('[AVPlay timeout config warn]', bufErr1);
             }
             try {
               if (typeof av.setBufferingParam === 'function') {
-                av.setBufferingParam('PLAYER_BUFFER_FOR_PLAY', 'PLAYER_BUFFER_SIZE_IN_SECOND', isLive ? 3 : 5);
-                av.setBufferingParam('PLAYER_BUFFER_FOR_RESUME', 'PLAYER_BUFFER_SIZE_IN_SECOND', isLive ? 3 : 6);
+                av.setBufferingParam('PLAYER_BUFFER_FOR_PLAY', 'PLAYER_BUFFER_SIZE_IN_SECOND', isLive ? 2 : 5);
+                av.setBufferingParam('PLAYER_BUFFER_FOR_RESUME', 'PLAYER_BUFFER_SIZE_IN_SECOND', isLive ? 2 : 6);
               }
             } catch (bufErr2) {
               console.warn('[AVPlay buffer config warn]', bufErr2);
@@ -928,6 +936,14 @@
                     },12000);
                   }
                   return;
+                }
+                clearVodBufTimer();
+                if (hasStartedPlayback && playing) {
+                  vodBufTimer = setTimeout(function () {
+                    if (my === session && isBuffering && playing) {
+                      fail('Señal congelada en AVPlay (buffering > 8s)');
+                    }
+                  }, 8000);
                 }
                 if(playing&&onError){
                   var now=Date.now();
@@ -982,7 +998,7 @@
             if(typeof av.setDisplayMethod==='function')av.setDisplayMethod('PLAYER_DISPLAY_MODE_LETTER_BOX');
             applyDisplayRect();
             var isTizen3Av = typeof navigator !== 'undefined' && /Tizen\s*3\.|AppleWebKit\/538/i.test(navigator.userAgent || '');
-            timeout=setTimeout(function(){fail('El video no respondio a tiempo');},isLive?(isTizen3Av?10000:20000):25000);
+            timeout=setTimeout(function(){fail('El video no respondio a tiempo');},isLive?(isTizen3Av?7000:8500):25000);
             preparingSession=my;
             av.prepareAsync(function(){
               if(preparingSession===my)preparingSession=0;
@@ -1193,7 +1209,12 @@
           stop();
         }
       }else if(suspendedForBg){
-        resumeAfterSuspend(0);
+        if(isLive){
+          suspendedForBg=false;
+          stop();
+        }else{
+          resumeAfterSuspend(0);
+        }
       }
     });
   }

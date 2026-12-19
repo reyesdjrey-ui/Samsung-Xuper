@@ -146,11 +146,28 @@
     s.consecSegFail=0;
     s.consecManFail=0;
   }
+  var _deadLiveHosts=Object.create(null);
+  function markDeadLiveHost(host){
+    if(!host)return;
+    _deadLiveHosts[String(host).toLowerCase()]=Date.now()+60000;
+  }
+  function isDeadLiveHost(host){
+    if(!host)return false;
+    var k=String(host).toLowerCase(),exp=_deadLiveHosts[k];
+    if(!exp)return false;
+    if(Date.now()>exp){delete _deadLiveHosts[k];return false;}
+    return true;
+  }
   function tryRotateCdnHost(s,reason){
     if(!s||!s.session||typeof s.session.rotateHost!=='function')return false;
     var maxRot=Math.max(2,((s.session.hostCount)||1)*2);
     if((s._rotCount||0)>=maxRot)return false;
+    if(s.session.host)markDeadLiveHost(s.session.host);
     if(!s.session.rotateHost())return false;
+    var hc=Number(s.session.hostCount)||1;
+    for(var skip=0;skip<hc-1&&isDeadLiveHost(s.session.host);skip++){
+      if(!s.session.rotateHost())break;
+    }
     s._rotCount=(s._rotCount||0)+1;
     resetSegmentState(s);
     console.warn('[LiveTV] Rotando CDN ('+(reason||'fallo')+' #'+s._rotCount+') ->',s.session.host);
@@ -1267,10 +1284,10 @@
         w.__xeActiveAudioBridge = null;
       }
       var h=new w.Hls({loader:LiveLoader,enableWorker:false,lowLatencyMode:false,
-        maxBufferLength:60,maxMaxBufferLength:120,backBufferLength:20,liveSyncDurationCount:6,
-        liveMaxLatencyDurationCount:16,maxLiveSyncPlaybackRate:1.0,manifestLoadingTimeOut:12000,
-        manifestLoadingMaxRetry:2,manifestLoadingRetryDelay:400,fragLoadingTimeOut:15000,
-        fragLoadingMaxRetry:2,fragLoadingRetryDelay:400,nudgeOffset:0.1,nudgeMaxRetry:5,
+        maxBufferLength:20,maxMaxBufferLength:35,backBufferLength:15,liveSyncDurationCount:4,
+        liveMaxLatencyDurationCount:10,maxLiveSyncPlaybackRate:1.0,manifestLoadingTimeOut:8000,
+        manifestLoadingMaxRetry:2,manifestLoadingRetryDelay:300,fragLoadingTimeOut:10000,
+        fragLoadingMaxRetry:2,fragLoadingRetryDelay:300,nudgeOffset:0.1,nudgeMaxRetry:5,
         liveDurationInfinity:true,highBufferWatchdogPeriod:2});
       s.hls=h;
       var fragNetErrs=0,activeHlsHost=s.session&&s.session.host||'';
@@ -1638,12 +1655,13 @@
     }
     var canNativeIcdnAv=!!(w.webapis&&w.webapis.avplay&&typeof oldStart==='function');
     var myTicket=ticket;
-    function launchIcdnNativeAv(){
+    function launchIcdnNativeAv(retryCount){
+      var attempt=retryCount||0;
       if(!s||!s.session||!s.session.isIcdn)return null;
       var mr=s.session.manifestRequest();
       if(!mr||!/^https?:\/\//i.test(mr.url||''))return null;
-      console.log('[LiveTV] Servidor #1 directo en AVPlay nativo ->',mr.url);
-      if(typeof w.showPlayerToast==='function')try{w.showPlayerToast('Servidor #1 (AVPlay)',2200);}catch(_){}
+      console.log('[LiveTV] Servidor #1 directo en AVPlay nativo'+(attempt?' (reintento #'+attempt+')':'')+' ->',mr.url);
+      if(attempt===0&&typeof w.showPlayerToast==='function')try{w.showPlayerToast('Servidor #1 (AVPlay)',2200);}catch(_){}
       var fallbackInfo={session:origSession,slb:s.slb,map:{},title:s.title,channelCode:s.channelCode||'',rawItem:s.rawItem};
       stop();
       return Promise.resolve(oldStart.call(av,{
@@ -1655,6 +1673,13 @@
       })).catch(function(avErr){
         if(myTicket!==ticket)return;
         var msg=errorMessage(avErr);
+        if(attempt<1){
+          console.warn('[LiveTV] Servidor #1 en AVPlay falló ('+msg+'), reintento rápido en 0.5s…');
+          return new Promise(function(res){setTimeout(res,500);}).then(function(){
+            if(myTicket!==ticket)return;
+            return launchIcdnNativeAv(attempt+1);
+          });
+        }
         console.warn('[LiveTV] Servidor #1 en AVPlay falló, volviendo a respaldo web:',msg);
         try{
           if(w.XuperRelay&&typeof w.XuperRelay.reportError==='function'){
@@ -1785,8 +1810,17 @@
       if(!c.stream||typeof c.stream.getSlbInfo!=='function'||typeof c.stream.createCflSession!=='function')
         throw Error('No está disponible el módulo de transmisión original.');
       return c.stream.getSlbInfo({forceRefresh:!!forceFreshSlb}).then(function(slb){
+        try{
+          if(w.XuperRelay&&typeof w.XuperRelay.getCachedIcdnLive==='function'&&typeof w.XuperRelay.resolveIcdnLive==='function'&&!w.XuperRelay.getCachedIcdnLive()){
+            w.XuperRelay.resolveIcdnLive(slb,c.device||null,false);
+          }
+        }catch(_){}
         var session=c.stream.createCflSession('live',item,slb);
         if(!session||!session.manifestRequest||!session.segmentRequest)throw Error('El proveedor no concedió una sesión multimedia utilizable.');
+        var hc=Number(session.hostCount)||1;
+        for(var sk=0;sk<hc-1&&isDeadLiveHost(session.host);sk++){
+          if(typeof session.rotateHost==='function'&&!session.rotateHost())break;
+        }
         return {session:session,slb:slb,map:{},title:item.name||item.title||'TV en vivo',channelCode:item.channelCode||'',rawItem:item};
       });
     });
