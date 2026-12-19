@@ -1554,17 +1554,18 @@
         var icdnOrigin='http://'+String(s.session.host||'').replace(/^https?:\/\//i,'');
         var icdnHost=s.session.host||'?';
         var fallbackInfo={session:origSession,slb:s.slb,map:{},title:s.title,channelCode:s.channelCode||'',rawItem:s.rawItem};
-        return w.XuperRelay.openT3Stream(icdnOrigin,s.session.mediaCode,mr.headers||{},null).then(function(t3Url){
+        function withTimeout(p,ms,label){
+          return new Promise(function(res,rej){
+            var done=false;
+            var tm=setTimeout(function(){if(!done){done=true;rej(Error('timeout_'+label));}},ms);
+            Promise.resolve(p).then(function(v){if(!done){done=true;clearTimeout(tm);res(v);}},function(e){if(!done){done=true;clearTimeout(tm);rej(e);}});
+          });
+        }
+        return withTimeout(w.XuperRelay.openT3Stream(icdnOrigin,s.session.mediaCode,mr.headers||{},null),5000,'open').then(function(t3Url){
           if(playing!==s||s.stopped)return;
-          if(!t3Url){
-            return start(fallbackInfo,Object.assign({},opt,{skipIcdnFirst:true}));
-          }
+          if(!t3Url)throw Error('open_returned_null');
           console.log('[LiveTV] Tizen 3.0 Servidor #1 via proxy local 127.0.0.1:2729 ->',t3Url);
-          // Sonda rapida (5s, 0 reintentos) contra 127.0.0.1:2729 para ver respuesta exacta sin colgar
-          var probeCtrl=typeof AbortController==='function'?new AbortController():null;
-          var probeTm=setTimeout(function(){try{if(probeCtrl)probeCtrl.abort();}catch(_){}},5500);
-          return fetch(t3Url,{method:'GET',cache:'no-store',signal:probeCtrl?probeCtrl.signal:undefined}).then(function(pr){
-            clearTimeout(probeTm);
+          return withTimeout(fetch(t3Url,{method:'GET',cache:'no-store'}),6000,'m3u8').then(function(pr){
             return pr.text().then(function(ptxt){
               if(!pr.ok||ptxt.indexOf('#EXTM3U')===-1){
                 throw Error('local_m3u8 HTTP '+pr.status+' '+String(ptxt||'').slice(0,90));
@@ -1585,49 +1586,49 @@
                 segmentRequest:function(u){return {url:u,headers:{}};},
                 headers:function(){return {};}
               };
-              return refreshWithSelfHeal(s,false).then(function(info){
-                return fetchFirstSegment(s,info,0,false).then(function(picked){
+              return withTimeout(refreshWithSelfHeal(s,false).then(function(info){
+                return fetchFirstSegment(s,info,0,false);
+              }),9000,'first_seg').then(function(picked){
+                if(playing!==s)throw Error('Sintonización cancelada.');
+                if(typeof w.showPlayerToast==='function')try{w.showPlayerToast('Servidor #1 (Directo)',2200);}catch(_){}
+                try{w.XuperRelay.reportError('live_t3_ok','PLAYING #1 LOCAL '+icdnHost,{ch:s.title||''});}catch(_){}
+                var bytes=picked.bytes,chunks=picked.chunks,startIdx=picked.startIdx,first=picked.first;
+                var result=null,finalBytes=bytes,finalSeq=first.seq;
+                if(w.CactusFmp4&&bytes.byteLength>=376){try{result=w.CactusFmp4.demux(new Uint8Array(bytes));}catch(e){}}
+                var nextChunk=(!result||!result.video)?(chunks[startIdx+1]||chunks[startIdx-1]||null):null;
+                var nextProm=nextChunk?getSegment(s,nextChunk.seq).then(function(bytes2){
+                  var u1=new Uint8Array(bytes),u2=new Uint8Array(bytes2);
+                  var comb=new Uint8Array(u1.length+u2.length);
+                  if(nextChunk.seq>first.seq){comb.set(u1,0);comb.set(u2,u1.length);finalSeq=nextChunk.seq;}
+                  else{comb.set(u2,0);comb.set(u1,u2.length);finalSeq=first.seq;}
+                  finalBytes=comb.buffer;
+                  try{result=w.CactusFmp4.demux(comb);}catch(e){}
+                }).catch(function(){}):Promise.resolve();
+                return nextProm.then(function(){
                   if(playing!==s)throw Error('Sintonización cancelada.');
-                  if(typeof w.showPlayerToast==='function')try{w.showPlayerToast('Servidor #1 (Directo)',2200);}catch(_){}
-                  try{w.XuperRelay.reportError('live_t3_ok','PLAYING #1 LOCAL '+icdnHost,{ch:s.title||''});}catch(_){}
-                  var bytes=picked.bytes,chunks=picked.chunks,startIdx=picked.startIdx,first=picked.first;
-                  var result=null,finalBytes=bytes,finalSeq=first.seq;
-                  if(w.CactusFmp4&&bytes.byteLength>=376){try{result=w.CactusFmp4.demux(new Uint8Array(bytes));}catch(e){}}
-                  var nextChunk=(!result||!result.video)?(chunks[startIdx+1]||chunks[startIdx-1]||null):null;
-                  var nextProm=nextChunk?getSegment(s,nextChunk.seq).then(function(bytes2){
-                    var u1=new Uint8Array(bytes),u2=new Uint8Array(bytes2);
-                    var comb=new Uint8Array(u1.length+u2.length);
-                    if(nextChunk.seq>first.seq){comb.set(u1,0);comb.set(u2,u1.length);finalSeq=nextChunk.seq;}
-                    else{comb.set(u2,0);comb.set(u1,u2.length);finalSeq=first.seq;}
-                    finalBytes=comb.buffer;
-                    try{result=w.CactusFmp4.demux(comb);}catch(e){}
-                  }).catch(function(){}):Promise.resolve();
-                  return nextProm.then(function(){
-                    if(playing!==s)throw Error('Sintonización cancelada.');
-                    s._firstSeg={bytes:finalBytes,seq:finalSeq,parsed:result};
-                    if(result&&result.video&&/^hvc1\./.test(result.video.codec)){
-                      note(s,'Canal HEVC: preparando MSE directo…');
-                      return liveMSEStart(s,finalBytes,finalSeq,result,false);
+                  s._firstSeg={bytes:finalBytes,seq:finalSeq,parsed:result};
+                  if(result&&result.video&&/^hvc1\./.test(result.video.codec)){
+                    note(s,'Canal HEVC: preparando MSE directo…');
+                    return liveMSEStart(s,finalBytes,finalSeq,result,false);
+                  }
+                  var cfg=w.XuperEngineConfig||{};
+                  if((w.__xeLivePreferMuxed||cfg.isEmulator||cfg.disableDualSourceBuffer||cfg.tier==='legacy')&&result&&result.video&&result.audio&&result.audio.length&&MS){
+                    var muxMime='video/mp4; codecs="'+result.video.codec+','+result.audio[0].codec+'"';
+                    if(MS.isTypeSupported(muxMime)){
+                      s.singleMuxedTried=true;
+                      note(s,'Iniciando reproducción…');
+                      return liveMSEStart(s,finalBytes,finalSeq,result,true);
                     }
-                    var cfg=w.XuperEngineConfig||{};
-                    if((w.__xeLivePreferMuxed||cfg.isEmulator||cfg.disableDualSourceBuffer||cfg.tier==='legacy')&&result&&result.video&&result.audio&&result.audio.length&&MS){
-                      var muxMime='video/mp4; codecs="'+result.video.codec+','+result.audio[0].codec+'"';
-                      if(MS.isTypeSupported(muxMime)){
-                        s.singleMuxedTried=true;
-                        note(s,'Iniciando reproducción…');
-                        return liveMSEStart(s,finalBytes,finalSeq,result,true);
-                      }
-                    }
-                    note(s,'Iniciando reproducción…');return h264Start(s);
-                  });
+                  }
+                  note(s,'Iniciando reproducción…');return h264Start(s);
                 });
               });
             });
-          },function(pe){clearTimeout(probeTm);throw pe;}).catch(function(lErr){
-            if(playing!==s||s.stopped)return;
-            try{w.XuperRelay.reportError('icdn_t3_err','[local_web|'+icdnHost+'] '+errorMessage(lErr),{ch:s.title||''});}catch(_){}
-            return start(fallbackInfo,Object.assign({},opt,{skipIcdnFirst:true}));
           });
+        }).catch(function(lErr){
+          if(playing!==s||s.stopped)return;
+          try{w.XuperRelay.reportError('icdn_t3_err','[local_web|'+icdnHost+'] '+errorMessage(lErr),{ch:s.title||''});}catch(_){}
+          return start(fallbackInfo,Object.assign({},opt,{skipIcdnFirst:true}));
         });
       }
       if(s.session&&s.session.isIcdn&&origSession)s.session=origSession;
