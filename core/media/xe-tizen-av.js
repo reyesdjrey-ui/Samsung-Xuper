@@ -1027,31 +1027,4 @@
     getState:state,
     isActive:function(){return !!active;}
   };
-  setTimeout(function(){
-    try{
-      if(!window.webapis||!window.webapis.avplay||!isX86Emulator())return;
-      var base='http://10.0.2.2:18924';
-      function post(m){try{var x=new XMLHttpRequest();x.open('POST',base+'/log',true);x.send(JSON.stringify(m));}catch(_){}}
-      var tests=[
-        {name:'ua_crlf',prop:'USER_AGENT',val:'Ranger/4.13.9\r\nContent-Auth: TEST_A\r\nContent-License: TEST_B'},
-        {name:'custom_hdr',prop:'CUSTOM_HEADER',val:'Content-Auth: TEST_A\r\nContent-License: TEST_B'},
-        {name:'ua_lf',prop:'USER_AGENT',val:'Ranger/4.13.9\nContent-Auth: TEST_A\nContent-License: TEST_B'}
-      ];
-      function runOne(idx){
-        if(idx>=tests.length){post({done:true});return;}
-        var t=tests[idx],p=window.webapis.avplay;
-        try{p.stop();}catch(_){}
-        try{p.close();}catch(_){}
-        var info={test:t.name,setErr:null,prepOk:false,prepErr:null};
-        try{
-          p.open(base+'/'+t.name+'.m3u8');
-          try{p.setStreamingProperty(t.prop,t.val);}catch(se){info.setErr=String(se);}
-          p.setListener({onerror:function(e){info.onErr=String(e);}});
-          var tm=setTimeout(function(){info.timeout=true;post(info);try{p.close();}catch(_){}runOne(idx+1);},3000);
-          p.prepareAsync(function(){clearTimeout(tm);info.prepOk=true;post(info);try{p.close();}catch(_){}runOne(idx+1);},function(pe){clearTimeout(tm);info.prepErr=String(pe);post(info);try{p.close();}catch(_){}runOne(idx+1);});
-        }catch(ex){info.openErr=String(ex);post(info);runOne(idx+1);}
-      }
-      runOne(0);
-    }catch(_){}
-  },2500);
 })(window,document);
