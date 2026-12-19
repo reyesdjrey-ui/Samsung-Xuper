@@ -64,11 +64,12 @@
   var MS=w.MediaSource||w.WebKitMediaSource;
   function errorMessage(e){return String(e&&e.message||e||'Error de TV en vivo').slice(0,240);}
   function isLive(i){return !!(i&&Array.isArray(i.liveAddressList)&&i.liveAddressList.length);}
-  function request(req,type,signal,maxRetries,timeoutMs){
-    if(!req||!/^https?:\/\//i.test(req.url||''))return Promise.reject(Error('El proveedor no devolvió una dirección multimedia válida.'));
+  function request(reqOrFn,type,signal,maxRetries,timeoutMs,fastRetry){
     var retries=typeof maxRetries==='number'?maxRetries:3,attempt=0,notFoundAttempt=0,reqTimeout=timeoutMs||9000;
     function exec(){
       if(signal&&signal.aborted){var ae=new Error('AbortError');ae.name='AbortError';return Promise.reject(ae);}
+      var req=(typeof reqOrFn==='function')?reqOrFn():reqOrFn;
+      if(!req||!/^https?:\/\//i.test(req.url||''))return Promise.reject(Error('El proveedor no devolvió una dirección multimedia válida.'));
       var ctrl=(typeof AbortController==='function')?new AbortController():null;
       var timedOut=false,timer=null,onParentAbort=null;
       if(ctrl){
@@ -85,9 +86,12 @@
           onParentAbort=null;
         }
       }
+      function retryDelay(){
+        return fastRetry?Math.min(350,150+attempt*50):Math.min(1000,Math.round(200*Math.pow(1.5,attempt)));
+      }
       return fetch(req.url,{method:'GET',headers:req.headers||{},signal:ctrl?ctrl.signal:(signal||undefined),cache:'no-store',redirect:'follow'}).then(function(r){
-        cleanupSignal();
         if(!r.ok){
+          cleanupSignal();
           if((r.status===404||r.status===409)&&notFoundAttempt<Math.min(4,retries)){
             var nfDelay=160+notFoundAttempt*80;
             notFoundAttempt++;
@@ -95,22 +99,23 @@
           }
           if(attempt<retries&&(r.status>=500||r.status===429)){
             attempt++;
-            var delay=Math.min(1000,Math.round(200*Math.pow(1.5,attempt)));
-            return new Promise(function(resolve){setTimeout(resolve,delay);}).then(exec);
+            return new Promise(function(resolve){setTimeout(resolve,retryDelay());}).then(exec);
           }
           var he=Error('El servidor multimedia rechazó la solicitud (HTTP '+r.status+').');
           he.httpStatus=r.status;
           throw he;
         }
-        return type==='arraybuffer'?r.arrayBuffer():r.text();
+        return (type==='arraybuffer'?r.arrayBuffer():r.text()).then(function(body){
+          cleanupSignal();
+          return body;
+        });
       }).catch(function(e){
         cleanupSignal();
         if(e&&typeof e.httpStatus==='number')throw e;
         if(e&&e.name==='AbortError'&&!(timedOut&&!(signal&&signal.aborted)))throw e;
         if(attempt<retries){
           attempt++;
-          var delay=Math.min(1000,Math.round(200*Math.pow(1.5,attempt)));
-          return new Promise(function(resolve){setTimeout(resolve,delay);}).then(exec);
+          return new Promise(function(resolve){setTimeout(resolve,retryDelay());}).then(exec);
         }
         if(timedOut)throw Error('Tiempo de espera agotado al descargar segmento en vivo.');
         if(e instanceof TypeError)throw Error('Tizen no puede acceder al servidor multimedia: red, HTTP o permisos CORS del proveedor.');
@@ -152,7 +157,8 @@
   }
   function prefetchLiveSegments(s,startSeq,count){
     if(!s||s.stopped||!s.map||!s.session||!s.abort)return;
-    var targetCount=count||4,current=startSeq||0,queued=0,now=Date.now();
+    var isIcdn=!!(s.session&&s.session.isIcdn);
+    var targetCount=isIcdn?Math.min(count||1,1):(count||4),current=startSeq||0,queued=0,now=Date.now();
     var keys=Object.keys(s.map||{}).map(Number).sort(function(a,b){return a-b;});
     s.segCache=s.segCache||Object.create(null);
     s.segOrder=s.segOrder||[];
@@ -162,10 +168,10 @@
       if(seq>=current&&!s.segCache[seq]){
         var candUrl=s.map&&s.map[seq];
         if(!candUrl)continue;
-        if(s.segFail[candUrl]&&(now-s.segFail[candUrl])<6000)continue;
+        if(s.segFail[candUrl]&&(now-s.segFail[candUrl])<(isIcdn?1500:6000))continue;
         (function(seqNo,url){
-          var cacheRef=s.segCache,failRef=s.segFail;
-          var p=request(s.session.segmentRequest(url),'arraybuffer',s.abort.signal,0).then(function(buf){
+          var cacheRef=s.segCache,failRef=s.segFail,sessRef=s.session;
+          var p=request(function(){return sessRef.segmentRequest(url);},'arraybuffer',s.abort.signal,isIcdn?1:0,isIcdn?5500:9000,isIcdn).then(function(buf){
             if(failRef)delete failRef[url];
             if(cacheRef)cacheRef[seqNo]=buf;
             return buf;
@@ -259,7 +265,8 @@
   }
   function refresh(s,opt){
     opt=opt||{};
-    var req=s.session.manifestRequest();return request(req,'text',s.abort.signal,4).then(function(text){
+    var isIcdn=!!(s.session&&s.session.isIcdn);
+    var req=s.session.manifestRequest();return request(function(){return s.session.manifestRequest();},'text',s.abort.signal,4,isIcdn?5500:9000,isIcdn).then(function(text){
       s.consecManFail=0;
       if(s.tr)s.tr('M3U8:' + text.slice(0, 150).replace(/\r?\n/g, ' '));
       function finishManifest(rawTxt,baseUrl){
@@ -282,7 +289,7 @@
       if(data.variant){
         var v=data.variant;
         // Provider authorizes both the main manifest and its official variant URI.
-        return request(s.session.segmentRequest(v),'text',s.abort.signal,4).then(function(t){
+        return request(function(){return s.session.segmentRequest(v);},'text',s.abort.signal,4,isIcdn?5500:9000,isIcdn).then(function(t){
           if(s.tr)s.tr('VM3U8:' + t.slice(0, 150).replace(/\r?\n/g, ' '));
           var p=finishManifest(t,v);if(p&&p.variant)throw Error('Manifest HLS anidado no compatible.');
           return p;
@@ -299,39 +306,56 @@
   }
   function getSegment(s,n,maxRetries,timeoutMs){
     var url=s.map[n];if(!url)return Promise.reject(Error('El fragmento '+n+' ya salió de la ventana de emisión.'));
-    prefetchLiveSegments(s,n+1,4);
+    var isIcdn=!!(s.session&&s.session.isIcdn);
+    prefetchLiveSegments(s,n+1,isIcdn?1:4);
+    function stripBuf(buf){
+      return (w.XuperMediaUtils&&w.XuperMediaUtils.stripPngWrapper)?w.XuperMediaUtils.stripPngWrapper(buf):buf;
+    }
+    function fetchDirect(){
+      s.segFail=s.segFail||Object.create(null);
+      var retries=(typeof maxRetries==='number')?maxRetries:4;
+      var reqTout=(typeof timeoutMs==='number')?timeoutMs:(isIcdn?5500:9000);
+      var prom=request(function(){return s.session.segmentRequest(url);},'arraybuffer',s.abort.signal,retries,reqTout,isIcdn).catch(function(err){
+        if(err&&err.name==='AbortError')throw err;
+        if(/401|403|token/i.test(err && err.message || '')){
+          return refreshWithSelfHeal(s).then(function(){
+            return request(function(){return s.session.segmentRequest(s.map[n]||url);},'arraybuffer',s.abort.signal,3,isIcdn?5500:9000,isIcdn);
+          });
+        }
+        s.segFail[url]=Date.now();
+        s.consecSegFail=(s.consecSegFail||0)+1;
+        if(s.consecSegFail>=3&&tryRotateCdnHost(s,'seg-'+(err&&err.httpStatus||'err'))){
+          err.cdnRotated=true;
+        }
+        throw err;
+      }).then(function(buf){
+        s.consecSegFail=0;
+        s._rotCount=0;
+        if(s.segFail)delete s.segFail[url];
+        return stripBuf(buf);
+      });
+      s.segCache=s.segCache||Object.create(null);
+      s.segOrder=s.segOrder||[];
+      s.segCache[n]=prom;
+      if(s.segOrder.indexOf(n)===-1)s.segOrder.push(n);
+      return prom;
+    }
     if(s.segCache&&s.segCache[n]){
       var c=s.segCache[n];
-      if(c instanceof ArrayBuffer)return Promise.resolve(c);
-      if(c&&typeof c.then==='function')return c;
-    }
-    s.segFail=s.segFail||Object.create(null);
-    var retries=(typeof maxRetries==='number')?maxRetries:4;
-    var reqTout=(typeof timeoutMs==='number')?timeoutMs:9000;
-    var prom=request(s.session.segmentRequest(url),'arraybuffer',s.abort.signal,retries,reqTout).catch(function(err){
-      if(err&&err.name==='AbortError')throw err;
-      if(/401|403|token/i.test(err && err.message || '')){
-        return refreshWithSelfHeal(s).then(function(){
-          return request(s.session.segmentRequest(s.map[n]||url),'arraybuffer',s.abort.signal,3);
+      if(c instanceof ArrayBuffer)return Promise.resolve(stripBuf(c));
+      if(c&&typeof c.then==='function'){
+        return c.then(function(buf){
+          s.consecSegFail=0;
+          s._rotCount=0;
+          return stripBuf(buf);
+        },function(err){
+          if(err&&err.name==='AbortError')throw err;
+          if(s.stopped||playing!==s)throw err;
+          return fetchDirect();
         });
       }
-      s.segFail[url]=Date.now();
-      s.consecSegFail=(s.consecSegFail||0)+1;
-      if(s.consecSegFail>=3&&tryRotateCdnHost(s,'seg-'+(err&&err.httpStatus||'err'))){
-        err.cdnRotated=true;
-      }
-      throw err;
-    }).then(function(buf){
-      s.consecSegFail=0;
-      s._rotCount=0;
-      if(s.segFail)delete s.segFail[url];
-      return (w.XuperMediaUtils&&w.XuperMediaUtils.stripPngWrapper)?w.XuperMediaUtils.stripPngWrapper(buf):buf;
-    });
-    s.segCache=s.segCache||Object.create(null);
-    s.segOrder=s.segOrder||[];
-    s.segCache[n]=prom;
-    if(s.segOrder.indexOf(n)===-1)s.segOrder.push(n);
-    return prom;
+    }
+    return fetchDirect();
   }
   function stats(){return{aborted:false,loaded:0,total:0,retry:0,chunkCount:0,bwEstimate:0,
     loading:{start:0,first:0,end:0},parsing:{start:0,end:0},buffering:{start:0,first:0,end:0}};}
@@ -1551,6 +1575,7 @@
     }
     return {
       kind:'live',
+      isIcdn:true,
       playCode:playCode,
       mediaCode:mediaCode,
       license:lic,

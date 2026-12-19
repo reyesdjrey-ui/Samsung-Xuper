@@ -1,10 +1,10 @@
 {
-  "rev": 304,
+  "rev": 305,
   "version": "v3.1.3",
   "minBaseRev": 1,
-  "bundle": "bundle-304.json",
-  "sha256": "8c1611d1f94b1475cec1366c232009614fdc41cac33ef60b27b923ccc7597346",
-  "sig": "78203a967785cb22d937e3623502e5aa",
-  "notes": "exp: corregir llamada a caja fuerte Oracle (telemetryBase) para activar servidor #1",
-  "updatedAt": "2026-12-19T00:05:34.352Z"
+  "bundle": "bundle-305.json",
+  "sha256": "444615d1a7de98f9b0d2eca23a8637ba2143062490b98e97a62465743639e6c4",
+  "sig": "ea175058d1bbf294e6eaad802310e5f3",
+  "notes": "Reintento rápido con firma fresca y menor saturación de conexiones en servidor principal #1 para TV en vivo",
+  "updatedAt": "2026-12-19T00:15:58.904Z"
 }
