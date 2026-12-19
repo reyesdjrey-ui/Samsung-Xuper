@@ -705,9 +705,8 @@
                 if (cookieHdr) {
                   try { av.setStreamingProperty('COOKIE', cookieHdr); } catch (_) {}
                 }
-                // Samsung Tizen 3.0 AVPlay ignora CUSTOM_HEADER: inyectar headers dentro de USER_AGENT separados por \r\n
-                var uaWithHeaders = hdrLines.length ? (ua + '\r\n' + hdrLines.join('\r\n')) : ua;
-                av.setStreamingProperty('USER_AGENT', uaWithHeaders);
+                // Tizen 3.0 (GStreamer) solo acepta USER_AGENT limpio sin saltos de linea \r\n
+                av.setStreamingProperty('USER_AGENT', ua);
               }
             } catch (hdrErr) {
               console.warn('[AVPlay header config warn]', hdrErr);
