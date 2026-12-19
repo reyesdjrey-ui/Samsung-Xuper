@@ -689,21 +689,25 @@
             av.open(opts.url);
             try {
               if (typeof av.setStreamingProperty === 'function') {
-                var ua = 'Mozilla/5.0 (SMART-TV; LINUX; Tizen 6.0) AppleWebKit/537.36';
+                var ua = 'Mozilla/5.0 (SMART-TV; LINUX; Tizen 3.0) AppleWebKit/538.1';
+                var cookieHdr = '';
                 var hdrLines = [];
                 if (opts.headers && typeof opts.headers === 'object') {
                   for (var hk in opts.headers) {
                     if (!Object.prototype.hasOwnProperty.call(opts.headers, hk) || !opts.headers[hk]) continue;
                     var lhk = String(hk).toLowerCase();
                     if (lhk === 'user-agent') { ua = String(opts.headers[hk]); continue; }
+                    if (lhk === 'cookie') { cookieHdr = String(opts.headers[hk]); continue; }
                     if (lhk === 'range' || lhk === 'connection' || lhk === 'host' || lhk === 'content-length') continue;
-                    hdrLines.push(hk + ': ' + opts.headers[hk]);
+                    hdrLines.push(hk + ': ' + String(opts.headers[hk]));
                   }
                 }
-                av.setStreamingProperty('USER_AGENT', ua);
-                if (hdrLines.length) {
-                  av.setStreamingProperty('CUSTOM_HEADER', hdrLines.join('\r\n'));
+                if (cookieHdr) {
+                  try { av.setStreamingProperty('COOKIE', cookieHdr); } catch (_) {}
                 }
+                // Samsung Tizen 3.0 AVPlay ignora CUSTOM_HEADER: inyectar headers dentro de USER_AGENT separados por \r\n
+                var uaWithHeaders = hdrLines.length ? (ua + '\r\n' + hdrLines.join('\r\n')) : ua;
+                av.setStreamingProperty('USER_AGENT', uaWithHeaders);
               }
             } catch (hdrErr) {
               console.warn('[AVPlay header config warn]', hdrErr);
@@ -713,11 +717,6 @@
             var hasStartedPlayback = false;
             var isBufferingLive = false;
             function clearLiveBufGuard() { if (liveBufGuard) { clearTimeout(liveBufGuard); liveBufGuard = null; } }
-            try {
-              if (isFastLive && typeof av.setStreamingProperty === 'function') {
-                av.setStreamingProperty('ADAPTIVE_INFO', 'STARTBITRATE=LOWEST');
-              }
-            } catch (_) {}
             try {
               if (typeof av.setTimeoutForBuffering === 'function') av.setTimeoutForBuffering(isFastLive ? 10 : 20);
             } catch (bufErr1) {
@@ -774,13 +773,13 @@
                 if(api&&api.getNext&&api.getNext()){showToast('Siguiente episodio en 3 segundos',3200);if(api.completed)api.completed();}
                 else showToast('Reproducción finalizada');
               }},
-              onerror:function(t){if(my!==session)return;clearLiveBufGuard();fail('Error del reproductor: '+errorText(t));},
+              onerror:function(t){if(my!==session)return;if(preparingSession===my)preparingSession=0;clearLiveBufGuard();fail('Error del reproductor: '+errorText(t));},
               onevent:function(){},onsubtitlechange:function(ms,text,type){if(my===session)renderSubtitle(ms,text,type);},ondrmevent:function(){}
             });
             if(typeof av.setDisplayMethod==='function')av.setDisplayMethod('PLAYER_DISPLAY_MODE_LETTER_BOX');
             applyDisplayRect();
             var isTizen3Av = typeof navigator !== 'undefined' && /Tizen\s*3\.|AppleWebKit\/538/i.test(navigator.userAgent || '');
-            timeout=setTimeout(function(){clearLiveBufGuard();fail('El video no respondio a tiempo');},isFastLive?(isTizen3Av?7000:8500):(isLive?(isTizen3Av?15000:20000):25000));
+            timeout=setTimeout(function(){if(preparingSession===my)preparingSession=0;clearLiveBufGuard();fail('El video no respondio a tiempo');},isFastLive?(isTizen3Av?8000:8500):(isLive?(isTizen3Av?15000:20000):25000));
             preparingSession=my;
             av.prepareAsync(function(){
               if(preparingSession===my)preparingSession=0;
