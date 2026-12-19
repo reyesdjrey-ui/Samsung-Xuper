@@ -1636,7 +1636,7 @@
         return fetchFirstSegment(s,info,false);
       });
     }
-    var canNativeIcdnAv=!!(w.webapis&&w.webapis.avplay&&typeof oldStart==='function'&&!(w.XuperEngineConfig&&w.XuperEngineConfig.isEmulator));
+    var canNativeIcdnAv=!!(w.webapis&&w.webapis.avplay&&typeof oldStart==='function');
     var myTicket=ticket;
     function launchIcdnNativeAv(){
       if(!s||!s.session||!s.session.isIcdn)return null;
