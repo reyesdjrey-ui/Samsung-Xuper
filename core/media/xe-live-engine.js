@@ -545,7 +545,7 @@
   // Re-sintoniza el canal cuando el decodificador se queda clavado (sin avanzar)
   // o cuando el búfer se agota sin poder descargar nuevos segmentos.
   var recoverGate=0;
-  function recoverLive(s){
+  function recoverLive(s,reason){
     if(!s||s.stopped||playing!==s)return;
     var item=s.rawItem;
     if(!item)return;
@@ -553,7 +553,19 @@
     if(now-recoverGate<8000)return;
     recoverGate=now;
     var title=s.title, prevSlb=s.slb||null, prevSession=s.session||null;
-    console.warn('[LiveTV] Señal congelada detectada, re-sintonizando canal…');
+    try{
+      if(w.XuperRelay&&typeof w.XuperRelay.reportError==='function'){
+        var ct=s.video?(s.video.currentTime||0):0;
+        var b=s.video&&s.video.buffered;
+        var bufAhead=(b&&b.length)?(b.end(b.length-1)-ct).toFixed(1):'0';
+        var eng=s.hls?'hls':(s.shaka?'shaka':(s.ms?'mse':'av'));
+        var srv=(prevSession&&prevSession.isIcdn?'#1:':'#23:')+((prevSession&&prevSession.host)||'?');
+        var trTail=(w.__trace&&w.__trace.length)?w.__trace.slice(-3).join('|'):'';
+        var diag='['+(reason||'unk')+'|'+eng+'|'+srv+'|ct='+ct.toFixed(0)+'s|buf='+bufAhead+'s] '+trTail;
+        w.XuperRelay.reportError('live_recover',diag,{ch:title||''});
+      }
+    }catch(_){}
+    console.warn('[LiveTV] Señal congelada detectada ('+(reason||'unk')+'), re-sintonizando canal…');
     note(s,'Señal congelada, re-sintonizando…');
     if(s.video){try{s.video.pause();s.video.removeAttribute('src');s.video.load();}catch(_){}}
     stop();
@@ -616,13 +628,13 @@
                   if(s.video.paused)s.video.play().catch(function(){});
                 }catch(_){}
               }else if(s._stallTicks>=10){
-                s._stallTicks=0; recoverLive(s);
+                s._stallTicks=0; recoverLive(s,'stall_10');
               }
             }else{
               s._stallTicks=0;
               s._starveTicks=(s._starveTicks||0)+1;
               if(s._starveTicks>=16){
-                s._starveTicks=0; recoverLive(s);
+                s._starveTicks=0; recoverLive(s,'starve_16');
               }
             }
           }else{
@@ -659,7 +671,7 @@
       }
       if(finished){
         console.warn('[LiveTV] Error de video tras inicio (err '+c+': '+m+'), re-sintonizando…');
-        recoverLive(s);
+        recoverLive(s,'vidErr_'+c);
         return;
       }
       var info = 'rs=' + (s.video?s.video.readyState:'?') + ' ns=' + (s.video?s.video.networkState:'?') + ' ct=' + (s.video?s.video.currentTime.toFixed(2):'?');
@@ -791,7 +803,7 @@
                     }
                     if(video.codec!==v.codec){
                       console.warn('[LiveTV] Cambio de códec en vivo ('+v.codec+' -> '+video.codec+'), re-sintonizando…');
-                      recoverLive(s);
+                      recoverLive(s,'codec_chg');
                       return;
                     }
                     hints={video:{params:video.params,sps:video.sps}};
@@ -876,7 +888,7 @@
                     if(!s.stopped&&playing===s&&s.ms===ms)liveStep();
                   }).catch(function(){
                     if(refFailCount>=4){
-                      recoverLive(s);
+                      recoverLive(s,'mse_ref4');
                     }else if(!s.stopped&&playing===s&&s.ms===ms){
                       setTimeout(liveStep,2000);
                     }
@@ -1274,7 +1286,7 @@
               if(!s._icdnTried && (s._rotCount||0)>=1 && fragNetErrs>=2){
                 fragNetErrs=0;
                 console.warn('[LiveTV] #2 y #3 inestables en Hls.js ('+d+'), activando rescate #1...');
-                recoverLive(s);
+                recoverLive(s,'hls_rescue_'+d);
                 break;
               }
               if(hostChanged || (fragNetErrs>=2 && tryRotateCdnHost(s,'hls-'+d))){
@@ -1288,7 +1300,7 @@
                 fragNetErrs=0;
                 console.warn('[LiveTV] CDN sin respuesta en Hls.js ('+d+'), re-sintonizando...');
                 if(!s.hasStartedPlaying && s.rejectStart){s.rejectStart(Error('CDN sin respuesta: '+d));}
-                else{recoverLive(s);}
+                else{recoverLive(s,'hls_net4_'+d);}
                 break;
               }
               console.warn('[LiveTV] Error de red fatal Hls.js, reanudando carga...', d);
@@ -1305,7 +1317,7 @@
             default:
               console.error('[LiveTV] Error Hls.js no recuperable:', d);
               if(s.rejectStart)s.rejectStart(Error('Error de señal en directo: '+d));
-              else recoverLive(s);
+              else recoverLive(s,'hls_fatal_'+d);
               break;
           }
         }
