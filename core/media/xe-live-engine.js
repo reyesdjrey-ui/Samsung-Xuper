@@ -1419,6 +1419,14 @@
       return renewSessionAndRefresh(s,Error('Renovación de señal solicitada'));
     }
     return refresh(s).catch(function(firstErr){
+      if(s.session&&s.session.isIcdn){
+        try{
+          if(w.XuperRelay&&typeof w.XuperRelay.reportError==='function'){
+            w.XuperRelay.reportError('icdn_t3_err','['+(s.session.host||'?')+'] '+errorMessage(firstErr),{ch:s.title||''});
+          }
+        }catch(_){}
+        throw firstErr;
+      }
       return renewSessionAndRefresh(s,firstErr);
     });
   }
