@@ -1664,6 +1664,7 @@
       if(attempt===0&&typeof w.showPlayerToast==='function')try{w.showPlayerToast('Servidor #1 (AVPlay)',2200);}catch(_){}
       var fallbackInfo={session:origSession,slb:s.slb,map:{},title:s.title,channelCode:s.channelCode||'',rawItem:s.rawItem};
       stop();
+      var avTicket=ticket;
       return Promise.resolve(oldStart.call(av,{
         url:mr.url,
         headers:mr.headers||{},
@@ -1671,12 +1672,12 @@
         kind:'live',
         suppressStreamError:true
       })).catch(function(avErr){
-        if(myTicket!==ticket)return;
+        if(avTicket!==ticket)return;
         var msg=errorMessage(avErr);
         if(attempt<1){
           console.warn('[LiveTV] Servidor #1 en AVPlay falló ('+msg+'), reintento rápido en 0.5s…');
           return new Promise(function(res){setTimeout(res,500);}).then(function(){
-            if(myTicket!==ticket)return;
+            if(avTicket!==ticket)return;
             return launchIcdnNativeAv(attempt+1);
           });
         }

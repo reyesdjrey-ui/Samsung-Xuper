@@ -697,20 +697,31 @@ div, section, span { outline: none; }
 .live-av-mask {
   display: none;
   position: absolute;
-  left: 192px;
-  top: 140px;
-  width: 1280px;
-  height: 720px;
-  background: transparent;
-  box-shadow: 0 0 0 2400px #0b0b0b;
+  left: 0;
+  top: 0;
+  width: 1920px;
+  height: 1080px;
+  box-sizing: border-box;
+  background: transparent !important;
+  border-top: 140px solid #0b0b0b;
+  border-right: 448px solid #0b0b0b;
+  border-bottom: 220px solid #0b0b0b;
+  border-left: 192px solid #0b0b0b;
+  box-shadow: none !important;
   pointer-events: none;
   z-index: 0;
 }
 body.cactus-av-active #screen-home,
 body.cactus-av-active #screen-home .home-pages,
-body.cactus-av-active #screen-home .home-page {
+body.cactus-av-active #screen-home .home-page,
+body.cactus-av-active #screen-home .live-main {
   background: transparent !important;
   background-color: transparent !important;
+}
+body.cactus-av-active #screen-home .live-main .live-preview-video,
+body.cactus-av-active #screen-home .live-main .live-frame {
+  display: none !important;
+  background: transparent !important;
 }
 body.cactus-av-active.xe-live-preview-active #screen-home .live-av-mask {
   display: block;
