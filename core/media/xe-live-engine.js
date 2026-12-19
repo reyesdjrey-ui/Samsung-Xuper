@@ -140,11 +140,55 @@
     s.consecSegFail=0;
     s.consecManFail=0;
   }
+  var _hostHealth=Object.create(null);
+  function markDeadLiveHost(host){
+    if(!host)return;
+    var k=String(host).toLowerCase();
+    var rec=_hostHealth[k]||{fails:0,until:0};
+    rec.fails=(rec.fails||0)+1;
+    var penalty=rec.fails===1?30000:(rec.fails===2?180000:900000);
+    rec.until=Date.now()+penalty;
+    _hostHealth[k]=rec;
+    console.warn('[LiveTV] Servidor castigado ('+rec.fails+'x -> '+Math.round(penalty/1000)+'s):',k);
+  }
+  function markHealthyLiveHost(host){
+    if(!host)return;
+    delete _hostHealth[String(host).toLowerCase()];
+  }
+  function isDeadLiveHost(host){
+    if(!host)return false;
+    var rec=_hostHealth[String(host).toLowerCase()];
+    return !!(rec&&Date.now()<rec.until);
+  }
+  function getHostFailCount(host){
+    if(!host)return 0;
+    var rec=_hostHealth[String(host).toLowerCase()];
+    return rec?(rec.fails||0):0;
+  }
+  function pickHealthiestHost(sess){
+    if(!sess||typeof sess.rotateHost!=='function')return;
+    var hc=Math.max(1,Number(sess.hostCount)||1);
+    if(hc<=1)return;
+    var bestIdx=0,bestScore=1e9;
+    for(var i=0;i<hc;i++){
+      var h=sess.host||'';
+      var score=(isDeadLiveHost(h)?1000:0)+getHostFailCount(h);
+      if(score<bestScore){bestScore=score;bestIdx=i;}
+      if(i<hc-1)sess.rotateHost();
+    }
+    var steps=(bestIdx+1)%hc;
+    for(var j=0;j<steps;j++)sess.rotateHost();
+  }
   function tryRotateCdnHost(s,reason){
     if(!s||!s.session||typeof s.session.rotateHost!=='function')return false;
     var maxRot=Math.max(2,((s.session.hostCount)||1)*2);
     if((s._rotCount||0)>=maxRot)return false;
+    if(s.session.host)markDeadLiveHost(s.session.host);
     if(!s.session.rotateHost())return false;
+    var hc=Number(s.session.hostCount)||1;
+    for(var skip=0;skip<hc-1&&isDeadLiveHost(s.session.host);skip++){
+      if(!s.session.rotateHost())break;
+    }
     s._rotCount=(s._rotCount||0)+1;
     resetSegmentState(s);
     console.warn('[LiveTV] Rotando CDN ('+(reason||'fallo')+' #'+s._rotCount+') ->',s.session.host);
@@ -532,6 +576,18 @@
     }
     var title=s.title;
     var hostOffset=recoverTracker.count;
+    try{
+      if(w.XuperRelay&&typeof w.XuperRelay.reportError==='function'){
+        var ct=s.video?(s.video.currentTime||0):0;
+        var b=s.video&&s.video.buffered;
+        var bufAhead=(b&&b.length)?(b.end(b.length-1)-ct).toFixed(1):'0';
+        var eng=s.hls?'hls':(s.ms?'mse':'av');
+        var srv=(s.session&&s.session.isIcdn?'#1:':'#23:')+((s.session&&s.session.host)||'?');
+        var trTail=(w.__trace&&w.__trace.length)?w.__trace.slice(-3).join('|'):'';
+        var diag='[t3_rec'+hostOffset+'|'+eng+'|'+srv+'|ct='+ct.toFixed(0)+'s|buf='+bufAhead+'s] '+trTail;
+        w.XuperRelay.reportError('live_recover',diag,{ch:title||''});
+      }
+    }catch(_){}
     console.warn('[LiveTV] Señal congelada detectada, re-sintonizando canal… (intento '+hostOffset+')');
     note(s,'Señal congelada, re-sintonizando…');
     if(s.video){try{s.video.pause();s.video.removeAttribute('src');s.video.load();}catch(_){}}
@@ -1402,14 +1458,161 @@
     }
     return tryIdx(0);
   }
+  function buildIcdnLiveSession(edge,item,fallbackSession){
+    var list=(item&&item.liveAddressList)||[];
+    var addr=null;
+    for(var i=0;i<list.length;i++){if(list[i]&&String(list[i].cdnType)==='1'&&list[i].license){addr=list[i];break;}}
+    if(!addr)addr=list[0]||null;
+    var lic=(addr&&addr.license)||(fallbackSession&&fallbackSession.license)||'';
+    var playCode=(addr&&addr.playCode)||(fallbackSession&&fallbackSession.playCode)||'';
+    var mcMatch=/media_code=([^&]+)/.exec(lic);
+    var mediaCode=(mcMatch&&mcMatch[1])||playCode;
+    var origin=String(edge.origin||'').replace(/\/+$/,'');
+    var cleanHost=origin.replace(/^https?:\/\//i,'');
+    var signFn=w.signO3||(w.XuperDigest&&w.XuperDigest.signO3);
+    function mkHeaders(){
+      var ts=String(Date.now());
+      var auth=edge.authBase+'&sign2_method=sign_o3&instance=0&start_moment='+ts+'&sign2='+(signFn?signFn(edge.token,ts,'0'):'');
+      return {
+        'Content-Auth':auth,
+        'Content-License':lic,
+        'User-Agent':'Ranger/4.13.9-e84208b9'
+      };
+    }
+    return {
+      kind:'live',
+      isIcdn:true,
+      playCode:playCode,
+      mediaCode:mediaCode,
+      license:lic,
+      host:cleanHost,
+      hosts:[cleanHost],
+      hostCount:1,
+      token:edge.token,
+      expired:Number(edge.expired)||0,
+      manifestUrl:origin+'/live/'+mediaCode+'.m3u8',
+      hasNextHost:function(){return false;},
+      rotateHost:function(){return false;},
+      headers:mkHeaders,
+      manifestRequest:function(){return {url:this.manifestUrl,headers:mkHeaders()};},
+      segmentRequest:function(u){return {url:u,headers:mkHeaders()};}
+    };
+  }
+  function tryIcdnRescue(s,opt){
+    if(!s||s._icdnTried||!s.slb||!w.XuperRelay||typeof w.XuperRelay.resolveIcdnLive!=='function')return Promise.resolve(false);
+    s._icdnTried=true;
+    note(s,'Conectando con servidor principal…');
+    return w.XuperRelay.resolveIcdnLive(s.slb,null,false).then(function(edge){
+      if(!edge||!edge.origin||!edge.token||playing!==s||s.stopped)return false;
+      console.warn('[LiveTV] Servidor principal #1 activo ->',edge.origin);
+      s.session=buildIcdnLiveSession(edge,s.rawItem,s.session);
+      resetSegmentState(s);
+      s._rotCount=0;
+      return true;
+    }).catch(function(){return false;});
+  }
   function start(s,opt){
     stop();keepScreenOn();playing=s;s.abort=new AbortController();s.map={};s.stopped=false;
     s.segCache=Object.create(null);s.segOrder=[];s.segFail=Object.create(null);s.uriToSeq=Object.create(null);s.nextSeq=1000;
-    s.lastM3uSeq=null;s.originJumpCount=0;s.consecSegFail=0;s.consecManFail=0;s._rotCount=0;s._advancedSegs=0;
+    s.lastM3uSeq=null;s.originJumpCount=0;s.consecSegFail=0;s.consecManFail=0;s._rotCount=0;s._advancedSegs=0;s._icdnTried=false;
     s.title=(opt&&opt.title)||s.title||'TV en vivo';
     s._lastCt=null;s._stallTicks=0;s._starveTicks=0;
     render(s,s.title);
     note(s,'Conectando con el canal real…');
+    var origSession=s.session;
+    var canNativeAv=!!(w.webapis&&w.webapis.avplay&&typeof oldStart==='function');
+    var myTicket=ticket;
+    function launchBackupAv(bIdx){
+      if(!origSession||typeof origSession.manifestRequest!=='function')return null;
+      var maxHosts=Math.max(1,Number(origSession.hostCount)||1);
+      if(bIdx>=maxHosts)return null;
+      if(bIdx===0)pickHealthiestHost(origSession);
+      var bmr=origSession.manifestRequest();
+      if(!bmr||!/^https?:\/\//i.test(bmr.url||''))return null;
+      var curBackupHost=origSession.host||'';
+      console.log('[LiveTV] Respaldo #'+(bIdx+1)+' directo en AVPlay nativo ->',bmr.url);
+      var fallbackInfo={session:origSession,slb:s.slb,map:{},title:s.title,channelCode:s.channelCode||'',rawItem:s.rawItem};
+      stop();
+      var avTicket=ticket;
+      return Promise.resolve(oldStart.call(av,{
+        url:bmr.url,
+        headers:bmr.headers||{},
+        title:s.title||'TV en vivo',
+        kind:'live',
+        fastLive:true,
+        suppressStreamError:true
+      })).then(function(res){
+        if(curBackupHost)markHealthyLiveHost(curBackupHost);
+        return res;
+      }).catch(function(bErr){
+        if(avTicket!==ticket)return;
+        var bMsg=errorMessage(bErr);
+        if(curBackupHost)markDeadLiveHost(curBackupHost);
+        console.warn('[LiveTV] Respaldo AVPlay ('+curBackupHost+') falló:',bMsg);
+        if(bIdx+1<maxHosts&&typeof origSession.rotateHost==='function'&&origSession.rotateHost()){
+          var nxtP=launchBackupAv(bIdx+1);
+          if(nxtP)return nxtP;
+        }
+        return start(fallbackInfo,Object.assign({},opt,{skipIcdnFirst:true}));
+      });
+    }
+    function launchIcdnNativeAv(retryCount){
+      var attempt=retryCount||0;
+      if(!s||!s.session||!s.session.isIcdn)return null;
+      var mr=s.session.manifestRequest();
+      if(!mr||!/^https?:\/\//i.test(mr.url||''))return null;
+      console.log('[LiveTV] Servidor #1 directo en AVPlay nativo'+(attempt?' (reintento #'+attempt+')':'')+' ->',mr.url);
+      if(attempt===0&&typeof w.showPlayerToast==='function')try{w.showPlayerToast('Servidor #1 (AVPlay)',2200);}catch(_){}
+      var fallbackInfo={session:origSession,slb:s.slb,map:{},title:s.title,channelCode:s.channelCode||'',rawItem:s.rawItem};
+      stop();
+      var avTicket=ticket;
+      return Promise.resolve(oldStart.call(av,{
+        url:mr.url,
+        headers:mr.headers||{},
+        title:s.title||'TV en vivo',
+        kind:'live',
+        fastLive:true,
+        suppressStreamError:true
+      })).catch(function(avErr){
+        if(avTicket!==ticket)return;
+        var msg=errorMessage(avErr);
+        if(attempt<1){
+          console.warn('[LiveTV] Servidor #1 en AVPlay falló ('+msg+'), reintento rápido en 0.5s…');
+          return new Promise(function(res){setTimeout(res,500);}).then(function(){
+            if(avTicket!==ticket)return;
+            return launchIcdnNativeAv(attempt+1);
+          });
+        }
+        console.warn('[LiveTV] Servidor #1 en AVPlay falló, pasando a respaldo en AVPlay:',msg);
+        try{
+          if(w.XuperRelay&&typeof w.XuperRelay.reportError==='function'){
+            w.XuperRelay.reportError('live_icdn_av_fb','['+(s.session&&s.session.host||'?')+'] '+msg,{ch:s.title||''});
+          }
+        }catch(_){}
+        var bkP=launchBackupAv(0);
+        if(bkP)return bkP;
+        return start(fallbackInfo,Object.assign({},opt,{skipIcdnFirst:true}));
+      });
+    }
+    if(canNativeAv&&!(opt&&opt.skipIcdnFirst)){
+      var cachedIcdn=(w.XuperRelay&&typeof w.XuperRelay.getCachedIcdnLive==='function')?w.XuperRelay.getCachedIcdnLive():null;
+      if(cachedIcdn&&cachedIcdn.origin&&cachedIcdn.token){
+        s._icdnTried=true;
+        s.session=buildIcdnLiveSession(cachedIcdn,s.rawItem,origSession);
+        var navP=launchIcdnNativeAv(0);
+        if(navP)return navP;
+      }
+      return tryIcdnRescue(s,opt).then(function(ok){
+        if(myTicket!==ticket||playing!==s||s.stopped)return;
+        if(ok&&s.session&&s.session.isIcdn){
+          var navP2=launchIcdnNativeAv(0);
+          if(navP2)return navP2;
+        }
+        var bkStart=launchBackupAv(0);
+        if(bkStart)return bkStart;
+        return start({session:origSession,slb:s.slb,map:{},title:s.title,channelCode:s.channelCode||'',rawItem:s.rawItem},Object.assign({},opt,{skipIcdnFirst:true}));
+      });
+    }
     return refreshWithSelfHeal(s,false).then(function(info){
       return fetchFirstSegment(s,info,0,false).then(function(picked){
         if(playing!==s)throw Error('Sintonización cancelada.');
@@ -1455,13 +1658,19 @@
       if(!c.stream||typeof c.stream.getSlbInfo!=='function'||typeof c.stream.createCflSession!=='function')
         throw Error('No está disponible el módulo de transmisión original.');
       return c.stream.getSlbInfo({forceRefresh:!!forceFreshSlb}).then(function(slb){
+        try{
+          if(w.XuperRelay&&typeof w.XuperRelay.getCachedIcdnLive==='function'&&typeof w.XuperRelay.resolveIcdnLive==='function'&&!w.XuperRelay.getCachedIcdnLive()){
+            w.XuperRelay.resolveIcdnLive(slb,c.device||null,false);
+          }
+        }catch(_){}
         var session=c.stream.createCflSession('live',item,slb);
         if(!session||!session.manifestRequest||!session.segmentRequest)throw Error('El proveedor no concedió una sesión multimedia utilizable.');
+        pickHealthiestHost(session);
         if(hostOffset&&typeof session.rotateHost==='function'&&session.hostCount>1){
           var steps=hostOffset%session.hostCount;
           for(var ro=0;ro<steps;ro++){session.rotateHost();}
         }
-        return {session:session,map:{},title:item.name||item.title||'TV en vivo',channelCode:item.channelCode||'',rawItem:item};
+        return {session:session,slb:slb,map:{},title:item.name||item.title||'TV en vivo',channelCode:item.channelCode||'',rawItem:item};
       });
     });
   }

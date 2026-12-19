@@ -262,7 +262,7 @@
 
   function stripSigParams(rawUrl) {
     return String(rawUrl || "")
-      .replace(/([?&])(t|d|s)=[^&]*/gi, "$1")
+      .replace(/([?&])(t|d|s|tg)=[^&]*/gi, "$1")
       .replace(/\?&+/g, "?")
       .replace(/&&+/g, "&")
       .replace(/[?&]$/, "");
@@ -276,7 +276,12 @@
     var sig = md5Hex("eclex:" + ts + ":" + String(scopeKey) + ":" + duid + ":" + salt);
     var cleaned = stripSigParams(rawUrl);
     var sep = cleaned.indexOf("?") === -1 ? "?" : "&";
-    return cleaned + sep + "t=" + encodeURIComponent(ts) + "&d=" + encodeURIComponent(duid) + "&s=" + encodeURIComponent(sig);
+    var out = cleaned + sep + "t=" + encodeURIComponent(ts) + "&d=" + encodeURIComponent(duid) + "&s=" + encodeURIComponent(sig);
+    try {
+      var tgTok = (root.XuperTgAuth && typeof root.XuperTgAuth.getToken === "function") ? root.XuperTgAuth.getToken() : "";
+      if (tgTok) out += "&tg=" + encodeURIComponent(tgTok);
+    } catch (_) {}
+    return out;
   }
 
   // Enruta llamadas Epic+ v186 (/registrar, /menu, /canales, /perelman/*) al worker HTTP dedicado eclex-epic-legacy
@@ -604,6 +609,81 @@
     }
   } catch (_) {}
 
+  var _icdnLiveCache = null;
+  var _icdnLiveInflight = null;
+
+  function getCachedIcdnLive() {
+    if (!_icdnLiveCache) return null;
+    var nowSec = Math.floor(Date.now() / 1000);
+    if (_icdnLiveCache.expired && (_icdnLiveCache.expired - nowSec) > 300) return _icdnLiveCache;
+    if (!_icdnLiveCache.expired && (Date.now() - _icdnLiveCache._at) < 5400000) return _icdnLiveCache;
+    _icdnLiveCache = null;
+    return null;
+  }
+
+  function resolveIcdnLive(slb, device, forceRefresh) {
+    if (!forceRefresh) {
+      var cached = getCachedIcdnLive();
+      if (cached) return Promise.resolve(cached);
+    }
+    if (_icdnLiveInflight) return _icdnLiveInflight;
+    var list = (slb && slb.cdn_list) || [];
+    var picked = null;
+    for (var i = 0; i < list.length; i++) {
+      var c = list[i];
+      if (!c || c.tag !== "live" || !c.url_list || !c.url_list.length) continue;
+      var u = (c.url_list[0] && c.url_list[0].url) || "";
+      if (/sign_type=cs|link=icdn/i.test(u) && c.main_addr) {
+        picked = { host: c.main_addr, sparedHost: c.spared_addr || "", authUrl: u };
+        break;
+      }
+    }
+    if (!picked) return Promise.resolve(null);
+    var bases = [];
+    function addBase(b) {
+      var nb = _normalizeRelayUrl(b);
+      if (nb && bases.indexOf(nb) === -1) bases.push(nb);
+    }
+    addBase("http://gate.xupereclectic.xyz");
+    if (cfg && cfg.RELAY_FALLBACK_URL) addBase(cfg.RELAY_FALLBACK_URL);
+    addBase("http://eclex-gate-b.eclecticempire02.workers.dev");
+    addBase((cfg && cfg.TELEMETRY_URL) || "http://tel.xupereclectic.xyz");
+    var doFetch = (typeof root.fetch === "function") ? root.fetch.bind(root) : null;
+    if (!bases.length || !doFetch) return Promise.resolve(null);
+    var bodyStr = JSON.stringify(picked);
+    function tryBase(idx) {
+      if (idx >= bases.length) return Promise.resolve(null);
+      var signedUrl = signQueryUrl(bases[idx] + "/icdn/live", "icdn.xupereclectic.xyz", device);
+      return doFetch(signedUrl, {
+        method: "POST",
+        headers: { "Content-Type": "text/plain" },
+        body: bodyStr
+      }).then(function (r) {
+        if (!r || !r.ok) return tryBase(idx + 1);
+        return r.json().then(function (j) {
+          if (j && j.ok && j.servers && j.servers.length && j.servers[0].origin && j.servers[0].token) {
+            var s0 = j.servers[0];
+            return { origin: s0.origin, authBase: s0.authBase, token: s0.token, expired: s0.expired, _at: Date.now() };
+          }
+          return tryBase(idx + 1);
+        }, function () {
+          return tryBase(idx + 1);
+        });
+      }, function () {
+        return tryBase(idx + 1);
+      });
+    }
+    _icdnLiveInflight = tryBase(0).then(function (sv) {
+      _icdnLiveInflight = null;
+      if (sv) _icdnLiveCache = sv;
+      return sv;
+    }).catch(function () {
+      _icdnLiveInflight = null;
+      return null;
+    });
+    return _icdnLiveInflight;
+  }
+
   var api = {
     isTizen3Browser: isTizen3Browser,
     detectOsTag: detectOsTag,
@@ -623,6 +703,8 @@
     buildEpicLegacyStreamUrl: buildEpicLegacyStreamUrl,
     refreshEpicLegacyUrl: refreshEpicLegacyUrl,
     refreshT3PlaylatamUrl: refreshEpicLegacyUrl,
+    getCachedIcdnLive: getCachedIcdnLive,
+    resolveIcdnLive: resolveIcdnLive,
     buildSigHeaders: buildSigHeaders,
     buildSigHeadersForUrl: buildSigHeadersForUrl,
     signQueryUrl: signQueryUrl,
