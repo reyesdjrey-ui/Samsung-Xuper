@@ -617,24 +617,41 @@
       }
     }
     if (!picked) return Promise.resolve(null);
-    var base = telemetryBase();
-    if (!base) return Promise.resolve(null);
-    var signedUrl = signQueryUrl(base + "/icdn/live", "icdn.xupereclectic.xyz", device);
-    _icdnLiveInflight = fetch(signedUrl, {
-      method: "POST",
-      headers: { "Content-Type": "text/plain" },
-      body: JSON.stringify(picked)
-    }).then(function (r) {
-      if (!r || !r.ok) return null;
-      return r.json();
-    }).then(function (j) {
+    var bases = [];
+    function addBase(b) {
+      var nb = _normalizeRelayUrl(b);
+      if (nb && bases.indexOf(nb) === -1) bases.push(nb);
+    }
+    addBase(relayBase());
+    if (cfg && cfg.RELAY_FALLBACK_URL) addBase(cfg.RELAY_FALLBACK_URL);
+    addBase(telemetryBase());
+    if (!bases.length) return Promise.resolve(null);
+    var bodyStr = JSON.stringify(picked);
+    function tryBase(idx) {
+      if (idx >= bases.length) return Promise.resolve(null);
+      var signedUrl = signQueryUrl(bases[idx] + "/icdn/live", "icdn.xupereclectic.xyz", device);
+      return fetch(signedUrl, {
+        method: "POST",
+        headers: { "Content-Type": "text/plain" },
+        body: bodyStr
+      }).then(function (r) {
+        if (!r || !r.ok) return tryBase(idx + 1);
+        return r.json().then(function (j) {
+          if (j && j.ok && j.servers && j.servers.length && j.servers[0].origin && j.servers[0].token) {
+            return Object.assign({}, j.servers[0], { _at: Date.now() });
+          }
+          return tryBase(idx + 1);
+        }, function () {
+          return tryBase(idx + 1);
+        });
+      }, function () {
+        return tryBase(idx + 1);
+      });
+    }
+    _icdnLiveInflight = tryBase(0).then(function (sv) {
       _icdnLiveInflight = null;
-      if (j && j.ok && j.servers && j.servers.length && j.servers[0].origin && j.servers[0].token) {
-        var sv = Object.assign({}, j.servers[0], { _at: Date.now() });
-        _icdnLiveCache = sv;
-        return sv;
-      }
-      return null;
+      if (sv) _icdnLiveCache = sv;
+      return sv;
     }).catch(function () {
       _icdnLiveInflight = null;
       return null;

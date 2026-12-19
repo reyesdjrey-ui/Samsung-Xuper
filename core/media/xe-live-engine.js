@@ -1595,12 +1595,12 @@
   function tryIcdnRescue(s,opt){
     if(!s||s._icdnTried||!s.slb||!w.XuperRelay||typeof w.XuperRelay.resolveIcdnLive!=='function')return Promise.resolve(false);
     s._icdnTried=true;
-    note(s,'Activando servidor principal de rescate…');
+    note(s,(opt&&opt._isRescue)?'Activando servidor principal de rescate…':'Conectando con servidor principal…');
     var dev=(w.XuperCactus&&w.XuperCactus.client&&w.XuperCactus.client.device)||null;
     return w.XuperRelay.resolveIcdnLive(s.slb,dev,false).then(function(edge){
       if(!edge||!edge.origin||!edge.token||playing!==s||s.stopped)return false;
-      console.warn('[LiveTV] Rescate ICDN #1 activado ->',edge.origin);
-      if(typeof w.showPlayerToast==='function')try{w.showPlayerToast('Servidor principal #1 activo',2500);}catch(_){}
+      console.warn('[LiveTV] Servidor principal #1 activo ->',edge.origin);
+      if((opt&&opt._isRescue)&&typeof w.showPlayerToast==='function')try{w.showPlayerToast('Servidor principal #1 activo',2500);}catch(_){}
       s.session=buildIcdnLiveSession(edge,s.rawItem,s.session);
       resetSegmentState(s);
       s._rotCount=0;
@@ -1635,11 +1635,14 @@
         resetSegmentState(s);
         return bootPipeline();
       });
-    }else if(opt&&opt.preferIcdn){
+    }else if(!(opt&&opt.skipIcdnFirst)){
+      // Opción B: servidor principal #1 siempre primero desde el primer canal;
+      // si falla o no responde, baja automáticamente a los respaldos (#2/#3).
       startChain=tryIcdnRescue(s,opt).then(function(ok){
         if(!ok)return bootPipeline();
         return bootPipeline().catch(function(icErr){
           if(playing!==s||s.stopped||(icErr&&icErr.name==='AbortError'))throw icErr;
+          console.warn('[LiveTV] Servidor #1 falló en arranque, volviendo a respaldo:',errorMessage(icErr));
           s.session=origSession;
           resetSegmentState(s);
           return bootPipeline();
@@ -1648,7 +1651,7 @@
     }else{
       startChain=bootPipeline().catch(function(firstErr){
         if(playing!==s||s.stopped||(firstErr&&firstErr.name==='AbortError'))throw firstErr;
-        return tryIcdnRescue(s,opt).then(function(ok){
+        return tryIcdnRescue(s,Object.assign({},opt,{_isRescue:true})).then(function(ok){
           if(!ok)throw firstErr;
           return bootPipeline();
         });
