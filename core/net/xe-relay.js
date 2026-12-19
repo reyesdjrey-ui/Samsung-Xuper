@@ -617,7 +617,8 @@
       }
     }
     if (!picked) return Promise.resolve(null);
-    var base = telemetryDirectBase();
+    var base = telemetryBase();
+    if (!base) return Promise.resolve(null);
     var signedUrl = signQueryUrl(base + "/icdn/live", "icdn.xupereclectic.xyz", device);
     _icdnLiveInflight = fetch(signedUrl, {
       method: "POST",

@@ -1,10 +1,10 @@
 {
-  "rev": 303,
+  "rev": 304,
   "version": "v3.1.3",
   "minBaseRev": 1,
-  "bundle": "bundle-303.json",
-  "sha256": "25bbe67d7f976787dcfe3086aa742d34355a5f2077d84712bd53ee2ebffdccb8",
-  "sig": "257403a4fe82a78c28e75dfe650f7699",
-  "notes": "exp: evitar bloqueo CORS preflight en Tizen 4/5/Emulador para rescate servidor #1",
-  "updatedAt": "2026-12-18T23:59:41.770Z"
+  "bundle": "bundle-304.json",
+  "sha256": "8c1611d1f94b1475cec1366c232009614fdc41cac33ef60b27b923ccc7597346",
+  "sig": "78203a967785cb22d937e3623502e5aa",
+  "notes": "exp: corregir llamada a caja fuerte Oracle (telemetryBase) para activar servidor #1",
+  "updatedAt": "2026-12-19T00:05:34.352Z"
 }
