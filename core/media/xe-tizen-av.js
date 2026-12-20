@@ -907,14 +907,14 @@
               }
             } catch (_) {}
             try {
-              if (typeof av.setTimeoutForBuffering === 'function') av.setTimeoutForBuffering(isFastLive ? 12 : (isLive ? 20 : 30));
+              if (typeof av.setTimeoutForBuffering === 'function') av.setTimeoutForBuffering(isFastLive ? 15 : (isLive ? 20 : 30));
             } catch (bufErr1) {
               console.warn('[AVPlay timeout config warn]', bufErr1);
             }
             try {
               if (typeof av.setBufferingParam === 'function') {
-                av.setBufferingParam('PLAYER_BUFFER_FOR_PLAY', 'PLAYER_BUFFER_SIZE_IN_SECOND', isFastLive ? (opts.localProxy ? 5 : 8) : (isLive ? 3 : 5));
-                av.setBufferingParam('PLAYER_BUFFER_FOR_RESUME', 'PLAYER_BUFFER_SIZE_IN_SECOND', isFastLive ? (opts.localProxy ? 10 : 12) : (isLive ? 3 : 6));
+                av.setBufferingParam('PLAYER_BUFFER_FOR_PLAY', 'PLAYER_BUFFER_SIZE_IN_SECOND', isFastLive ? 8 : (isLive ? 3 : 5));
+                av.setBufferingParam('PLAYER_BUFFER_FOR_RESUME', 'PLAYER_BUFFER_SIZE_IN_SECOND', isFastLive ? 12 : (isLive ? 3 : 6));
               }
             } catch (bufErr2) {
               console.warn('[AVPlay buffer config warn]', bufErr2);
@@ -982,9 +982,9 @@
                   } catch (_) {}
                   vodBufTimer = setTimeout(function () {
                     if (my === session && isBuffering && playing) {
-                      fail('Señal congelada en AVPlay (buffering > 8s)');
+                      fail('Señal congelada en AVPlay (buffering > 12s)');
                     }
-                  }, 8000);
+                  }, 12000);
                 }
                 if(playing&&(onError||isFastLive)){
                   var now=Date.now();
