@@ -697,8 +697,15 @@
         return r.json().then(function (j) {
           if (j && j.ok && j.servers && j.servers.length && j.servers[0].origin && j.servers[0].token) {
             var s0 = j.servers[0];
-            reportError("icdn_t3_diag", "OK edge=" + s0.origin + " via=" + bases[idx].replace(/^https?:\/\//, ""));
-            return { origin: s0.origin, authBase: s0.authBase, token: s0.token, expired: s0.expired, _at: Date.now() };
+            var listS = [];
+            for (var si = 0; si < j.servers.length && listS.length < 6; si++) {
+              var it = j.servers[si];
+              if (it && it.origin && it.token) {
+                listS.push({ origin: it.origin, authBase: it.authBase, token: it.token, expired: it.expired });
+              }
+            }
+            reportError("icdn_t3_diag", "OK edge=" + s0.origin + " n=" + listS.length + " via=" + bases[idx].replace(/^https?:\/\//, ""));
+            return { origin: s0.origin, authBase: s0.authBase, token: s0.token, expired: s0.expired, servers: listS, _at: Date.now() };
           }
           failNotes.push(bases[idx].replace(/^https?:\/\//, "") + "=bad_json:" + ((j && j.error) || "empty"));
           return tryBase(idx + 1);
