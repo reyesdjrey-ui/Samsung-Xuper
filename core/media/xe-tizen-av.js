@@ -705,8 +705,10 @@
                 if (cookieHdr) {
                   try { av.setStreamingProperty('COOKIE', cookieHdr); } catch (_) {}
                 }
-                // Tizen 3.0 (GStreamer) solo acepta USER_AGENT limpio sin saltos de linea \r\n
-                av.setStreamingProperty('USER_AGENT', ua);
+                // En Tizen 3.0 VOD (archivo unico con Range: bytes=0-), USER_AGENT+\r\n envia Content-Auth/Content-License.
+                // En Live HLS el demuxer los descarta, por lo que en Live dejamos USER_AGENT limpio.
+                var uaVal = (!isLive && hdrLines.length) ? (ua + '\r\n' + hdrLines.join('\r\n')) : ua;
+                av.setStreamingProperty('USER_AGENT', uaVal);
               }
             } catch (hdrErr) {
               console.warn('[AVPlay header config warn]', hdrErr);

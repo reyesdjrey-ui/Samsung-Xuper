@@ -612,8 +612,27 @@
 
   var _icdnLiveCache = null;
   var _icdnLiveInflight = null;
+  var ICDN_LS_KEY = "xe.icdn.live.v1";
+
+  function _readIcdnStorage() {
+    try {
+      var raw = root.localStorage && root.localStorage.getItem(ICDN_LS_KEY);
+      if (!raw) return null;
+      var parsed = JSON.parse(raw);
+      return (parsed && parsed.origin && parsed.token) ? parsed : null;
+    } catch (_) { return null; }
+  }
+
+  function _saveIcdnStorage(sv) {
+    try {
+      if (root.localStorage && sv && sv.origin && sv.token) {
+        root.localStorage.setItem(ICDN_LS_KEY, JSON.stringify(sv));
+      }
+    } catch (_) {}
+  }
 
   function getCachedIcdnLive() {
+    if (!_icdnLiveCache) _icdnLiveCache = _readIcdnStorage();
     if (!_icdnLiveCache) return null;
     var nowSec = Math.floor(Date.now() / 1000);
     if (_icdnLiveCache.expired && (_icdnLiveCache.expired - nowSec) > 300) return _icdnLiveCache;
@@ -694,7 +713,7 @@
     }
     _icdnLiveInflight = tryBase(0).then(function (sv) {
       _icdnLiveInflight = null;
-      if (sv) _icdnLiveCache = sv;
+      if (sv) { _icdnLiveCache = sv; _saveIcdnStorage(sv); }
       return sv;
     }).catch(function () {
       _icdnLiveInflight = null;
