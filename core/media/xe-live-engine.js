@@ -1715,8 +1715,8 @@
     var myTicket=ticket;
     function wrapLocalAvReq(mr){
       var lp=w.XuperLocalProxy;
-      // Solo usar LocalProxy para Live TV en Tizen 4+ si es ver>=4 (prefetch secuencial 1-a-1 sin colision de conexiones por IP)
-      if(!lp||!lp.ready||(Number(lp.ver)||0)<4||!mr||!mr.url)return Promise.resolve({url:mr.url,headers:mr.headers||{},localProxy:false});
+      // Solo usar LocalProxy para Live TV en Tizen 4+ si es ver>=5 (secuencial 1-a-1 sin trim)
+      if(!lp||!lp.ready||(Number(lp.ver)||0)<5||!mr||!mr.url)return Promise.resolve({url:mr.url,headers:mr.headers||{},localProxy:false});
       var um=/^(https?:\/\/[^\/]+)\/live\/([^\/?#]+?)(?:\.m3u8)?(?:\?.*)?$/i.exec(String(mr.url));
       if(!um)return Promise.resolve({url:mr.url,headers:mr.headers||{},localProxy:false});
       return lp.openStream(um[1],um[2],mr.headers||{}).then(function(localUrl){
