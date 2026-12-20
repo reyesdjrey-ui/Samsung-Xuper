@@ -4612,19 +4612,27 @@
           var getFastSnap = function () {
             if (w.__xeFastSnapData && w.__xeFastSnapData.roots) return Promise.resolve(w.__xeFastSnapData);
             if (w.__xeFastSnapPromise) return w.__xeFastSnapPromise;
-            var pF = fetch('https://xuper-catalog.pages.dev/data/home.json', { method: 'GET', cache: 'default' }).then(function (r) {
+            var pF = fetch('https://catalog.xupereclectic.xyz/data/home.json', { method: 'GET', cache: 'default' }).then(function (r) {
               return (r && r.ok) ? r.json() : null;
             }).then(function (j) {
               if (!j || !j.roots) return null;
               w.__XE_LQIP_MAP = w.__XE_LQIP_MAP || {};
               w.__XE_ORIG_POSTER_MAP = w.__XE_ORIG_POSTER_MAP || {};
+              function toCatHost(u) {
+                return u ? String(u).replace('https://xuper-catalog.pages.dev/', 'https://catalog.xupereclectic.xyz/') : u;
+              }
               var ks = Object.keys(j.roots);
               for (var k = 0; k < ks.length; k++) {
                 var arr = j.roots[ks[k]] || [];
                 for (var idx = 0; idx < arr.length; idx++) {
                   var it = arr[idx];
                   if (!it) continue;
+                  if (it.poster) it.poster = toCatHost(it.poster);
+                  if (it.backdrop) it.backdrop = toCatHost(it.backdrop);
+                  if (it.landscape) it.landscape = toCatHost(it.landscape);
                   if (it.poster && it._lqip) w.__XE_LQIP_MAP[it.poster] = it._lqip;
+                  if (it.backdrop && it._lqip) w.__XE_LQIP_MAP[it.backdrop] = it._lqip;
+                  if (it.landscape && it._lqip) w.__XE_LQIP_MAP[it.landscape] = it._lqip;
                   if (it.poster && it._origPoster) w.__XE_ORIG_POSTER_MAP[it.poster] = it._origPoster;
                   if (it.backdrop && it._origBackdrop) w.__XE_ORIG_POSTER_MAP[it.backdrop] = it._origBackdrop;
                   if (it.landscape && it._origBackdrop) w.__XE_ORIG_POSTER_MAP[it.landscape] = it._origBackdrop;

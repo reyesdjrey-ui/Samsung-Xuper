@@ -1746,7 +1746,7 @@ function normalizeImgCdn(src) {
 function tryImgCdnFallback(img, currentSrc) {
   if (!img || !currentSrc) return null;
   var s = String(currentSrc);
-  if (s.indexOf("xuper-catalog.pages.dev") !== -1 && window.__XE_ORIG_POSTER_MAP && window.__XE_ORIG_POSTER_MAP[s]) {
+  if ((s.indexOf("catalog.xupereclectic.xyz") !== -1 || s.indexOf("xuper-catalog.pages.dev") !== -1) && window.__XE_ORIG_POSTER_MAP && window.__XE_ORIG_POSTER_MAP[s]) {
     if (!img._triedPagesOrig) {
       img._triedPagesOrig = true;
       return normalizeImgCdn(window.__XE_ORIG_POSTER_MAP[s]);
