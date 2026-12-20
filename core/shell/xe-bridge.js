@@ -4612,8 +4612,16 @@
           var getFastSnap = function () {
             if (w.__xeFastSnapData && w.__xeFastSnapData.roots) return Promise.resolve(w.__xeFastSnapData);
             if (w.__xeFastSnapPromise) return w.__xeFastSnapPromise;
+            var tFast0 = Date.now();
             var pF = fetch('https://catalog.xupereclectic.xyz/data/home.json', { method: 'GET', cache: 'default' }).then(function (r) {
-              return (r && r.ok) ? r.json() : null;
+              if (!r || !r.ok) {
+                if (!w.__xeFastCatDiagSent && w.XuperRelay && typeof w.XuperRelay.reportError === 'function') {
+                  w.__xeFastCatDiagSent = true;
+                  try { w.XuperRelay.reportError('fast_cat_diag', 'HTTP_' + (r ? r.status : 0) + ' ms=' + (Date.now() - tFast0)); } catch (_) {}
+                }
+                return null;
+              }
+              return r.json();
             }).then(function (j) {
               if (!j || !j.roots) return null;
               w.__XE_LQIP_MAP = w.__XE_LQIP_MAP || {};
@@ -4622,6 +4630,7 @@
                 return u ? String(u).replace('https://xuper-catalog.pages.dev/', 'https://catalog.xupereclectic.xyz/') : u;
               }
               var ks = Object.keys(j.roots);
+              var lqipCnt = 0;
               for (var k = 0; k < ks.length; k++) {
                 var arr = j.roots[ks[k]] || [];
                 for (var idx = 0; idx < arr.length; idx++) {
@@ -4630,7 +4639,7 @@
                   if (it.poster) it.poster = toCatHost(it.poster);
                   if (it.backdrop) it.backdrop = toCatHost(it.backdrop);
                   if (it.landscape) it.landscape = toCatHost(it.landscape);
-                  if (it.poster && it._lqip) w.__XE_LQIP_MAP[it.poster] = it._lqip;
+                  if (it.poster && it._lqip) { w.__XE_LQIP_MAP[it.poster] = it._lqip; lqipCnt++; }
                   if (it.backdrop && it._lqip) w.__XE_LQIP_MAP[it.backdrop] = it._lqip;
                   if (it.landscape && it._lqip) w.__XE_LQIP_MAP[it.landscape] = it._lqip;
                   if (it.poster && it._origPoster) w.__XE_ORIG_POSTER_MAP[it.poster] = it._origPoster;
@@ -4639,8 +4648,18 @@
                 }
               }
               w.__xeFastSnapData = j;
+              if (!w.__xeFastCatDiagSent && w.XuperRelay && typeof w.XuperRelay.reportError === 'function') {
+                w.__xeFastCatDiagSent = true;
+                try { w.XuperRelay.reportError('fast_cat_diag', 'OK lqip=' + lqipCnt + ' ms=' + (Date.now() - tFast0)); } catch (_) {}
+              }
               return j;
-            }).catch(function () { return null; });
+            }).catch(function (fErr) {
+              if (!w.__xeFastCatDiagSent && w.XuperRelay && typeof w.XuperRelay.reportError === 'function') {
+                w.__xeFastCatDiagSent = true;
+                try { w.XuperRelay.reportError('fast_cat_diag', 'FETCH_ERR ' + String(fErr && fErr.message || fErr).slice(0, 60) + ' ms=' + (Date.now() - tFast0)); } catch (_) {}
+              }
+              return null;
+            });
             var pT = new Promise(function (res) { setTimeout(function () { res(null); }, 3500); });
             w.__xeFastSnapPromise = Promise.race([pF, pT]).then(function (v) {
               if (!v) w.__xeFastSnapPromise = null;
@@ -6806,6 +6825,21 @@
         var btnEl = d.getElementById('xe-ota-btn');
         var progEl = d.getElementById('xe-ota-prog');
         var statusEl = d.getElementById('xe-ota-status');
+        var failedOnce = false;
+
+        function closeUpdateModal() {
+          modalOpen = false;
+          busy = false;
+          w.removeEventListener('keydown', onKey, true);
+          if (overlayEl) {
+            overlayEl.classList.remove('is-visible');
+            var ref = overlayEl;
+            overlayEl = null;
+            setTimeout(function () {
+              try { if (ref.parentNode) ref.parentNode.removeChild(ref); } catch (_) {}
+            }, 240);
+          }
+        }
 
         var onKey = function (ev) {
           if (!modalOpen) {
@@ -6817,6 +6851,8 @@
           ev.stopImmediatePropagation();
           if (kc === 13 || kc === 65376) {
             triggerUpdate();
+          } else if (failedOnce && (kc === 10009 || kc === 27 || kc === 8)) {
+            closeUpdateModal();
           }
         };
 
@@ -6861,6 +6897,7 @@
                 setTimeout(function () { w.location.reload(); }, 650);
               } else {
                 busy = false;
+                failedOnce = true;
                 if (progEl) progEl.classList.remove('is-active');
                 if (btnEl) {
                   btnEl.classList.remove('is-busy');
@@ -6868,7 +6905,7 @@
                 }
                 if (statusEl) {
                   statusEl.classList.add('is-error');
-                  statusEl.textContent = 'No se pudo descargar ahora. Presiona OK para reintentar.';
+                  statusEl.textContent = 'No se pudo descargar ahora. Presiona OK para reintentar o ATRÁS para continuar.';
                 }
               }
             });
