@@ -800,7 +800,7 @@
             try {
               if (typeof av.setBufferingParam === 'function') {
                 av.setBufferingParam('PLAYER_BUFFER_FOR_PLAY', 'PLAYER_BUFFER_SIZE_IN_SECOND', isFastLive ? 5 : (isLive ? 4 : 6));
-                av.setBufferingParam('PLAYER_BUFFER_FOR_RESUME', 'PLAYER_BUFFER_SIZE_IN_SECOND', isFastLive ? 10 : (isLive ? 4 : 5));
+                av.setBufferingParam('PLAYER_BUFFER_FOR_RESUME', 'PLAYER_BUFFER_SIZE_IN_SECOND', isFastLive ? 4 : (isLive ? 4 : 5));
               }
             } catch (bufErr2) {
               console.warn('[AVPlay buffer config warn]', bufErr2);
