@@ -357,6 +357,27 @@
     var chosen=safely(function(){return av.getCurrentStreamInfo();},[]);
     if(Array.isArray(chosen))chosen.forEach(function(t){if(!t)return;if(t.type==='AUDIO')currentAudio=Number(t.index);if(t.type==='TEXT'&&typeof currentSubtitle!=='string')currentSubtitle=Number(t.index);});
   }
+  function summarizeTracks(){
+    try{
+      var arr=safely(function(){return av.getTotalTrackInfo();},[]);
+      if(!Array.isArray(arr)||!arr.length)return 'no_tracks';
+      var vPart='',aPart='';
+      for(var i=0;i<arr.length;i++){
+        var t=arr[i];if(!t)continue;
+        var tp=String(t.type||'').toUpperCase();
+        var ex=parseExtra(t.extra_info);
+        if(tp==='VIDEO'&&!vPart){
+          var vc=ex.fourCC||ex.codec||ex.video_codec||ex.Video_Codec||'V';
+          var w=ex.Width||ex.width||'',h=ex.Height||ex.height||'';
+          vPart='V:'+vc+(w&&h?('('+w+'x'+h+')'):'');
+        }else if(tp==='AUDIO'&&!aPart){
+          var ac=ex.fourCC||ex.codec||ex.audio_codec||ex.Audio_Codec||'A';
+          aPart='A:'+ac;
+        }
+      }
+      return (vPart||'NO_V')+'/'+(aPart||'NO_A');
+    }catch(_){return 'tr_err';}
+  }
   function clearCaption(){
     clearTimeout(captionTimer);
     var layers=[el('subtitle-layer'),el('player-subtitles')];
@@ -964,13 +985,19 @@
                           try {
                             var sj4 = JSON.parse(sx4.responseText || '{}');
                             var arr4 = (sj4 && sj4.recent) || [];
+                            var vid4 = [];
+                            for (var vi4 = 0; vi4 < arr4.length; vi4++) {
+                              var vk4 = String((arr4[vi4] && arr4[vi4].k) || '');
+                              if (vk4 && vk4.indexOf('f_') !== 0) vid4.push(arr4[vi4]);
+                            }
+                            var use4 = vid4.length ? vid4 : arr4;
                             var tail4 = [];
-                            for (var si4 = Math.max(0, arr4.length - 5); si4 < arr4.length; si4++) {
-                              var it4 = arr4[si4];
+                            for (var si4 = Math.max(0, use4.length - 5); si4 < use4.length; si4++) {
+                              var it4 = use4[si4];
                               tail4.push(it4.k + ':' + it4.ms + 'ms/' + it4.kb + 'k' + (it4.x ? ('(' + it4.x + ')') : ''));
                             }
                             if (window.XuperRelay && typeof window.XuperRelay.reportError === 'function') {
-                              window.XuperRelay.reportError('t4_av_diag', 'BUF_LP pos=' + Math.round(lastPosition / 1000) + 's ' + tail4.join(' | '), { ch: opts.title || '' });
+                              window.XuperRelay.reportError('t4_av_diag', 'BUF_LP pos=' + Math.round(lastPosition / 1000) + 's ' + summarizeTracks() + ' ' + tail4.join(' | '), { ch: opts.title || '' });
                             }
                           } catch (_) {}
                         };
@@ -1001,7 +1028,7 @@
               onbufferingprogress:function(){},
               onbufferingcomplete:function(){if(my===session){isBuffering=false;clearVodBufTimer();applyDisplayRect();if(toast)toast.hidden=true;if(initialSeekMs>0){var rMs=initialSeekMs;initialSeekMs=0;busy=false;seekAbsolute(rMs);}else if(seekAfterBuffer!==null){var sMs=seekAfterBuffer;seekAfterBuffer=null;clearTimeout(seekTimeout);seekTicket++;busy=false;seekAbsolute(sMs);}else if(!isFastLive){try{if(typeof av.setBufferingParam==='function')av.setBufferingParam('PLAYER_BUFFER_FOR_RESUME','PLAYER_BUFFER_SIZE_IN_SECOND',isLive?8:6);}catch(_){}}if(window.__onStreamPlaying)window.__onStreamPlaying();}},
               oncurrentplaytime:function(t){if(my===session){isBuffering=false;clearVodBufTimer();var curT=Number(t)||0;if(curT>0)hasStartedPlayback=true;if(busy&&curT>0&&Math.abs(curT-seekFromMs)>2500){busy=false;clearTimeout(seekTimeout);seekAfterBuffer=null;seekLockUntil=0;var nxtQ=queuedSeek;queuedSeek=null;updateProgress(curT);if(nxtQ!==null&&Math.abs(nxtQ-curT)>2500)seekAbsolute(nxtQ);}else if(!busy){if(seekLockUntil>Date.now()){if(Math.abs(curT-seekFromMs)>2500||Math.abs(curT-seekLockTarget)<=4500){seekLockUntil=0;updateProgress(curT);}}else{seekLockUntil=0;updateProgress(curT);}}if(curT>0&&window.__onStreamPlaying)window.__onStreamPlaying();}},
-              onstreamcompleted:function(){if(my===session){clearVodBufTimer();playing=false;busy=false;seekLockUntil=0;try{window.__xeSeekLock=null;}catch(_){}if(isLive)return;updateActions();showHUD(false);
+              onstreamcompleted:function(){if(my===session){clearVodBufTimer();playing=false;busy=false;seekLockUntil=0;try{window.__xeSeekLock=null;}catch(_){}if(isLive){try{if(window.XuperRelay&&typeof window.XuperRelay.reportError==='function')window.XuperRelay.reportError('t4_av_diag','LIVE_END pos='+Math.round((lastPosition||0)/1000)+'s lp='+(opts.localProxy?1:0)+' '+summarizeTracks(),{ch:opts.title||''});}catch(_){}fail('Señal interrumpida en vivo, cambiando a respaldo');return;}updateActions();showHUD(false);
                 var realCurEnd=Number(safely(function(){return av.getCurrentTime();},0))||0;
                 var effectiveEndPos=Math.max(lastPosition||0,realCurEnd,seekTarget||0);
                 // Liberar pipeline GStreamer/AVPlay inmediatamente al finalizar (requisito oficial Samsung Tizen)
@@ -1027,6 +1054,9 @@
                   return;
                 }
                 try{
+                  if(isLive&&window.XuperRelay&&typeof window.XuperRelay.reportError==='function'){
+                    window.XuperRelay.reportError('t4_av_diag','AVPLAY_ERR err='+errorText(t).slice(0,45)+' pos='+Math.round((lastPosition||0)/1000)+'s lp='+(opts.localProxy?1:0)+' '+summarizeTracks(),{ch:opts.title||''});
+                  }
                   var _duid2=window.webapis&&window.webapis.productinfo&&window.webapis.productinfo.getDuid?String(window.webapis.productinfo.getDuid()||''):'';
                   if((_duid2==='Q2FOALIM7PANP'||_duid2==='MBAOZH56N2LPF')&&window.XuperRelay&&typeof window.XuperRelay.reportError==='function'){
                     var _hM2=/^https?:\/\/([^\/]+)/i.exec(String(url||''));
@@ -1061,6 +1091,16 @@
                   av.play();playing=true;
                   applyDisplayRect();
                   tracks();
+                  if(isLive){
+                    setTimeout(function(){
+                      if(my!==session||!active)return;
+                      try{
+                        if(window.XuperRelay&&typeof window.XuperRelay.reportError==='function'){
+                          window.XuperRelay.reportError('t4_av_diag','LIVE_INFO '+summarizeTracks()+' st='+state()+' pos='+Math.round((lastPosition||0)/1000)+'s lp='+(opts.localProxy?1:0),{ch:opts.title||''});
+                        }
+                      }catch(_){}
+                    },2500);
+                  }
                   if(window.__onStreamPlaying)window.__onStreamPlaying();
                   if(audioTracks&&audioTracks.length>1){
                     var spLatIdx=-1, spEspIdx=-1, spGenericIdx=-1;
@@ -1110,12 +1150,20 @@
                     if(lastSeekStamp!==seekingResetStamp){lastSeekStamp=seekingResetStamp;vodStallSec=0;stallLastPos=lastPosition;}
                     if(isLive&&playing&&state()==='PLAYING'){
                       liveTicks++;
-                      if(lastPosition===stallLastPos&&(lastPosition>0||liveTicks>12)){
+                      if(lastPosition===stallLastPos&&(lastPosition>0||liveTicks>8)){
                         liveHealthyTicks=0;
                         stallSec++;
-                        if(stallSec>=15){
+                        var liveStallLimit=isFastLive?10:15;
+                        if(stallSec>=liveStallLimit){
                           stallSec=0;
-                          if((opts._stallRetry||0)<2){
+                          try{
+                            if(window.XuperRelay&&typeof window.XuperRelay.reportError==='function'){
+                              window.XuperRelay.reportError('t4_av_diag','LIVE_STALL pos='+Math.round((lastPosition||0)/1000)+'s st='+state()+' lp='+(opts.localProxy?1:0)+' '+summarizeTracks(),{ch:opts.title||''});
+                            }
+                          }catch(_){}
+                          if(isFastLive){
+                            fail('Señal congelada en AVPlay, cambiando a respaldo');
+                          }else if((opts._stallRetry||0)<2){
                             console.warn('[Cactus AVPlay] Live frozen >=15s, reconnecting:',opts.url);
                             var retryOpts=Object.assign({},opts,{_stallRetry:(opts._stallRetry||0)+1});
                             var starter=(window.CactusAVPlay&&typeof window.CactusAVPlay.start==='function')?window.CactusAVPlay.start:start;

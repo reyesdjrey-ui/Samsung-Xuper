@@ -1821,9 +1821,15 @@
                 try{
                   var sj=JSON.parse(sx.responseText||'{}');
                   var arr=(sj&&sj.recent)||[];
+                  var vidArr=[];
+                  for(var vi=0;vi<arr.length;vi++){
+                    var vk=String((arr[vi]&&arr[vi].k)||'');
+                    if(vk&&vk.indexOf('f_')!==0)vidArr.push(arr[vi]);
+                  }
+                  var useArr=vidArr.length?vidArr:arr;
                   var parts=[];
-                  for(var si=Math.max(0,arr.length-4);si<arr.length;si++){
-                    var it=arr[si];
+                  for(var si=Math.max(0,useArr.length-5);si<useArr.length;si++){
+                    var it=useArr[si];
                     parts.push(it.k+':'+it.ms+'ms/'+it.kb+'k'+(it.x?('('+it.x+')'):''));
                   }
                   tail=' | '+parts.join(' ');

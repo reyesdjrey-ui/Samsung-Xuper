@@ -531,10 +531,13 @@
   function reportError(kind, detail, extra) {
     try {
       var isVodDiag = (String(kind || "") === "vod_diag");
+      var isExpDiag = /^(live_t4_ok|t4_av_diag|live_icdn_av_fb|auto_net_diag|local_proxy_probe|fast_cat_diag)$/i.test(String(kind || ""));
       if (isVodDiag) {
-        if (_vodDiagCount >= 15) return;
+        if (_vodDiagCount >= 25) return;
+      } else if (isExpDiag) {
+        if (_errReportCount >= 60) return;
       } else {
-        if (_errReportCount >= 5) return;
+        if (_errReportCount >= 60) return;
       }
       var k = String(kind || "error").slice(0, 40);
       var d = String(detail || "").replace(/(userToken|snToken|token|secret)\s*[=:]\s*\S+/ig, "$1=[x]").slice(0, 180);
@@ -552,7 +555,8 @@
         if (root.__xeDevDiagTag && d.indexOf(root.__xeDevDiagTag) === -1) d = (d + root.__xeDevDiagTag).slice(0, 180);
       } catch (_) {}
       var now = Date.now();
-      if (!isVodDiag && _errReportSeen[key] && (now - _errReportSeen[key]) < 600000) return;
+      var dedupeMs = isExpDiag ? 15000 : 600000;
+      if (!isVodDiag && _errReportSeen[key] && (now - _errReportSeen[key]) < dedupeMs) return;
       _errReportSeen[key] = now;
       if (isVodDiag) _vodDiagCount++; else _errReportCount++;
       var base = telemetryBase() || relayBase();
