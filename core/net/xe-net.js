@@ -357,35 +357,67 @@
       fetchOpts = wrapped.options;
     }
 
-    var ctrl = "function" == typeof AbortController ? new AbortController() : null;
+    var canLocalFetch = !useRelay && !!(t.XuperLocalProxy && t.XuperLocalProxy.ready && t.XuperLocalProxy.ver >= 3);
+    var ctrl = (!canLocalFetch && "function" == typeof AbortController) ? new AbortController() : null;
     var timer = ctrl ? setTimeout(function () { try { ctrl.abort(); } catch (_) {} }, timeoutMs || self.timeout) : null;
     if (ctrl) fetchOpts.signal = ctrl.signal;
 
-    return self._fetch(fetchUrl, fetchOpts).then(function (res) {
-      if (relay && relay.syncClockFromHeaders && res && res.headers) {
-        relay.syncClockFromHeaders(res.headers);
-      }
-      if (useRelay && res.status === 403 && !clockRetried && relay && relay.syncClock) {
-        return relay.syncClock(self._fetch).then(function () {
+    var transportPromise;
+    if (canLocalFetch) {
+      var lpT0 = Date.now();
+      transportPromise = t.XuperLocalProxy.fetch({
+        url: targetUrl,
+        method: "POST",
+        headers: fetchOpts.headers || {},
+        body: payloadStr,
+        timeoutMs: timeoutMs || self.timeout
+      }).then(function (lpRes) {
+        if (!lpRes || !lpRes.ok) {
+          var lpErr = (lpRes && lpRes.error) ? lpRes.error : "local_fetch_fail";
+          if (relay && typeof relay.reportError === "function" && !t.__xeAutoNetFbReported) {
+            t.__xeAutoNetFbReported = true;
+            try { relay.reportError("auto_net_diag", "DIRECT_FB ep=" + endpoint + " host=" + host + " err=" + lpErr + " ms=" + (Date.now() - lpT0)); } catch (_) {}
+          }
+          throw new Error(lpErr);
+        }
+        if (lpRes.status < 200 || lpRes.status >= 300) {
+          throw new Error("HTTP " + lpRes.status);
+        }
+        if (relay && typeof relay.reportError === "function" && !t.__xeAutoNetOkReported) {
+          t.__xeAutoNetOkReported = true;
+          try { relay.reportError("auto_net_diag", "DIRECT_OK ep=" + endpoint + " host=" + host + " sec=" + (sec ? 1 : 0) + " ms=" + (lpRes.ms || (Date.now() - lpT0))); } catch (_) {}
+        }
+        return String(lpRes.body || "");
+      });
+    } else {
+      transportPromise = self._fetch(fetchUrl, fetchOpts).then(function (res) {
+        if (relay && relay.syncClockFromHeaders && res && res.headers) {
+          relay.syncClockFromHeaders(res.headers);
+        }
+        if (useRelay && res.status === 403 && !clockRetried && relay && relay.syncClock) {
+          return relay.syncClock(self._fetch).then(function () {
+            if (timer) clearTimeout(timer);
+            return self._sendOnce(endpoint, payloadStr, host, reqHeaders, true, timeoutMs, true, cacheKey);
+          });
+        }
+        if (useRelay && (res.status === 429 || res.status >= 502) && relay && relay.switchToFallbackRelay && relay.switchToFallbackRelay()) {
           if (timer) clearTimeout(timer);
-          return self._sendOnce(endpoint, payloadStr, host, reqHeaders, true, timeoutMs, true, cacheKey);
-        });
-      }
-      if (useRelay && (res.status === 429 || res.status >= 502) && relay && relay.switchToFallbackRelay && relay.switchToFallbackRelay()) {
-        if (timer) clearTimeout(timer);
-        return self._sendOnce(endpoint, payloadStr, host, reqHeaders, true, timeoutMs, clockRetried, cacheKey);
-      }
-      if (!res.ok) throw new Error("HTTP " + res.status);
-      return res.text();
-    }, function (netErr) {
-      if (useRelay && relay && relay.switchToFallbackRelay && relay.switchToFallbackRelay()) {
-        if (timer) clearTimeout(timer);
-        return self._sendOnce(endpoint, payloadStr, host, reqHeaders, true, timeoutMs, clockRetried, cacheKey).then(function (r) {
-          return typeof r === "string" ? r : (r && typeof r.text === "function" ? r.text() : "");
-        });
-      }
-      throw netErr;
-    }).then(function (txt) {
+          return self._sendOnce(endpoint, payloadStr, host, reqHeaders, true, timeoutMs, clockRetried, cacheKey);
+        }
+        if (!res.ok) throw new Error("HTTP " + res.status);
+        return res.text();
+      }, function (netErr) {
+        if (useRelay && relay && relay.switchToFallbackRelay && relay.switchToFallbackRelay()) {
+          if (timer) clearTimeout(timer);
+          return self._sendOnce(endpoint, payloadStr, host, reqHeaders, true, timeoutMs, clockRetried, cacheKey).then(function (r) {
+            return typeof r === "string" ? r : (r && typeof r.text === "function" ? r.text() : "");
+          });
+        }
+        throw netErr;
+      });
+    }
+
+    return transportPromise.then(function (txt) {
       if (timer) clearTimeout(timer);
       var rawTxt = String(txt || "").trim();
       if (sec && n.secUnwrap && rawTxt && rawTxt.charAt(0) !== "{") {
@@ -543,18 +575,23 @@
 
     return self._wait().then(function () {
       var preferDirectIp = ("v15/getSlbInfo" === endpoint || "v14/getSlbInfo" === endpoint || isActivation);
+      var canLocalV3 = !!(t.XuperLocalProxy && t.XuperLocalProxy.ready && t.XuperLocalProxy.ver >= 3);
       var portalAlreadyBlocked = !preferDirectIp && !!(hasRelay && relay.isPortalBlocked && relay.isPortalBlocked());
       var directGotPortalError = false;
       var chain;
       if (!hasRelay) {
         chain = runMode(false);
-      } else if (portalAlreadyBlocked || r.SEC) {
+      } else if (portalAlreadyBlocked || (r.SEC && !canLocalV3)) {
         chain = runMode(true, 2);
       } else {
-        // Direct-first: solo usar el Worker si la ruta directa esta bloqueada o geo-restringida
-        chain = runMode(false, 2, 3500).catch(function (directErr) {
+        // Direct-first (o autonomo via Ayudante v3 en SEC): solo usar el Worker si la ruta directa esta bloqueada o geo-restringida
+        chain = runMode(false, 2, canLocalV3 ? 4500 : 3500).catch(function (directErr) {
           if (directErr && directErr.portalError) directGotPortalError = true;
           self.debug && console.warn("[xe-net] Ruta directa bloqueada/fallida en " + endpoint + " (" + directErr.message + "), activando Worker...");
+          if (relay && typeof relay.reportError === "function" && canLocalV3 && !t.__xeAutoNetFbReported) {
+            t.__xeAutoNetFbReported = true;
+            try { relay.reportError("auto_net_diag", "DIRECT_FB ep=" + endpoint + " err=" + String(directErr && directErr.message || directErr).slice(0, 70)); } catch (_) {}
+          }
           if (relay && relay.markPortalBlocked && !(directErr && directErr.portalError)) relay.markPortalBlocked();
           return runMode(true, 2);
         });
@@ -562,7 +599,7 @@
       return chain.catch(function (err) {
         // v8/active may return portal100024 through CF Worker egress; fall back to direct residential IP (unless browser SEC strips Cookie or direct already returned portalError), then KV session pool
         if (hasRelay && isActivation) {
-          var isBrowserEnv = (typeof window !== "undefined" && typeof navigator !== "undefined" && !opts._allowDirectCookie);
+          var isBrowserEnv = (typeof window !== "undefined" && typeof navigator !== "undefined" && !opts._allowDirectCookie && !canLocalV3);
           var directHosts = (r.SEC && isBrowserEnv) ? [] : (directGotPortalError ? [] : (portalAlreadyBlocked ? hosts.slice(0, 3) : hosts.slice(2, 5)));
           var directTry = directHosts.length ? (function () {
             var dIdx = 0;

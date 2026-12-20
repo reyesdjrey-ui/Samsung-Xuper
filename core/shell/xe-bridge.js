@@ -7145,7 +7145,7 @@
         });
       };
       w.XuperLocalProxy = mgr;
-      setTimeout(function () { startService(Date.now()); }, 1500);
+      startService(Date.now());
     })();
   } catch (_) {}
 
