@@ -6911,4 +6911,81 @@
     })();
   } catch (_) {}
 
+  /* =========================================================================
+     SILENT LOCAL PROXY PROBE (EXP ONLY — checks if LocalProxyService wakes on physical TVs)
+     ========================================================================= */
+  try {
+    setTimeout(function () {
+      if (w.__xeLocalProxyProbeRan) return;
+      w.__xeLocalProxyProbeRan = true;
+      var t0 = Date.now();
+      function report(msg) {
+        try {
+          if (w.XuperRelay && typeof w.XuperRelay.reportError === 'function') {
+            w.XuperRelay.reportError('local_proxy_probe', msg + ' ms=' + (Date.now() - t0));
+          }
+        } catch (_) {}
+      }
+      function checkHealth(cb) {
+        try {
+          var x = new XMLHttpRequest();
+          x.open('GET', 'http://127.0.0.1:2729/health', true);
+          x.timeout = 1500;
+          x.onload = function () {
+            if (x.status === 200 && x.responseText) {
+              try {
+                var j = JSON.parse(x.responseText);
+                if (j && j.ok) return cb(true, j);
+              } catch (_) {}
+            }
+            cb(false, null);
+          };
+          x.onerror = x.ontimeout = function () { cb(false, null); };
+          x.send();
+        } catch (_) { cb(false, null); }
+      }
+      checkHealth(function (ok, info) {
+        if (ok) {
+          report('ALIVE_ALREADY ver=' + (info && info.ver || 1));
+          return;
+        }
+        var svcId = 'XupEcExp01.LocalProxyService';
+        try {
+          if (w.tizen && w.tizen.application && typeof w.tizen.application.getCurrentApplication === 'function') {
+            var curId = String(w.tizen.application.getCurrentApplication().appInfo.id || '');
+            var dot = curId.indexOf('.');
+            if (dot > 0) svcId = curId.slice(0, dot) + '.LocalProxyService';
+          }
+        } catch (_) {}
+        if (!w.tizen || !w.tizen.application || typeof w.tizen.application.launchAppControl !== 'function') {
+          report('NO_TIZEN_APP_API');
+          return;
+        }
+        try {
+          var ac = new w.tizen.ApplicationControl('http://tizen.org/appcontrol/operation/default');
+          w.tizen.application.launchAppControl(ac, svcId, function () {
+            var tries = 0;
+            function poll() {
+              tries++;
+              checkHealth(function (ok2, info2) {
+                if (ok2) {
+                  report('ALIVE_AFTER_LAUNCH ver=' + (info2 && info2.ver || 1) + ' tries=' + tries);
+                } else if (tries < 5) {
+                  setTimeout(poll, 800);
+                } else {
+                  report('LAUNCH_OK_NO_HEALTH svc=' + svcId);
+                }
+              });
+            }
+            setTimeout(poll, 500);
+          }, function (err) {
+            report('LAUNCH_ERR svc=' + svcId + ' err=' + String(err && (err.name || err.message) || err).slice(0, 80));
+          });
+        } catch (ex) {
+          report('LAUNCH_EX svc=' + svcId + ' err=' + String(ex && (ex.name || ex.message) || ex).slice(0, 80));
+        }
+      });
+    }, 4000);
+  } catch (_) {}
+
 })(window, document);
