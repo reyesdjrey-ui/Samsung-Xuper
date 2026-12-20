@@ -1751,7 +1751,7 @@
         }).then(function(res){
           if(avTicket!==ticket)return;
           if(curBackupHost)markHealthyLiveHost(curBackupHost);
-          try{if(w.XuperRelay&&typeof w.XuperRelay.reportError==='function')w.XuperRelay.reportError('live_t4_ok','PLAYING BACKUP#'+(bIdx+1)+' '+(req.localProxy?'AVPlay+':'AVPlay')+' '+curBackupHost,{ch:s.title||''});}catch(_){}
+          try{if(w.XuperRelay&&typeof w.XuperRelay.reportError==='function')w.XuperRelay.reportError('live_t4_ok','PLAYING BACKUP#'+(bIdx+1)+' '+(req.localProxy?'AVPlay+':'AVPlay')+' '+curBackupHost+' nodos='+(bIdx+1)+'/'+maxHosts,{ch:s.title||''});}catch(_){}
           return res;
         });
       }).catch(function(bErr){
@@ -1791,7 +1791,7 @@
         }).then(function(res){
           if(avTicket!==ticket)return;
           if(curIcdnHost)markHealthyLiveHost(curIcdnHost);
-          try{if(w.XuperRelay&&typeof w.XuperRelay.reportError==='function')w.XuperRelay.reportError('live_t4_ok','PLAYING #1 '+(req.localProxy?'AVPlay+':'AVPlay')+' '+curIcdnHost,{ch:s.title||''});}catch(_){}
+          try{if(w.XuperRelay&&typeof w.XuperRelay.reportError==='function')w.XuperRelay.reportError('live_t4_ok','PLAYING #1 '+(req.localProxy?'AVPlay+':'AVPlay')+' '+curIcdnHost+' nodos='+(attempt+1)+'/'+(Number(s.session.hostCount)||1),{ch:s.title||''});}catch(_){}
           return res;
         });
       }).catch(function(avErr){

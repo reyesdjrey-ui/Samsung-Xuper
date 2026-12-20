@@ -1016,7 +1016,7 @@
                 if(playing&&(onError||isFastLive)){
                   var now=Date.now();
                   avLiveStallTimes.push(now);
-                  var winMs=isFastLive?25000:30000;
+                  var winMs=isFastLive?60000:30000;
                   var maxStalls=isFastLive?3:5;
                   while(avLiveStallTimes.length&&(now-avLiveStallTimes[0])>winMs)avLiveStallTimes.shift();
                   if(avLiveStallTimes.length>=maxStalls){
