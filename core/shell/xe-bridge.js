@@ -4171,7 +4171,7 @@
               }
               try {
                 var xr = new XMLHttpRequest();
-                xr.open('GET', 'https://xuper-catalog.pages.dev/data/home.json', true);
+                xr.open('GET', 'https://catalog.xupereclectic.xyz/data/home.json', true);
                 xr.timeout = 4000;
                 xr.onload = function () {
                   if (xr.status >= 200 && xr.status < 300 && xr.responseText) {
@@ -4182,12 +4182,20 @@
                         w.__XE_ORIG_POSTER_MAP = w.__XE_ORIG_POSTER_MAP || {};
                         var ks = Object.keys(j.roots);
                         var lqipCnt = 0;
+                        function toCatHost(u) {
+                          return u ? String(u).replace('https://xuper-catalog.pages.dev/', 'https://catalog.xupereclectic.xyz/') : u;
+                        }
                         for (var k = 0; k < ks.length; k++) {
                           var arr = j.roots[ks[k]] || [];
                           for (var idx = 0; idx < arr.length; idx++) {
                             var it = arr[idx];
                             if (!it) continue;
+                            if (it.poster) it.poster = toCatHost(it.poster);
+                            if (it.backdrop) it.backdrop = toCatHost(it.backdrop);
+                            if (it.landscape) it.landscape = toCatHost(it.landscape);
                             if (it.poster && it._lqip) { w.__XE_LQIP_MAP[it.poster] = it._lqip; lqipCnt++; }
+                            if (it.backdrop && it._lqip) { w.__XE_LQIP_MAP[it.backdrop] = it._lqip; }
+                            if (it.landscape && it._lqip) { w.__XE_LQIP_MAP[it.landscape] = it._lqip; }
                             if (it.poster && it._origPoster) w.__XE_ORIG_POSTER_MAP[it.poster] = it._origPoster;
                             if (it.backdrop && it._origBackdrop) w.__XE_ORIG_POSTER_MAP[it.backdrop] = it._origBackdrop;
                             if (it.landscape && it._origBackdrop) w.__XE_ORIG_POSTER_MAP[it.landscape] = it._origBackdrop;
