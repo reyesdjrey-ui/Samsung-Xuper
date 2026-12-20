@@ -570,7 +570,8 @@
         if (root.__xeDevDiagTag && d.indexOf(root.__xeDevDiagTag) === -1) d = (d + root.__xeDevDiagTag).slice(0, 180);
       } catch (_) {}
       var now = Date.now();
-      if (_errReportSeen[key] && (now - _errReportSeen[key]) < 600000) return;
+      var isT3Diag = (k === "icdn_t3_diag" || k === "icdn_t3_err" || k === "live_t3_ok" || k === "local_proxy_ok" || k === "local_proxy_err");
+      if (!isT3Diag && _errReportSeen[key] && (now - _errReportSeen[key]) < 600000) return;
       _errReportSeen[key] = now;
       _errReportCount++;
       var base = _normalizeRelayUrl((cfg && cfg.TELEMETRY_URL) || "http://tel.xupereclectic.xyz") || relayBase();

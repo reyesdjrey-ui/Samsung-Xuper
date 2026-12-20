@@ -1538,7 +1538,7 @@
       }else{
         icdnPrepPromise=new Promise(function(res){
           var done=false;
-          var tm=setTimeout(function(){if(!done){done=true;res(false);}},4000);
+          var tm=setTimeout(function(){if(!done){done=true;res(false);}},8000);
           tryIcdnRescue(s,opt).then(function(ok){
             if(!done){done=true;clearTimeout(tm);res(!!ok);}
           },function(){
