@@ -928,14 +928,14 @@
               }
             } catch (_) {}
             try {
-              if (typeof av.setTimeoutForBuffering === 'function') av.setTimeoutForBuffering(isFastLive ? 15 : (isLive ? 20 : 30));
+              if (typeof av.setTimeoutForBuffering === 'function') av.setTimeoutForBuffering(isFastLive ? 20 : (isLive ? 20 : 30));
             } catch (bufErr1) {
               console.warn('[AVPlay timeout config warn]', bufErr1);
             }
             try {
               if (typeof av.setBufferingParam === 'function') {
-                av.setBufferingParam('PLAYER_BUFFER_FOR_PLAY', 'PLAYER_BUFFER_SIZE_IN_SECOND', isFastLive ? 5 : (isLive ? 3 : 5));
-                av.setBufferingParam('PLAYER_BUFFER_FOR_RESUME', 'PLAYER_BUFFER_SIZE_IN_SECOND', isFastLive ? 4 : (isLive ? 3 : 6));
+                av.setBufferingParam('PLAYER_BUFFER_FOR_PLAY', 'PLAYER_BUFFER_SIZE_IN_SECOND', isFastLive ? 10 : (isLive ? 3 : 5));
+                av.setBufferingParam('PLAYER_BUFFER_FOR_RESUME', 'PLAYER_BUFFER_SIZE_IN_SECOND', isFastLive ? 8 : (isLive ? 3 : 6));
               }
             } catch (bufErr2) {
               console.warn('[AVPlay buffer config warn]', bufErr2);
