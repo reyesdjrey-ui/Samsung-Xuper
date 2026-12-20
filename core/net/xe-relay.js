@@ -661,7 +661,14 @@
         if (!r || !r.ok) return tryBase(idx + 1);
         return r.json().then(function (j) {
           if (j && j.ok && j.servers && j.servers.length && j.servers[0].origin && j.servers[0].token) {
-            return Object.assign({}, j.servers[0], { _at: Date.now() });
+            var listS = [];
+            for (var si = 0; si < j.servers.length && listS.length < 6; si++) {
+              var it = j.servers[si];
+              if (it && it.origin && it.token) {
+                listS.push({ origin: it.origin, authBase: it.authBase, token: it.token, expired: it.expired });
+              }
+            }
+            return Object.assign({}, j.servers[0], { servers: listS, _at: Date.now() });
           }
           return tryBase(idx + 1);
         }, function () {
