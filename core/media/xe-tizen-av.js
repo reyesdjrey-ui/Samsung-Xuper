@@ -953,6 +953,33 @@
                 }
                 clearVodBufTimer();
                 if (isFastLive && hasStartedPlayback && playing) {
+                  try {
+                    if (!window.__t4LastBufDiagAt || (Date.now() - window.__t4LastBufDiagAt) > 15000) {
+                      window.__t4LastBufDiagAt = Date.now();
+                      if (opts.localProxy) {
+                        var sx4 = new XMLHttpRequest();
+                        sx4.open('GET', 'http://127.0.0.1:2729/stats', true);
+                        sx4.timeout = 1200;
+                        sx4.onload = function () {
+                          try {
+                            var sj4 = JSON.parse(sx4.responseText || '{}');
+                            var arr4 = (sj4 && sj4.recent) || [];
+                            var tail4 = [];
+                            for (var si4 = Math.max(0, arr4.length - 5); si4 < arr4.length; si4++) {
+                              var it4 = arr4[si4];
+                              tail4.push(it4.k + ':' + it4.ms + 'ms/' + it4.kb + 'k' + (it4.x ? ('(' + it4.x + ')') : ''));
+                            }
+                            if (window.XuperRelay && typeof window.XuperRelay.reportError === 'function') {
+                              window.XuperRelay.reportError('t4_av_diag', 'BUF_LP pos=' + Math.round(lastPosition / 1000) + 's ' + tail4.join(' | '), { ch: opts.title || '' });
+                            }
+                          } catch (_) {}
+                        };
+                        sx4.send();
+                      } else if (window.XuperRelay && typeof window.XuperRelay.reportError === 'function') {
+                        window.XuperRelay.reportError('t4_av_diag', 'BUF_DIR pos=' + Math.round(lastPosition / 1000) + 's host=' + String(opts.url || '').slice(0, 40), { ch: opts.title || '' });
+                      }
+                    }
+                  } catch (_) {}
                   vodBufTimer = setTimeout(function () {
                     if (my === session && isBuffering && playing) {
                       fail('Señal congelada en AVPlay (buffering > 8s)');
