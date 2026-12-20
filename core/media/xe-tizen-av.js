@@ -719,14 +719,14 @@
             var isBufferingLive = false;
             function clearLiveBufGuard() { if (liveBufGuard) { clearTimeout(liveBufGuard); liveBufGuard = null; } }
             try {
-              if (typeof av.setTimeoutForBuffering === 'function') av.setTimeoutForBuffering(isFastLive ? 10 : 20);
+              if (typeof av.setTimeoutForBuffering === 'function') av.setTimeoutForBuffering(isFastLive ? 15 : 20);
             } catch (bufErr1) {
               console.warn('[AVPlay timeout config warn]', bufErr1);
             }
             try {
               if (typeof av.setBufferingParam === 'function') {
-                av.setBufferingParam('PLAYER_BUFFER_FOR_PLAY', 'PLAYER_BUFFER_SIZE_IN_SECOND', isFastLive ? 2 : (isLive ? 4 : 6));
-                av.setBufferingParam('PLAYER_BUFFER_FOR_RESUME', 'PLAYER_BUFFER_SIZE_IN_SECOND', isFastLive ? 2 : (isLive ? 4 : 5));
+                av.setBufferingParam('PLAYER_BUFFER_FOR_PLAY', 'PLAYER_BUFFER_SIZE_IN_SECOND', isFastLive ? 5 : (isLive ? 4 : 6));
+                av.setBufferingParam('PLAYER_BUFFER_FOR_RESUME', 'PLAYER_BUFFER_SIZE_IN_SECOND', isFastLive ? 10 : (isLive ? 4 : 5));
               }
             } catch (bufErr2) {
               console.warn('[AVPlay buffer config warn]', bufErr2);
@@ -741,9 +741,9 @@
                 if(isFastLive&&hasStartedPlayback&&playing){
                   liveBufGuard=setTimeout(function(){
                     if(my===session&&isBufferingLive&&playing){
-                      fail('Señal congelada en AVPlay (buffering > 8s)');
+                      fail('Señal congelada en AVPlay (buffering > 12s)');
                     }
-                  },8000);
+                  },12000);
                 }
                 if(playing&&onError){
                   var now=Date.now();
@@ -759,7 +759,6 @@
               onbufferingcomplete:function(){
                 if(my===session){
                   isBufferingLive=false;clearLiveBufGuard();
-                  if(isFastLive){try{if(typeof av.setBufferingParam==='function')av.setBufferingParam('PLAYER_BUFFER_FOR_RESUME','PLAYER_BUFFER_SIZE_IN_SECOND',8);}catch(_){}}
                   if(toast)toast.hidden=true;
                   if(window.__onStreamPlaying)window.__onStreamPlaying();
                 }
