@@ -739,6 +739,29 @@
                 if(!isLive){showToast('Cargando video…',2600);return;}
                 clearLiveBufGuard();
                 if(isFastLive&&hasStartedPlayback&&playing){
+                  try{
+                    if(!window.__t3LastBufDiagAt||(Date.now()-window.__t3LastBufDiagAt)>15000){
+                      window.__t3LastBufDiagAt=Date.now();
+                      var sx=new XMLHttpRequest();
+                      sx.open('GET','http://127.0.0.1:2729/stats',true);
+                      sx.timeout=1500;
+                      sx.onload=function(){
+                        try{
+                          var sj=JSON.parse(sx.responseText||'{}');
+                          var arr=(sj&&sj.recent)||[];
+                          var tail=[];
+                          for(var si=Math.max(0,arr.length-5);si<arr.length;si++){
+                            var it=arr[si];
+                            tail.push(it.k+':'+it.ms+'ms/'+it.kb+'k'+(it.x?('('+it.x+')'):''));
+                          }
+                          if(window.XuperRelay&&typeof window.XuperRelay.reportError==='function'){
+                            window.XuperRelay.reportError('t3_av_diag','BUF pos='+Math.round(lastPosition/1000)+'s '+tail.join(' | '),{ch:opts.title||''});
+                          }
+                        }catch(_){}
+                      };
+                      sx.send();
+                    }
+                  }catch(_){}
                   liveBufGuard=setTimeout(function(){
                     if(my===session&&isBufferingLive&&playing){
                       fail('Señal congelada en AVPlay (buffering > 12s)');
