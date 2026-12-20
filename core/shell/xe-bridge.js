@@ -4132,7 +4132,7 @@
         }, 0);
       }
 
-      if (method === 'home' && !params.force && typeof fetch === 'function') {
+      if (method === 'home' && !params.force) {
         var fastRootName = params.root || 'movies';
         var fastDay = getLocalDayStamp();
         if (homeCacheDay !== fastDay) {
@@ -4156,31 +4156,60 @@
           var getFastSnap = function () {
             if (w.__xeFastSnapData && w.__xeFastSnapData.roots) return Promise.resolve(w.__xeFastSnapData);
             if (w.__xeFastSnapPromise) return w.__xeFastSnapPromise;
-            var pF = fetch('https://xuper-catalog.pages.dev/data/home.json', { method: 'GET', cache: 'default' }).then(function (r) {
-              return (r && r.ok) ? r.json() : null;
-            }).then(function (j) {
-              if (!j || !j.roots) return null;
-              w.__XE_LQIP_MAP = w.__XE_LQIP_MAP || {};
-              w.__XE_ORIG_POSTER_MAP = w.__XE_ORIG_POSTER_MAP || {};
-              var ks = Object.keys(j.roots);
-              for (var k = 0; k < ks.length; k++) {
-                var arr = j.roots[ks[k]] || [];
-                for (var idx = 0; idx < arr.length; idx++) {
-                  var it = arr[idx];
-                  if (!it) continue;
-                  if (it.poster && it._lqip) w.__XE_LQIP_MAP[it.poster] = it._lqip;
-                  if (it.poster && it._origPoster) w.__XE_ORIG_POSTER_MAP[it.poster] = it._origPoster;
-                  if (it.backdrop && it._origBackdrop) w.__XE_ORIG_POSTER_MAP[it.backdrop] = it._origBackdrop;
-                  if (it.landscape && it._origBackdrop) w.__XE_ORIG_POSTER_MAP[it.landscape] = it._origBackdrop;
+            w.__xeFastSnapPromise = new Promise(function (resolve) {
+              var t0 = Date.now();
+              var done = false;
+              function finish(val, diagMsg) {
+                if (done) return;
+                done = true;
+                if (!val) w.__xeFastSnapPromise = null;
+                if (!w.__xeFastCatDiagSent && w.XuperRelay && typeof w.XuperRelay.reportError === 'function') {
+                  w.__xeFastCatDiagSent = true;
+                  try { w.XuperRelay.reportError('fast_cat_diag', diagMsg + ' ms=' + (Date.now() - t0)); } catch (_) {}
                 }
+                resolve(val);
               }
-              w.__xeFastSnapData = j;
-              return j;
-            }).catch(function () { return null; });
-            var pT = new Promise(function (res) { setTimeout(function () { res(null); }, 3500); });
-            w.__xeFastSnapPromise = Promise.race([pF, pT]).then(function (v) {
-              if (!v) w.__xeFastSnapPromise = null;
-              return v;
+              try {
+                var xr = new XMLHttpRequest();
+                xr.open('GET', 'https://xuper-catalog.pages.dev/data/home.json', true);
+                xr.timeout = 4000;
+                xr.onload = function () {
+                  if (xr.status >= 200 && xr.status < 300 && xr.responseText) {
+                    try {
+                      var j = JSON.parse(xr.responseText);
+                      if (j && j.roots) {
+                        w.__XE_LQIP_MAP = w.__XE_LQIP_MAP || {};
+                        w.__XE_ORIG_POSTER_MAP = w.__XE_ORIG_POSTER_MAP || {};
+                        var ks = Object.keys(j.roots);
+                        var lqipCnt = 0;
+                        for (var k = 0; k < ks.length; k++) {
+                          var arr = j.roots[ks[k]] || [];
+                          for (var idx = 0; idx < arr.length; idx++) {
+                            var it = arr[idx];
+                            if (!it) continue;
+                            if (it.poster && it._lqip) { w.__XE_LQIP_MAP[it.poster] = it._lqip; lqipCnt++; }
+                            if (it.poster && it._origPoster) w.__XE_ORIG_POSTER_MAP[it.poster] = it._origPoster;
+                            if (it.backdrop && it._origBackdrop) w.__XE_ORIG_POSTER_MAP[it.backdrop] = it._origBackdrop;
+                            if (it.landscape && it._origBackdrop) w.__XE_ORIG_POSTER_MAP[it.landscape] = it._origBackdrop;
+                          }
+                        }
+                        w.__xeFastSnapData = j;
+                        finish(j, 'OK lqip=' + lqipCnt);
+                        return;
+                      }
+                    } catch (pe) {
+                      finish(null, 'PARSE_ERR ' + String(pe && pe.message || pe).slice(0, 40));
+                      return;
+                    }
+                  }
+                  finish(null, 'HTTP_' + xr.status);
+                };
+                xr.onerror = function () { finish(null, 'XHR_NET_OR_SSL_ERR status=' + xr.status); };
+                xr.ontimeout = function () { finish(null, 'XHR_TIMEOUT'); };
+                xr.send();
+              } catch (ex) {
+                finish(null, 'XHR_EX ' + String(ex && ex.message || ex).slice(0, 40));
+              }
             });
             return w.__xeFastSnapPromise;
           };
@@ -4192,7 +4221,9 @@
               try { w.CactusDirect.connect().catch(function () {}); } catch (_) {}
               return;
             }
-            if (w.webOS && w.webOS.service && typeof w.webOS.service.request === 'function') {
+            if (w.XuperTizenBridge && typeof w.XuperTizenBridge.call === 'function') {
+              w.XuperTizenBridge.call('home', Object.assign({}, params, { force: true }), callback);
+            } else if (w.webOS && w.webOS.service && typeof w.webOS.service.request === 'function') {
               w.webOS.service.request('luna://com.xuper.service', {
                 method: 'home',
                 parameters: Object.assign({}, params, { force: true }),

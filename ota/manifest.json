@@ -1,10 +1,10 @@
 {
-  "rev": 74,
-  "version": "3.0.0-ota74",
+  "rev": 75,
+  "version": "3.0.0-ota75",
   "minBaseRev": 1,
-  "bundle": "bundle-74.json",
-  "sha256": "034c080696a49b8ccd9d25e65c835c0c4c1e8b6baecd8f783aca3ff638ee114d",
-  "sig": "933ae61b70a9d321ff47e3882e3a5bb2",
-  "notes": "Actualizacion OTA rev 74",
-  "updatedAt": "2026-12-20T06:15:08.446Z"
+  "bundle": "bundle-75.json",
+  "sha256": "43e7fc0f96f893a65b9cde8a8f94d4f25ab772459f370b177f51009d67bd7fbe",
+  "sig": "b624eb0919a33c99919f299a85c8e936",
+  "notes": "Actualizacion OTA rev 75",
+  "updatedAt": "2026-12-20T06:23:56.330Z"
 }

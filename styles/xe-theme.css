@@ -8841,6 +8841,14 @@ html.xe-tier-modern .pc-is-act.is-focused {
   letter-spacing: 0.4px;
   padding: 0 12px;
 }
+.xe-fade-img {
+  opacity: 0;
+  -webkit-transition: opacity 0.18s ease-out;
+  transition: opacity 0.18s ease-out;
+}
+.xe-fade-img.is-img-loaded {
+  opacity: 1;
+}
 .xe-more-sub {
   margin-top: 6px;
   font-size: 18px;
