@@ -627,9 +627,64 @@
     isLive=opts.kind==='live'||opts.engine==='cactus-live-15'||!!opts.item;
     mode=isLive?'live':(opts.kind||'vod');
     var onError=typeof opts.onError==='function'?opts.onError:null;
+    var vodBufTimer=null;
+    function clearVodBufTimer(){if(vodBufTimer){clearTimeout(vodBufTimer);vodBufTimer=null;}}
+    function tryVodBackup(resumeSec,reason){
+      if(isLive||my!==session)return false;
+      clearVodBufTimer();
+      try{
+        var S=window.XuperStream&&window.XuperStream.Stream;
+        if(S&&typeof S.reportCdnFailure==='function'&&opts.url)S.reportCdnFailure('vod',opts.url);
+      }catch(_){}
+      var bList=Array.isArray(opts.backupUrls)?opts.backupUrls:[];
+      var bIdx=Number(opts._backupIdx)||0;
+      var starter=(window.CactusAVPlay&&typeof window.CactusAVPlay.start==='function')?window.CactusAVPlay.start:start;
+      var rSec=Math.max(0,Math.floor(Number(resumeSec)||0));
+      if(bIdx<bList.length){
+        var nxt=bList[bIdx];
+        var nxtUrl=typeof nxt==='string'?nxt:(nxt&&nxt.url);
+        var nxtHdrs=(nxt&&nxt.headers)?nxt.headers:opts.headers;
+        if(nxtUrl&&/^https?:\/\//i.test(nxtUrl)){
+          console.warn('[Cactus AVPlay] VOD cambio a servidor de respaldo ('+(reason||'')+') #'+(bIdx+1)+' en '+rSec+'s:',nxtUrl);
+          if(!el('player-vod-infobar'))showToast('Cambiando a servidor de respaldo…',2800);
+          var nextOpts=Object.assign({},opts,{url:nxtUrl,headers:nxtHdrs,_backupIdx:bIdx+1,startTime:rSec,resume:rSec});
+          starter(nextOpts).catch(function(){});
+          return true;
+        }
+      }
+      var slbTries=Number(opts._slbRefreshRetry)||0;
+      if(typeof opts.buildAvPlayReq==='function'&&slbTries<2){
+        console.warn('[Cactus AVPlay] VOD renovando boleto SLB ('+(reason||'')+') en '+rSec+'s');
+        var getSlb=function(){
+          try{
+            var c=window.XuperCactus&&window.XuperCactus.client?window.XuperCactus.client:null;
+            if(c&&c.stream&&typeof c.stream.getSlbInfo==='function')return c.stream.getSlbInfo({forceRefresh:true});
+          }catch(_){}
+          return Promise.resolve(null);
+        };
+        getSlb().catch(function(){return null;}).then(function(freshSlb){
+          if(my!==session&&active)return;
+          var freshReq=null;
+          try{freshReq=opts.buildAvPlayReq(freshSlb);}catch(_){}
+          if(!freshReq||!freshReq.url)return;
+          var freshOpts=Object.assign({},opts,{
+            url:freshReq.url,
+            headers:freshReq.headers||opts.headers,
+            backupUrls:freshReq.backupUrls||[],
+            _backupIdx:0,
+            _slbRefreshRetry:slbTries+1,
+            startTime:rSec,
+            resume:rSec
+          });
+          starter(freshOpts).catch(function(){});
+        });
+        return true;
+      }
+      return false;
+    }
     return new Promise(function(resolve,reject){
       var done=false,timeout=null;
-      function clear(){if(timeout){clearTimeout(timeout);timeout=null;}}
+      function clear(){if(timeout){clearTimeout(timeout);timeout=null;}clearVodBufTimer();}
       function fail(err,extraFlags){
         if(my!==session)return;
         clear();var message=(extraFlags&&extraFlags.mpeg2Unsupported)?String(err):('AVPlay: '+errorText(err));console.error('[Cactus AVPlay]',message);
@@ -686,6 +741,25 @@
               try{if(curSt==='PLAYING'||curSt==='PAUSED'||curSt==='READY')av.stop();}catch(_){}
               try{av.close();}catch(_){}
             }
+            // Liberar AudioContext y <video> HTML5 previos para evitar conflicto en el Audio HAL de Tizen
+            try {
+              if (window.__xeSharedAudioCtx && window.__xeSharedAudioCtx.state === 'running' && typeof window.__xeSharedAudioCtx.suspend === 'function') {
+                var spAv = window.__xeSharedAudioCtx.suspend();
+                if (spAv && spAv.catch) spAv.catch(function () {});
+              }
+            } catch (_) {}
+            try {
+              var vids = document.querySelectorAll('video');
+              for (var vi = 0; vi < vids.length; vi++) {
+                var veEl = vids[vi];
+                if (veEl && (!veEl.paused || veEl.src)) {
+                  try { veEl.pause(); } catch (_) {}
+                  if (veEl.id === 'player-video' && veEl.src && String(veEl.src).indexOf('blob:') === 0) {
+                    try { veEl.removeAttribute('src'); veEl.load(); } catch (_) {}
+                  }
+                }
+              }
+            } catch (_) {}
             av.open(opts.url);
             try {
               if (typeof av.setStreamingProperty === 'function') {
@@ -736,7 +810,19 @@
               onbufferingstart:function(){
                 if(my!==session)return;
                 isBufferingLive = true;
-                if(!isLive){showToast('Cargando video…',2600);return;}
+                if(!isLive){
+                  if(!el('player-vod-infobar'))showToast('Cargando video…',2600);
+                  clearVodBufTimer();
+                  if(hasStartedPlayback&&playing&&!busy&&queuedSeek===null){
+                    vodBufTimer=setTimeout(function(){
+                      if(my===session&&isBufferingLive&&playing&&!busy&&queuedSeek===null){
+                        var curSec=Math.max(0,Math.floor((Number(safely(function(){return av.getCurrentTime();},lastPosition))||lastPosition||0)/1000));
+                        tryVodBackup(curSec,'buf_12s');
+                      }
+                    },12000);
+                  }
+                  return;
+                }
                 clearLiveBufGuard();
                 if(isFastLive&&hasStartedPlayback&&playing){
                   try{
@@ -781,22 +867,35 @@
               onbufferingprogress:function(){},
               onbufferingcomplete:function(){
                 if(my===session){
-                  isBufferingLive=false;clearLiveBufGuard();
+                  isBufferingLive=false;clearLiveBufGuard();clearVodBufTimer();
                   if(toast)toast.hidden=true;
                   if(window.__onStreamPlaying)window.__onStreamPlaying();
                 }
               },
-              oncurrentplaytime:function(t){if(my===session){isBufferingLive=false;clearLiveBufGuard();if(Number(t)>0)hasStartedPlayback=true;updateProgress(Number(t));if(Number(t)>0&&window.__onStreamPlaying)window.__onStreamPlaying();}},
-              onstreamcompleted:function(){if(my===session){clearLiveBufGuard();playing=false;if(isLive){fail('La señal en vivo se interrumpió');return;}updateActions();showHUD(false);
+              oncurrentplaytime:function(t){if(my===session){isBufferingLive=false;clearLiveBufGuard();clearVodBufTimer();if(Number(t)>0)hasStartedPlayback=true;updateProgress(Number(t));if(Number(t)>0&&window.__onStreamPlaying)window.__onStreamPlaying();}},
+              onstreamcompleted:function(){if(my===session){clearLiveBufGuard();clearVodBufTimer();playing=false;if(isLive){fail('La señal en vivo se interrumpió');return;}updateActions();showHUD(false);
+                var realCurEnd=Number(safely(function(){return av.getCurrentTime();},0))||0;
+                var effectiveEndPos=Math.max(lastPosition||0,realCurEnd);
                 try{var stEnd=state();if(stEnd==='PLAYING'||stEnd==='PAUSED'||stEnd==='READY')av.stop();}catch(_){}
                 try{if(state()!=='NONE')av.close();}catch(_){}
-                if(duration>0&&lastPosition<duration-15000){showToast('La reproducción se interrumpió antes del final. Puedes retomarla.',5000);return;}
+                if(!hasStartedPlayback)return;
+                if(duration>30000&&effectiveEndPos<duration-20000){
+                  if(tryVodBackup(Math.floor(effectiveEndPos/1000),'premature_end'))return;
+                  showToast('La reproducción se interrumpió antes del final. Puedes retomarla.',5000);
+                  return;
+                }
                 if(window.CactusProgress)window.CactusProgress.completed();
                 var api=window.CactusPlaybackActions;
                 if(api&&api.getNext&&api.getNext()){showToast('Siguiente episodio en 3 segundos',3200);if(api.completed)api.completed();}
                 else showToast('Reproducción finalizada');
               }},
-              onerror:function(t){if(my!==session)return;if(preparingSession===my)preparingSession=0;clearLiveBufGuard();fail('Error del reproductor: '+errorText(t));},
+              onerror:function(t){
+                if(my!==session)return;
+                if(preparingSession===my)preparingSession=0;
+                clearLiveBufGuard();clearVodBufTimer();
+                if(!isLive&&tryVodBackup(Math.floor((lastPosition||0)/1000),'avplay_err'))return;
+                fail('Error del reproductor: '+errorText(t));
+              },
               onevent:function(){},onsubtitlechange:function(ms,text,type){if(my===session)renderSubtitle(ms,text,type);},ondrmevent:function(){}
             });
             if(typeof av.setDisplayMethod==='function')av.setDisplayMethod('PLAYER_DISPLAY_MODE_LETTER_BOX');
@@ -838,12 +937,18 @@
                     var applyTrack=function(){
                       if(my!==session||!active||state()!=='PLAYING')return;
                       try{
+                        var tInfoNow=safely(function(){return av.getTotalTrackInfo();},[])||[];
+                        var validTrack=false;
+                        for(var ti2=0;ti2<tInfoNow.length;ti2++){
+                          if(tInfoNow[ti2]&&tInfoNow[ti2].type==='AUDIO'&&Number(tInfoNow[ti2].index)===Number(chosenIdx)){validTrack=true;break;}
+                        }
+                        if(!validTrack)return;
                         av.setSelectTrack('AUDIO',chosenIdx);
                         currentAudio=chosenIdx;
                         console.log('[AVPlay] Auto-selected Spanish audio track:',chosenIdx);
                       }catch(e){console.warn('[AVPlay auto-select audio err]',e);}
                     };
-                    if(isLive&&isTizen3Av){setTimeout(applyTrack,1500);}
+                    if(isTizen3Av){setTimeout(applyTrack,1200);}
                     else{applyTrack();}
                   }
                 }
@@ -881,11 +986,12 @@
                   }else if(!isLive&&playing&&state()==='PLAYING'&&!busy&&queuedSeek===null){
                     if(lastPosition===stallLastPos&&lastPosition>0){
                       vodStallSec++;
-                      if(vodStallSec>=20){
+                      if(vodStallSec>=15){
                         vodStallSec=0;
+                        var resumeSec=Math.floor(lastPosition/1000);
+                        if(tryVodBackup(resumeSec,'stall_15s'))return;
                         if((opts._vodStallRetry||0)<2){
-                          var resumeSec=Math.floor(lastPosition/1000);
-                          console.warn('[Cactus AVPlay] VOD frozen >=20s, resuming at '+resumeSec+'s:',opts.url);
+                          console.warn('[Cactus AVPlay] VOD frozen >=15s, resuming at '+resumeSec+'s:',opts.url);
                           var vodRetryOpts=Object.assign({},opts,{startTime:resumeSec,resume:resumeSec,_vodStallRetry:(opts._vodStallRetry||0)+1});
                           var vodStarter=(window.CactusAVPlay&&typeof window.CactusAVPlay.start==='function')?window.CactusAVPlay.start:start;
                           vodStarter(vodRetryOpts).catch(function(){});
@@ -893,6 +999,8 @@
                       }
                     }else{
                       stallLastPos=lastPosition;vodStallSec=0;
+                      liveHealthyTicks++;
+                      if(liveHealthyTicks>=15){opts._vodStallRetry=0;opts._slbRefreshRetry=0;}
                     }
                   }
                 },1000);
