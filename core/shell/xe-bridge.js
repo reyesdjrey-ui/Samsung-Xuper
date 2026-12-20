@@ -6912,30 +6912,49 @@
   } catch (_) {}
 
   /* =========================================================================
-     SILENT LOCAL PROXY PROBE (EXP ONLY — checks if LocalProxyService wakes on physical TVs)
+     XUPER LOCAL PROXY MANAGER (127.0.0.1:2729 — HLS prefetch + /fetch v3)
      ========================================================================= */
   try {
-    setTimeout(function () {
-      if (w.__xeLocalProxyProbeRan) return;
-      w.__xeLocalProxyProbeRan = true;
-      var t0 = Date.now();
-      function report(msg) {
+    (function initLocalProxyManager() {
+      var BASE = 'http://127.0.0.1:2729';
+      var mgr = {
+        ready: false,
+        ver: 0,
+        caps: [],
+        _starting: false,
+        _waiters: [],
+        _probeReported: false
+      };
+      function reportProbe(msg, t0) {
+        if (mgr._probeReported) return;
+        mgr._probeReported = true;
         try {
           if (w.XuperRelay && typeof w.XuperRelay.reportError === 'function') {
             w.XuperRelay.reportError('local_proxy_probe', msg + ' ms=' + (Date.now() - t0));
           }
         } catch (_) {}
       }
+      function notifyWaiters(ok) {
+        var list = mgr._waiters.splice(0, mgr._waiters.length);
+        for (var i = 0; i < list.length; i++) {
+          try { list[i](!!ok); } catch (_) {}
+        }
+      }
       function checkHealth(cb) {
         try {
           var x = new XMLHttpRequest();
-          x.open('GET', 'http://127.0.0.1:2729/health', true);
-          x.timeout = 1500;
+          x.open('GET', BASE + '/health', true);
+          x.timeout = 1200;
           x.onload = function () {
             if (x.status === 200 && x.responseText) {
               try {
                 var j = JSON.parse(x.responseText);
-                if (j && j.ok) return cb(true, j);
+                if (j && j.ok) {
+                  mgr.ready = true;
+                  mgr.ver = Number(j.ver) || 1;
+                  mgr.caps = Array.isArray(j.caps) ? j.caps : ['hls'];
+                  return cb(true, j);
+                }
               } catch (_) {}
             }
             cb(false, null);
@@ -6944,48 +6963,145 @@
           x.send();
         } catch (_) { cb(false, null); }
       }
-      checkHealth(function (ok, info) {
-        if (ok) {
-          report('ALIVE_ALREADY ver=' + (info && info.ver || 1));
-          return;
-        }
+      function getServiceId() {
         var svcId = 'XupEcExp01.LocalProxyService';
         try {
           if (w.tizen && w.tizen.application && typeof w.tizen.application.getCurrentApplication === 'function') {
-            var curId = String(w.tizen.application.getCurrentApplication().appInfo.id || '');
+            var appInfo = w.tizen.application.getCurrentApplication().appInfo;
+            if (appInfo && appInfo.packageId) return String(appInfo.packageId).trim() + '.LocalProxyService';
+            var curId = String((appInfo && appInfo.id) || '');
             var dot = curId.indexOf('.');
             if (dot > 0) svcId = curId.slice(0, dot) + '.LocalProxyService';
           }
         } catch (_) {}
-        if (!w.tizen || !w.tizen.application || typeof w.tizen.application.launchAppControl !== 'function') {
-          report('NO_TIZEN_APP_API');
-          return;
-        }
-        try {
-          var ac = new w.tizen.ApplicationControl('http://tizen.org/appcontrol/operation/default');
-          w.tizen.application.launchAppControl(ac, svcId, function () {
+        return svcId;
+      }
+      function startService(t0) {
+        if (mgr.ready) { notifyWaiters(true); return; }
+        if (mgr._starting) return;
+        mgr._starting = true;
+        checkHealth(function (ok, info) {
+          if (ok) {
+            mgr._starting = false;
+            reportProbe('ALIVE_ALREADY ver=' + (info && info.ver || 1), t0);
+            notifyWaiters(true);
+            return;
+          }
+          var svcId = getServiceId();
+          if (!w.tizen || !w.tizen.application) {
+            mgr._starting = false;
+            reportProbe('NO_TIZEN_APP_API', t0);
+            notifyWaiters(false);
+            return;
+          }
+          function pollAfterLaunch() {
             var tries = 0;
-            function poll() {
+            function step() {
               tries++;
               checkHealth(function (ok2, info2) {
                 if (ok2) {
-                  report('ALIVE_AFTER_LAUNCH ver=' + (info2 && info2.ver || 1) + ' tries=' + tries);
-                } else if (tries < 5) {
-                  setTimeout(poll, 800);
+                  mgr._starting = false;
+                  reportProbe('ALIVE_AFTER_LAUNCH ver=' + (info2 && info2.ver || 1) + ' tries=' + tries, t0);
+                  notifyWaiters(true);
+                } else if (tries < 6) {
+                  setTimeout(step, 600);
                 } else {
-                  report('LAUNCH_OK_NO_HEALTH svc=' + svcId);
+                  mgr._starting = false;
+                  reportProbe('LAUNCH_OK_NO_HEALTH svc=' + svcId, t0);
+                  notifyWaiters(false);
                 }
               });
             }
-            setTimeout(poll, 500);
-          }, function (err) {
-            report('LAUNCH_ERR svc=' + svcId + ' err=' + String(err && (err.name || err.message) || err).slice(0, 80));
-          });
-        } catch (ex) {
-          report('LAUNCH_EX svc=' + svcId + ' err=' + String(ex && (ex.name || ex.message) || ex).slice(0, 80));
-        }
-      });
-    }, 4000);
+            setTimeout(step, 350);
+          }
+          // Usar tizen.application.launch() primero (silencioso en segundo plano como Exu TV)
+          if (typeof w.tizen.application.launch === 'function') {
+            try {
+              w.tizen.application.launch(svcId, pollAfterLaunch, function (err) {
+                mgr._starting = false;
+                reportProbe('LAUNCH_ERR svc=' + svcId + ' err=' + String(err && (err.name || err.message) || err).slice(0, 80), t0);
+                notifyWaiters(false);
+              });
+              return;
+            } catch (ex1) {}
+          }
+          if (typeof w.tizen.application.launchAppControl === 'function') {
+            try {
+              var ac = new w.tizen.ApplicationControl('http://tizen.org/appcontrol/operation/default');
+              w.tizen.application.launchAppControl(ac, svcId, pollAfterLaunch, function (err2) {
+                mgr._starting = false;
+                reportProbe('LAUNCH_AC_ERR svc=' + svcId + ' err=' + String(err2 && (err2.name || err2.message) || err2).slice(0, 80), t0);
+                notifyWaiters(false);
+              });
+              return;
+            } catch (ex2) {}
+          }
+          mgr._starting = false;
+          reportProbe('NO_LAUNCH_METHOD', t0);
+          notifyWaiters(false);
+        });
+      }
+      mgr.ensure = function (timeoutMs) {
+        if (mgr.ready) return Promise.resolve(true);
+        return new Promise(function (resolve) {
+          var done = false;
+          function fin(ok) { if (!done) { done = true; resolve(!!ok); } }
+          mgr._waiters.push(fin);
+          setTimeout(function () { fin(mgr.ready); }, Math.max(400, Number(timeoutMs) || 2500));
+          startService(Date.now());
+        });
+      };
+      mgr.openStream = function (origin, mediaCode, headers) {
+        if (!mgr.ready) return Promise.resolve(null);
+        return new Promise(function (resolve) {
+          try {
+            var h = headers || {};
+            var x = new XMLHttpRequest();
+            x.open('POST', BASE + '/open', true);
+            x.timeout = 1800;
+            x.setRequestHeader('Content-Type', 'application/json');
+            x.onload = function () {
+              if (x.status === 200 && x.responseText) {
+                try {
+                  var j = JSON.parse(x.responseText);
+                  if (j && j.ok && j.playlistUrl) return resolve(j.playlistUrl);
+                } catch (_) {}
+              }
+              resolve(null);
+            };
+            x.onerror = x.ontimeout = function () { resolve(null); };
+            x.send(JSON.stringify({
+              origin: origin,
+              mediaCode: mediaCode,
+              auth: h['Content-Auth'] || h['content-auth'] || '',
+              license: h['Content-License'] || h['content-license'] || '',
+              ua: h['User-Agent'] || h['user-agent'] || 'Ranger/4.13.9-e84208b9'
+            }));
+          } catch (_) { resolve(null); }
+        });
+      };
+      mgr.fetch = function (reqObj) {
+        if (!mgr.ready || mgr.ver < 3) return Promise.resolve(null);
+        return new Promise(function (resolve) {
+          try {
+            var x = new XMLHttpRequest();
+            x.open('POST', BASE + '/fetch', true);
+            x.timeout = Math.min(22000, (Number(reqObj && reqObj.timeoutMs) || 10000) + 2000);
+            x.setRequestHeader('Content-Type', 'application/json');
+            x.onload = function () {
+              if (x.status === 200 && x.responseText) {
+                try { return resolve(JSON.parse(x.responseText)); } catch (_) {}
+              }
+              resolve(null);
+            };
+            x.onerror = x.ontimeout = function () { resolve(null); };
+            x.send(JSON.stringify(reqObj || {}));
+          } catch (_) { resolve(null); }
+        });
+      };
+      w.XuperLocalProxy = mgr;
+      setTimeout(function () { startService(Date.now()); }, 1500);
+    })();
   } catch (_) {}
 
 })(window, document);

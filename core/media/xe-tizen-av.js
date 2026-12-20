@@ -884,7 +884,7 @@
                     hdrLines.push(hk + ': ' + String(opts.headers[hk]));
                   }
                 }
-                if (isFastLive) {
+                if (isFastLive && !opts.localProxy) {
                   hdrLines.push('Connection: close');
                 }
                 if (cookieHdr) {
@@ -913,8 +913,8 @@
             }
             try {
               if (typeof av.setBufferingParam === 'function') {
-                av.setBufferingParam('PLAYER_BUFFER_FOR_PLAY', 'PLAYER_BUFFER_SIZE_IN_SECOND', isFastLive ? 8 : (isLive ? 3 : 5));
-                av.setBufferingParam('PLAYER_BUFFER_FOR_RESUME', 'PLAYER_BUFFER_SIZE_IN_SECOND', isFastLive ? 12 : (isLive ? 3 : 6));
+                av.setBufferingParam('PLAYER_BUFFER_FOR_PLAY', 'PLAYER_BUFFER_SIZE_IN_SECOND', isFastLive ? (opts.localProxy ? 5 : 8) : (isLive ? 3 : 5));
+                av.setBufferingParam('PLAYER_BUFFER_FOR_RESUME', 'PLAYER_BUFFER_SIZE_IN_SECOND', isFastLive ? (opts.localProxy ? 10 : 12) : (isLive ? 3 : 6));
               }
             } catch (bufErr2) {
               console.warn('[AVPlay buffer config warn]', bufErr2);
