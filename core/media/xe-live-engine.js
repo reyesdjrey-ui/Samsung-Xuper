@@ -1807,7 +1807,33 @@
         console.warn('[LiveTV] Servidor #1 en AVPlay falló, pasando a respaldo en AVPlay:',msg);
         try{
           if(w.XuperRelay&&typeof w.XuperRelay.reportError==='function'){
-            w.XuperRelay.reportError('live_icdn_av_fb','['+(curIcdnHost||'?')+'] '+msg,{ch:s.title||''});
+            var lpReady=!!(w.XuperLocalProxy&&w.XuperLocalProxy.ready);
+            var baseDetail='['+(curIcdnHost||'?')+(lpReady?'|LP':'|DIR')+'] '+msg;
+            if(lpReady){
+              var sx=new XMLHttpRequest();
+              sx.open('GET','http://127.0.0.1:2729/stats',true);
+              sx.timeout=1200;
+              sx.onload=function(){
+                var tail='';
+                try{
+                  var sj=JSON.parse(sx.responseText||'{}');
+                  var arr=(sj&&sj.recent)||[];
+                  var parts=[];
+                  for(var si=Math.max(0,arr.length-4);si<arr.length;si++){
+                    var it=arr[si];
+                    parts.push(it.k+':'+it.ms+'ms/'+it.kb+'k'+(it.x?('('+it.x+')'):''));
+                  }
+                  tail=' | '+parts.join(' ');
+                }catch(_){}
+                try{w.XuperRelay.reportError('live_icdn_av_fb',baseDetail+tail,{ch:s.title||''});}catch(_){}
+              };
+              sx.onerror=sx.ontimeout=function(){
+                try{w.XuperRelay.reportError('live_icdn_av_fb',baseDetail,{ch:s.title||''});}catch(_){}
+              };
+              sx.send();
+            }else{
+              w.XuperRelay.reportError('live_icdn_av_fb',baseDetail,{ch:s.title||''});
+            }
           }
         }catch(_){}
         var bkP=launchBackupAv(0);
