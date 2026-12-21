@@ -613,13 +613,25 @@
     }catch(_){}
     console.warn('[LiveTV] Señal congelada detectada ('+(reason||'unk')+'), re-sintonizando canal…');
     note(s,'Señal congelada, re-sintonizando…');
+    var wasWebLp=!!(prevSession&&prevSession.isWebLocalProxy);
+    if(wasWebLp&&typeof prevSession.rotateHost==='function'&&prevSession.rotateHost()){
+      console.warn('[LiveTV] Cortando bucle en Web+, cambiando al siguiente servidor ->',prevSession.host);
+      if(typeof w.showPlayerToast==='function')try{w.showPlayerToast('Cambiando a servidor de respaldo…',2200);}catch(_){}
+      if(s.video){try{s.video.pause();s.video.removeAttribute('src');s.video.load();}catch(_){}}
+      stop();
+      start({session:prevSession,slb:prevSlb,map:{},title:title,channelCode:s.channelCode||'',rawItem:item},{title:title,skipIcdnFirst:true}).catch(function(e){
+        console.warn('[LiveTV] Cambio a respaldo desde Web+ falló:',errorMessage(e));
+        if(w.__onStreamError)w.__onStreamError('Canal no disponible temporalmente');
+      });
+      return;
+    }
     if(s.video){try{s.video.pause();s.video.removeAttribute('src');s.video.load();}catch(_){}}
     stop();
     prepare(item,false).catch(function(){
       if(prevSession&&prevSlb)return {session:prevSession,slb:prevSlb,map:{},title:title,channelCode:s.channelCode||'',rawItem:item};
       return prepare(item,true);
     }).then(function(info){
-      start(info,{title:title,preferIcdn:true});
+      start(info,{title:title,skipIcdnFirst:wasWebLp,preferIcdn:!wasWebLp});
     }).catch(function(e){
       console.warn('[LiveTV] Re-sintonización falló:', errorMessage(e));
       if(w.__onStreamError)w.__onStreamError('Canal no disponible temporalmente');
@@ -641,6 +653,38 @@
       note(s,'● EN VIVO');
       if(w.__onStreamPlaying)w.__onStreamPlaying();
       if(s.statTimer)clearInterval(s.statTimer);
+      s._webBadEvents=[]; s._webBlackTicks=0; s._lastWebDiagAt=0;
+      function reportWebDiag(tag,extraMsg,countBad){
+        try{
+          var nowD=Date.now();
+          var srvD=((s.session&&s.session.isIcdn)?'#1:':'#BK:')+((s.session&&s.session.host)||'?');
+          var ctD=s.video?(s.video.currentTime||0):0;
+          var bD=s.video&&s.video.buffered;
+          var bufD=(bD&&bD.length)?(bD.end(bD.length-1)-ctD).toFixed(1):'0';
+          var vwD=s.video?(s.video.videoWidth||0):0, vhD=s.video?(s.video.videoHeight||0):0;
+          if(nowD-(s._lastWebDiagAt||0)>=6000&&w.XuperRelay&&typeof w.XuperRelay.reportError==='function'){
+            s._lastWebDiagAt=nowD;
+            w.XuperRelay.reportError('web_diag',tag+' '+srvD+' ct='+ctD.toFixed(1)+'s buf='+bufD+'s '+vwD+'x'+vhD+(extraMsg?(' '+extraMsg):''),{ch:s.title||''});
+          }
+          if(countBad){
+            s._webBadEvents.push(nowD);
+            while(s._webBadEvents.length&&(nowD-s._webBadEvents[0])>45000)s._webBadEvents.shift();
+            if(s._webBadEvents.length>=3){
+              s._webBadEvents=[];
+              recoverLive(s,'web_3x_'+tag);
+            }
+          }
+        }catch(_){}
+      }
+      if(s.video&&!s._webWaitBound){
+        s._webWaitBound=true;
+        var onWebWait=function(){
+          if(playing!==s||s.stopped||!s.hasStartedPlaying)return;
+          reportWebDiag('WEB_WAIT','rs='+(s.video?s.video.readyState:'?'),false);
+        };
+        s.video.addEventListener('waiting',onWebWait);
+        s.video.addEventListener('stalled',onWebWait);
+      }
       s.statTimer=setInterval(function(){
         if(playing!==s||!s.video||!s.label)return;
         var ct=s.video.currentTime||0;
@@ -649,14 +693,24 @@
         var bufLen=b&&b.length?(b.end(b.length-1)-ct).toFixed(1):'0';
         s.label.hidden=false;
         s.label.textContent='● EN VIVO '+(s.title||'')+' | '+vw+'x'+vh+' | '+ct.toFixed(1)+'s (buf +'+bufLen+'s)';
-        // Detección de congelamiento: reproduciendo pero currentTime no avanza.
-        // Cubre tanto decodificador clavado con búfer como búfer agotado sin descarga.
+        if(s.hasStartedPlaying&&!s.video.paused){
+          if(vw===0||vh===0){
+            s._webBlackTicks=(s._webBlackTicks||0)+1;
+            if(s._webBlackTicks===4){reportWebDiag('WEB_BLACK','rs='+(s.video.readyState||0),true);}
+          }else{s._webBlackTicks=0;}
+        }
+        // Detección de bucle (reloj retrocede) o congelamiento:
         if(!s.video.paused && !s.video.seeking && ct>0){
+          if(typeof s._lastCt==='number' && ct < s._lastCt - 0.35){
+            reportWebDiag('WEB_LOOP','from='+s._lastCt.toFixed(1)+'->'+ct.toFixed(1),true);
+            s._lastCt=ct;
+          }
           var hasAhead = !!(b && b.length && (b.end(b.length-1)-ct)>0.5);
           if(typeof s._lastCt==='number' && ct<=s._lastCt+0.05){
             if(hasAhead){
               s._starveTicks=0;
               s._stallTicks=(s._stallTicks||0)+1;
+              if(s._stallTicks===4){reportWebDiag('WEB_STALL','ticks=4',true);}
               if(s._stallTicks===2 || s._stallTicks===5){
                 try{
                   var jumped=false;
@@ -679,8 +733,9 @@
             }else{
               s._stallTicks=0;
               s._starveTicks=(s._starveTicks||0)+1;
-              if(s._starveTicks>=16){
-                s._starveTicks=0; recoverLive(s,'starve_16');
+              if(s._starveTicks===4){reportWebDiag('WEB_STARVE','ticks=4',true);}
+              if(s._starveTicks>=14){
+                s._starveTicks=0; recoverLive(s,'starve_14');
               }
             }
           }else{
