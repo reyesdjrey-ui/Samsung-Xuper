@@ -1997,6 +1997,21 @@ function Ze(e, t) {
       if (pgEl._rowCards) {
         revealRowWindow(pgEl._rowCards, 0, 0);
       }
+      try {
+        if ((i.page === 4 || i.page === 5 || i.page === 6) && window.XuperRelay && typeof window.XuperRelay.reportError === "function") {
+          var _imgs = [];
+          if (pgEl._bentoBigCards) for (var dbi = 0; dbi < pgEl._bentoBigCards.length; dbi++) if (pgEl._bentoBigCards[dbi]._imgEl) _imgs.push(pgEl._bentoBigCards[dbi]._imgEl);
+          if (pgEl._bentoSmallCards) for (var dsi = 0; dsi < pgEl._bentoSmallCards.length; dsi++) if (pgEl._bentoSmallCards[dsi]._imgEl) _imgs.push(pgEl._bentoSmallCards[dsi]._imgEl);
+          var _cf = 0, _other = 0, _loaded = 0, _sampleHost = "";
+          for (var di = 0; di < _imgs.length; di++) {
+            var _u = String(_imgs[di]._realSrc || _imgs[di].src || "");
+            if (_imgs[di]._loaded) _loaded++;
+            if (_u.indexOf("catalog.xupereclectic.xyz") !== -1) _cf++;
+            else if (_u) { _other++; if (!_sampleHost) _sampleHost = (_u.match(/^https?:\/\/([^\/]+)/i) || [])[1] || _u.slice(0, 35); }
+          }
+          window.XuperRelay.reportError("cat_diag", "TAB=" + i.label + " src=" + g.source + " u=" + u.length + " cf=" + _cf + " oth=" + _other + " ld=" + _loaded + (_sampleHost ? (" h=" + _sampleHost) : "") + " q=" + __imgPriorityQueue.length + "/" + __imgActiveCount);
+        }
+      } catch (_) {}
     }
     0 === i.page ? mt(z[ke.channel]) : ht();
     if (7 === i.page) {
