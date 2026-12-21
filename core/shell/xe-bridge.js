@@ -6999,6 +6999,7 @@
                 var j = JSON.parse(x.responseText);
                 if (j && j.ok) {
                   mgr.ready = true;
+                  mgr._everReady = true;
                   mgr.ver = Number(j.ver) || 1;
                   mgr.caps = Array.isArray(j.caps) ? j.caps : ['hls'];
                   return cb(true, j);
@@ -7099,8 +7100,18 @@
           startService(Date.now());
         });
       };
-      mgr.openStream = function (origin, mediaCode, headers) {
-        if (!mgr.ready) return Promise.resolve(null);
+      function wakeAndRetry(fn) {
+        if (!mgr._everReady) return Promise.resolve(null);
+        mgr.ready = false;
+        return mgr.ensure(2400).then(function (ok) {
+          return ok ? fn(true) : null;
+        });
+      }
+      mgr.openStream = function (origin, mediaCode, headers, _retried) {
+        if (!mgr.ready) {
+          if (!_retried && mgr._everReady) return wakeAndRetry(function () { return mgr.openStream(origin, mediaCode, headers, true); });
+          return Promise.resolve(null);
+        }
         return new Promise(function (resolve) {
           try {
             var h = headers || {};
@@ -7117,7 +7128,13 @@
               }
               resolve(null);
             };
-            x.onerror = x.ontimeout = function () { resolve(null); };
+            x.onerror = x.ontimeout = function () {
+              if (!_retried && mgr._everReady && x.status === 0) {
+                wakeAndRetry(function () { return mgr.openStream(origin, mediaCode, headers, true); }).then(resolve, function () { resolve(null); });
+                return;
+              }
+              resolve(null);
+            };
             x.send(JSON.stringify({
               origin: origin,
               mediaCode: mediaCode,
@@ -7128,8 +7145,12 @@
           } catch (_) { resolve(null); }
         });
       };
-      mgr.fetch = function (reqObj) {
-        if (!mgr.ready || mgr.ver < 3) return Promise.resolve(null);
+      mgr.fetch = function (reqObj, _retried) {
+        if (!mgr.ready) {
+          if (!_retried && mgr._everReady && mgr.ver >= 3) return wakeAndRetry(function () { return mgr.fetch(reqObj, true); });
+          return Promise.resolve(null);
+        }
+        if (mgr.ver < 3) return Promise.resolve(null);
         return new Promise(function (resolve) {
           try {
             var x = new XMLHttpRequest();
@@ -7142,7 +7163,13 @@
               }
               resolve(null);
             };
-            x.onerror = x.ontimeout = function () { resolve(null); };
+            x.onerror = x.ontimeout = function () {
+              if (!_retried && mgr._everReady && x.status === 0) {
+                wakeAndRetry(function () { return mgr.fetch(reqObj, true); }).then(resolve, function () { resolve(null); });
+                return;
+              }
+              resolve(null);
+            };
             x.send(JSON.stringify(reqObj || {}));
           } catch (_) { resolve(null); }
         });

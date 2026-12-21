@@ -1859,6 +1859,7 @@
       function handleIcdnMidFail(errObj){
         if(!icdnStarted||icdnMidHandled||avTicket!==ticket)return;
         icdnMidHandled=true;
+        try{var spMid=d.getElementById('vspin');if(spMid)spMid.hidden=false;}catch(_){}
         var midMsg=errorMessage(errObj);
         if(curIcdnHost)markDeadLiveHost(curIcdnHost);
         console.warn('[LiveTV] Servidor #1 ('+curIcdnHost+') cayó en vivo ('+midMsg+'), cambiando de servidor…');
@@ -1868,49 +1869,9 @@
           var rNext=launchIcdnNativeAv(attempt+1);
           if(rNext)return;
         }
-        function launchWebHybridWithS1(){
-          var lp5=w.XuperLocalProxy;
-          if(!lp5||!lp5.ready||(Number(lp5.ver)||0)<5||!mr||!mr.url)return null;
-          return wrapLocalAvReq(mr).then(function(lReq){
-            if(avTicket!==ticket)return null;
-            if(!lReq||!lReq.localProxy||!lReq.url)return null;
-            var webS1Only={
-              kind:'live',
-              isIcdn:true,
-              isWebLocalProxy:true,
-              fallbackSession:origSession,
-              host:'LP:'+curIcdnHost,
-              hostCount:1,
-              manifestUrl:lReq.url,
-              hasNextHost:function(){return false;},
-              rotateHost:function(){return false;},
-              manifestRequest:function(){return {url:lReq.url,headers:{}};},
-              segmentRequest:function(u){return {url:u,headers:{}};}
-            };
-            console.warn('[LiveTV] Escalón 2: pasando Servidor #1 a Web+ SOLO S1 (sin mezclar relojes):',curIcdnHost);
-            if(typeof w.showPlayerToast==='function')try{w.showPlayerToast('Servidor #1 (Web+)',2200);}catch(_){}
-            try{if(w.XuperRelay&&typeof w.XuperRelay.reportError==='function')w.XuperRelay.reportError('live_t4_ok','PLAYING #1 WEB_LP_ONLY '+curIcdnHost,{ch:s.title||''});}catch(_){}
-            return start({session:webS1Only,slb:s.slb,map:{},title:s.title,channelCode:s.channelCode||'',rawItem:s.rawItem},Object.assign({},opt,{skipIcdnFirst:true}));
-          });
-        }
         function dropToBackup(){
           if(avTicket!==ticket)return;
-          var webHybP=launchWebHybridWithS1();
-          if(webHybP){
-            webHybP.then(function(started){
-              if(started||avTicket!==ticket)return;
-              if(typeof w.showPlayerToast==='function')try{w.showPlayerToast('Cambiando a servidor de respaldo…',2200);}catch(_){}
-              var bkMid0=launchBackupAv(0);
-              if(bkMid0)return;
-              start(fallbackInfo,Object.assign({},opt,{skipIcdnFirst:true})).catch(function(){});
-            }).catch(function(){
-              if(avTicket!==ticket)return;
-              var bkMid1=launchBackupAv(0);
-              if(bkMid1)return;
-              start(fallbackInfo,Object.assign({},opt,{skipIcdnFirst:true})).catch(function(){});
-            });
-            return;
-          }
+          try{var spBk=d.getElementById('vspin');if(spBk)spBk.hidden=false;}catch(_){}
           if(typeof w.showPlayerToast==='function')try{w.showPlayerToast('Cambiando a servidor de respaldo…',2200);}catch(_){}
           var bkMid=launchBackupAv(0);
           if(bkMid)return;
