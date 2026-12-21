@@ -835,9 +835,15 @@
                         try{
                           var sj=JSON.parse(sx.responseText||'{}');
                           var arr=(sj&&sj.recent)||[];
+                          var vidArr=[];
+                          for(var vi=0;vi<arr.length;vi++){
+                            var vk=String((arr[vi]&&arr[vi].k)||'');
+                            if(vk&&vk.indexOf('f_')!==0)vidArr.push(arr[vi]);
+                          }
+                          var useArr=vidArr.length?vidArr:arr;
                           var tail=[];
-                          for(var si=Math.max(0,arr.length-5);si<arr.length;si++){
-                            var it=arr[si];
+                          for(var si=Math.max(0,useArr.length-5);si<useArr.length;si++){
+                            var it=useArr[si];
                             tail.push(it.k+':'+it.ms+'ms/'+it.kb+'k'+(it.x?('('+it.x+')'):''));
                           }
                           if(window.XuperRelay&&typeof window.XuperRelay.reportError==='function'){
@@ -854,11 +860,13 @@
                     }
                   },12000);
                 }
-                if(playing&&onError){
+                if(playing&&(onError||isFastLive)){
                   var now=Date.now();
                   avLiveStallTimes.push(now);
-                  while(avLiveStallTimes.length&&(now-avLiveStallTimes[0])>30000)avLiveStallTimes.shift();
-                  if(avLiveStallTimes.length>=5){
+                  var t3WinMs=isFastLive?60000:30000;
+                  var t3MaxStalls=isFastLive?3:5;
+                  while(avLiveStallTimes.length&&(now-avLiveStallTimes[0])>t3WinMs)avLiveStallTimes.shift();
+                  if(avLiveStallTimes.length>=t3MaxStalls){
                     avLiveStallTimes=[];
                     fail('Señal inestable, cambiando a servidor de respaldo');
                   }

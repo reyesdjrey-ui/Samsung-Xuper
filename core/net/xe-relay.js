@@ -553,7 +553,7 @@
   var _errReportSeen = Object.create(null);
   function reportError(kind, detail, extra) {
     try {
-      if (_errReportCount >= 20) return;
+      if (_errReportCount >= 60) return;
       var k = String(kind || "error").slice(0, 40);
       var d = String(detail || "").replace(/(userToken|snToken|token|secret)\s*[=:]\s*\S+/ig, "$1=[x]").slice(0, 180);
       if (!d) return;
@@ -570,8 +570,9 @@
         if (root.__xeDevDiagTag && d.indexOf(root.__xeDevDiagTag) === -1) d = (d + root.__xeDevDiagTag).slice(0, 180);
       } catch (_) {}
       var now = Date.now();
-      var isT3Diag = (k === "icdn_t3_diag" || k === "icdn_t3_err" || k === "live_t3_ok" || k === "local_proxy_ok" || k === "local_proxy_err" || k === "t3_av_diag");
-      if (!isT3Diag && _errReportSeen[key] && (now - _errReportSeen[key]) < 600000) return;
+      var isT3Diag = (k === "icdn_t3_diag" || k === "icdn_t3_err" || k === "live_t3_ok" || k === "local_proxy_ok" || k === "local_proxy_err" || k === "t3_av_diag" || k === "auto_net_diag" || k === "fast_cat_diag" || k === "local_proxy_probe");
+      var dedupeT3 = isT3Diag ? 15000 : 600000;
+      if (_errReportSeen[key] && (now - _errReportSeen[key]) < dedupeT3) return;
       _errReportSeen[key] = now;
       _errReportCount++;
       var base = _normalizeRelayUrl((cfg && cfg.TELEMETRY_URL) || "http://tel.xupereclectic.xyz") || relayBase();
@@ -579,11 +580,13 @@
       if (!base || !doFetch) return;
       var tgSess = (root.XuperTgAuth && typeof root.XuperTgAuth.getSession === "function") ? root.XuperTgAuth.getSession() : null;
       var sigH = buildSigHeaders("telemetry.eclex", null);
+      var _wgtVer = String((root.XuperOTA && root.XuperOTA.BASE_VERSION) || root.__XE_APP_VERSION || "");
+      var _lpVer = (root.XuperLocalProxy && root.XuperLocalProxy.ready) ? (Number(root.XuperLocalProxy.ver) || 0) : 0;
       var body = {
         kind: k,
         detail: d,
         ch: String((extra && extra.ch) || (root.__xeActiveLiveCh && root.__xeActiveLiveCh.name) || "").slice(0, 48),
-        ver: String(root.__XE_APP_VERSION || (root.XuperOTA && root.XuperOTA.BASE_VERSION) || "").slice(0, 20),
+        ver: (_wgtVer ? (_wgtVer + "|lp" + _lpVer) : ("lp" + _lpVer)).slice(0, 20),
         tgId: String((tgSess && tgSess.id) || "").slice(0, 24),
         tgName: String((tgSess && tgSess.name) || "").slice(0, 40)
       };

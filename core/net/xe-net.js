@@ -583,7 +583,8 @@
         chain = runMode(true);
       } else {
         // Direct-first (o autonomo via Ayudante v3 en SEC): solo usar el Worker si la ruta directa esta bloqueada o geo-restringida
-        chain = runMode(false, 2, canLocalV3 ? 4500 : 3500).catch(function (directErr) {
+        var directTout = ("v6/getLiveData" === endpoint) ? (canLocalV3 ? 10000 : 6000) : (canLocalV3 ? 4500 : 3500);
+        chain = runMode(false, 2, directTout).catch(function (directErr) {
           if (directErr && directErr.portalError) directGotPortalError = true;
           self.debug && console.warn("[xe-net] Ruta directa bloqueada/fallida en " + endpoint + " (" + directErr.message + "), activando Worker...");
           if (relay && typeof relay.reportError === "function" && canLocalV3 && !t.__xeAutoNetFbReported) {
