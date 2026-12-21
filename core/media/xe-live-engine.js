@@ -1807,8 +1807,76 @@
           var rNext=launchIcdnNativeAv(attempt+1);
           if(rNext)return;
         }
+        function launchWebHybridWithS1(){
+          var lp5=w.XuperLocalProxy;
+          if(!lp5||!lp5.ready||(Number(lp5.ver)||0)<5||!mr||!mr.url)return null;
+          return wrapLocalAvReq(mr).then(function(lReq){
+            if(avTicket!==ticket)return null;
+            if(!lReq||!lReq.localProxy||!lReq.url)return null;
+            var bkCount=(origSession&&Number(origSession.hostCount))||0;
+            var modeIdx=0; // 0 = S1 via LocalProxy, 1..bkCount = origSession backups
+            var totalH=1+bkCount;
+            var webHybrid={
+              kind:'live',
+              isIcdn:true,
+              isWebLocalProxy:true,
+              host:'LP:'+curIcdnHost,
+              hostCount:totalH,
+              manifestUrl:lReq.url,
+              hasNextHost:function(){return totalH>1;},
+              rotateHost:function(){
+                if(totalH<=1)return false;
+                modeIdx=(modeIdx+1)%totalH;
+                if(modeIdx===0){
+                  this.isIcdn=true;
+                  this.isWebLocalProxy=true;
+                  this.host='LP:'+curIcdnHost;
+                  this.manifestUrl=lReq.url;
+                }else{
+                  if(modeIdx>1&&origSession&&typeof origSession.rotateHost==='function')origSession.rotateHost();
+                  else if(origSession)pickHealthiestHost(origSession);
+                  this.isIcdn=false;
+                  this.isWebLocalProxy=false;
+                  this.host=(origSession&&origSession.host)||('bk#'+modeIdx);
+                  var bmNow=origSession&&typeof origSession.manifestRequest==='function'?origSession.manifestRequest():null;
+                  this.manifestUrl=(bmNow&&bmNow.url)||'';
+                }
+                try{if(w.XuperRelay&&typeof w.XuperRelay.reportError==='function')w.XuperRelay.reportError('t4_av_diag','WEB_ROTATE -> '+this.host+' ('+(modeIdx+1)+'/'+totalH+')',{ch:s.title||''});}catch(_){}
+                return true;
+              },
+              manifestRequest:function(){
+                if(modeIdx===0)return {url:lReq.url,headers:{}};
+                return origSession.manifestRequest();
+              },
+              segmentRequest:function(u){
+                if(modeIdx===0)return {url:u,headers:{}};
+                return origSession.segmentRequest(u);
+              }
+            };
+            console.warn('[LiveTV] Escalón 2: pasando Servidor #1 a Web (vía Ayudante v5) con rotación rápida a respaldos:',curIcdnHost);
+            if(typeof w.showPlayerToast==='function')try{w.showPlayerToast('Servidor #1 (Web+)',2200);}catch(_){}
+            try{if(w.XuperRelay&&typeof w.XuperRelay.reportError==='function')w.XuperRelay.reportError('live_t4_ok','PLAYING #1 WEB_LP '+curIcdnHost+' (+bk='+bkCount+')',{ch:s.title||''});}catch(_){}
+            return start({session:webHybrid,slb:s.slb,map:{},title:s.title,channelCode:s.channelCode||'',rawItem:s.rawItem},Object.assign({},opt,{skipIcdnFirst:true}));
+          });
+        }
         function dropToBackup(){
           if(avTicket!==ticket)return;
+          var webHybP=launchWebHybridWithS1();
+          if(webHybP){
+            webHybP.then(function(started){
+              if(started||avTicket!==ticket)return;
+              if(typeof w.showPlayerToast==='function')try{w.showPlayerToast('Cambiando a servidor de respaldo…',2200);}catch(_){}
+              var bkMid0=launchBackupAv(0);
+              if(bkMid0)return;
+              start(fallbackInfo,Object.assign({},opt,{skipIcdnFirst:true})).catch(function(){});
+            }).catch(function(){
+              if(avTicket!==ticket)return;
+              var bkMid1=launchBackupAv(0);
+              if(bkMid1)return;
+              start(fallbackInfo,Object.assign({},opt,{skipIcdnFirst:true})).catch(function(){});
+            });
+            return;
+          }
           if(typeof w.showPlayerToast==='function')try{w.showPlayerToast('Cambiando a servidor de respaldo…',2200);}catch(_){}
           var bkMid=launchBackupAv(0);
           if(bkMid)return;
