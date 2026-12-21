@@ -1,10 +1,10 @@
 {
-  "rev": 81,
-  "version": "3.0.0-ota81",
+  "rev": 82,
+  "version": "3.0.0-ota82",
   "minBaseRev": 1,
-  "bundle": "bundle-81.json",
-  "sha256": "aee83f05181471eac16f788e0adcae4ecfe0ad1d2e64ad28e9c9ddf1d2aa79ac",
-  "sig": "65459481dace9c5299da89b99a9350d4",
-  "notes": "Actualizacion OTA rev 81",
-  "updatedAt": "2026-12-21T04:18:10.165Z"
+  "bundle": "bundle-82.json",
+  "sha256": "a3ce6eead94d85207ddcde21deb9e890e43fad46f5484cac065f5eace6e83959",
+  "sig": "70640d768862005d955a9967480a603c",
+  "notes": "Actualizacion OTA rev 82",
+  "updatedAt": "2026-12-21T05:51:05.979Z"
 }
