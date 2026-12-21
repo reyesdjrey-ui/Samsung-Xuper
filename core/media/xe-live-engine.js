@@ -1738,6 +1738,20 @@
       var fallbackInfo={session:origSession,slb:s.slb,map:{},title:s.title,channelCode:s.channelCode||'',rawItem:s.rawItem};
       stop();
       var avTicket=ticket;
+      var bStarted=false,bMidHandled=false;
+      function handleBackupMidFail(errObj){
+        if(!bStarted||bMidHandled||avTicket!==ticket)return;
+        bMidHandled=true;
+        var bMsg2=errorMessage(errObj);
+        if(curBackupHost)markDeadLiveHost(curBackupHost);
+        console.warn('[LiveTV] Respaldo AVPlay ('+curBackupHost+') cayó en vivo:',bMsg2);
+        try{if(w.XuperRelay&&typeof w.XuperRelay.reportError==='function')w.XuperRelay.reportError('t4_av_diag','MID_BK_FB ['+curBackupHost+'] '+bMsg2,{ch:s.title||''});}catch(_){}
+        if(bIdx+1<maxHosts&&typeof origSession.rotateHost==='function'&&origSession.rotateHost()){
+          var nxtP2=launchBackupAv(bIdx+1);
+          if(nxtP2)return;
+        }
+        start(fallbackInfo,Object.assign({},opt,{skipIcdnFirst:true})).catch(function(){});
+      }
       return wrapLocalAvReq(bmr).then(function(req){
         if(avTicket!==ticket)return;
         return oldStart.call(av,{
@@ -1747,9 +1761,11 @@
           kind:'live',
           fastLive:true,
           localProxy:!!req.localProxy,
-          suppressStreamError:true
+          suppressStreamError:true,
+          onError:handleBackupMidFail
         }).then(function(res){
           if(avTicket!==ticket)return;
+          bStarted=true;
           if(curBackupHost)markHealthyLiveHost(curBackupHost);
           try{if(w.XuperRelay&&typeof w.XuperRelay.reportError==='function')w.XuperRelay.reportError('live_t4_ok','PLAYING BACKUP#'+(bIdx+1)+' '+(req.localProxy?'AVPlay+':'AVPlay')+' '+curBackupHost+' nodos='+(bIdx+1)+'/'+maxHosts,{ch:s.title||''});}catch(_){}
           return res;
@@ -1778,6 +1794,24 @@
       var fallbackInfo={session:origSession,slb:s.slb,map:{},title:s.title,channelCode:s.channelCode||'',rawItem:s.rawItem};
       stop();
       var avTicket=ticket;
+      var icdnStarted=false,icdnMidHandled=false;
+      function handleIcdnMidFail(errObj){
+        if(!icdnStarted||icdnMidHandled||avTicket!==ticket)return;
+        icdnMidHandled=true;
+        var midMsg=errorMessage(errObj);
+        if(curIcdnHost)markDeadLiveHost(curIcdnHost);
+        console.warn('[LiveTV] Servidor #1 ('+curIcdnHost+') cayó en vivo ('+midMsg+'), cambiando de servidor…');
+        try{if(w.XuperRelay&&typeof w.XuperRelay.reportError==='function')w.XuperRelay.reportError('t4_av_diag','MID_S1_FB ['+curIcdnHost+'] '+midMsg+' nodos='+(attempt+1)+'/'+(Number(s.session.hostCount)||1),{ch:s.title||''});}catch(_){}
+        var canRotMore=(Number(s.session.hostCount)||1)>1&&(attempt+1)<maxIcdnTries&&typeof s.session.rotateHost==='function'&&s.session.rotateHost();
+        if(canRotMore){
+          var rNext=launchIcdnNativeAv(attempt+1);
+          if(rNext)return;
+        }
+        if(typeof w.showPlayerToast==='function')try{w.showPlayerToast('Cambiando a servidor de respaldo…',2200);}catch(_){}
+        var bkMid=launchBackupAv(0);
+        if(bkMid)return;
+        start(fallbackInfo,Object.assign({},opt,{skipIcdnFirst:true})).catch(function(){});
+      }
       return wrapLocalAvReq(mr).then(function(req){
         if(avTicket!==ticket)return;
         return oldStart.call(av,{
@@ -1787,9 +1821,11 @@
           kind:'live',
           fastLive:true,
           localProxy:!!req.localProxy,
-          suppressStreamError:true
+          suppressStreamError:true,
+          onError:handleIcdnMidFail
         }).then(function(res){
           if(avTicket!==ticket)return;
+          icdnStarted=true;
           if(curIcdnHost)markHealthyLiveHost(curIcdnHost);
           try{if(w.XuperRelay&&typeof w.XuperRelay.reportError==='function')w.XuperRelay.reportError('live_t4_ok','PLAYING #1 '+(req.localProxy?'AVPlay+':'AVPlay')+' '+curIcdnHost+' nodos='+(attempt+1)+'/'+(Number(s.session.hostCount)||1),{ch:s.title||''});}catch(_){}
           return res;
