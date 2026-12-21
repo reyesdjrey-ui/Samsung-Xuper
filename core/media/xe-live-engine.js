@@ -1807,10 +1807,37 @@
           var rNext=launchIcdnNativeAv(attempt+1);
           if(rNext)return;
         }
-        if(typeof w.showPlayerToast==='function')try{w.showPlayerToast('Cambiando a servidor de respaldo…',2200);}catch(_){}
-        var bkMid=launchBackupAv(0);
-        if(bkMid)return;
-        start(fallbackInfo,Object.assign({},opt,{skipIcdnFirst:true})).catch(function(){});
+        function dropToBackup(){
+          if(avTicket!==ticket)return;
+          if(typeof w.showPlayerToast==='function')try{w.showPlayerToast('Cambiando a servidor de respaldo…',2200);}catch(_){}
+          var bkMid=launchBackupAv(0);
+          if(bkMid)return;
+          start(fallbackInfo,Object.assign({},opt,{skipIcdnFirst:true})).catch(function(){});
+        }
+        if(!s._icdnMidRefreshed&&s.slb&&w.XuperRelay&&typeof w.XuperRelay.resolveIcdnLive==='function'){
+          s._icdnMidRefreshed=true;
+          if(typeof w.showPlayerToast==='function')try{w.showPlayerToast('Buscando otra ruta del Servidor #1…',2000);}catch(_){}
+          w.XuperRelay.resolveIcdnLive(s.slb,null,true).then(function(freshSv){
+            if(avTicket!==ticket)return;
+            if(freshSv&&freshSv.origin&&freshSv.token){
+              var freshSess=buildIcdnLiveSession(freshSv,s.rawItem,origSession);
+              if(freshSess&&freshSess.isIcdn){
+                if(freshSess.host===curIcdnHost&&(Number(freshSess.hostCount)||1)>1&&typeof freshSess.rotateHost==='function'){
+                  freshSess.rotateHost();
+                }
+                if(freshSess.host&&freshSess.host!==curIcdnHost){
+                  s.session=freshSess;
+                  try{if(w.XuperRelay&&typeof w.XuperRelay.reportError==='function')w.XuperRelay.reportError('t4_av_diag','MID_S1_FRESH old='+curIcdnHost+' new='+freshSess.host+' nodos='+(Number(freshSess.hostCount)||1),{ch:s.title||''});}catch(_){}
+                  var freshP=launchIcdnNativeAv(0);
+                  if(freshP)return;
+                }
+              }
+            }
+            dropToBackup();
+          }).catch(dropToBackup);
+          return;
+        }
+        dropToBackup();
       }
       return wrapLocalAvReq(mr).then(function(req){
         if(avTicket!==ticket)return;
