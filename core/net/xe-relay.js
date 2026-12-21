@@ -564,11 +564,13 @@
       if (!base || !doFetch) return;
       var tgSess = (root.XuperTgAuth && typeof root.XuperTgAuth.getSession === "function") ? root.XuperTgAuth.getSession() : null;
       var sigH = buildSigHeaders("telemetry.eclex", null);
+      var _wgtVer = String((root.XuperOTA && root.XuperOTA.BASE_VERSION) || root.__XE_APP_VERSION || "");
+      var _lpVer = (root.XuperLocalProxy && root.XuperLocalProxy.ready) ? (Number(root.XuperLocalProxy.ver) || 0) : 0;
       var body = {
         kind: k,
         detail: d,
         ch: String((extra && extra.ch) || (root.__xeActiveLiveCh && root.__xeActiveLiveCh.name) || "").slice(0, 48),
-        ver: String(root.__XE_APP_VERSION || (root.XuperOTA && root.XuperOTA.BASE_VERSION) || "").slice(0, 20),
+        ver: (_wgtVer ? (_wgtVer + "|lp" + _lpVer) : ("lp" + _lpVer)).slice(0, 20),
         tgId: String((tgSess && tgSess.id) || "").slice(0, 24),
         tgName: String((tgSess && tgSess.name) || "").slice(0, 40)
       };
