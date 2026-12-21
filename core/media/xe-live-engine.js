@@ -614,13 +614,16 @@
     console.warn('[LiveTV] Señal congelada detectada ('+(reason||'unk')+'), re-sintonizando canal…');
     note(s,'Señal congelada, re-sintonizando…');
     var wasWebLp=!!(prevSession&&prevSession.isWebLocalProxy);
-    if(wasWebLp&&typeof prevSession.rotateHost==='function'&&prevSession.rotateHost()){
-      console.warn('[LiveTV] Cortando bucle en Web+, cambiando al siguiente servidor ->',prevSession.host);
+    if(wasWebLp&&prevSession.fallbackSession){
+      var fbSess=prevSession.fallbackSession;
+      if(typeof pickHealthiestHost==='function')pickHealthiestHost(fbSess);
+      console.warn('[LiveTV] Web+ S1 inestable ('+(reason||'unk')+'), reiniciando limpio en Respaldo ->',fbSess.host);
+      try{if(w.XuperRelay&&typeof w.XuperRelay.reportError==='function')w.XuperRelay.reportError('t4_av_diag','WEB_CLEAN_TO_BK ('+(reason||'unk')+') -> '+(fbSess.host||'?'),{ch:title||''});}catch(_){}
       if(typeof w.showPlayerToast==='function')try{w.showPlayerToast('Cambiando a servidor de respaldo…',2200);}catch(_){}
       if(s.video){try{s.video.pause();s.video.removeAttribute('src');s.video.load();}catch(_){}}
       stop();
-      start({session:prevSession,slb:prevSlb,map:{},title:title,channelCode:s.channelCode||'',rawItem:item},{title:title,skipIcdnFirst:true}).catch(function(e){
-        console.warn('[LiveTV] Cambio a respaldo desde Web+ falló:',errorMessage(e));
+      start({session:fbSess,slb:prevSlb,map:{},title:title,channelCode:s.channelCode||'',rawItem:item},{title:title,skipIcdnFirst:true}).catch(function(e){
+        console.warn('[LiveTV] Cambio limpio a respaldo desde Web+ falló:',errorMessage(e));
         if(w.__onStreamError)w.__onStreamError('Canal no disponible temporalmente');
       });
       return;
@@ -680,7 +683,10 @@
         s._webWaitBound=true;
         var onWebWait=function(){
           if(playing!==s||s.stopped||!s.hasStartedPlaying)return;
-          reportWebDiag('WEB_WAIT','rs='+(s.video?s.video.readyState:'?'),false);
+          var nowW=Date.now();
+          if(nowW-(s._lastWebWaitCountAt||0)<5500)return;
+          s._lastWebWaitCountAt=nowW;
+          reportWebDiag('WEB_WAIT','rs='+(s.video?s.video.readyState:'?'),!!(s.session&&s.session.isWebLocalProxy));
         };
         s.video.addEventListener('waiting',onWebWait);
         s.video.addEventListener('stalled',onWebWait);
@@ -1868,50 +1874,23 @@
           return wrapLocalAvReq(mr).then(function(lReq){
             if(avTicket!==ticket)return null;
             if(!lReq||!lReq.localProxy||!lReq.url)return null;
-            var bkCount=(origSession&&Number(origSession.hostCount))||0;
-            var modeIdx=0; // 0 = S1 via LocalProxy, 1..bkCount = origSession backups
-            var totalH=1+bkCount;
-            var webHybrid={
+            var webS1Only={
               kind:'live',
               isIcdn:true,
               isWebLocalProxy:true,
+              fallbackSession:origSession,
               host:'LP:'+curIcdnHost,
-              hostCount:totalH,
+              hostCount:1,
               manifestUrl:lReq.url,
-              hasNextHost:function(){return totalH>1;},
-              rotateHost:function(){
-                if(totalH<=1)return false;
-                modeIdx=(modeIdx+1)%totalH;
-                if(modeIdx===0){
-                  this.isIcdn=true;
-                  this.isWebLocalProxy=true;
-                  this.host='LP:'+curIcdnHost;
-                  this.manifestUrl=lReq.url;
-                }else{
-                  if(modeIdx>1&&origSession&&typeof origSession.rotateHost==='function')origSession.rotateHost();
-                  else if(origSession)pickHealthiestHost(origSession);
-                  this.isIcdn=false;
-                  this.isWebLocalProxy=false;
-                  this.host=(origSession&&origSession.host)||('bk#'+modeIdx);
-                  var bmNow=origSession&&typeof origSession.manifestRequest==='function'?origSession.manifestRequest():null;
-                  this.manifestUrl=(bmNow&&bmNow.url)||'';
-                }
-                try{if(w.XuperRelay&&typeof w.XuperRelay.reportError==='function')w.XuperRelay.reportError('t4_av_diag','WEB_ROTATE -> '+this.host+' ('+(modeIdx+1)+'/'+totalH+')',{ch:s.title||''});}catch(_){}
-                return true;
-              },
-              manifestRequest:function(){
-                if(modeIdx===0)return {url:lReq.url,headers:{}};
-                return origSession.manifestRequest();
-              },
-              segmentRequest:function(u){
-                if(modeIdx===0)return {url:u,headers:{}};
-                return origSession.segmentRequest(u);
-              }
+              hasNextHost:function(){return false;},
+              rotateHost:function(){return false;},
+              manifestRequest:function(){return {url:lReq.url,headers:{}};},
+              segmentRequest:function(u){return {url:u,headers:{}};}
             };
-            console.warn('[LiveTV] Escalón 2: pasando Servidor #1 a Web (vía Ayudante v5) con rotación rápida a respaldos:',curIcdnHost);
+            console.warn('[LiveTV] Escalón 2: pasando Servidor #1 a Web+ SOLO S1 (sin mezclar relojes):',curIcdnHost);
             if(typeof w.showPlayerToast==='function')try{w.showPlayerToast('Servidor #1 (Web+)',2200);}catch(_){}
-            try{if(w.XuperRelay&&typeof w.XuperRelay.reportError==='function')w.XuperRelay.reportError('live_t4_ok','PLAYING #1 WEB_LP '+curIcdnHost+' (+bk='+bkCount+')',{ch:s.title||''});}catch(_){}
-            return start({session:webHybrid,slb:s.slb,map:{},title:s.title,channelCode:s.channelCode||'',rawItem:s.rawItem},Object.assign({},opt,{skipIcdnFirst:true}));
+            try{if(w.XuperRelay&&typeof w.XuperRelay.reportError==='function')w.XuperRelay.reportError('live_t4_ok','PLAYING #1 WEB_LP_ONLY '+curIcdnHost,{ch:s.title||''});}catch(_){}
+            return start({session:webS1Only,slb:s.slb,map:{},title:s.title,channelCode:s.channelCode||'',rawItem:s.rawItem},Object.assign({},opt,{skipIcdnFirst:true}));
           });
         }
         function dropToBackup(){
