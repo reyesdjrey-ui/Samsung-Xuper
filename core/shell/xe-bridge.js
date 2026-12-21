@@ -6643,6 +6643,9 @@
       }
 
       function fetchManifestFresh(cb) {
+        if (w.__XE_OTA_CHANNEL === 'vip' || (w.XuperOTA && w.XuperOTA.CHANNEL === 'vip')) {
+          return cb(null, null);
+        }
         var baseUrl = (w.XuperOTA && w.XuperOTA.MANIFEST_URL)
           || 'https://raw.githubusercontent.com/reyesdjrey-ui/Samsung-Xuper/exp-tizen4/ota/manifest.json';
         var fallbackUrl = baseUrl.replace(
