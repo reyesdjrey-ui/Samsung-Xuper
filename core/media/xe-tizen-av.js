@@ -474,6 +474,7 @@
     var enter=code===13||key==='Enter';
     var up=code===38||key==='ArrowUp';var down=code===40||key==='ArrowDown';
     var left=code===37||key==='ArrowLeft';var right=code===39||key==='ArrowRight';
+    if(isLive&&(code===10252||code===415||code===19)&&window.XuperSeamlessTest&&window.XuperSeamlessTest.isEnabled())return;
     var handled=back||enter||up||down||left||right||[10252,415,19,412,417,413].indexOf(code)>=0;
     if(!handled)return;
     // Conserva la navegacion completa en vivo (canales, lista interna con izq, salir con der/atras, etc.)
