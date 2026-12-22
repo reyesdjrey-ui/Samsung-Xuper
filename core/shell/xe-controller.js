@@ -4339,7 +4339,8 @@ stack.appendChild(cTv);
 
 var cHw=n("div","net-card");var hHw=n("div","net-card-head");hHw.appendChild(n("div","net-card-title","Memoria RAM y Procesador (CPU)"));var pillHw=n("div","net-pill","Leyendo...");hHw.appendChild(pillHw);cHw.appendChild(hHw);
 var bar=n("div","res-bar"),barFill=n("div","res-bar-fill");bar.appendChild(barFill);cHw.appendChild(bar);
-var hwVals1=mkRow(cHw,[["RAM Total / Libre","--"],["Ayudante / Pantalla","--"],["Procesador y carga","--"]]);
+var hwVals1=mkRow(cHw,[["RAM en reposo (ahora)","--"],["Ayudante / Pantalla (reposo)","--"],["Procesador en reposo","--"]]);
+var hwVals2=mkRow(cHw,[["Último video reproducido","Sin reproducir aún"],["RAM viendo video","--"],["CPU viendo video","--"]]);
 stack.appendChild(cHw);
 
 var cSpd=n("div","net-card");var hSpd=n("div","net-card-head");hSpd.appendChild(n("div","net-card-title","Conexión al servidor y velocidad de bajada"));var pillSpd=n("div","net-pill","Listo");hSpd.appendChild(pillSpd);cSpd.appendChild(hSpd);
@@ -4404,6 +4405,37 @@ function refreshResources(){
   routeTxt+=" · "+(isSec?"Portal SEC":"Principal");
   spdVals[0].textContent=routeTxt;
   spdVals[0].className="net-stat-val "+(isBlocked?"warn":"ok");
+
+  // Última medición mientras se reproducía video (con o sin Ayudante activo)
+  var snap=(lp&&typeof lp.getLastPlaybackSnap==="function")?lp.getLastPlaybackSnap():null;
+  if(snap&&snap.ts){
+    var agoSec=Math.max(1,Math.round((Date.now()-snap.ts)/1000));
+    var agoTxt=agoSec<60?("hace "+agoSec+" s"):("hace "+Math.round(agoSec/60)+" min");
+    var kindLbl=snap.isLive?"Canal":"VOD";
+    var lpTag=snap.lpActive?("Ayudante v"+(snap.lpVer||"?")+" activo"):"Directo sin Ayudante";
+    hwVals2[0].textContent=(snap.title?(snap.title+" · "):"")+kindLbl+" · "+lpTag+" ("+agoTxt+")";
+    hwVals2[0].className="net-stat-val "+(snap.lpActive?"ok":"");
+    if(snap.hasSys&&snap.ramTotalMb>0){
+      var spPct=snap.ramPct||0;
+      var pkTxt=(snap.peakUsedMb&&snap.peakUsedMb>snap.ramUsedMb)?(" · Pico "+snap.peakUsedMb+" MB"):"";
+      hwVals2[1].textContent=snap.ramUsedMb+"/"+snap.ramTotalMb+" MB ("+spPct+"%) · Ayudante "+(snap.peakProxyMb||snap.proxyRssMb||0)+" MB · Web "+(snap.webMb||0)+" MB"+pkTxt;
+      hwVals2[1].className="net-stat-val "+(spPct>=85?"err":(spPct>=70?"warn":"ok"));
+      var sCores=snap.cpuCores||1,sLd=Number(snap.load1m||0),sRatio=sCores>0?(sLd/sCores):sLd;
+      var sLbl=sRatio>=0.85?"Alta":(sRatio>=0.5?"Media":"Baja");
+      hwVals2[2].textContent="Carga "+sLbl+" ("+sLd+") · "+snap.ramFreeMb+" MB libre";
+      hwVals2[2].className="net-stat-val "+(sRatio>=0.85?"err":(sRatio>=0.5?"warn":"ok"));
+    }else{
+      hwVals2[1].textContent=snap.webMb?("App Web: "+snap.webMb+" MB"):"Sin lectura de RAM";
+      hwVals2[1].className="net-stat-val warn";
+      hwVals2[2].textContent="Solo lectura en reposo";
+      hwVals2[2].className="net-stat-val";
+    }
+  }else{
+    hwVals2[0].textContent="Reproduce un canal o película (6 s+) para medir";
+    hwVals2[0].className="net-stat-val";
+    hwVals2[1].textContent="--";hwVals2[1].className="net-stat-val";
+    hwVals2[2].textContent="--";hwVals2[2].className="net-stat-val";
+  }
 
   // RAM y CPU vía Ayudante /sysinfo (despierta automáticamente si aún está arrancando)
   var webMb=0;

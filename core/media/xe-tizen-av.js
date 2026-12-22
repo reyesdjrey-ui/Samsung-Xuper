@@ -1105,6 +1105,16 @@
                       }catch(_){}
                     },2500);
                   }
+                  var capPlaySnap=function(){
+                    if(my!==session||!active)return;
+                    try{
+                      if(window.XuperLocalProxy&&typeof window.XuperLocalProxy.capturePlaybackSnap==='function'){
+                        window.XuperLocalProxy.capturePlaybackSnap({title:opts.title||'',isLive:!!isLive,engine:'AVPlay',localProxy:!!opts.localProxy});
+                      }
+                    }catch(_){}
+                  };
+                  setTimeout(capPlaySnap,6000);
+                  setTimeout(capPlaySnap,25000);
                   if(window.__onStreamPlaying)window.__onStreamPlaying();
                   if(audioTracks&&audioTracks.length>1){
                     var spLatIdx=-1, spEspIdx=-1, spGenericIdx=-1;

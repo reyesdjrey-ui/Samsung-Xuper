@@ -7299,6 +7299,65 @@
           } catch (ex) { resolve({ ok: false, status: 0, reason: 'ex_' + String(ex && ex.message || ex).slice(0, 40) }); }
         });
       };
+      mgr.lastPlaySnap = null;
+      mgr.getLastPlaybackSnap = function () {
+        if (mgr.lastPlaySnap) return mgr.lastPlaySnap;
+        try {
+          var raw = sessionStorage.getItem('xe_last_play_snap');
+          if (raw) {
+            var p = JSON.parse(raw);
+            if (p && p.ts) { mgr.lastPlaySnap = p; return p; }
+          }
+        } catch (_) {}
+        return null;
+      };
+      mgr.capturePlaybackSnap = function (meta) {
+        meta = meta || {};
+        var webMb = 0;
+        try {
+          if (w.performance && w.performance.memory && w.performance.memory.usedJSHeapSize) {
+            webMb = Math.round(w.performance.memory.usedJSHeapSize / 1048576);
+          }
+        } catch (_) {}
+        var saveSnap = function (si) {
+          var tot = (si && si.ok) ? (Number(si.ramTotalMb) || 0) : 0;
+          var free = (si && si.ok) ? (Number(si.ramFreeMb) || 0) : 0;
+          var used = tot > 0 ? Math.max(0, tot - free) : 0;
+          var pct = tot > 0 ? Math.min(100, Math.round((used / tot) * 100)) : 0;
+          var prev = mgr.getLastPlaybackSnap();
+          var sameTitle = !!(prev && prev.title && meta.title && prev.title === meta.title && (Date.now() - (prev.ts || 0)) < 600000);
+          var peakUsed = sameTitle ? Math.max(prev.peakUsedMb || 0, used) : used;
+          var peakProxy = sameTitle ? Math.max(prev.peakProxyMb || 0, (si && si.proxyRssMb) || 0) : ((si && si.proxyRssMb) || 0);
+          var snap = {
+            ts: Date.now(),
+            title: String(meta.title || '').slice(0, 40),
+            isLive: !!meta.isLive,
+            engine: String(meta.engine || 'AVPlay'),
+            lpActive: !!meta.localProxy,
+            lpReady: !!mgr.ready,
+            lpVer: Number(mgr.ver) || 0,
+            hasSys: !!(si && si.ok),
+            ramTotalMb: tot,
+            ramFreeMb: free,
+            ramUsedMb: used,
+            ramPct: pct,
+            proxyRssMb: (si && si.ok) ? (Number(si.proxyRssMb) || 0) : 0,
+            webMb: webMb,
+            cpuCores: (si && si.ok) ? (Number(si.cpuCores) || 0) : 0,
+            cpuSpeedMhz: (si && si.ok) ? (Number(si.cpuSpeedMhz) || 0) : 0,
+            load1m: (si && si.ok && si.load1m != null) ? Number(si.load1m) : 0,
+            peakUsedMb: peakUsed,
+            peakProxyMb: peakProxy
+          };
+          mgr.lastPlaySnap = snap;
+          try { sessionStorage.setItem('xe_last_play_snap', JSON.stringify(snap)); } catch (_) {}
+        };
+        if (mgr.ready && mgr.ver >= 6 && typeof mgr.getSysInfo === 'function') {
+          mgr.getSysInfo().then(saveSnap, function () { saveSnap(null); });
+        } else {
+          saveSnap(null);
+        }
+      };
       mgr._tryReportSysInfo = function () {
         if (mgr._sysReported || !mgr.ready || mgr.ver < 6) return;
         mgr._sysReported = true;
