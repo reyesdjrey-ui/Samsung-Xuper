@@ -7229,6 +7229,42 @@
         if (!sid) return Promise.resolve(null);
         return seamlessJsonReq('POST', '/seamless/' + sid + '/close', {}, 1500, false);
       };
+      mgr.reconnect = function () {
+        mgr.ready = false;
+        mgr._starting = false;
+        return mgr.ensure(3800).then(function (ok) {
+          if (ok) return { ok: true, ver: mgr.ver, mode: 'tv' };
+          var isEmu = !!(w.XuperEngineConfig && w.XuperEngineConfig.isEmulator);
+          if (!isEmu) return { ok: false, ver: 0, mode: 'tv' };
+          return new Promise(function (resolve) {
+            try {
+              var emuBase = 'http://10.0.2.2:2730';
+              var x = new XMLHttpRequest();
+              x.open('GET', emuBase + '/health', true);
+              x.timeout = 1800;
+              x.onload = function () {
+                if (x.status === 200 && x.responseText) {
+                  try {
+                    var j = JSON.parse(x.responseText);
+                    if (j && j.ok) {
+                      BASE = emuBase;
+                      mgr.base = emuBase;
+                      mgr.ready = true;
+                      mgr._everReady = true;
+                      mgr.ver = Number(j.ver) || 1;
+                      mgr.caps = Array.isArray(j.caps) ? j.caps : ['hls'];
+                      return resolve({ ok: true, ver: mgr.ver, mode: 'emu_pc' });
+                    }
+                  } catch (_) {}
+                }
+                resolve({ ok: false, ver: 0, mode: 'emu_pc' });
+              };
+              x.onerror = x.ontimeout = function () { resolve({ ok: false, ver: 0, mode: 'emu_pc' }); };
+              x.send();
+            } catch (_) { resolve({ ok: false, ver: 0, mode: 'emu_pc' }); }
+          });
+        });
+      };
       w.XuperSeamlessTest = {
         enable: function (on) {
           var v = on !== false;

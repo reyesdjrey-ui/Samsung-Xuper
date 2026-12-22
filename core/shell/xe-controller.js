@@ -4193,9 +4193,10 @@ stack.appendChild(cNet);
 var cSeam=n("div","net-card");var hSeam=n("div","net-card-head");hSeam.appendChild(n("div","net-card-title","Cambio de servidor sin cortes (Beta)"));var pillSeam=n("div","net-pill","Verificando Ayudante...");hSeam.appendChild(pillSeam);cSeam.appendChild(hSeam);
 cSeam.appendChild(n("div","net-desc","Mantiene un colchón de 15–20 s en el Ayudante v7 para saltar al servidor de respaldo en silencio sin pantalla negra. Desactivado por defecto."));
 var actSeam=n("div","net-actions");
+var btnWakeLp=n("div","net-btn focusable","Encender Ayudante");
 var btnToggleSeam=n("div","net-btn focusable","Cambio sin cortes: DESACTIVADO");
-var btnFaultSeam=n("div","net-btn focusable","Simular corte de servidor (25 s)");
-actSeam.appendChild(btnToggleSeam);actSeam.appendChild(btnFaultSeam);cSeam.appendChild(actSeam);
+var btnFaultSeam=n("div","net-btn focusable","Simular corte (25 s)");
+actSeam.appendChild(btnWakeLp);actSeam.appendChild(btnToggleSeam);actSeam.appendChild(btnFaultSeam);cSeam.appendChild(actSeam);
 stack.appendChild(cSeam);
 
 var cDns=n("div","net-card");var hDns=n("div","net-card-head");hDns.appendChild(n("div","net-card-title","¿No conecta? Cambia el DNS en tu TV Samsung"));var pillDns=n("div","net-pill ok","Guía rápida");hDns.appendChild(pillDns);cDns.appendChild(hDns);
@@ -4213,7 +4214,24 @@ function syncSeamlessUi(){
   pillSeam.textContent=hasV7?"Ayudante v"+lp.ver+" listo":(lp.ready?("Ayudante v"+(lp.ver||"?")+" · Requiere .wgt nuevo"):"Ayudante inactivo");
   btnToggleSeam.textContent="Cambio sin cortes: "+(on?"ACTIVADO":"DESACTIVADO");
   btnToggleSeam.classList.toggle("is-on",on);
+  btnWakeLp.textContent=lp.ready?("Ayudante v"+(lp.ver||"?")+" (Reconectar)"):"Encender Ayudante";
+  btnWakeLp.classList.toggle("is-on",!!lp.ready);
 }
+btnWakeLp._activate=function(){
+  if(!window.XuperLocalProxy||typeof window.XuperLocalProxy.reconnect!=="function"){
+    showPlayerToast("Ayudante no disponible en esta versión",2600);return;
+  }
+  pillSeam.className="net-pill";pillSeam.textContent="Encendiendo Ayudante...";
+  showPlayerToast("Intentando encender el Ayudante...",2000);
+  window.XuperLocalProxy.reconnect().then(function(res){
+    syncSeamlessUi();
+    if(res&&res.ok){
+      showPlayerToast("Ayudante v"+res.ver+" encendido y listo"+(res.mode==="emu_pc"?" (puente PC)":""),3200);
+    }else{
+      showPlayerToast("No respondió el Ayudante (requiere TV Samsung real con .wgt v3.3.0+ o puente PC en emulador)",4500);
+    }
+  });
+};
 btnToggleSeam._activate=function(){
   if(!window.XuperSeamlessTest){showPlayerToast("Función no disponible en esta versión");return;}
   var next=!window.XuperSeamlessTest.isEnabled();
