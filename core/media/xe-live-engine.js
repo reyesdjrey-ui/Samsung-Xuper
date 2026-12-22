@@ -2027,8 +2027,8 @@
             if(!st||!st.ok||!Array.isArray(st.events))return;
             for(var ei=lastReportedEvCount;ei<st.events.length;ei++){
               var ev=st.events[ei];
-              if(ev&&(ev.kind==='switch'||ev.kind==='discontinuity'||ev.kind==='exhausted'||ev.kind==='token_refresh')){
-                var detail=ev.kind+' '+(ev.fromLabel?ev.fromLabel+'->'+ev.toLabel:(ev.srcLabel||''))+' reason='+(ev.reason||'-')+' pts='+(ev.ptsSec!=null?ev.ptsSec:'?')+'s ms='+(ev.switchMs||0)+' bufSegs='+(ev.bufferSegs||0)+' avBuf='+(w.__xeSeamlessBufCount||0)+(ev.discontinuity?' DISC':'');
+              if(ev&&(ev.kind==='switch'||ev.kind==='discontinuity'||ev.kind==='exhausted'||ev.kind==='token_refresh'||ev.kind==='pts_gap_rescued'||ev.kind==='pts_gap_unavoidable')){
+                var detail=ev.kind+' '+(ev.fromLabel?ev.fromLabel+'->'+ev.toLabel:(ev.srcLabel||''))+' reason='+(ev.reason||'-')+(ev.missingSec!=null?(' miss='+ev.missingSec+'s'):'')+' pts='+(ev.ptsSec!=null?ev.ptsSec:'?')+'s ms='+(ev.switchMs||0)+' bufSegs='+(ev.bufferSegs||0)+' avBuf='+(w.__xeSeamlessBufCount||0)+' rss='+(ev.rssMb||st.proxyRssMb||0)+'MB'+(ev.discontinuity?' DISC':'');
                 try{if(w.XuperRelay&&typeof w.XuperRelay.reportError==='function')w.XuperRelay.reportError('seamless_diag',detail,{ch:s.title||''});}catch(_){}
               }
             }
