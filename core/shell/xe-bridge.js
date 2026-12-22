@@ -7034,6 +7034,7 @@
             mgr._starting = false;
             reportProbe('ALIVE_ALREADY ver=' + (info && info.ver || 1), t0);
             notifyWaiters(true);
+            if (typeof mgr._tryReportSysInfo === 'function') setTimeout(mgr._tryReportSysInfo, 1200);
             return;
           }
           var svcId = getServiceId();
@@ -7264,36 +7265,53 @@
           if (!_retried && mgr._everReady && mgr.ver >= 6) {
             return wakeAndRetry(function () { return mgr.getSysInfo(true); });
           }
-          return Promise.resolve(null);
+          return Promise.resolve({ ok: false, status: 0, reason: 'not_ready' });
         }
-        if (mgr.ver < 6) return Promise.resolve(null);
+        if (mgr.ver < 6) return Promise.resolve({ ok: false, status: 0, reason: 'ver_old_' + mgr.ver });
         return new Promise(function (resolve) {
           try {
             var x = new XMLHttpRequest();
             x.open('GET', BASE + '/sysinfo', true);
-            x.timeout = 2200;
+            x.timeout = 3000;
             x.onload = function () {
               if (x.status === 200 && x.responseText) {
-                try { return resolve(JSON.parse(x.responseText)); } catch (_) {}
+                try {
+                  var parsed = JSON.parse(x.responseText);
+                  if (parsed && parsed.ok) return resolve(parsed);
+                  return resolve({ ok: false, status: 200, reason: String(parsed && parsed.error || 'ok_false').slice(0, 60) });
+                } catch (_) {
+                  return resolve({ ok: false, status: 200, reason: 'bad_json' });
+                }
               }
-              resolve(null);
+              resolve({ ok: false, status: x.status || 0, reason: 'http_' + (x.status || 0) });
             };
-            x.onerror = x.ontimeout = function () {
+            x.onerror = function () {
               if (!_retried && mgr._everReady && x.status === 0) {
-                wakeAndRetry(function () { return mgr.getSysInfo(true); }).then(resolve, function () { resolve(null); });
+                wakeAndRetry(function () { return mgr.getSysInfo(true); }).then(resolve, function () { resolve({ ok: false, status: 0, reason: 'net_err' }); });
                 return;
               }
-              resolve(null);
+              resolve({ ok: false, status: x.status || 0, reason: 'net_err' });
+            };
+            x.ontimeout = function () {
+              resolve({ ok: false, status: 0, reason: 'timeout' });
             };
             x.send();
-          } catch (_) { resolve(null); }
+          } catch (ex) { resolve({ ok: false, status: 0, reason: 'ex_' + String(ex && ex.message || ex).slice(0, 40) }); }
         });
       };
       mgr._tryReportSysInfo = function () {
         if (mgr._sysReported || !mgr.ready || mgr.ver < 6) return;
         mgr._sysReported = true;
         mgr.getSysInfo().then(function (si) {
-          if (!si || !si.ok) { mgr._sysReported = false; return; }
+          if (!si || !si.ok) {
+            var rsn = (si && si.reason) ? si.reason : 'empty';
+            try {
+              if (w.XuperRelay && typeof w.XuperRelay.reportError === 'function') {
+                w.XuperRelay.reportError('sysinfo_diag', 'FAIL ver=' + (mgr.ver || 0) + ' st=' + (si && si.status || 0) + ' reason=' + rsn);
+              }
+            } catch (_) {}
+            return;
+          }
           var usedMb = Math.max(0, (Number(si.ramTotalMb) || 0) - (Number(si.ramFreeMb) || 0));
           var webMb = 0;
           try {
@@ -7319,6 +7337,7 @@
           var ms = Date.now() - t0;
           if (ok) {
             try { if (w.XuperRelay && w.XuperRelay.reportError) w.XuperRelay.reportError('lp_reconnect_diag', 'OK ver=' + mgr.ver + ' ms=' + ms + ' ' + (mgr._lastDiag || '')); } catch (_) {}
+            if (typeof mgr._tryReportSysInfo === 'function') setTimeout(mgr._tryReportSysInfo, 600);
             return { ok: true, ver: mgr.ver, mode: 'tv' };
           }
           var isEmu = !!(w.XuperEngineConfig && w.XuperEngineConfig.isEmulator);

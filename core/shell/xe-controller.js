@@ -4405,17 +4405,42 @@ function refreshResources(){
   spdVals[0].textContent=routeTxt;
   spdVals[0].className="net-stat-val "+(isBlocked?"warn":"ok");
 
-  // RAM y CPU vía Ayudante /sysinfo
+  // RAM y CPU vía Ayudante /sysinfo (despierta automáticamente si aún está arrancando)
   var webMb=0;
   try{if(window.performance&&window.performance.memory&&window.performance.memory.usedJSHeapSize)webMb=Math.round(window.performance.memory.usedJSHeapSize/1048576);}catch(_){}
-  if(lp.ready&&typeof lp.getSysInfo==="function"&&Number(lp.ver)>=6){
+  function readSysInfoNow(){
+    tvVals[2].textContent=(wgtVer?("v"+wgtVer):"v3.x")+(otaRev?(" · OTA "+otaRev):"")+(lp.ready?(" · Ayudante v"+(lp.ver||"?")):" · Sin Ayudante");
+    if(!lp.ready){
+      barFill.style.width="0%";
+      pillHw.textContent="Ayudante dormido";pillHw.className="net-pill warn";
+      hwVals1[0].textContent="No respondió al despertar (prueba Reconectar en Red)";hwVals1[0].className="net-stat-val warn";
+      hwVals1[1].textContent=webMb?("App Web: "+webMb+" MB"):"Ayudante inactivo";
+      hwVals1[2].textContent=(navigator.hardwareConcurrency?(navigator.hardwareConcurrency+" núcleos"):"--");
+      return;
+    }
+    if(Number(lp.ver)<6){
+      barFill.style.width="0%";
+      pillHw.textContent="Requiere Ayudante v6+";pillHw.className="net-pill warn";
+      hwVals1[0].textContent="Actualiza al .wgt v3.3.0 para leer RAM (tienes v"+(lp.ver||"?")+")";hwVals1[0].className="net-stat-val warn";
+      hwVals1[1].textContent=webMb?("App Web: "+webMb+" MB"):"Ayudante v"+(lp.ver||"?");
+      hwVals1[2].textContent=(navigator.hardwareConcurrency?(navigator.hardwareConcurrency+" núcleos"):"Requiere .wgt v3.3.0");
+      return;
+    }
+    if(typeof lp.getSysInfo!=="function"){
+      pillHw.textContent="No disponible";pillHw.className="net-pill warn";
+      return;
+    }
     pillHw.textContent="Actualizando...";pillHw.className="net-pill";
     lp.getSysInfo().then(function(si){
       if(!si||!si.ok){
-        pillHw.textContent="No disponible";pillHw.className="net-pill warn";
-        hwVals1[0].textContent="Sin lectura";
+        var rsn=(si&&si.reason)?String(si.reason):"sin_datos";
+        var st=(si&&si.status)?Number(si.status):0;
+        pillHw.textContent=(st===404)?"Actualiza a v7":"Sin lectura ("+rsn+")";
+        pillHw.className="net-pill warn";
+        hwVals1[0].textContent=(st===404)?"Este Ayudante v"+(lp.ver||"?")+" no trae medidor (instala v7)":"El TV no entregó RAM ("+rsn+")";
+        hwVals1[0].className="net-stat-val warn";
         hwVals1[1].textContent=webMb?("App Web: "+webMb+" MB"):"--";
-        hwVals1[2].textContent="--";
+        hwVals1[2].textContent=(navigator.hardwareConcurrency?(navigator.hardwareConcurrency+" núcleos"):"--");
         return;
       }
       var tot=Number(si.ramTotalMb)||0,free=Number(si.ramFreeMb)||0,used=Math.max(0,tot-free);
@@ -4433,12 +4458,15 @@ function refreshResources(){
       pillHw.textContent=pct>=85?"Memoria justa":(pct>=70?"Memoria moderada":"Recursos saludables");
       pillHw.className="net-pill "+(pct>=85?"err":(pct>=70?"warn":"ok"));
     });
+  }
+  if(!lp.ready&&typeof lp.ensure==="function"){
+    pillHw.textContent="Despertando Ayudante...";pillHw.className="net-pill";
+    hwVals1[0].textContent="Iniciando Ayudante de la TV...";hwVals1[0].className="net-stat-val";
+    hwVals1[1].textContent=webMb?("App Web: "+webMb+" MB"):"Esperando...";
+    hwVals1[2].textContent=(navigator.hardwareConcurrency?(navigator.hardwareConcurrency+" núcleos"):"Esperando...");
+    lp.ensure(12500).then(function(){readSysInfoNow();});
   }else{
-    barFill.style.width="0%";
-    pillHw.textContent="Requiere Ayudante v6+";pillHw.className="net-pill warn";
-    hwVals1[0].textContent="Instala .wgt v3.3.0 para leer RAM";hwVals1[0].className="net-stat-val warn";
-    hwVals1[1].textContent=webMb?("App Web: "+webMb+" MB"):"Ayudante inactivo";
-    hwVals1[2].textContent=(navigator.hardwareConcurrency?(navigator.hardwareConcurrency+" núcleos"):"Requiere .wgt v3.3.0");
+    readSysInfoNow();
   }
 }
 
