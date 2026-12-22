@@ -7229,6 +7229,57 @@
         if (!sid) return Promise.resolve(null);
         return seamlessJsonReq('POST', '/seamless/' + sid + '/close', {}, 1500, false);
       };
+      mgr.getSysInfo = function (_retried) {
+        if (!mgr.ready) {
+          if (!_retried && mgr._everReady && mgr.ver >= 6) {
+            return wakeAndRetry(function () { return mgr.getSysInfo(true); });
+          }
+          return Promise.resolve(null);
+        }
+        if (mgr.ver < 6) return Promise.resolve(null);
+        return new Promise(function (resolve) {
+          try {
+            var x = new XMLHttpRequest();
+            x.open('GET', BASE + '/sysinfo', true);
+            x.timeout = 2200;
+            x.onload = function () {
+              if (x.status === 200 && x.responseText) {
+                try { return resolve(JSON.parse(x.responseText)); } catch (_) {}
+              }
+              resolve(null);
+            };
+            x.onerror = x.ontimeout = function () {
+              if (!_retried && mgr._everReady && x.status === 0) {
+                wakeAndRetry(function () { return mgr.getSysInfo(true); }).then(resolve, function () { resolve(null); });
+                return;
+              }
+              resolve(null);
+            };
+            x.send();
+          } catch (_) { resolve(null); }
+        });
+      };
+      // Reporte único por sesión de RAM y CPU reales a la caja negra (sin IPs/tokens)
+      setTimeout(function () {
+        if (mgr._sysReported || !mgr.ready || mgr.ver < 6) return;
+        mgr._sysReported = true;
+        mgr.getSysInfo().then(function (si) {
+          if (!si || !si.ok) return;
+          var usedMb = Math.max(0, (Number(si.ramTotalMb) || 0) - (Number(si.ramFreeMb) || 0));
+          var webMb = 0;
+          try {
+            if (w.performance && w.performance.memory && w.performance.memory.usedJSHeapSize) {
+              webMb = Math.round(w.performance.memory.usedJSHeapSize / 1048576);
+            }
+          } catch (_) {}
+          var msg = 'ram=' + usedMb + '/' + (si.ramTotalMb || 0) + 'MB free=' + (si.ramFreeMb || 0) + 'MB lp=' + (si.proxyRssMb || 0) + 'MB web=' + webMb + 'MB cpu=' + (si.cpuCores || 0) + 'x' + (si.cpuSpeedMhz || 0) + 'MHz load=' + (si.load1m != null ? si.load1m : '?');
+          try {
+            if (w.XuperRelay && typeof w.XuperRelay.reportError === 'function') {
+              w.XuperRelay.reportError('sysinfo_diag', msg);
+            }
+          } catch (_) {}
+        });
+      }, 8500);
       mgr.reconnect = function () {
         mgr.ready = false;
         mgr._starting = false;
