@@ -9160,3 +9160,157 @@ html.xe-tier-modern .pc-is-act.is-focused {
   color: #fde68a;
   border: 1px solid rgba(251, 191, 36, 0.42);
 }
+
+/* ==================== Panel Red, DNS y Cambio sin cortes ==================== */
+.net-stack {
+  position: absolute;
+  left: 52px;
+  right: 52px;
+  top: 174px;
+  bottom: 36px;
+  overflow-y: auto;
+  padding-right: 8px;
+}
+.net-card {
+  padding: 24px 30px;
+  margin-bottom: 20px;
+  background: linear-gradient(145deg, rgba(18, 28, 48, 0.88) 0%, rgba(11, 17, 30, 0.94) 100%);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  border-radius: 18px;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.42);
+}
+.net-card.is-warn {
+  border-color: rgba(245, 158, 11, 0.65);
+  box-shadow: 0 12px 32px rgba(245, 158, 11, 0.16);
+}
+.net-card-head {
+  display: -webkit-box;
+  display: -ms-flexbox;
+  display: flex;
+  -webkit-box-align: center;
+  -ms-flex-align: center;
+  align-items: center;
+  -webkit-box-pack: justify;
+  -ms-flex-pack: justify;
+  justify-content: space-between;
+  margin-bottom: 16px;
+}
+.net-card-title {
+  font-size: 26px;
+  font-weight: 800;
+  color: #ffffff;
+}
+.net-pill {
+  display: inline-block;
+  padding: 6px 16px;
+  border-radius: 999px;
+  font-size: 18px;
+  font-weight: 700;
+  background: rgba(148, 163, 184, 0.18);
+  border: 1px solid rgba(148, 163, 184, 0.35);
+  color: #e2e8f0;
+}
+.net-pill.ok {
+  background: rgba(16, 185, 129, 0.20);
+  border-color: rgba(16, 185, 129, 0.55);
+  color: #6ee7b7;
+}
+.net-pill.warn {
+  background: rgba(245, 158, 11, 0.20);
+  border-color: rgba(245, 158, 11, 0.55);
+  color: #fcd34d;
+}
+.net-pill.err {
+  background: rgba(239, 68, 68, 0.22);
+  border-color: rgba(239, 68, 68, 0.60);
+  color: #fca5a5;
+}
+.net-stats-row {
+  display: -webkit-box;
+  display: -ms-flexbox;
+  display: flex;
+  margin-bottom: 18px;
+}
+.net-stat-box {
+  -webkit-box-flex: 1;
+  -ms-flex: 1;
+  flex: 1;
+  padding: 16px 20px;
+  margin-right: 16px;
+  background: rgba(15, 23, 42, 0.72);
+  border: 1px solid rgba(255, 255, 255, 0.10);
+  border-radius: 14px;
+}
+.net-stat-box:last-child {
+  margin-right: 0;
+}
+.net-stat-lbl {
+  font-size: 18px;
+  font-weight: 600;
+  color: #94a3b8;
+  margin-bottom: 6px;
+}
+.net-stat-val {
+  font-size: 22px;
+  font-weight: 700;
+  color: #f8fafc;
+}
+.net-stat-val.ok { color: #6ee7b7; }
+.net-stat-val.warn { color: #fcd34d; }
+.net-stat-val.err { color: #fca5a5; }
+.net-desc {
+  font-size: 20px;
+  line-height: 30px;
+  color: #cbd5e1;
+  margin-bottom: 16px;
+}
+.net-dns-steps {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.net-dns-steps li {
+  font-size: 20px;
+  line-height: 32px;
+  color: #e2e8f0;
+  margin-bottom: 6px;
+}
+.net-dns-steps b {
+  color: #6ee7b7;
+}
+.net-actions {
+  display: -webkit-box;
+  display: -ms-flexbox;
+  display: flex;
+  -webkit-box-align: center;
+  -ms-flex-align: center;
+  align-items: center;
+}
+.net-btn {
+  display: inline-block;
+  padding: 14px 26px;
+  margin-right: 16px;
+  border-radius: 12px;
+  font-size: 21px;
+  font-weight: 700;
+  color: #f8fafc;
+  background: rgba(30, 41, 59, 0.92);
+  border: 2px solid rgba(148, 163, 184, 0.38);
+  transition: transform 0.14s ease, border-color 0.14s ease, background-color 0.14s ease;
+}
+.net-btn:last-child {
+  margin-right: 0;
+}
+.net-btn.is-on {
+  background: rgba(16, 185, 129, 0.24);
+  border-color: rgba(16, 185, 129, 0.72);
+  color: #ecfdf5;
+}
+.net-btn.is-focused {
+  background: #10b981;
+  border-color: #ffffff;
+  color: #052e16;
+  -webkit-transform: translateZ(0) scale(1.04);
+  transform: translateZ(0) scale(1.04);
+  box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.45), 0 10px 24px rgba(0, 0, 0, 0.45);
+}
