@@ -4418,7 +4418,9 @@ function refreshResources(){
     if(snap.hasSys&&snap.ramTotalMb>0){
       var spPct=snap.ramPct||0;
       var pkTxt=(snap.peakUsedMb&&snap.peakUsedMb>snap.ramUsedMb)?(" · Pico "+snap.peakUsedMb+" MB"):"";
-      hwVals2[1].textContent=snap.ramUsedMb+"/"+snap.ramTotalMb+" MB ("+spPct+"%) · Ayudante "+(snap.peakProxyMb||snap.proxyRssMb||0)+" MB · Web "+(snap.webMb||0)+" MB"+pkTxt;
+      var spLpMb=snap.peakProxyMb||snap.proxyRssMb||0;
+      var spLpTxt=spLpMb>0?("Ayudante "+spLpMb+" MB"):"Ayudante oculto por TV";
+      hwVals2[1].textContent=snap.ramUsedMb+"/"+snap.ramTotalMb+" MB ("+spPct+"%) · "+spLpTxt+" · Web "+(snap.webMb||0)+" MB"+pkTxt;
       hwVals2[1].className="net-stat-val "+(spPct>=85?"err":(spPct>=70?"warn":"ok"));
       var sCores=snap.cpuCores||1,sLd=Number(snap.load1m||0),sRatio=sCores>0?(sLd/sCores):sLd;
       var sLbl=sRatio>=0.85?"Alta":(sRatio>=0.5?"Media":"Baja");
@@ -4481,7 +4483,8 @@ function refreshResources(){
       barFill.className="res-bar-fill"+(pct>=85?" err":(pct>=70?" warn":""));
       hwVals1[0].textContent=tot+" MB total · "+free+" MB libre ("+pct+"% uso)";
       hwVals1[0].className="net-stat-val "+(pct>=85?"err":(pct>=70?"warn":"ok"));
-      hwVals1[1].textContent="Ayudante: "+(si.proxyRssMb||0)+" MB"+(webMb?(" · Web: "+webMb+" MB"):"");
+      var rssNum=Number(si.proxyRssMb)||0;
+      hwVals1[1].textContent="Ayudante: "+(rssNum>0?(rssNum+" MB"):"Oculto por TV")+(webMb?(" · Web: "+webMb+" MB"):"");
       var ld=Number(si.load1m||0),cores=Number(si.cpuCores||1);
       var loadRatio=cores>0?(ld/cores):ld;
       var loadLbl=loadRatio>=0.85?"Alta":(loadRatio>=0.5?"Media":"Baja");
