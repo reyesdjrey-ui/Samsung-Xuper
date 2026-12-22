@@ -7043,20 +7043,35 @@
             notifyWaiters(false);
             return;
           }
-          function pollAfterLaunch() {
+          function pollAfterLaunch(usedAc) {
             var tries = 0;
+            var acTried = !!usedAc;
             function step() {
               tries++;
               checkHealth(function (ok2, info2) {
                 if (ok2) {
                   mgr._starting = false;
-                  reportProbe('ALIVE_AFTER_LAUNCH ver=' + (info2 && info2.ver || 1) + ' tries=' + tries, t0);
+                  mgr._lastDiag = 'ALIVE ver=' + (info2 && info2.ver || 1) + ' tries=' + tries + (acTried ? ' via=ac' : ' via=launch');
+                  reportProbe('ALIVE_AFTER_LAUNCH ver=' + (info2 && info2.ver || 1) + ' tries=' + tries + (acTried ? ' ac=1' : ''), t0);
                   notifyWaiters(true);
-                } else if (tries < 6) {
-                  setTimeout(step, 600);
+                  if (typeof mgr._tryReportSysInfo === 'function') setTimeout(mgr._tryReportSysInfo, 1500);
+                } else if (tries === 7 && !acTried && w.tizen && w.tizen.application && typeof w.tizen.application.launchAppControl === 'function') {
+                  acTried = true;
+                  try {
+                    var ac2 = new w.tizen.ApplicationControl('http://tizen.org/appcontrol/operation/default');
+                    w.tizen.application.launchAppControl(ac2, svcId, function () { setTimeout(step, 500); }, function (eAc) {
+                      mgr._lastDiag = 'AC_FB_ERR:' + String(eAc && (eAc.name || eAc.message) || eAc).slice(0, 60);
+                      setTimeout(step, 700);
+                    });
+                    return;
+                  } catch (exAc) {}
+                  setTimeout(step, 700);
+                } else if (tries < 14) {
+                  setTimeout(step, 700);
                 } else {
                   mgr._starting = false;
-                  reportProbe('LAUNCH_OK_NO_HEALTH svc=' + svcId, t0);
+                  mgr._lastDiag = 'LAUNCH_OK_NO_HEALTH svc=' + svcId + ' tries=' + tries + (acTried ? ' ac=1' : '');
+                  reportProbe(mgr._lastDiag, t0);
                   notifyWaiters(false);
                 }
               });
@@ -7066,9 +7081,23 @@
           // Usar tizen.application.launch() primero (silencioso en segundo plano como Exu TV)
           if (typeof w.tizen.application.launch === 'function') {
             try {
-              w.tizen.application.launch(svcId, pollAfterLaunch, function (err) {
+              w.tizen.application.launch(svcId, function () { pollAfterLaunch(false); }, function (err) {
+                var eStr = String(err && (err.name || err.message) || err).slice(0, 80);
+                mgr._lastDiag = 'LAUNCH_ERR:' + eStr;
+                if (typeof w.tizen.application.launchAppControl === 'function') {
+                  try {
+                    var acFb = new w.tizen.ApplicationControl('http://tizen.org/appcontrol/operation/default');
+                    w.tizen.application.launchAppControl(acFb, svcId, function () { pollAfterLaunch(true); }, function (err2) {
+                      mgr._starting = false;
+                      mgr._lastDiag = 'LAUNCH_ERR:' + eStr + '|AC_ERR:' + String(err2 && (err2.name || err2.message) || err2).slice(0, 60);
+                      reportProbe(mgr._lastDiag, t0);
+                      notifyWaiters(false);
+                    });
+                    return;
+                  } catch (exFb) {}
+                }
                 mgr._starting = false;
-                reportProbe('LAUNCH_ERR svc=' + svcId + ' err=' + String(err && (err.name || err.message) || err).slice(0, 80), t0);
+                reportProbe('LAUNCH_ERR svc=' + svcId + ' err=' + eStr, t0);
                 notifyWaiters(false);
               });
               return;
@@ -7077,9 +7106,10 @@
           if (typeof w.tizen.application.launchAppControl === 'function') {
             try {
               var ac = new w.tizen.ApplicationControl('http://tizen.org/appcontrol/operation/default');
-              w.tizen.application.launchAppControl(ac, svcId, pollAfterLaunch, function (err2) {
+              w.tizen.application.launchAppControl(ac, svcId, function () { pollAfterLaunch(true); }, function (err2) {
                 mgr._starting = false;
-                reportProbe('LAUNCH_AC_ERR svc=' + svcId + ' err=' + String(err2 && (err2.name || err2.message) || err2).slice(0, 80), t0);
+                mgr._lastDiag = 'LAUNCH_AC_ERR svc=' + svcId + ' err=' + String(err2 && (err2.name || err2.message) || err2).slice(0, 80);
+                reportProbe(mgr._lastDiag, t0);
                 notifyWaiters(false);
               });
               return;
@@ -7259,12 +7289,11 @@
           } catch (_) { resolve(null); }
         });
       };
-      // Reporte único por sesión de RAM y CPU reales a la caja negra (sin IPs/tokens)
-      setTimeout(function () {
+      mgr._tryReportSysInfo = function () {
         if (mgr._sysReported || !mgr.ready || mgr.ver < 6) return;
         mgr._sysReported = true;
         mgr.getSysInfo().then(function (si) {
-          if (!si || !si.ok) return;
+          if (!si || !si.ok) { mgr._sysReported = false; return; }
           var usedMb = Math.max(0, (Number(si.ramTotalMb) || 0) - (Number(si.ramFreeMb) || 0));
           var webMb = 0;
           try {
@@ -7279,14 +7308,24 @@
             }
           } catch (_) {}
         });
-      }, 8500);
+      };
+      setTimeout(mgr._tryReportSysInfo, 8500);
       mgr.reconnect = function () {
+        var t0 = Date.now();
         mgr.ready = false;
         mgr._starting = false;
-        return mgr.ensure(3800).then(function (ok) {
-          if (ok) return { ok: true, ver: mgr.ver, mode: 'tv' };
+        mgr._lastDiag = '';
+        return mgr.ensure(12500).then(function (ok) {
+          var ms = Date.now() - t0;
+          if (ok) {
+            try { if (w.XuperRelay && w.XuperRelay.reportError) w.XuperRelay.reportError('lp_reconnect_diag', 'OK ver=' + mgr.ver + ' ms=' + ms + ' ' + (mgr._lastDiag || '')); } catch (_) {}
+            return { ok: true, ver: mgr.ver, mode: 'tv' };
+          }
           var isEmu = !!(w.XuperEngineConfig && w.XuperEngineConfig.isEmulator);
-          if (!isEmu) return { ok: false, ver: 0, mode: 'tv' };
+          if (!isEmu) {
+            try { if (w.XuperRelay && w.XuperRelay.reportError) w.XuperRelay.reportError('lp_reconnect_diag', 'FAIL ms=' + ms + ' ' + (mgr._lastDiag || 'timeout')); } catch (_) {}
+            return { ok: false, ver: 0, mode: 'tv' };
+          }
           return new Promise(function (resolve) {
             try {
               var emuBase = 'http://10.0.2.2:2730';
