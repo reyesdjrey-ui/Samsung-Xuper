@@ -563,6 +563,12 @@
   function stop(){
     restoreScreenSaver();
     var s=playing;playing=null;pending=null;ticket++;
+    if(w.__xeSeamlessRenewTimer){try{clearInterval(w.__xeSeamlessRenewTimer);}catch(_){} w.__xeSeamlessRenewTimer=null;}
+    if(w.__xeSeamlessPollTimer){try{clearInterval(w.__xeSeamlessPollTimer);}catch(_){} w.__xeSeamlessPollTimer=null;}
+    if(w.__xeActiveSeamlessSid){
+      try{if(w.XuperLocalProxy&&w.XuperLocalProxy.closeSeamless)w.XuperLocalProxy.closeSeamless(w.__xeActiveSeamlessSid);}catch(_){}
+      w.__xeActiveSeamlessSid=null;
+    }
     if(!s)return;
     if(s.audioBridge){try{s.audioBridge.destroy();}catch(_){} s.audioBridge=null;}
     if(w.__xeActiveAudioBridge && (!s || w.__xeActiveAudioBridge.session === s)){w.__xeActiveAudioBridge=null;}
@@ -1976,12 +1982,126 @@
         return start(fallbackInfo,Object.assign({},opt,{skipIcdnFirst:true}));
       });
     }
+    function buildSeamlessSources(icdnSess, bkSess){
+      var list=[];
+      var seenU={};
+      function addSessNodes(sessObj, prefix){
+        if(!sessObj||typeof sessObj.manifestRequest!=='function')return;
+        var hc=Math.max(1,Number(sessObj.hostCount)||1);
+        for(var i=0;i<hc;i++){
+          try{
+            var r=sessObj.manifestRequest();
+            if(r&&r.url&&!seenU[r.url]){
+              seenU[r.url]=true;
+              list.push({label:prefix+'#'+(i+1),url:r.url,headers:r.headers||{}});
+            }
+          }catch(_){}
+          if(i+1<hc&&typeof sessObj.rotateHost==='function')sessObj.rotateHost();
+        }
+      }
+      addSessNodes(icdnSess,'S1');
+      addSessNodes(bkSess,'BK');
+      return list;
+    }
+    function launchSeamlessAv(icdnSess, bkSess){
+      var lp=w.XuperLocalProxy;
+      if(!canNativeIcdnAv||!lp||!lp.ready||(Number(lp.ver)||0)<7||typeof lp.isSeamlessEnabled!=='function'||!lp.isSeamlessEnabled())return null;
+      var sources=buildSeamlessSources(icdnSess,bkSess);
+      if(!sources.length)return null;
+      var fallbackInfo={session:origSession,slb:s.slb,map:{},title:s.title,channelCode:s.channelCode||'',rawItem:s.rawItem};
+      stop();
+      var avTicket=ticket;
+      w.__xeSeamlessBufCount=0;
+      if(typeof w.showPlayerToast==='function')try{w.showPlayerToast('Modo Seamless (Prototipo)',2200);}catch(_){}
+      return lp.openSeamless(sources,{windowSize:4,minBootSegs:2,segTimeoutMs:3800}).then(function(opened){
+        if(avTicket!==ticket)return;
+        if(!opened||!opened.ok||!opened.playlistUrl||!opened.sid){
+          throw Error('seamless_open_fail');
+        }
+        var sid=opened.sid;
+        w.__xeActiveSeamlessSid=sid;
+        var lastReportedEvCount=0;
+        w.__xeSeamlessPollTimer=setInterval(function(){
+          if(avTicket!==ticket||w.__xeActiveSeamlessSid!==sid)return;
+          lp.getSeamlessEvents(sid).then(function(st){
+            if(!st||!st.ok||!Array.isArray(st.events))return;
+            for(var ei=lastReportedEvCount;ei<st.events.length;ei++){
+              var ev=st.events[ei];
+              if(ev&&(ev.kind==='switch'||ev.kind==='discontinuity'||ev.kind==='exhausted'||ev.kind==='token_refresh')){
+                var detail=ev.kind+' '+(ev.fromLabel?ev.fromLabel+'->'+ev.toLabel:(ev.srcLabel||''))+' reason='+(ev.reason||'-')+' pts='+(ev.ptsSec!=null?ev.ptsSec:'?')+'s ms='+(ev.switchMs||0)+' bufSegs='+(ev.bufferSegs||0)+' avBuf='+(w.__xeSeamlessBufCount||0)+(ev.discontinuity?' DISC':'');
+                try{if(w.XuperRelay&&typeof w.XuperRelay.reportError==='function')w.XuperRelay.reportError('seamless_diag',detail,{ch:s.title||''});}catch(_){}
+              }
+            }
+            lastReportedEvCount=st.events.length;
+          });
+        },6000);
+        // Renovación periódica de tokens/SLB en caliente sin cambiar la URL
+        w.__xeSeamlessRenewTimer=setInterval(function(){
+          if(avTicket!==ticket||w.__xeActiveSeamlessSid!==sid)return;
+          direct.connect().then(function(c){
+            if(!c||!c.stream||typeof c.stream.getSlbInfo!=='function')return;
+            return c.stream.getSlbInfo({forceRefresh:true}).then(function(newSlb){
+              if(avTicket!==ticket||w.__xeActiveSeamlessSid!==sid)return;
+              var newBk=c.stream.createCflSession('live',s.rawItem,newSlb);
+              var pIcdn=(w.XuperRelay&&typeof w.XuperRelay.resolveIcdnLive==='function')
+                ?w.XuperRelay.resolveIcdnLive(newSlb,c.device||null,true).catch(function(){return null;})
+                :Promise.resolve(null);
+              return pIcdn.then(function(freshEdge){
+                if(avTicket!==ticket||w.__xeActiveSeamlessSid!==sid)return;
+                var newIcdn=(freshEdge&&freshEdge.origin&&freshEdge.token)?buildIcdnLiveSession(freshEdge,s.rawItem,newBk):null;
+                var freshSources=buildSeamlessSources(newIcdn,newBk);
+                if(freshSources.length)lp.updateSeamlessSources(sid,freshSources);
+              });
+            });
+          }).catch(function(){});
+        },420000); // cada 7 min (antes del TTL de 10 min de SLB)
+
+        var seamHandled=false;
+        function handleSeamlessFail(errObj){
+          if(seamHandled||avTicket!==ticket)return;
+          seamHandled=true;
+          console.warn('[LiveTV Seamless] Fallo irrecuperable, usando reinicio normal:',errorMessage(errObj));
+          try{if(w.XuperRelay&&typeof w.XuperRelay.reportError==='function')w.XuperRelay.reportError('seamless_diag','FALLBACK_RESTART '+errorMessage(errObj),{ch:s.title||''});}catch(_){}
+          try{lp.closeSeamless(sid);}catch(_){}
+          if(w.__xeActiveSeamlessSid===sid)w.__xeActiveSeamlessSid=null;
+          var bk=launchBackupAv(0);
+          if(bk)return;
+          start(fallbackInfo,Object.assign({},opt,{skipIcdnFirst:true})).catch(function(){});
+        }
+        return oldStart.call(av,{
+          url:opened.playlistUrl,
+          headers:{},
+          title:s.title||'TV en vivo',
+          kind:'live',
+          fastLive:true,
+          localProxy:true,
+          seamlessSid:sid,
+          suppressStreamError:true,
+          onError:handleSeamlessFail
+        }).then(function(res){
+          if(avTicket===ticket){
+            try{if(w.XuperRelay&&typeof w.XuperRelay.reportError==='function')w.XuperRelay.reportError('seamless_diag','PLAYING_SEAMLESS sources='+sources.length,{ch:s.title||''});}catch(_){}
+          }
+          return res;
+        });
+      }).catch(function(sErr){
+        if(avTicket!==ticket)return;
+        console.warn('[LiveTV Seamless] No se pudo iniciar seamless, usando flujo normal:',errorMessage(sErr));
+        var navFallback=launchIcdnNativeAv();
+        if(navFallback)return navFallback;
+        var bkFallback=launchBackupAv(0);
+        if(bkFallback)return bkFallback;
+        return start(fallbackInfo,Object.assign({},opt,{skipIcdnFirst:true}));
+      });
+    }
     var cachedIcdn=(w.XuperRelay&&typeof w.XuperRelay.getCachedIcdnLive==='function')?w.XuperRelay.getCachedIcdnLive():null;
     var startChain;
     if(!(opt&&opt.skipIcdnFirst)&&cachedIcdn&&cachedIcdn.origin&&cachedIcdn.token){
       s._icdnTried=true;
       s.session=buildIcdnLiveSession(cachedIcdn,s.rawItem,origSession);
       if(canNativeIcdnAv){
+        var seamP=launchSeamlessAv(s.session,origSession);
+        if(seamP)return seamP;
         var navP=launchIcdnNativeAv();
         if(navP)return navP;
       }
@@ -2001,9 +2121,13 @@
         return tryIcdnRescue(s,opt).then(function(ok){
           if(myTicket!==ticket||playing!==s||s.stopped)return;
           if(ok&&s.session&&s.session.isIcdn){
+            var seamP2=launchSeamlessAv(s.session,origSession);
+            if(seamP2)return seamP2;
             var navP2=launchIcdnNativeAv();
             if(navP2)return navP2;
           }
+          var seamP3=launchSeamlessAv(null,origSession);
+          if(seamP3)return seamP3;
           var bkStart=launchBackupAv(0);
           if(bkStart)return bkStart;
           return start({session:origSession,slb:s.slb,map:{},title:s.title,channelCode:s.channelCode||'',rawItem:s.rawItem},Object.assign({},opt,{skipIcdnFirst:true}));

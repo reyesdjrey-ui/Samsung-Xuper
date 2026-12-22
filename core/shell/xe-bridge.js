@@ -7174,6 +7174,80 @@
           } catch (_) { resolve(null); }
         });
       };
+      mgr.isSeamlessEnabled = function () {
+        if (w.__XE_SEAMLESS_PROTO === true) return true;
+        try { return localStorage.getItem('xe_seamless_proto') === '1'; } catch (_) { return false; }
+      };
+      function seamlessJsonReq(method, path, bodyObj, timeoutMs, _retried) {
+        if (!mgr.ready) {
+          if (!_retried && mgr._everReady && mgr.ver >= 7) {
+            return wakeAndRetry(function () { return seamlessJsonReq(method, path, bodyObj, timeoutMs, true); });
+          }
+          return Promise.resolve(null);
+        }
+        if (mgr.ver < 7) return Promise.resolve(null);
+        return new Promise(function (resolve) {
+          try {
+            var x = new XMLHttpRequest();
+            x.open(method, BASE + path, true);
+            x.timeout = timeoutMs || 3500;
+            if (bodyObj !== null && bodyObj !== undefined) x.setRequestHeader('Content-Type', 'application/json');
+            x.onload = function () {
+              if (x.status === 200 && x.responseText) {
+                try { return resolve(JSON.parse(x.responseText)); } catch (_) {}
+              }
+              resolve(null);
+            };
+            x.onerror = x.ontimeout = function () {
+              if (!_retried && mgr._everReady && x.status === 0) {
+                wakeAndRetry(function () { return seamlessJsonReq(method, path, bodyObj, timeoutMs, true); }).then(resolve, function () { resolve(null); });
+                return;
+              }
+              resolve(null);
+            };
+            x.send(bodyObj !== null && bodyObj !== undefined ? JSON.stringify(bodyObj) : null);
+          } catch (_) { resolve(null); }
+        });
+      }
+      mgr.openSeamless = function (sources, opts) {
+        var payload = Object.assign({ sources: sources || [] }, opts || {});
+        return seamlessJsonReq('POST', '/seamless/open', payload, 4000, false);
+      };
+      mgr.updateSeamlessSources = function (sid, sources) {
+        if (!sid) return Promise.resolve(null);
+        return seamlessJsonReq('POST', '/seamless/' + sid + '/update-sources', { sources: sources || [] }, 3000, false);
+      };
+      mgr.faultSeamless = function (sid, opts) {
+        if (!sid) return Promise.resolve(null);
+        return seamlessJsonReq('POST', '/seamless/' + sid + '/fault', opts || { mode: 'drop', sec: 25 }, 2500, false);
+      };
+      mgr.getSeamlessEvents = function (sid) {
+        if (!sid) return Promise.resolve(null);
+        return seamlessJsonReq('GET', '/seamless/' + sid + '/events', null, 2000, false);
+      };
+      mgr.closeSeamless = function (sid) {
+        if (!sid) return Promise.resolve(null);
+        return seamlessJsonReq('POST', '/seamless/' + sid + '/close', {}, 1500, false);
+      };
+      w.XuperSeamlessTest = {
+        enable: function (on) {
+          var v = on !== false;
+          w.__XE_SEAMLESS_PROTO = v;
+          try { localStorage.setItem('xe_seamless_proto', v ? '1' : '0'); } catch (_) {}
+          return v;
+        },
+        isEnabled: function () { return mgr.isSeamlessEnabled(); },
+        cutActiveServer: function (sec, mode) {
+          var sid = w.__xeActiveSeamlessSid || '';
+          if (!sid) return Promise.resolve({ ok: false, error: 'no_active_seamless_session' });
+          return mgr.faultSeamless(sid, { sec: sec || 25, mode: mode || 'drop' });
+        },
+        status: function () {
+          var sid = w.__xeActiveSeamlessSid || '';
+          if (!sid) return Promise.resolve({ ok: false, error: 'no_active_seamless_session' });
+          return mgr.getSeamlessEvents(sid);
+        }
+      };
       w.XuperLocalProxy = mgr;
       startService(Date.now());
     })();

@@ -973,6 +973,9 @@
                   return;
                 }
                 clearVodBufTimer();
+                if (opts.seamlessSid) {
+                  try { window.__xeSeamlessBufCount = (window.__xeSeamlessBufCount || 0) + 1; } catch (_) {}
+                }
                 if (isFastLive && hasStartedPlayback && playing) {
                   try {
                     if (!window.__t4LastBufDiagAt || (Date.now() - window.__t4LastBufDiagAt) > 15000) {
