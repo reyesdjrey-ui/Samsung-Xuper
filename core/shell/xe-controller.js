@@ -854,6 +854,33 @@ var Ie=!1,Te=[],Ee=[],Me=[],qe=[],Oe={},Ae=[],De=[],Pe=null;function Ne(e){if(!e
     }
   }
   
+  var isSeamFaultKey = (48 === t || 96 === t || 404 === t || "0" === n || "ColorF1Green" === n || "Green" === n);
+  if (isSeamFaultKey && "player" === ke.screen && "live" === ke.playerMode && !(typeof isLiveSearchOpen !== "undefined" && isLiveSearchOpen) && window.XuperSeamlessTest && window.XuperSeamlessTest.isEnabled()) {
+    var preBuf = window.__xeSeamlessBufCount || 0;
+    window.XuperSeamlessTest.cutActiveServer(25, "drop").then(function(r){
+      if (r && r.ok) {
+        showPlayerToast("Corte simulado (25 s) en servidor activo…", 2800);
+        setTimeout(function(){
+          if (window.XuperSeamlessTest && window.XuperSeamlessTest.status) {
+            window.XuperSeamlessTest.status().then(function(st){
+              if (st && st.ok) {
+                var evs = st.events || [], lastSw = null;
+                for (var ei = evs.length - 1; ei >= 0; ei--) { if (evs[ei] && evs[ei].kind === "switch") { lastSw = evs[ei]; break; } }
+                var bDiff = (window.__xeSeamlessBufCount || 0) - preBuf;
+                if (lastSw) showPlayerToast("Cambió a " + lastSw.toLabel + " en " + (lastSw.switchMs / 1000).toFixed(2) + " s · Buffering extra: " + bDiff, 4200);
+                else showPlayerToast("Servidor activo: " + (st.activeLabel || "?") + " · Buffering extra: " + bDiff, 3500);
+              }
+            });
+          }
+        }, 4200);
+      } else {
+        showPlayerToast("Este canal aún no está en modo sin cortes", 2500);
+      }
+    });
+    e.preventDefault && e.preventDefault();
+    return;
+  }
+
   var isFavToggleKey = (405 === t || 406 === t || "ColorF2Yellow" === n || "Yellow" === n || "ColorF3Blue" === n || "Blue" === n);
   if (isFavToggleKey && ke.focus && void 0 !== ke.focus._channel && z[ke.focus._channel]) {
     var chToFav = z[ke.focus._channel];
@@ -4191,7 +4218,7 @@ actNet.appendChild(btnProbe);cNet.appendChild(actNet);
 stack.appendChild(cNet);
 
 var cSeam=n("div","net-card");var hSeam=n("div","net-card-head");hSeam.appendChild(n("div","net-card-title","Cambio de servidor sin cortes (Beta)"));var pillSeam=n("div","net-pill","Verificando Ayudante...");hSeam.appendChild(pillSeam);cSeam.appendChild(hSeam);
-cSeam.appendChild(n("div","net-desc","Mantiene un colchón de 15–20 s en el Ayudante v7 para saltar al servidor de respaldo en silencio sin pantalla negra. Desactivado por defecto."));
+cSeam.appendChild(n("div","net-desc","Mantiene un colchón de 15–20 s en el Ayudante v7 para saltar al respaldo sin pantalla negra. Para probar el corte viendo un canal en pantalla completa, pulsa la tecla 0 o el botón Verde del control."));
 var actSeam=n("div","net-actions");
 var btnWakeLp=n("div","net-btn focusable","Encender Ayudante");
 var btnToggleSeam=n("div","net-btn focusable","Cambio sin cortes: DESACTIVADO");
