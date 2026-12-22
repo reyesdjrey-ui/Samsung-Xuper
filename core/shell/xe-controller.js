@@ -854,7 +854,7 @@ var Ie=!1,Te=[],Ee=[],Me=[],qe=[],Oe={},Ae=[],De=[],Pe=null;function Ne(e){if(!e
     }
   }
   
-  var isSeamFaultKey = (48 === t || 96 === t || 404 === t || "0" === n || "ColorF1Green" === n || "Green" === n);
+  var isSeamFaultKey = (48 === t || 96 === t || 404 === t || 10252 === t || 415 === t || 19 === t || "0" === n || "ColorF1Green" === n || "Green" === n || "MediaPlayPause" === n);
   if (isSeamFaultKey && "player" === ke.screen && "live" === ke.playerMode && !(typeof isLiveSearchOpen !== "undefined" && isLiveSearchOpen) && window.XuperSeamlessTest && window.XuperSeamlessTest.isEnabled()) {
     var preBuf = window.__xeSeamlessBufCount || 0;
     window.XuperSeamlessTest.cutActiveServer(25, "drop").then(function(r){
