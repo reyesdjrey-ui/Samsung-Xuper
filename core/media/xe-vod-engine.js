@@ -116,11 +116,7 @@
   }
   function isDiagTv(){
     try{
-      if(w.XuperRelay&&typeof w.XuperRelay.isBlackboxTv==='function'&&w.XuperRelay.isBlackboxTv())return true;
-      var duid=w.webapis&&w.webapis.productinfo&&typeof w.webapis.productinfo.getDuid==='function'?String(w.webapis.productinfo.getDuid()||''):'';
-      if(duid==='LVBQTDNNDZGD7'||duid==='7GMU5RG6PPCON')return true;
-      var tg=String(w.localStorage&&(w.localStorage.getItem('xuper.tg.session_v1')||w.localStorage.getItem('xe.tg.uid')||w.localStorage.getItem('xe_tg_uid')||'')||'');
-      if(tg.indexOf('7451761662')!==-1||tg.indexOf('8191162054')!==-1)return true;
+      return !!(w.XuperRelay&&typeof w.XuperRelay.isBlackboxTv==='function'&&w.XuperRelay.isBlackboxTv());
     }catch(_){}
     return false;
   }

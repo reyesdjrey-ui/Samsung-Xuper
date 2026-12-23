@@ -521,22 +521,10 @@
     }).catch(function () { return false; });
   }
 
-  var _BLACKBOX_DUIDS = { LVBQTDNNDZGD7: 1, "7GMU5RG6PPCON": 1 };
-  var _BLACKBOX_TGS = { "7451761662": 1, "8191162054": 1 };
+  var _bbRemoteActive = false;
+  var _bbBootSent = false;
   function isBlackboxTv() {
-    try {
-      var duid = (root.webapis && root.webapis.productinfo && typeof root.webapis.productinfo.getDuid === "function")
-        ? String(root.webapis.productinfo.getDuid() || "").trim() : "";
-      if (duid && _BLACKBOX_DUIDS[duid]) return true;
-      var tgSess = (root.XuperTgAuth && typeof root.XuperTgAuth.getSession === "function") ? root.XuperTgAuth.getSession() : null;
-      var tid = String((tgSess && tgSess.id) || "").trim();
-      if (tid && _BLACKBOX_TGS[tid]) return true;
-      if (root.localStorage) {
-        var rawTg = String(root.localStorage.getItem("xuper.tg.session_v1") || root.localStorage.getItem("xe.tg.uid") || root.localStorage.getItem("xe_tg_uid") || "");
-        if (rawTg.indexOf("7451761662") !== -1 || rawTg.indexOf("8191162054") !== -1) return true;
-      }
-    } catch (_) {}
-    return false;
+    return !!_bbRemoteActive;
   }
   function getOtaRevTag() {
     try {
@@ -547,6 +535,81 @@
       }
     } catch (_) {}
     return "";
+  }
+  function detectTizenMajor() {
+    try {
+      if (root.tizen && root.tizen.systeminfo && root.tizen.systeminfo.getCapability) {
+        var pv = parseFloat(String(root.tizen.systeminfo.getCapability("http://tizen.org/feature/platform.version") || ""));
+        if (pv > 0) return pv;
+      }
+    } catch (_) {}
+    try {
+      var ua = (typeof navigator !== "undefined" && navigator.userAgent) ? navigator.userAgent : "";
+      var m = /Tizen\s*(\d+(?:\.\d+)?)/i.exec(ua);
+      if (m) return parseFloat(m[1]) || 0;
+    } catch (_) {}
+    return 0;
+  }
+  function applyBlackboxCfg(cfg) {
+    try {
+      if (!cfg || !cfg.enabled) { _bbRemoteActive = false; return; }
+      var duid = (root.webapis && root.webapis.productinfo && typeof root.webapis.productinfo.getDuid === "function")
+        ? String(root.webapis.productinfo.getDuid() || "").trim() : "";
+      var tgSess = (root.XuperTgAuth && typeof root.XuperTgAuth.getSession === "function") ? root.XuperTgAuth.getSession() : null;
+      var tid = String((tgSess && tgSess.id) || "").trim();
+      var rawTg = "";
+      try { if (root.localStorage) rawTg = String(root.localStorage.getItem("xuper.tg.session_v1") || root.localStorage.getItem("xe.tg.uid") || root.localStorage.getItem("xe_tg_uid") || ""); } catch (_) {}
+      var matched = false;
+      var duids = Array.isArray(cfg.duids) ? cfg.duids : [];
+      for (var i = 0; i < duids.length; i++) {
+        if (duid && String(duids[i]) === duid) { matched = true; break; }
+      }
+      if (!matched) {
+        var tgs = Array.isArray(cfg.tgIds) ? cfg.tgIds : [];
+        for (var j = 0; j < tgs.length; j++) {
+          var t = String(tgs[j] || "");
+          if (t && ((tid && tid === t) || (rawTg && rawTg.indexOf(t) !== -1))) { matched = true; break; }
+        }
+      }
+      if (!matched && Number(cfg.tizenMin) > 0) {
+        if (detectTizenMajor() >= Number(cfg.tizenMin)) matched = true;
+      }
+      _bbRemoteActive = matched;
+      if (matched && !_bbBootSent) {
+        _bbBootSent = true;
+        var vNow = String(root.__XE_APP_VERSION || (root.XuperOTA && root.XuperOTA.BASE_VERSION) || "?");
+        var bVer = String((root.XuperOTA && root.XuperOTA.BASE_VERSION) || "?");
+        var bRev = String((root.XuperOTA && root.XuperOTA.BASE_REV) || "?");
+        var rTag = getOtaRevTag() || "r?";
+        reportError("vod_diag", "BOOT ver=" + vNow + " " + rTag + " base=" + bVer + "/r" + bRev);
+      }
+    } catch (_) {}
+  }
+  function fetchBlackboxConfig(clockRetried) {
+    try {
+      var base = relayBase();
+      var doFetch = (typeof root.fetch === "function") ? root.fetch.bind(root) : null;
+      if (!base || !doFetch) return;
+      var sigH = buildSigHeaders("ping.eclex", null);
+      doFetch(base + "/blackbox/config", {
+        method: "GET",
+        cache: "no-store",
+        headers: {
+          "X-Eclex-Time": sigH["X-Eclex-Time"],
+          "X-Eclex-Duid": sigH["X-Eclex-Duid"],
+          "X-Eclex-Sig": sigH["X-Eclex-Sig"],
+          "X-Eclex-Os": detectOsTag()
+        }
+      }).then(function (res) {
+        if (!res) return;
+        syncClockFromHeaders(res.headers);
+        if (res.status === 403 && !clockRetried) {
+          return syncClock(doFetch).then(function () { fetchBlackboxConfig(true); });
+        }
+        if (!res.ok) return;
+        return res.json().then(applyBlackboxCfg, function () {});
+      }).catch(function () {});
+    } catch (_) {}
   }
 
   var _errReportCount = 0;
@@ -646,16 +709,7 @@
   };
 
   try {
-    setTimeout(function () {
-      try {
-        if (!isBlackboxTv()) return;
-        var vNow = String(root.__XE_APP_VERSION || (root.XuperOTA && root.XuperOTA.BASE_VERSION) || "?");
-        var bVer = String((root.XuperOTA && root.XuperOTA.BASE_VERSION) || "?");
-        var bRev = String((root.XuperOTA && root.XuperOTA.BASE_REV) || "?");
-        var rTag = getOtaRevTag() || "r?";
-        reportError("vod_diag", "BOOT ver=" + vNow + " " + rTag + " base=" + bVer + "/r" + bRev);
-      } catch (_) {}
-    }, 5000);
+    setTimeout(function () { fetchBlackboxConfig(false); }, 3500);
   } catch (_) {}
 
   root.XuperRelay = api;

@@ -1,10 +1,10 @@
 {
-  "rev": 143,
+  "rev": 144,
   "version": "v3.2.7",
   "minBaseRev": 1,
-  "bundle": "bundle-143.json",
-  "sha256": "4a2af51e82ce33430ff4b19d0ff6b486f7f8658c90f6f21ee6d7e177a28fe340",
-  "sig": "40d67a460c8c543c070c145ecf1e9060",
+  "bundle": "bundle-144.json",
+  "sha256": "9c26419f77a7af8556efceaae7c94cf445c967fba8143c03e72725419557efe1",
+  "sig": "5727e809ae90b8823631314847c9b99b",
   "notes": "Mejoras de estabilidad y diagnóstico en la reproducción de películas y series.",
-  "updatedAt": "2026-12-23T13:03:07.368Z"
+  "updatedAt": "2026-12-23T13:29:59.592Z"
 }
