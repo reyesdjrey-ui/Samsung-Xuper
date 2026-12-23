@@ -1,10 +1,10 @@
 {
-  "rev": 142,
-  "version": "v3.2.6",
+  "rev": 143,
+  "version": "v3.2.7",
   "minBaseRev": 1,
-  "bundle": "bundle-142.json",
-  "sha256": "910a5c0359f070117acaafdfbb26fe26a80437894453011d088ceec5419ec379",
-  "sig": "c9f2117f7cc83216d12f192732b99bbf",
-  "notes": "Corrección de audio mudo al cambiar entre canales de TV y películas o series, y mejor estabilidad al sintonizar canales en vivo.",
-  "updatedAt": "2026-12-18T17:48:29.664Z"
+  "bundle": "bundle-143.json",
+  "sha256": "4a2af51e82ce33430ff4b19d0ff6b486f7f8658c90f6f21ee6d7e177a28fe340",
+  "sig": "40d67a460c8c543c070c145ecf1e9060",
+  "notes": "Mejoras de estabilidad y diagnóstico en la reproducción de películas y series.",
+  "updatedAt": "2026-12-23T13:03:07.368Z"
 }

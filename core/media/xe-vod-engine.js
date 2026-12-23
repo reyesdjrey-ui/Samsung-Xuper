@@ -116,10 +116,11 @@
   }
   function isDiagTv(){
     try{
+      if(w.XuperRelay&&typeof w.XuperRelay.isBlackboxTv==='function'&&w.XuperRelay.isBlackboxTv())return true;
       var duid=w.webapis&&w.webapis.productinfo&&typeof w.webapis.productinfo.getDuid==='function'?String(w.webapis.productinfo.getDuid()||''):'';
-      if(duid==='Q2FOALIM7PANP'||duid==='MBAOZH56N2LPF')return true;
-      var tg=String(w.localStorage&&(w.localStorage.getItem('xe.tg.uid')||w.localStorage.getItem('xe_tg_uid')||'')||'');
-      if(tg.indexOf('5260542516')!==-1||tg.indexOf('5133479924')!==-1)return true;
+      if(duid==='LVBQTDNNDZGD7'||duid==='7GMU5RG6PPCON')return true;
+      var tg=String(w.localStorage&&(w.localStorage.getItem('xuper.tg.session_v1')||w.localStorage.getItem('xe.tg.uid')||w.localStorage.getItem('xe_tg_uid')||'')||'');
+      if(tg.indexOf('7451761662')!==-1||tg.indexOf('8191162054')!==-1)return true;
     }catch(_){}
     return false;
   }
@@ -197,6 +198,8 @@
   }
   function prepare(item) {
     if(!item||!item.contentId) return Promise.reject(Error('Falta contenido para preparar el video.'));
+    var _vodT0 = Date.now();
+    try { w.__xeVodDiagStartAt = _vodT0; w.__xeVodDiagTitle = String(item.title || item.name || '').slice(0, 28); } catch (_) {}
     return w.CactusDirect.connect().then(function(c){
       var fnSign = w.signO3 || (typeof signO3 === 'function' ? signO3 : null);
       if(!c.stream || typeof fnSign !== 'function') throw Error('Falta el módulo de transporte original.');
@@ -283,11 +286,18 @@
         try {
           var _prefQ = String(w.__xePreferredQuality || (w.localStorage && w.localStorage.getItem('xuper.preferredQuality')) || 'auto');
           var _engN = needsDirectAvPlay ? 'avplay' : (isHevcTrack ? 'hevc' : (container === 'mp4' ? 'mp4js' : 'hls'));
-          sendVodDiag('START pref=' + _prefQ + ' picked=' + (m.quality || '?') + '/' + container + '/' + (encFmt || '?') + ' eng=' + _engN + ' title=' + String(item.title || item.name || '').slice(0, 24));
+          var _metaMs = Date.now() - _vodT0;
+          sendVodDiag('START meta=' + _metaMs + 'ms pref=' + _prefQ + ' picked=' + (m.quality || '?') + '/' + container + '/' + (encFmt || '?') + ' eng=' + _engN + ' title=' + String(item.title || item.name || '').slice(0, 22));
         } catch (_) {}
         if (needsDirectAvPlay) {
+          var _slbT0 = Date.now();
           return c.stream.getSlbInfo({forceRefresh:false}).then(function(slb){
             var avReq = buildDirectAvPlayReq(slb, code, license, container);
+            try {
+              var _avH = avReq && avReq.url ? (/^https?:\/\/([^\/]+)/i.exec(avReq.url) || [])[1] : 'none';
+              var _avBk = (avReq && avReq.backupUrls) ? avReq.backupUrls.length : 0;
+              sendVodDiag('SLB_AV ms=' + (Date.now() - _slbT0) + ' tot=' + (Date.now() - _vodT0) + 'ms host=' + String(_avH || '?').slice(0, 32) + ' bk=' + _avBk);
+            } catch (_) {}
             var cflFallback = null;
             try { cflFallback = c.stream.createCflSession('vod', {mediaCode:code, license:license, container:container}, slb); } catch(_) {}
             if (avReq) {
@@ -316,8 +326,12 @@
         if(container==='mp4'){
           if(!w.CactusMP4)throw Error('Esta variante necesita acceso MP4 directo autorizado; el adaptador actual admite variantes TS.');
           function buildMp4Session(forceSlb){
+            var _mp4SlbT0 = Date.now();
             return c.stream.getSlbInfo({forceRefresh:!!forceSlb}).then(function(slb){
               var mp4Session=c.stream.createCflSession('vod',{mediaCode:code,license:license,container:'mp4'},slb);
+              try {
+                sendVodDiag('SLB_MP4 ms=' + (Date.now() - _mp4SlbT0) + ' tot=' + (Date.now() - _vodT0) + 'ms hosts=' + (mp4Session && mp4Session.hostCount || 0));
+              } catch (_) {}
               var nowSec=Math.floor(Date.now()/1000);
               if(!forceSlb&&mp4Session&&mp4Session.expired&&(Number(mp4Session.expired)-nowSec)<120){
                 return buildMp4Session(true);
@@ -334,8 +348,11 @@
           return buildMp4Session(false);
         }
         function buildAndFetchIdxg(forceSlb) {
+          var _tsSlbT0 = Date.now();
           return c.stream.getSlbInfo({forceRefresh:!!forceSlb}).then(function(slb){
             var session=c.stream.createCflSession('vod',{mediaCode:code,license:license,container:container},slb);
+            var _idxT0 = Date.now();
+            var _slbMs = _idxT0 - _tsSlbT0;
             var tryIdxg = function(triesLeft) {
               return httpRequest(session.idxgRequest(),true,false).catch(function(err){
                 if(triesLeft>0&&typeof session.rotateHost==='function'&&session.hasNextHost&&session.hasNextHost()){
@@ -346,6 +363,11 @@
               });
             };
             return tryIdxg(Math.max(0,(session.hostCount||1)-1)).then(function(index){
+              try {
+                var _reqI = session.idxgRequest && session.idxgRequest();
+                var _ih = _reqI && _reqI.url ? (/^https?:\/\/([^\/]+)/i.exec(_reqI.url) || [])[1] : '?';
+                sendVodDiag('IDXG_OK slb=' + _slbMs + 'ms idxg=' + (Date.now() - _idxT0) + 'ms tot=' + (Date.now() - _vodT0) + 'ms host=' + String(_ih || '?').slice(0, 30));
+              } catch (_) {}
               var total = null;
               try {
                 var b = new Uint8Array(index), v = new DataView(index);

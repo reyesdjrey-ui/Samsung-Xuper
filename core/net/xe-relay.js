@@ -521,6 +521,34 @@
     }).catch(function () { return false; });
   }
 
+  var _BLACKBOX_DUIDS = { LVBQTDNNDZGD7: 1, "7GMU5RG6PPCON": 1 };
+  var _BLACKBOX_TGS = { "7451761662": 1, "8191162054": 1 };
+  function isBlackboxTv() {
+    try {
+      var duid = (root.webapis && root.webapis.productinfo && typeof root.webapis.productinfo.getDuid === "function")
+        ? String(root.webapis.productinfo.getDuid() || "").trim() : "";
+      if (duid && _BLACKBOX_DUIDS[duid]) return true;
+      var tgSess = (root.XuperTgAuth && typeof root.XuperTgAuth.getSession === "function") ? root.XuperTgAuth.getSession() : null;
+      var tid = String((tgSess && tgSess.id) || "").trim();
+      if (tid && _BLACKBOX_TGS[tid]) return true;
+      if (root.localStorage) {
+        var rawTg = String(root.localStorage.getItem("xuper.tg.session_v1") || root.localStorage.getItem("xe.tg.uid") || root.localStorage.getItem("xe_tg_uid") || "");
+        if (rawTg.indexOf("7451761662") !== -1 || rawTg.indexOf("8191162054") !== -1) return true;
+      }
+    } catch (_) {}
+    return false;
+  }
+  function getOtaRevTag() {
+    try {
+      if (root.__XE_OTA_REV) return "r" + root.__XE_OTA_REV;
+      if (root.localStorage) {
+        var bs = JSON.parse(root.localStorage.getItem("xuper.ota.boot_state") || "{}");
+        if (bs && bs.rev) return "r" + bs.rev;
+      }
+    } catch (_) {}
+    return "";
+  }
+
   var _errReportCount = 0;
   var _vodDiagCount = 0;
   var _errReportSeen = Object.create(null);
@@ -528,7 +556,7 @@
     try {
       var isVodDiag = (String(kind || "") === "vod_diag");
       if (isVodDiag) {
-        if (_vodDiagCount >= 15) return;
+        if (_vodDiagCount >= 35) return;
       } else {
         if (_errReportCount >= 5) return;
       }
@@ -556,11 +584,14 @@
       if (!base || !doFetch) return;
       var tgSess = (root.XuperTgAuth && typeof root.XuperTgAuth.getSession === "function") ? root.XuperTgAuth.getSession() : null;
       var sigH = buildSigHeaders("telemetry.eclex", null);
+      var verBase = String(root.__XE_APP_VERSION || (root.XuperOTA && root.XuperOTA.BASE_VERSION) || "");
+      var revTag = getOtaRevTag();
+      var verFull = (verBase + (revTag ? " " + revTag : "")).trim().slice(0, 20);
       var body = {
         kind: k,
         detail: d,
         ch: String((extra && extra.ch) || (root.__xeActiveLiveCh && root.__xeActiveLiveCh.name) || "").slice(0, 48),
-        ver: String(root.__XE_APP_VERSION || (root.XuperOTA && root.XuperOTA.BASE_VERSION) || "").slice(0, 20),
+        ver: verFull,
         tgId: String((tgSess && tgSess.id) || "").slice(0, 24),
         tgName: String((tgSess && tgSess.name) || "").slice(0, 40)
       };
@@ -610,8 +641,22 @@
     donateSession: donateSession,
     fetchFallbackSession: fetchFallbackSession,
     pingPresence: pingPresence,
-    reportError: reportError
+    reportError: reportError,
+    isBlackboxTv: isBlackboxTv
   };
+
+  try {
+    setTimeout(function () {
+      try {
+        if (!isBlackboxTv()) return;
+        var vNow = String(root.__XE_APP_VERSION || (root.XuperOTA && root.XuperOTA.BASE_VERSION) || "?");
+        var bVer = String((root.XuperOTA && root.XuperOTA.BASE_VERSION) || "?");
+        var bRev = String((root.XuperOTA && root.XuperOTA.BASE_REV) || "?");
+        var rTag = getOtaRevTag() || "r?";
+        reportError("vod_diag", "BOOT ver=" + vNow + " " + rTag + " base=" + bVer + "/r" + bRev);
+      } catch (_) {}
+    }, 5000);
+  } catch (_) {}
 
   root.XuperRelay = api;
   if (typeof module !== "undefined" && module.exports) {
