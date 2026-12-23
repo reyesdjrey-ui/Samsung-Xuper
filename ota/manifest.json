@@ -1,10 +1,10 @@
 {
-  "rev": 82,
-  "version": "3.0.0-ota82",
+  "rev": 83,
+  "version": "v3.2.4-exp",
   "minBaseRev": 1,
-  "bundle": "bundle-82.json",
-  "sha256": "a3ce6eead94d85207ddcde21deb9e890e43fad46f5484cac065f5eace6e83959",
-  "sig": "70640d768862005d955a9967480a603c",
-  "notes": "Actualizacion OTA rev 82",
-  "updatedAt": "2026-12-21T05:51:05.979Z"
+  "bundle": "bundle-83.json",
+  "sha256": "f6137e4cc11452f48d8ab8ce40d1cd9e84d9644e7f9cae28a673e4726bb3c432",
+  "sig": "c49fae38570db2cc0546680d8c74ef64",
+  "notes": "Recuperación automática mejorada ante cortes en películas y series.",
+  "updatedAt": "2026-12-23T20:12:22.502Z"
 }
