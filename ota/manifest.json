@@ -1,10 +1,10 @@
 {
-  "rev": 46,
-  "version": "v3.2.1",
+  "rev": 47,
+  "version": "v3.2.2",
   "minBaseRev": 1,
-  "bundle": "bundle-46.json",
-  "sha256": "16e5c14d2fa23bc16e509ffed274c56a8c2967d55b33094551fed2c2cfd2de45",
-  "sig": "2d62fa0bdfa3603c960a9d40b40711ee",
-  "notes": "Mejoras en películas, series y canales con servidores de respaldo automáticos y corrección del aviso de usuario y contraseña.",
-  "updatedAt": "2026-12-23T19:06:43.184Z"
+  "bundle": "bundle-47.json",
+  "sha256": "78fd29fd144ff67b5a0a13c7fbe3d51510cb26ade0e0ceec03134b515ff56569",
+  "sig": "98214098973a834895816686f3720835",
+  "notes": "Mejoras en películas, series y canales con servidores de respaldo automáticos, aviso de nuevas actualizaciones y acceso rápido a nuestra comunidad.",
+  "updatedAt": "2026-12-23T19:09:30.667Z"
 }

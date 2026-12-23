@@ -5885,4 +5885,333 @@
     }, 2500);
   } catch (_) {}
 
+
+  /* =========================================================================
+     OTA STARTUP UPDATE MODAL + POST-UPDATE TELEGRAM & KO-FI QR (Tizen 3.0+)
+     ========================================================================= */
+  try {
+    (function initOtaStartupModal() {
+      var modalOpen = false;
+      var busy = false;
+      var overlayEl = null;
+      var SEEN_REV_KEY = 'xuper.ota.seen_rev';
+      var POST_QR_KEY = 'xuper.ota.post_qr_ver';
+      var TG_CHAT_URL = 'https://t.me/+dk41Z35swOBjNTA5';
+
+      function getCurrentOtaRev() {
+        try {
+          var raw = w.localStorage && w.localStorage.getItem('xuper.ota.boot_state');
+          if (raw) {
+            var st = JSON.parse(raw);
+            if (st && Number(st.rev)) return Number(st.rev);
+          }
+        } catch (_) {}
+        return (w.XuperOTA && Number(w.XuperOTA.BASE_REV)) || 18;
+      }
+
+      function getSeenOtaRev() {
+        try {
+          var v = w.localStorage && w.localStorage.getItem(SEEN_REV_KEY);
+          return v ? Number(v) : 0;
+        } catch (_) { return 0; }
+      }
+
+      function setSeenOtaRev(rev) {
+        try {
+          if (w.localStorage && rev) w.localStorage.setItem(SEEN_REV_KEY, String(rev));
+        } catch (_) {}
+      }
+
+      function fetchManifestFresh(cb) {
+        var baseUrl = (w.XuperOTA && w.XuperOTA.MANIFEST_URL)
+          || 'http://eclex-legacy-gate.eclecticempire03.workers.dev/ota/tizen3/manifest.json';
+        var fallbackUrl = baseUrl.replace(
+          /^https:\/\/raw\.githubusercontent\.com\/([^\/]+)\/([^\/]+)\/([^\/]+)\//,
+          'https://cdn.jsdelivr.net/gh/$1/$2@$3/'
+        );
+        var qs = '?t=' + Date.now();
+        function tryUrl(u, next) {
+          try {
+            var x = new XMLHttpRequest();
+            x.open('GET', u + qs, true);
+            x.timeout = 5000;
+            x.onload = function () {
+              if (x.status >= 200 && x.status < 300 && x.responseText) {
+                try { return cb(JSON.parse(x.responseText)); } catch (_) {}
+              }
+              if (next) next(); else cb(null);
+            };
+            x.onerror = x.ontimeout = function () { if (next) next(); else cb(null); };
+            x.send();
+          } catch (_) {
+            if (next) next(); else cb(null);
+          }
+        }
+        tryUrl(baseUrl, function () {
+          if (fallbackUrl && fallbackUrl !== baseUrl) tryUrl(fallbackUrl, null);
+          else cb(null);
+        });
+      }
+
+      function showPostUpdateQrModal(verLabel) {
+        if (!d.body) return;
+        if (overlayEl) {
+          try { if (overlayEl.parentNode) overlayEl.parentNode.removeChild(overlayEl); } catch (_) {}
+          overlayEl = null;
+        }
+        modalOpen = true;
+        busy = false;
+
+        var ov = d.createElement('div');
+        ov.id = 'xe-ota-update-modal';
+        ov.className = 'xe-ota-overlay';
+
+        var tgQrHtml = (w.XuperTgAuth && typeof w.XuperTgAuth.createQrSvgMarkup === 'function')
+          ? w.XuperTgAuth.createQrSvgMarkup(TG_CHAT_URL, 186)
+          : '<img src="media/ui/settings/qr_kofi.png" alt="QR Telegram" />';
+
+        ov.innerHTML =
+          '<div class="xe-ota-card is-wide">' +
+            '<div class="xe-ota-accent"></div>' +
+            '<div class="xe-ota-icon">' +
+              '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">' +
+                '<path d="M20 6L9 17l-5-5"/>' +
+              '</svg>' +
+            '</div>' +
+            '<div class="xe-ota-kicker">ACTUALIZACIÓN COMPLETADA</div>' +
+            '<div class="xe-ota-title">¡Listo! Ya tienes la nueva versión</div>' +
+            '<div class="xe-ota-ver"></div>' +
+            '<div class="xe-ota-qr-grid">' +
+              '<div class="xe-ota-qr-col is-tg">' +
+                '<div class="xe-ota-qr-head">' +
+                  '<svg class="xe-ota-qr-ico is-tg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">' +
+                    '<path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/>' +
+                  '</svg>' +
+                  '<span>Chat oficial de Telegram</span>' +
+                '</div>' +
+                '<div class="xe-ota-qr-sub">Avisos, soporte y novedades de la comunidad</div>' +
+                '<div class="xe-ota-qr-box">' + tgQrHtml + '</div>' +
+                '<div class="xe-ota-qr-pill tg">t.me/+dk41Z35swOBjNTA5</div>' +
+              '</div>' +
+              '<div class="xe-ota-qr-col is-kofi">' +
+                '<div class="xe-ota-qr-head">' +
+                  '<svg class="xe-ota-qr-ico is-heart" viewBox="0 0 24 24" fill="currentColor">' +
+                    '<path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/>' +
+                  '</svg>' +
+                  '<span>Apoya el proyecto en Ko-fi</span>' +
+                '</div>' +
+                '<div class="xe-ota-qr-sub">Tu donación mantiene los servidores activos</div>' +
+                '<div class="xe-ota-qr-box"><img src="media/ui/settings/qr_kofi.png" alt="QR Ko-fi" /></div>' +
+                '<div class="xe-ota-qr-pill kofi">ko-fi.com/eclex</div>' +
+              '</div>' +
+            '</div>' +
+            '<div class="xe-ota-btn" id="xe-ota-enter-btn">Entrar a la app</div>' +
+          '</div>';
+
+        ov.querySelector('.xe-ota-ver').textContent = String(verLabel || (w.__XE_APP_VERSION || 'v3.2.2'));
+        d.body.appendChild(ov);
+        overlayEl = ov;
+
+        setTimeout(function () {
+          if (overlayEl) overlayEl.classList.add('is-visible');
+        }, 30);
+
+        function closeQrModal() {
+          modalOpen = false;
+          if (overlayEl) {
+            overlayEl.classList.remove('is-visible');
+            var ref = overlayEl;
+            overlayEl = null;
+            setTimeout(function () {
+              try { if (ref.parentNode) ref.parentNode.removeChild(ref); } catch (_) {}
+            }, 240);
+          }
+        }
+
+        var enterBtn = d.getElementById('xe-ota-enter-btn');
+        if (enterBtn) enterBtn.onclick = closeQrModal;
+
+        var onQrKey = function (ev) {
+          if (!modalOpen) {
+            w.removeEventListener('keydown', onQrKey, true);
+            return;
+          }
+          var kc = ev.keyCode || ev.which || 0;
+          ev.preventDefault();
+          ev.stopImmediatePropagation();
+          if (kc === 13 || kc === 65376 || kc === 10009 || kc === 27 || kc === 8) {
+            w.removeEventListener('keydown', onQrKey, true);
+            closeQrModal();
+          }
+        };
+        w.addEventListener('keydown', onQrKey, true);
+      }
+
+      function showUpdateModal(manifest, alreadyDownloaded) {
+        if (modalOpen || !d.body) return;
+        modalOpen = true;
+        busy = false;
+
+        var ov = d.createElement('div');
+        ov.id = 'xe-ota-update-modal';
+        ov.className = 'xe-ota-overlay';
+
+        var verTxt = String((manifest && manifest.version) || 'Nueva versión');
+        var revNum = Number((manifest && manifest.rev) || getCurrentOtaRev() || 0);
+        var notesTxt = String((manifest && manifest.notes) || 'Mejoras en películas, series y canales con servidores de respaldo automáticos.');
+
+        ov.innerHTML =
+          '<div class="xe-ota-card">' +
+            '<div class="xe-ota-accent"></div>' +
+            '<div class="xe-ota-icon">' +
+              '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">' +
+                '<path d="M12 3v12"/>' +
+                '<path d="M7 11l5 5 5-5"/>' +
+                '<path d="M4 19h16"/>' +
+              '</svg>' +
+            '</div>' +
+            '<div class="xe-ota-kicker">ACTUALIZACIÓN DE XUPER ECLECTIC</div>' +
+            '<div class="xe-ota-title">¡Nueva actualización disponible!</div>' +
+            '<div class="xe-ota-ver"></div>' +
+            '<div class="xe-ota-notes"></div>' +
+            '<div class="xe-ota-progress-wrap" id="xe-ota-prog"><div class="xe-ota-progress-bar"></div></div>' +
+            '<div class="xe-ota-status" id="xe-ota-status">NOTA: No te preocupes, aunque actualices sigue siendo gratis, no rompe nada, solo mejora con cada actualización.</div>' +
+            '<div class="xe-ota-btn" id="xe-ota-btn">Actualizar ahora</div>' +
+          '</div>';
+
+        ov.querySelector('.xe-ota-ver').textContent = verTxt;
+        ov.querySelector('.xe-ota-notes').textContent = notesTxt;
+        d.body.appendChild(ov);
+        overlayEl = ov;
+
+        setTimeout(function () {
+          if (overlayEl) overlayEl.classList.add('is-visible');
+        }, 30);
+
+        var btnEl = d.getElementById('xe-ota-btn');
+        var progEl = d.getElementById('xe-ota-prog');
+        var statusEl = d.getElementById('xe-ota-status');
+        var failedOnce = false;
+
+        function closeUpdateModal() {
+          modalOpen = false;
+          busy = false;
+          w.removeEventListener('keydown', onKey, true);
+          if (overlayEl) {
+            overlayEl.classList.remove('is-visible');
+            var ref = overlayEl;
+            overlayEl = null;
+            setTimeout(function () {
+              try { if (ref.parentNode) ref.parentNode.removeChild(ref); } catch (_) {}
+            }, 240);
+          }
+        }
+
+        var onKey = function (ev) {
+          if (!modalOpen) {
+            w.removeEventListener('keydown', onKey, true);
+            return;
+          }
+          var kc = ev.keyCode || ev.which || 0;
+          ev.preventDefault();
+          ev.stopImmediatePropagation();
+          if (kc === 13 || kc === 65376) {
+            triggerUpdate();
+          } else if (failedOnce && (kc === 10009 || kc === 27 || kc === 8)) {
+            closeUpdateModal();
+          }
+        };
+
+        function triggerUpdate() {
+          if (busy) return;
+          busy = true;
+          if (btnEl) {
+            btnEl.classList.add('is-busy');
+            btnEl.textContent = alreadyDownloaded ? 'Aplicando actualización...' : 'Descargando actualización...';
+          }
+          if (progEl) progEl.classList.add('is-active');
+          if (statusEl) {
+            statusEl.classList.remove('is-error');
+            statusEl.textContent = 'No apagues tu televisor, solo tomará unos segundos...';
+          }
+          if (alreadyDownloaded) {
+            setSeenOtaRev(revNum);
+            setTimeout(function () {
+              w.removeEventListener('keydown', onKey, true);
+              modalOpen = false;
+              showPostUpdateQrModal(verTxt);
+            }, 1300);
+            return;
+          }
+          if (w.XuperOTA && typeof w.XuperOTA.checkAfterLogin === 'function') {
+            w.XuperOTA.checkAfterLogin(function (updated) {
+              if (updated) {
+                setSeenOtaRev(revNum);
+                try { if (w.localStorage) w.localStorage.setItem(POST_QR_KEY, verTxt); } catch (_) {}
+                if (btnEl) btnEl.textContent = '¡Listo! Reiniciando...';
+                if (statusEl) statusEl.textContent = 'Aplicando nueva versión...';
+                setTimeout(function () { w.location.reload(); }, 650);
+              } else {
+                busy = false;
+                failedOnce = true;
+                if (progEl) progEl.classList.remove('is-active');
+                if (btnEl) {
+                  btnEl.classList.remove('is-busy');
+                  btnEl.textContent = 'Reintentar actualización';
+                }
+                if (statusEl) {
+                  statusEl.classList.add('is-error');
+                  statusEl.textContent = 'No se pudo descargar ahora. Presiona OK para reintentar o ATRÁS para continuar.';
+                }
+              }
+            });
+          } else {
+            setSeenOtaRev(revNum);
+            try { if (w.localStorage) w.localStorage.setItem(POST_QR_KEY, verTxt); } catch (_) {}
+            setTimeout(function () { w.location.reload(); }, 400);
+          }
+        }
+
+        if (btnEl) btnEl.onclick = triggerUpdate;
+        w.addEventListener('keydown', onKey, true);
+      }
+
+      function checkStartupOta() {
+        try {
+          var postQrVer = w.localStorage && w.localStorage.getItem(POST_QR_KEY);
+          if (postQrVer) {
+            w.localStorage.removeItem(POST_QR_KEY);
+            showPostUpdateQrModal(postQrVer);
+            return;
+          }
+        } catch (_) {}
+        var curRev = getCurrentOtaRev();
+        var seenRev = getSeenOtaRev();
+        fetchManifestFresh(function (m) {
+          if (m && Number(m.rev) > curRev) {
+            showUpdateModal(m, false);
+            return;
+          }
+          if (curRev > seenRev) {
+            var info = (m && Number(m.rev) === curRev) ? m : {
+              rev: curRev,
+              version: (w.__XE_APP_VERSION || 'v3.2.2'),
+              notes: 'Mejoras en películas, series y canales con servidores de respaldo automáticos.'
+            };
+            showUpdateModal(info, true);
+          }
+        });
+      }
+
+      w.XuperUpdateUI = {
+        checkNow: checkStartupOta,
+        showModal: showUpdateModal,
+        showQrModal: showPostUpdateQrModal
+      };
+
+      setTimeout(checkStartupOta, 1200);
+    })();
+  } catch (_) {}
+
+
 })(window, document);
