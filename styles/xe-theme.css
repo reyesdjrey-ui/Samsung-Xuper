@@ -9121,3 +9121,6 @@ html.xe-tier-modern .pc-is-act.is-focused {
   color: #fde68a;
   border: 1px solid rgba(251, 191, 36, 0.42);
 }
+
+.xe-fade-img { opacity: 0; -webkit-transition: opacity 0.18s ease-out; transition: opacity 0.18s ease-out; }
+.xe-fade-img.is-img-loaded { opacity: 1; }

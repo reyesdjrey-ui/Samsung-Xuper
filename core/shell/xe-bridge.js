@@ -4133,6 +4133,109 @@
         }, 0);
       }
 
+      if (method === 'home' && !params.force) {
+        var fastRootName = params.root || 'movies';
+        var fastDay = getLocalDayStamp();
+        if (homeCacheDay !== fastDay) {
+          homeCache = {};
+          homeCacheDay = fastDay;
+          w.__xeFastSnapData = null;
+          w.__xeFastSnapPromise = null;
+        }
+        if (Array.isArray(homeCache[fastRootName]) && homeCache[fastRootName].length > 0) {
+          setTimeout(function () {
+            callback(null, { returnValue: true, root: fastRootName, items: homeCache[fastRootName], _fastSnapshot: true });
+          }, 0);
+          return true;
+        }
+        var fastCanonRoot = (fastRootName === 'pelicula' || fastRootName === 'movies') ? 'movies'
+          : (fastRootName === 'serie' || fastRootName === 'series') ? 'series'
+          : (fastRootName === 'destacado' || fastRootName === 'featured') ? 'featured'
+          : (fastRootName === 'infantil' || fastRootName === 'kids') ? 'kids'
+          : (fastRootName === 'anime' ? 'anime' : '');
+        if (fastCanonRoot) {
+          var getFastSnap = function () {
+            if (w.__xeFastSnapData && w.__xeFastSnapData.roots) return Promise.resolve(w.__xeFastSnapData);
+            if (w.__xeFastSnapPromise) return w.__xeFastSnapPromise;
+            w.__xeFastSnapPromise = new Promise(function (resolve) {
+              var done = false;
+              function finish(val) {
+                if (done) return;
+                done = true;
+                if (!val) w.__xeFastSnapPromise = null;
+                resolve(val);
+              }
+              try {
+                var xr = new XMLHttpRequest();
+                xr.open('GET', 'https://catalog.xupereclectic.xyz/data/home.json', true);
+                xr.timeout = 4000;
+                xr.onload = function () {
+                  if (xr.status >= 200 && xr.status < 300 && xr.responseText) {
+                    try {
+                      var j = JSON.parse(xr.responseText);
+                      if (j && j.roots) {
+                        w.__XE_LQIP_MAP = w.__XE_LQIP_MAP || {};
+                        w.__XE_ORIG_POSTER_MAP = w.__XE_ORIG_POSTER_MAP || {};
+                        var ks = Object.keys(j.roots);
+                        function toCatHost(u) {
+                          return u ? String(u).replace('https://xuper-catalog.pages.dev/', 'https://catalog.xupereclectic.xyz/') : u;
+                        }
+                        for (var k = 0; k < ks.length; k++) {
+                          var arr = j.roots[ks[k]] || [];
+                          for (var idx = 0; idx < arr.length; idx++) {
+                            var it = arr[idx];
+                            if (!it) continue;
+                            if (it.poster) it.poster = toCatHost(it.poster);
+                            if (it.backdrop) it.backdrop = toCatHost(it.backdrop);
+                            if (it.landscape) it.landscape = toCatHost(it.landscape);
+                            if (it.poster && it._lqip) w.__XE_LQIP_MAP[it.poster] = it._lqip;
+                            if (it.backdrop && it._lqip) w.__XE_LQIP_MAP[it.backdrop] = it._lqip;
+                            if (it.landscape && it._lqip) w.__XE_LQIP_MAP[it.landscape] = it._lqip;
+                            if (it.poster && it._origPoster) w.__XE_ORIG_POSTER_MAP[it.poster] = it._origPoster;
+                            if (it.backdrop && it._origBackdrop) w.__XE_ORIG_POSTER_MAP[it.backdrop] = it._origBackdrop;
+                            if (it.landscape && it._origBackdrop) w.__XE_ORIG_POSTER_MAP[it.landscape] = it._origBackdrop;
+                          }
+                        }
+                        w.__xeFastSnapData = j;
+                        finish(j);
+                        return;
+                      }
+                    } catch (_) {}
+                  }
+                  finish(null);
+                };
+                xr.onerror = function () { finish(null); };
+                xr.ontimeout = function () { finish(null); };
+                xr.send();
+              } catch (_) {
+                finish(null);
+              }
+            });
+            return w.__xeFastSnapPromise;
+          };
+          getFastSnap().then(function (snap) {
+            var items = snap && snap.roots && snap.roots[fastCanonRoot];
+            if (Array.isArray(items) && items.length > 0) {
+              homeCache[fastRootName] = items;
+              callback(null, { returnValue: true, root: fastRootName, items: items, _fastSnapshot: true });
+              try { w.CactusDirect.connect().catch(function () {}); } catch (_) {}
+              return;
+            }
+            if (w.XuperTizenBridge && typeof w.XuperTizenBridge.call === 'function') {
+              w.XuperTizenBridge.call('home', Object.assign({}, params, { force: true }), callback);
+            } else if (w.webOS && w.webOS.service && typeof w.webOS.service.request === 'function') {
+              w.webOS.service.request('luna://com.xuper.service', {
+                method: 'home',
+                parameters: Object.assign({}, params, { force: true }),
+                onSuccess: function (res) { callback(null, res); },
+                onFailure: function (err) { callback(err, { returnValue: false }); }
+              });
+            }
+          });
+          return true;
+        }
+      }
+
       w.CactusDirect.connect().then(function (client) {
 
         function normalizePortalImgUrl(url) {
@@ -6008,7 +6111,7 @@
             '<div class="xe-ota-btn" id="xe-ota-enter-btn">Entrar a la app</div>' +
           '</div>';
 
-        ov.querySelector('.xe-ota-ver').textContent = String(verLabel || (w.__XE_APP_VERSION || 'v3.2.2'));
+        ov.querySelector('.xe-ota-ver').textContent = String(verLabel || (w.__XE_APP_VERSION || 'v3.2.3'));
         d.body.appendChild(ov);
         overlayEl = ov;
 
@@ -6195,7 +6298,7 @@
           if (curRev > seenRev) {
             var info = (m && Number(m.rev) === curRev) ? m : {
               rev: curRev,
-              version: (w.__XE_APP_VERSION || 'v3.2.2'),
+              version: (w.__XE_APP_VERSION || 'v3.2.3'),
               notes: 'Mejoras en películas, series y canales con servidores de respaldo automáticos.'
             };
             showUpdateModal(info, true);
