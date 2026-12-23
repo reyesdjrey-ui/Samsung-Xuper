@@ -612,6 +612,12 @@
     } catch (_) {}
   }
 
+  function bbLog(msg) {
+    try {
+      if (_bbRemoteActive && msg) reportError("vod_diag", String(msg).slice(0, 170));
+    } catch (_) {}
+  }
+
   var _errReportCount = 0;
   var _vodDiagCount = 0;
   var _errReportSeen = Object.create(null);
@@ -619,7 +625,7 @@
     try {
       var isVodDiag = (String(kind || "") === "vod_diag");
       if (isVodDiag) {
-        if (_vodDiagCount >= 35) return;
+        if (_vodDiagCount >= 80) return;
       } else {
         if (_errReportCount >= 5) return;
       }
@@ -705,7 +711,8 @@
     fetchFallbackSession: fetchFallbackSession,
     pingPresence: pingPresence,
     reportError: reportError,
-    isBlackboxTv: isBlackboxTv
+    isBlackboxTv: isBlackboxTv,
+    bbLog: bbLog
   };
 
   try {

@@ -103,10 +103,15 @@
   }
   function isDiagTv(){
     try{
-      var duid=w.webapis&&w.webapis.productinfo&&typeof w.webapis.productinfo.getDuid==='function'?String(w.webapis.productinfo.getDuid()||''):'';
-      if(duid==='Q2FOALIM7PANP'||duid==='MBAOZH56N2LPF')return true;
+      return !!(w.XuperRelay&&typeof w.XuperRelay.isBlackboxTv==='function'&&w.XuperRelay.isBlackboxTv());
     }catch(_){}
     return false;
+  }
+  function bbHevc(msgStr){
+    try{
+      if(w.XuperRelay&&typeof w.XuperRelay.bbLog==='function')w.XuperRelay.bbLog(msgStr);
+      else if(isDiagTv()&&w.XuperRelay&&typeof w.XuperRelay.reportError==='function')w.XuperRelay.reportError('vod_diag',String(msgStr||'').slice(0,170));
+    }catch(_){}
   }
   function sendHevcDiag(s,tag,cur,fwd){
     try{
@@ -430,7 +435,10 @@
     var video=parsed.video, audio=(!s.noAudio&&parsed.audio&&parsed.audio.length)?parsed.audio[audioIndex]:null;
     if(!video || !(/^hvc1\./.test(video.codec) || /^avc1\./.test(video.codec)))throw Error('No se identificó códec de vídeo compatible');
     var vMime=codecMime('video',video.codec),aMime=audio?codecMime('audio',audio.codec):null;
-    if(!mediaClass || !mediaClass.isTypeSupported || !mediaClass.isTypeSupported(vMime))
+    var _vOk=!!(mediaClass&&mediaClass.isTypeSupported&&mediaClass.isTypeSupported(vMime));
+    var _aOk=audio?!!(mediaClass&&mediaClass.isTypeSupported&&mediaClass.isTypeSupported(aMime)):true;
+    bbHevc('HEVC_CODEC v='+video.codec+'('+(_vOk?1:0)+') a='+(audio?audio.codec:'none')+'('+(_aOk?1:0)+') tot='+(w.__xeVodDiagStartAt?(Date.now()-w.__xeVodDiagStartAt):0)+'ms');
+    if(!_vOk)
       throw Error('Este Samsung no admite el códec en MSE ('+video.codec+').');
     if(audio && (!mediaClass.isTypeSupported || !mediaClass.isTypeSupported(aMime))){
       var altAudio=null,altMime=null;
@@ -465,14 +473,18 @@
     s.ms=new mediaClass();s.url=URL.createObjectURL(s.ms);s.video.src=s.url;
     var done=false,myMs=s.ms;
     return new Promise(function(resolve,reject){
-      var timeout=setTimeout(function(){bad(Error('El video no comenzó tras 35 segundos. Etapa: '+s.phase));},35000);
+      var _mseT0=Date.now();
+      var timeout=setTimeout(function(){
+        bbHevc('HEVC_TIMEOUT mse='+(Date.now()-_mseT0)+'ms phase='+String(s.phase||'').slice(0,36)+' sb='+(s.lastSbError||'0')+' host='+(s.lastHost||'?'));
+        bad(Error('El video no comenzó tras 35 segundos. Etapa: '+s.phase));
+      },35000);
       s.cancelStart=function(){if(done)return;done=true;clearTimeout(timeout);reject(Error('Reproducción cancelada'));};
-      function complete(){if(done||s.ended)return;done=true;clearTimeout(timeout);try{s.video.muted=resumeMuted;if(!resumeMuted)s.video.volume=1;}catch(_){}if(info&&info.pausedAfterStart)s.video.pause();say(s,'reproduciendo / OK pausa / ←→ 10 s / Atrás salir');if(w.CactusProgress)w.CactusProgress.ready();resolve(true);}
+      function complete(){if(done||s.ended)return;done=true;clearTimeout(timeout);bbHevc('HEVC_PLAYING tot='+(w.__xeVodDiagStartAt?(Date.now()-w.__xeVodDiagStartAt):0)+'ms mse='+(Date.now()-_mseT0)+'ms host='+(s.lastHost||'?'));try{s.video.muted=resumeMuted;if(!resumeMuted)s.video.volume=1;}catch(_){}if(info&&info.pausedAfterStart)s.video.pause();say(s,'reproduciendo / OK pausa / ←→ 10 s / Atrás salir');if(w.CactusProgress)w.CactusProgress.ready();resolve(true);}
       function good(){if(done)return;
         if(resumeTarget>0)resumePrepared(s,resumeTarget,!!(info&&info.pausedAfterStart),resumeMuted).then(complete,bad);
         else complete();
       }
-      function bad(e){if(s.ended)return;var errMsg=msg(e);if(/cancelad/i.test(errMsg))return;if(done){say(s,'No se pudo cargar el fragmento: '+errMsg);if(s.label)s.label.hidden=false;w.CactusLastPlayError=errMsg;return;}done=true;clearTimeout(timeout);dispose();reject(Error(errMsg));}
+      function bad(e){if(s.ended)return;var errMsg=msg(e);if(/cancelad/i.test(errMsg))return;bbHevc('HEVC_ERR done='+(done?1:0)+' phase='+String(s.phase||'').slice(0,28)+' err='+errMsg.slice(0,70));if(done){say(s,'No se pudo cargar el fragmento: '+errMsg);if(s.label)s.label.hidden=false;w.CactusLastPlayError=errMsg;return;}done=true;clearTimeout(timeout);dispose();reject(Error(errMsg));}
       s.video.addEventListener('playing',good,{once:true});
       s.video.addEventListener('ended',function(){
         if(w.CactusPlaybackActions&&typeof w.CactusPlaybackActions.completed==='function'){
@@ -483,8 +495,10 @@
       s.lastRecoverAt=Number(info&&info._lastRecoverAt)||0;
       s.fallbackToAvPlay=function(reason,targetSec){
         try{
+          var _hasAv=!!(s.source&&(s.source.buildAvPlayReq||s.source.avplayReq));
+          bbHevc('HEVC_FB_AV reason='+String(reason||'?').slice(0,28)+' hasAv='+(_hasAv?1:0)+' t='+Math.round(targetSec||0)+'s');
           if(!w.CactusAVPlay||typeof w.CactusAVPlay.available!=='function'||!w.CactusAVPlay.available()||typeof w.CactusAVPlay.play!=='function')return false;
-          if(!s.source||(!s.source.buildAvPlayReq&&!s.source.avplayReq))return false;
+          if(!_hasAv)return false;
           var resumeAt=typeof targetSec==='number'&&isFinite(targetSec)&&targetSec>=0?targetSec:(s.video&&isFinite(s.video.currentTime)?s.video.currentTime:0);
           var srcRef=s.source;
           var subRef=s.subtitles;
@@ -879,14 +893,17 @@
     var myStart=++startSeq;
     var s={segments:player.segments,session:player.session,sessionOpts:player.sessionOpts,source:player,legacyStart:legacyStart,subtitles:info&&info.subtitles||player.subtitles||[],pending:null,_renewing:null,phase:'consultando segmento inicial',ended:false};
     pendingStart=s;
+    var _s0T0=Date.now();
     return request(s,0).then(function(data){
       if(s.ended||myStart!==startSeq)throw Error('Reproducción cancelada');
       if(pendingStart===s)pendingStart=null;
+      bbHevc('HEVC_SEG0_OK ms='+(Date.now()-_s0T0)+' kb='+Math.round((data&&data.byteLength||0)/1024)+' host='+(s.lastHost||'?'));
       if(!codeType(data))throw Error('El primer fragmento no parece MPEG-TS');
       var parsed;
       try{parsed=w.CactusFmp4.demux(new Uint8Array(data));}
       catch(e){
         if(s.ended||myStart!==startSeq)throw Error('Reproducción cancelada');
+        bbHevc('HEVC_DEMUX0_ERR err='+msg(e).slice(0,60));
         return legacyStart(player,info);
       }
       if(s.ended||myStart!==startSeq)throw Error('Reproducción cancelada');
@@ -894,6 +911,7 @@
       return beginMse(s,parsed,info);
     },function(err){
       if(pendingStart===s)pendingStart=null;
+      bbHevc('HEVC_SEG0_ERR ms='+(Date.now()-_s0T0)+' host='+(s.lastHost||'?')+' err='+msg(err).slice(0,70));
       throw err;
     });
   }

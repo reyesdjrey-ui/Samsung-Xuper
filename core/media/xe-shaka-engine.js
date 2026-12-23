@@ -454,6 +454,7 @@
           if (s.ended || active !== s) return;
           var detail = ev && ev.detail;
           var code = detail ? detail.code : '?';
+          try { if (w.XuperRelay && w.XuperRelay.bbLog) w.XuperRelay.bbLog('SHAKA_ERR code=' + code + ' settled=' + (settled ? 1 : 0) + ' msg=' + String(detail && detail.message || '').slice(0, 60)); } catch (_) {}
           console.warn('[CactusShaka] error code=' + code, detail);
           if (!settled) {
             fail(new Error('Shaka error ' + code));
@@ -475,6 +476,7 @@
 
         s.onPlaying = function () {
           if (s.ended || active !== s) return;
+          try { if (w.XuperRelay && w.XuperRelay.bbLog) w.XuperRelay.bbLog('SHAKA_PLAYING tot=' + (w.__xeVodDiagStartAt ? (Date.now() - w.__xeVodDiagStartAt) : 0) + 'ms'); } catch (_) {}
           // Aplicar preferencia de idioma si hay múltiples pistas
           try {
             var tracks = s.audioAdapter.tracks();

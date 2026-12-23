@@ -984,9 +984,11 @@
                       try { video.currentTime = resumeSec; } catch (_) {}
                     }
                     video.play().then(function () {
+                      try { if (w.XuperRelay && w.XuperRelay.bbLog) w.XuperRelay.bbLog('MP4_PLAYING tot=' + (w.__xeVodDiagStartAt ? (Date.now() - w.__xeVodDiagStartAt) : 0) + 'ms'); } catch (_) {}
                       if (w.__onStreamPlaying) w.__onStreamPlaying();
                       resolve(true);
-                    }, function () {
+                    }, function (pe) {
+                      try { if (w.XuperRelay && w.XuperRelay.bbLog) w.XuperRelay.bbLog('MP4_PLAY_ERR err=' + String(pe && pe.message || pe || '').slice(0, 60)); } catch (_) {}
                       resolve(true);
                     });
                   }
@@ -1021,6 +1023,7 @@
       });
     }).catch(function (err) {
       if (s.ended || active !== s) return Promise.reject(err);
+      try { if (w.XuperRelay && w.XuperRelay.bbLog) w.XuperRelay.bbLog('MP4_ERR_FB err=' + String(err && err.message || err || '').slice(0, 75)); } catch (_) {}
       return fallbackToAvplay(player, info, err);
     });
   }

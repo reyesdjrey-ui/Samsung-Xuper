@@ -604,10 +604,16 @@
     };
     d.addEventListener('keydown',state.onKey,false);
     return new Promise(function(resolve,reject){
-      var finished=false,timeout=setTimeout(function(){fail(Error('El video no inició en 25 segundos. Última etapa: '+state.phase+'. '+(state.error||'')));},25000);
-      function fail(e){if(finished)return;finished=true;clearTimeout(timeout);stop();reject(reported(e));}
+      var _hlsT0=Date.now();
+      sendVodDiag('HLS_START tot='+(w.__xeVodDiagStartAt?(Date.now()-w.__xeVodDiagStartAt):0)+'ms segs='+(player&&player.segments?player.segments.length:0));
+      var finished=false,timeout=setTimeout(function(){
+        sendVodDiag('HLS_TIMEOUT hls='+(Date.now()-_hlsT0)+'ms phase='+String(state.phase||'').slice(0,40)+' err='+String(state.error||'').slice(0,40));
+        fail(Error('El video no inició en 25 segundos. Última etapa: '+state.phase+'. '+(state.error||'')));
+      },25000);
+      function fail(e){if(finished)return;finished=true;clearTimeout(timeout);sendVodDiag('HLS_FAIL hls='+(Date.now()-_hlsT0)+'ms err='+errText(e).slice(0,80));stop();reject(reported(e));}
       function success(){
         if(finished)return;
+        sendVodDiag('HLS_PLAYING tot='+(w.__xeVodDiagStartAt?(Date.now()-w.__xeVodDiagStartAt):0)+'ms hls='+(Date.now()-_hlsT0)+'ms');
         if(w.CactusProgress)w.CactusProgress.ready();
         finished=true;clearTimeout(timeout);
         hint.textContent='OK: pausa · ←/→: ±10 s · Atrás: salir';
@@ -651,6 +657,7 @@
         state.phase='error Hls.js: '+(e&&e.details||e&&e.type||'no especificado');
         if(e&&e.error&&e.error.message)state.error=String(e.error.message).slice(0,130);
         if(e&&e.fatal){
+          sendVodDiag('HLS_ERR type='+(e.type||'?')+' det='+(e.details||'?')+' msg='+String(state.error||'').slice(0,50));
           switch(e.type){
             case w.Hls.ErrorTypes.NETWORK_ERROR:
               try{hls.startLoad();}catch(_){}
@@ -702,6 +709,7 @@
   w.CactusVODBrowser={
     start:function(player,info){
       if(player && player.container==='mp4' && w.CactusMP4){
+        sendVodDiag('ROUTE eng=mp4js');
         stop();
         keepScreenOn();
         return w.CactusMP4.start(player,info);
@@ -711,14 +719,19 @@
       keepScreenOn();
       var fallbackChain=function(){
         if(myStart!==startSequence)return Promise.reject(Error('Reproducción cancelada'));
-        if(!w.CactusHEVC)return start(player,info);
+        if(!w.CactusHEVC){sendVodDiag('ROUTE eng=hls');return start(player,info);}
+        sendVodDiag('ROUTE eng=hevc');
         return w.CactusHEVC.start(player,info,function(p,i){
           if(myStart!==startSequence)return Promise.reject(Error('Reproducción cancelada'));
+          sendVodDiag('ROUTE eng=hls_fb');
           return start(p,i);
         });
       };
       if(w.CactusShaka && typeof w.CactusShaka.isSupported==='function' && w.CactusShaka.isSupported()){
+        sendVodDiag('ROUTE eng=shaka');
+        var _shT0=Date.now();
         return w.CactusShaka.start(player,info).catch(function(shErr){
+          sendVodDiag('SHAKA_FAIL ms='+(Date.now()-_shT0)+' err='+errText(shErr).slice(0,80));
           console.warn('[CactusVODBrowser] Shaka falló al iniciar, usando respaldo:', shErr && shErr.message || shErr);
           if(typeof w.showPlayerToast==='function')try{w.showPlayerToast('Shaka err: '+String(shErr&&shErr.message||shErr).slice(0,45),3500);}catch(_){}
           return fallbackChain();

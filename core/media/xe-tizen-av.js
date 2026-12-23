@@ -902,6 +902,7 @@
             var avDiagPlayReported = false;
             var avDiagT0 = Date.now();
             function isBbTv(){try{return !!(window.XuperRelay&&typeof window.XuperRelay.isBlackboxTv==='function'&&window.XuperRelay.isBlackboxTv());}catch(_){return false;}}
+            try{if(!isLive&&isBbTv()&&window.XuperRelay&&window.XuperRelay.bbLog){var _hMo=/^https?:\/\/([^\/]+)/i.exec(String(url||''));window.XuperRelay.bbLog('AVPLAY_OPEN tot='+(window.__xeVodDiagStartAt?(Date.now()-window.__xeVodDiagStartAt):0)+'ms host='+(_hMo?_hMo[1].slice(0,30):'?'));}}catch(_){}
             av.setListener({
               onbufferingstart:function(){
                 if(my!==session)return;
