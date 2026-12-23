@@ -6111,7 +6111,7 @@
             '<div class="xe-ota-btn" id="xe-ota-enter-btn">Entrar a la app</div>' +
           '</div>';
 
-        ov.querySelector('.xe-ota-ver').textContent = String(verLabel || (w.__XE_APP_VERSION || 'v3.2.3'));
+        ov.querySelector('.xe-ota-ver').textContent = String(verLabel || (w.__XE_APP_VERSION || 'v3.2.4'));
         d.body.appendChild(ov);
         overlayEl = ov;
 
@@ -6298,7 +6298,7 @@
           if (curRev > seenRev) {
             var info = (m && Number(m.rev) === curRev) ? m : {
               rev: curRev,
-              version: (w.__XE_APP_VERSION || 'v3.2.3'),
+              version: (w.__XE_APP_VERSION || 'v3.2.4'),
               notes: 'Mejoras en películas, series y canales con servidores de respaldo automáticos.'
             };
             showUpdateModal(info, true);

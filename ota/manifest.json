@@ -1,10 +1,10 @@
 {
-  "rev": 49,
-  "version": "v3.2.3",
+  "rev": 50,
+  "version": "v3.2.4",
   "minBaseRev": 1,
-  "bundle": "bundle-49.json",
-  "sha256": "1363af47a8a5cbb7ec31974075251463d9bfdb15a9457d25d8a44eb4b370a72c",
-  "sig": "825bb3ed2c09fc3a27ae1308b424d6f4",
-  "notes": "Portadas instantáneas, carga rápida de películas y series, servidores de respaldo automáticos y mejoras de estabilidad.",
-  "updatedAt": "2026-12-23T19:22:59.318Z"
+  "bundle": "bundle-50.json",
+  "sha256": "cf22a26826ee6e8e00c9415ef1667a37462042129fd934b06320cd7bc323a7ce",
+  "sig": "d40cf080bd40567c1f670c6cd5168a98",
+  "notes": "Recuperación automática mejorada ante cortes en películas y series.",
+  "updatedAt": "2026-12-23T20:08:08.024Z"
 }
