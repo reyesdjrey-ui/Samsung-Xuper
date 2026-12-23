@@ -376,6 +376,8 @@
                 }
               } catch(_) {}
               return {
+                container:container,
+                encodeFormat:encFmt,
                 segments:inspectIdxg(index,total),
                 session:session,
                 avplayReq:buildDirectAvPlayReq(slb, code, license, container),
@@ -727,7 +729,8 @@
           return start(p,i);
         });
       };
-      if(w.CactusShaka && typeof w.CactusShaka.isSupported==='function' && w.CactusShaka.isSupported()){
+      var isHevcPlayer = !!(player && /265|hevc|hvc1/i.test(String(player.encodeFormat || '')));
+      if(!isHevcPlayer && w.CactusShaka && typeof w.CactusShaka.isSupported==='function' && w.CactusShaka.isSupported()){
         sendVodDiag('ROUTE eng=shaka');
         var _shT0=Date.now();
         return w.CactusShaka.start(player,info).catch(function(shErr){

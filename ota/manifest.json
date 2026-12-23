@@ -1,10 +1,10 @@
 {
-  "rev": 146,
-  "version": "v3.2.8",
+  "rev": 147,
+  "version": "v3.2.9",
   "minBaseRev": 1,
-  "bundle": "bundle-146.json",
-  "sha256": "024d602c60e70de6aaf7b6e5a6f574817c1197392e12ad592c98bfba1707ba94",
-  "sig": "fc3eb295668f351d113606ca851944e1",
-  "notes": "Corrección de bug que pedía usuario y contraseña.",
-  "updatedAt": "2026-12-23T16:26:36.628Z"
+  "bundle": "bundle-147.json",
+  "sha256": "88fd17e2a172123604e1c15b59b5f17ddabd8f5b0dc0493880f587cace5b5afa",
+  "sig": "a677394f02eaff140110c31503c7944a",
+  "notes": "Películas y series inician más rápido sin errores al abrir y recuperación automática mejorada ante cortes.",
+  "updatedAt": "2026-12-23T19:46:35.018Z"
 }
