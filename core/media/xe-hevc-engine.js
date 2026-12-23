@@ -483,7 +483,7 @@
       s.lastRecoverAt=Number(info&&info._lastRecoverAt)||0;
       s.fallbackToAvPlay=function(reason,targetSec){
         try{
-          if(!w.CactusAVPlay||typeof w.CactusAVPlay.available!=='function'||!w.CactusAVPlay.available()||typeof w.CactusAVPlay.play!=='function')return false;
+          if(!w.CactusAVPlay||typeof w.CactusAVPlay.available!=='function'||!w.CactusAVPlay.available()||typeof w.CactusAVPlay.start!=='function')return false;
           if(!s.source||(!s.source.buildAvPlayReq&&!s.source.avplayReq))return false;
           var resumeAt=typeof targetSec==='number'&&isFinite(targetSec)&&targetSec>=0?targetSec:(s.video&&isFinite(s.video.currentTime)?s.video.currentTime:0);
           var srcRef=s.source;
@@ -502,14 +502,26 @@
           dispose();
           getFreshSlb().catch(function(){return null;}).then(function(freshSlb){
             var avReq=typeof srcRef.buildAvPlayReq==='function'?srcRef.buildAvPlayReq(freshSlb):srcRef.avplayReq;
-            if(!avReq||!avReq.url)return;
-            w.CactusAVPlay.play(avReq.url,{
+            if(!avReq||!avReq.url){
+              if(typeof w.showPlayerToast==='function')try{w.showPlayerToast('Señal interrumpida. Reintenta Reanudar.',3500);}catch(_){}
+              return;
+            }
+            var avP=w.CactusAVPlay.start({
+              url:avReq.url,
               headers:avReq.headers||{},
+              backupUrls:avReq.backupUrls||[],
+              buildAvPlayReq:srcRef.buildAvPlayReq||null,
               title:titleRef||'',
+              startTime:resumeAt,
               resume:resumeAt,
               subtitles:subRef||[],
               audioLanguage:audioLangRef
             });
+            if(avP&&typeof avP.catch==='function'){
+              avP.catch(function(){
+                if(typeof w.showPlayerToast==='function')try{w.showPlayerToast('Señal interrumpida. Reintenta Reanudar.',3500);}catch(_){}
+              });
+            }
           });
           return true;
         }catch(e){
@@ -521,7 +533,10 @@
         if(s.ended||active!==s||s._recovering)return false;
         var nowMs=Date.now();
         if(s.recoverCount>=3||(s.lastRecoverAt&&nowMs-s.lastRecoverAt<15000)){
-          return s.fallbackToAvPlay('recover_limit_'+reason,targetSec);
+          if(s.fallbackToAvPlay('recover_limit_'+reason,targetSec))return true;
+          if(s.stallTimer){clearInterval(s.stallTimer);s.stallTimer=null;}
+          if(typeof w.showPlayerToast==='function')try{w.showPlayerToast('Señal interrumpida. Presiona Atrás y reintenta.',4000);}catch(_){}
+          return false;
         }
         s._recovering=true;
         var resumeAt=typeof targetSec==='number'&&isFinite(targetSec)&&targetSec>=0?targetSec:(s.video&&isFinite(s.video.currentTime)?s.video.currentTime:0);

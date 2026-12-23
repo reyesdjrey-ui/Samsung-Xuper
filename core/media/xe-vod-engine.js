@@ -358,6 +358,8 @@
                 }
               } catch(_) {}
               return {
+                container:container,
+                encodeFormat:encFmt,
                 segments:inspectIdxg(index,total),
                 session:session,
                 avplayReq:buildDirectAvPlayReq(slb, code, license, container),
@@ -699,7 +701,8 @@
           return start(p,i);
         });
       };
-      if(w.CactusShaka && typeof w.CactusShaka.isSupported==='function' && w.CactusShaka.isSupported()){
+      var isHevcPlayer = !!(player && /265|hevc|hvc1/i.test(String(player.encodeFormat || '')));
+      if(!isHevcPlayer && w.CactusShaka && typeof w.CactusShaka.isSupported==='function' && w.CactusShaka.isSupported()){
         return w.CactusShaka.start(player,info).catch(function(shErr){
           console.warn('[CactusVODBrowser] Shaka falló al iniciar, usando respaldo:', shErr && shErr.message || shErr);
           if(typeof w.showPlayerToast==='function')try{w.showPlayerToast('Shaka err: '+String(shErr&&shErr.message||shErr).slice(0,45),3500);}catch(_){}
