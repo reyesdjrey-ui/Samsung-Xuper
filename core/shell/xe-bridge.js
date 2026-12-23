@@ -1098,6 +1098,7 @@
         var tm = ctrl ? setTimeout(function () { try { ctrl.abort(); } catch (_) {} }, timeoutMs || 10000) : null;
         return w.fetch(reqUrl, {
           method: method || 'GET',
+          credentials: 'omit',
           headers: reqHdrs,
           signal: ctrl ? ctrl.signal : undefined
         }).then(function (r) {

@@ -37,8 +37,24 @@
   function applyDisplayRect() {
     if (!av || !active) return;
     try {
-      if (isMiniPanel()) av.setDisplayRect(1075, 50, 765, 430);
-      else av.setDisplayRect(0, 0, 1920, 1080);
+      var p = panel || el('screen-player') || el('player');
+      function evenPx(v) { return Math.max(0, Math.round(v / 2) * 2); }
+      if (p && p.classList.contains('is-live-preview')) {
+        var box = p.getBoundingClientRect ? p.getBoundingClientRect() : null;
+        if (!box || box.width < 100 || box.height < 60) {
+          var lm = document.querySelector('.live-main');
+          if (lm && lm.getBoundingClientRect) box = lm.getBoundingClientRect();
+        }
+        if (box && box.width >= 100 && box.height >= 60) {
+          av.setDisplayRect(evenPx(box.left), evenPx(box.top), evenPx(box.width), evenPx(box.height));
+        } else {
+          av.setDisplayRect(192, 140, 1280, 720);
+        }
+      } else if (isMiniPanel()) {
+        av.setDisplayRect(1072, 50, 768, 432);
+      } else {
+        av.setDisplayRect(0, 0, 1920, 1080);
+      }
     } catch (_) {}
   }
   function syncDisplayMode() {
@@ -611,9 +627,64 @@
     isLive=opts.kind==='live'||opts.engine==='cactus-live-15'||!!opts.item;
     mode=isLive?'live':(opts.kind||'vod');
     var onError=typeof opts.onError==='function'?opts.onError:null;
+    var vodBufTimer=null;
+    function clearVodBufTimer(){if(vodBufTimer){clearTimeout(vodBufTimer);vodBufTimer=null;}}
+    function tryVodBackup(resumeSec,reason){
+      if(isLive||my!==session)return false;
+      clearVodBufTimer();
+      try{
+        var S=window.XuperStream&&window.XuperStream.Stream;
+        if(S&&typeof S.reportCdnFailure==='function'&&opts.url)S.reportCdnFailure('vod',opts.url);
+      }catch(_){}
+      var bList=Array.isArray(opts.backupUrls)?opts.backupUrls:[];
+      var bIdx=Number(opts._backupIdx)||0;
+      var starter=(window.CactusAVPlay&&typeof window.CactusAVPlay.start==='function')?window.CactusAVPlay.start:start;
+      var rSec=Math.max(0,Math.floor(Number(resumeSec)||0));
+      if(bIdx<bList.length){
+        var nxt=bList[bIdx];
+        var nxtUrl=typeof nxt==='string'?nxt:(nxt&&nxt.url);
+        var nxtHdrs=(nxt&&nxt.headers)?nxt.headers:opts.headers;
+        if(nxtUrl&&/^https?:\/\//i.test(nxtUrl)){
+          console.warn('[Cactus AVPlay] VOD cambio a servidor de respaldo ('+(reason||'')+') #'+(bIdx+1)+' en '+rSec+'s:',nxtUrl);
+          if(!el('player-vod-infobar'))showToast('Cambiando a servidor de respaldo…',2800);
+          var nextOpts=Object.assign({},opts,{url:nxtUrl,headers:nxtHdrs,_backupIdx:bIdx+1,startTime:rSec,resume:rSec});
+          starter(nextOpts).catch(function(){});
+          return true;
+        }
+      }
+      var slbTries=Number(opts._slbRefreshRetry)||0;
+      if(typeof opts.buildAvPlayReq==='function'&&slbTries<2){
+        console.warn('[Cactus AVPlay] VOD renovando boleto SLB ('+(reason||'')+') en '+rSec+'s');
+        var getSlb=function(){
+          try{
+            var c=window.XuperCactus&&window.XuperCactus.client?window.XuperCactus.client:null;
+            if(c&&c.stream&&typeof c.stream.getSlbInfo==='function')return c.stream.getSlbInfo({forceRefresh:true});
+          }catch(_){}
+          return Promise.resolve(null);
+        };
+        getSlb().catch(function(){return null;}).then(function(freshSlb){
+          if(my!==session&&active)return;
+          var freshReq=null;
+          try{freshReq=opts.buildAvPlayReq(freshSlb);}catch(_){}
+          if(!freshReq||!freshReq.url)return;
+          var freshOpts=Object.assign({},opts,{
+            url:freshReq.url,
+            headers:freshReq.headers||opts.headers,
+            backupUrls:freshReq.backupUrls||[],
+            _backupIdx:0,
+            _slbRefreshRetry:slbTries+1,
+            startTime:rSec,
+            resume:rSec
+          });
+          starter(freshOpts).catch(function(){});
+        });
+        return true;
+      }
+      return false;
+    }
     return new Promise(function(resolve,reject){
       var done=false,timeout=null;
-      function clear(){if(timeout){clearTimeout(timeout);timeout=null;}}
+      function clear(){if(timeout){clearTimeout(timeout);timeout=null;}clearVodBufTimer();}
       function fail(err,extraFlags){
         if(my!==session)return;
         clear();var message=(extraFlags&&extraFlags.mpeg2Unsupported)?String(err):('AVPlay: '+errorText(err));console.error('[Cactus AVPlay]',message);
@@ -692,34 +763,44 @@
             av.open(opts.url);
             try {
               if (typeof av.setStreamingProperty === 'function') {
-                var ua = 'Mozilla/5.0 (SMART-TV; LINUX; Tizen 6.0) AppleWebKit/537.36';
+                var ua = 'Mozilla/5.0 (SMART-TV; LINUX; Tizen 3.0) AppleWebKit/538.1';
+                var cookieHdr = '';
                 var hdrLines = [];
                 if (opts.headers && typeof opts.headers === 'object') {
                   for (var hk in opts.headers) {
                     if (!Object.prototype.hasOwnProperty.call(opts.headers, hk) || !opts.headers[hk]) continue;
                     var lhk = String(hk).toLowerCase();
                     if (lhk === 'user-agent') { ua = String(opts.headers[hk]); continue; }
+                    if (lhk === 'cookie') { cookieHdr = String(opts.headers[hk]); continue; }
                     if (lhk === 'range' || lhk === 'connection' || lhk === 'host' || lhk === 'content-length') continue;
-                    hdrLines.push(hk + ': ' + opts.headers[hk]);
+                    hdrLines.push(hk + ': ' + String(opts.headers[hk]));
                   }
                 }
-                av.setStreamingProperty('USER_AGENT', ua);
-                if (hdrLines.length) {
-                  av.setStreamingProperty('CUSTOM_HEADER', hdrLines.join('\r\n'));
+                if (cookieHdr) {
+                  try { av.setStreamingProperty('COOKIE', cookieHdr); } catch (_) {}
                 }
+                // En Tizen 3.0 VOD (archivo unico con Range: bytes=0-), USER_AGENT+\r\n envia Content-Auth/Content-License.
+                // En Live HLS el demuxer los descarta, por lo que en Live dejamos USER_AGENT limpio.
+                var uaVal = (!isLive && hdrLines.length) ? (ua + '\r\n' + hdrLines.join('\r\n')) : ua;
+                av.setStreamingProperty('USER_AGENT', uaVal);
               }
             } catch (hdrErr) {
               console.warn('[AVPlay header config warn]', hdrErr);
             }
+            var isFastLive = !!(isLive && opts.fastLive);
+            var liveBufGuard = null;
+            var hasStartedPlayback = false;
+            var isBufferingLive = false;
+            function clearLiveBufGuard() { if (liveBufGuard) { clearTimeout(liveBufGuard); liveBufGuard = null; } }
             try {
-              if (typeof av.setTimeoutForBuffering === 'function') av.setTimeoutForBuffering(20);
+              if (typeof av.setTimeoutForBuffering === 'function') av.setTimeoutForBuffering(isFastLive ? 15 : 20);
             } catch (bufErr1) {
               console.warn('[AVPlay timeout config warn]', bufErr1);
             }
             try {
               if (typeof av.setBufferingParam === 'function') {
-                av.setBufferingParam('PLAYER_BUFFER_FOR_PLAY', 'PLAYER_BUFFER_SIZE_IN_SECOND', isLive ? 4 : 6);
-                av.setBufferingParam('PLAYER_BUFFER_FOR_RESUME', 'PLAYER_BUFFER_SIZE_IN_SECOND', isLive ? 4 : 5);
+                av.setBufferingParam('PLAYER_BUFFER_FOR_PLAY', 'PLAYER_BUFFER_SIZE_IN_SECOND', isFastLive ? 5 : (isLive ? 4 : 6));
+                av.setBufferingParam('PLAYER_BUFFER_FOR_RESUME', 'PLAYER_BUFFER_SIZE_IN_SECOND', isFastLive ? 4 : (isLive ? 4 : 5));
               }
             } catch (bufErr2) {
               console.warn('[AVPlay buffer config warn]', bufErr2);
@@ -728,36 +809,107 @@
             av.setListener({
               onbufferingstart:function(){
                 if(my!==session)return;
-                if(!isLive){showToast('Cargando video…',2600);return;}
-                if(playing&&onError){
+                isBufferingLive = true;
+                if(!isLive){
+                  if(!el('player-vod-infobar'))showToast('Cargando video…',2600);
+                  clearVodBufTimer();
+                  if(hasStartedPlayback&&playing&&!busy&&queuedSeek===null){
+                    vodBufTimer=setTimeout(function(){
+                      if(my===session&&isBufferingLive&&playing&&!busy&&queuedSeek===null){
+                        var curSec=Math.max(0,Math.floor((Number(safely(function(){return av.getCurrentTime();},lastPosition))||lastPosition||0)/1000));
+                        tryVodBackup(curSec,'buf_12s');
+                      }
+                    },12000);
+                  }
+                  return;
+                }
+                clearLiveBufGuard();
+                if(isFastLive&&hasStartedPlayback&&playing){
+                  try{
+                    if(!window.__t3LastBufDiagAt||(Date.now()-window.__t3LastBufDiagAt)>15000){
+                      window.__t3LastBufDiagAt=Date.now();
+                      var sx=new XMLHttpRequest();
+                      sx.open('GET','http://127.0.0.1:2729/stats',true);
+                      sx.timeout=1500;
+                      sx.onload=function(){
+                        try{
+                          var sj=JSON.parse(sx.responseText||'{}');
+                          var arr=(sj&&sj.recent)||[];
+                          var vidArr=[];
+                          for(var vi=0;vi<arr.length;vi++){
+                            var vk=String((arr[vi]&&arr[vi].k)||'');
+                            if(vk&&vk.indexOf('f_')!==0)vidArr.push(arr[vi]);
+                          }
+                          var useArr=vidArr.length?vidArr:arr;
+                          var tail=[];
+                          for(var si=Math.max(0,useArr.length-5);si<useArr.length;si++){
+                            var it=useArr[si];
+                            tail.push(it.k+':'+it.ms+'ms/'+it.kb+'k'+(it.x?('('+it.x+')'):''));
+                          }
+                          if(window.XuperRelay&&typeof window.XuperRelay.reportError==='function'){
+                            void 0&&window.XuperRelay.reportError('t3_av_diag','BUF pos='+Math.round(lastPosition/1000)+'s '+tail.join(' | '),{ch:opts.title||''});
+                          }
+                        }catch(_){}
+                      };
+                      sx.send();
+                    }
+                  }catch(_){}
+                  liveBufGuard=setTimeout(function(){
+                    if(my===session&&isBufferingLive&&playing){
+                      fail('Señal congelada en AVPlay (buffering > 12s)');
+                    }
+                  },12000);
+                }
+                if(playing&&(onError||isFastLive)){
                   var now=Date.now();
                   avLiveStallTimes.push(now);
-                  while(avLiveStallTimes.length&&(now-avLiveStallTimes[0])>30000)avLiveStallTimes.shift();
-                  if(avLiveStallTimes.length>=5){
+                  var t3WinMs=isFastLive?60000:30000;
+                  var t3MaxStalls=isFastLive?3:5;
+                  while(avLiveStallTimes.length&&(now-avLiveStallTimes[0])>t3WinMs)avLiveStallTimes.shift();
+                  if(avLiveStallTimes.length>=t3MaxStalls){
                     avLiveStallTimes=[];
                     fail('Señal inestable, cambiando a servidor de respaldo');
                   }
                 }
               },
               onbufferingprogress:function(){},
-              onbufferingcomplete:function(){if(my===session){if(toast)toast.hidden=true;if(window.__onStreamPlaying)window.__onStreamPlaying();}},
-              oncurrentplaytime:function(t){if(my===session){updateProgress(Number(t));if(Number(t)>0&&window.__onStreamPlaying)window.__onStreamPlaying();}},
-              onstreamcompleted:function(){if(my===session){playing=false;if(isLive){fail('La señal en vivo se interrumpió');return;}updateActions();showHUD(false);
+              onbufferingcomplete:function(){
+                if(my===session){
+                  isBufferingLive=false;clearLiveBufGuard();clearVodBufTimer();
+                  if(toast)toast.hidden=true;
+                  if(window.__onStreamPlaying)window.__onStreamPlaying();
+                }
+              },
+              oncurrentplaytime:function(t){if(my===session){isBufferingLive=false;clearLiveBufGuard();clearVodBufTimer();if(Number(t)>0)hasStartedPlayback=true;updateProgress(Number(t));if(Number(t)>0&&window.__onStreamPlaying)window.__onStreamPlaying();}},
+              onstreamcompleted:function(){if(my===session){clearLiveBufGuard();clearVodBufTimer();playing=false;if(isLive){fail('La señal en vivo se interrumpió');return;}updateActions();showHUD(false);
+                var realCurEnd=Number(safely(function(){return av.getCurrentTime();},0))||0;
+                var effectiveEndPos=Math.max(lastPosition||0,realCurEnd);
                 try{var stEnd=state();if(stEnd==='PLAYING'||stEnd==='PAUSED'||stEnd==='READY')av.stop();}catch(_){}
                 try{if(state()!=='NONE')av.close();}catch(_){}
-                if(duration>0&&lastPosition<duration-15000){showToast('La reproducción se interrumpió antes del final. Puedes retomarla.',5000);return;}
+                if(!hasStartedPlayback)return;
+                if(duration>30000&&effectiveEndPos<duration-20000){
+                  if(tryVodBackup(Math.floor(effectiveEndPos/1000),'premature_end'))return;
+                  showToast('La reproducción se interrumpió antes del final. Puedes retomarla.',5000);
+                  return;
+                }
                 if(window.CactusProgress)window.CactusProgress.completed();
                 var api=window.CactusPlaybackActions;
                 if(api&&api.getNext&&api.getNext()){showToast('Siguiente episodio en 3 segundos',3200);if(api.completed)api.completed();}
                 else showToast('Reproducción finalizada');
               }},
-              onerror:function(t){if(my!==session)return;fail('Error del reproductor: '+errorText(t));},
+              onerror:function(t){
+                if(my!==session)return;
+                if(preparingSession===my)preparingSession=0;
+                clearLiveBufGuard();clearVodBufTimer();
+                if(!isLive&&tryVodBackup(Math.floor((lastPosition||0)/1000),'avplay_err'))return;
+                fail('Error del reproductor: '+errorText(t));
+              },
               onevent:function(){},onsubtitlechange:function(ms,text,type){if(my===session)renderSubtitle(ms,text,type);},ondrmevent:function(){}
             });
             if(typeof av.setDisplayMethod==='function')av.setDisplayMethod('PLAYER_DISPLAY_MODE_LETTER_BOX');
             applyDisplayRect();
             var isTizen3Av = typeof navigator !== 'undefined' && /Tizen\s*3\.|AppleWebKit\/538/i.test(navigator.userAgent || '');
-            timeout=setTimeout(function(){fail('El video no respondio a tiempo');},isLive?(isTizen3Av?15000:20000):25000);
+            timeout=setTimeout(function(){if(preparingSession===my)preparingSession=0;clearLiveBufGuard();fail('El video no respondio a tiempo');},isFastLive?(isTizen3Av?8000:8500):(isLive?(isTizen3Av?15000:20000):25000));
             preparingSession=my;
             av.prepareAsync(function(){
               if(preparingSession===my)preparingSession=0;
@@ -804,8 +956,7 @@
                         console.log('[AVPlay] Auto-selected Spanish audio track:',chosenIdx);
                       }catch(e){console.warn('[AVPlay auto-select audio err]',e);}
                     };
-                    var isLegacyTizenAv=isTizen3Av||/Tizen\s*4\./i.test(String(navigator.userAgent||''));
-                    if(isLegacyTizenAv){setTimeout(applyTrack,1200);}
+                    if(isTizen3Av){setTimeout(applyTrack,1200);}
                     else{applyTrack();}
                   }
                 }
@@ -843,11 +994,12 @@
                   }else if(!isLive&&playing&&state()==='PLAYING'&&!busy&&queuedSeek===null){
                     if(lastPosition===stallLastPos&&lastPosition>0){
                       vodStallSec++;
-                      if(vodStallSec>=20){
+                      if(vodStallSec>=15){
                         vodStallSec=0;
+                        var resumeSec=Math.floor(lastPosition/1000);
+                        if(tryVodBackup(resumeSec,'stall_15s'))return;
                         if((opts._vodStallRetry||0)<2){
-                          var resumeSec=Math.floor(lastPosition/1000);
-                          console.warn('[Cactus AVPlay] VOD frozen >=20s, resuming at '+resumeSec+'s:',opts.url);
+                          console.warn('[Cactus AVPlay] VOD frozen >=15s, resuming at '+resumeSec+'s:',opts.url);
                           var vodRetryOpts=Object.assign({},opts,{startTime:resumeSec,resume:resumeSec,_vodStallRetry:(opts._vodStallRetry||0)+1});
                           var vodStarter=(window.CactusAVPlay&&typeof window.CactusAVPlay.start==='function')?window.CactusAVPlay.start:start;
                           vodStarter(vodRetryOpts).catch(function(){});
@@ -855,6 +1007,8 @@
                       }
                     }else{
                       stallLastPos=lastPosition;vodStallSec=0;
+                      liveHealthyTicks++;
+                      if(liveHealthyTicks>=15){opts._vodStallRetry=0;opts._slbRefreshRetry=0;}
                     }
                   }
                 },1000);
@@ -875,7 +1029,7 @@
             });
           }catch(openErr){if(preparingSession===my)preparingSession=0;fail(openErr);}
         }
-        var waitPromise=isLive?checkMpeg2UnsupportedOnEmu(opts.url,opts.headers):Promise.resolve({mpeg2:false,preferHls:false});
+        var waitPromise=(isLive&&!opts.skipMpeg2Probe)?checkMpeg2UnsupportedOnEmu(opts.url,opts.headers):Promise.resolve({mpeg2:false,preferHls:false});
         waitPromise.then(function(probeRes){
           if(my!==session)return;
           if(probeRes&&probeRes.mpeg2){
@@ -944,7 +1098,12 @@
           stop();
         }
       }else if(suspendedForBg){
-        resumeAfterSuspend(0);
+        if(isLive){
+          suspendedForBg=false;
+          stop();
+        }else{
+          resumeAfterSuspend(0);
+        }
       }
     });
   }
