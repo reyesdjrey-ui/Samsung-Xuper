@@ -1191,6 +1191,7 @@
             var tm = ctrl ? setTimeout(function () { try { ctrl.abort(); } catch (_) {} }, 3200) : null;
             w.fetch(mirrorHost + '/app/version', {
               method: 'GET',
+              credentials: 'omit',
               headers: { 'Accept': 'application/json, text/plain, */*' },
               signal: ctrl ? ctrl.signal : undefined
             }).then(function (r) {
@@ -1234,6 +1235,50 @@
         return Promise.reject(new Error('PlayLatam desactivado (credencial expirada)'));
       }
       var relay = w.XuperRelay;
+      function execViaEpicProxy(urlToCall, overrideHdrs, retry401Done, clockRetried) {
+        var rBase = (relay && typeof relay.relayBase === 'function') ? relay.relayBase() : '';
+        if (!rBase || typeof relay.buildSigHeaders !== 'function') return Promise.reject(new Error('no_epic_proxy'));
+        var mUrl = /^https?:\/\/([^\/]+)(\/[^?]*)(.*)$/i.exec(String(urlToCall || ''));
+        if (!mUrl) return Promise.reject(new Error('bad_epic_url'));
+        var tHost = mUrl[1];
+        var tPath = mUrl[2] || '/';
+        var tQuery = mUrl[3] || '';
+        var sigH = relay.buildSigHeaders('ping.eclex', null);
+        var reqHdrs = Object.assign({}, overrideHdrs || headers || {});
+        reqHdrs['X-Target-Host'] = tHost;
+        reqHdrs['X-Eclex-Time'] = sigH['X-Eclex-Time'];
+        reqHdrs['X-Eclex-Duid'] = sigH['X-Eclex-Duid'];
+        reqHdrs['X-Eclex-Sig'] = sigH['X-Eclex-Sig'];
+        if (typeof relay.detectOsTag === 'function') reqHdrs['X-Eclex-Os'] = relay.detectOsTag();
+        var ctrl = typeof AbortController === 'function' ? new AbortController() : null;
+        var tm = ctrl ? setTimeout(function () { try { ctrl.abort(); } catch (_) {} }, timeoutMs || 5500) : null;
+        return w.fetch(rBase + '/epic-proxy' + tPath + tQuery, {
+          method: method || 'GET',
+          credentials: 'omit',
+          headers: reqHdrs,
+          signal: ctrl ? ctrl.signal : undefined
+        }).then(function (r) {
+          if (tm) clearTimeout(tm);
+          if (relay.syncClockFromHeaders && r && r.headers) relay.syncClockFromHeaders(r.headers);
+          if (r && r.status === 403 && !clockRetried && typeof relay.syncClock === 'function') {
+            return relay.syncClock(w.fetch.bind(w)).then(function () {
+              return execViaEpicProxy(urlToCall, overrideHdrs, retry401Done, true);
+            });
+          }
+          registerDynamicPortalMirrorsFromResponse(r);
+          if (r && r.status === 401 && !retry401Done && isPlaylatamHost(urlToCall) && reqHdrs['X-Cred']) {
+            return renewCredOn401(headers).then(function (newHdrs) {
+              headers = newHdrs;
+              return execViaEpicProxy(urlToCall, newHdrs, true, clockRetried);
+            });
+          }
+          if (!r || !r.ok) throw new Error('HTTP ' + (r ? r.status : 0));
+          return asText ? r.text() : r.json();
+        }, function (err) {
+          if (tm) clearTimeout(tm);
+          throw err;
+        });
+      }
       function execOnce(urlToCall, useRelay, mirrorBase, overrideHdrs, retry401Done) {
         var reqUrl = urlToCall;
         var reqHdrs = Object.assign({}, overrideHdrs || headers || {});
@@ -1249,6 +1294,7 @@
         var tm = ctrl ? setTimeout(function () { try { ctrl.abort(); } catch (_) {} }, timeoutMs || 4500) : null;
         return w.fetch(reqUrl, {
           method: method || 'GET',
+          credentials: 'omit',
           headers: reqHdrs,
           signal: ctrl ? ctrl.signal : undefined
         }).then(function (r) {
@@ -1272,6 +1318,11 @@
           if (tm) clearTimeout(tm);
           throw err;
         });
+      }
+      // Enrutar playlatam.site / api.entrada-sur.workers.dev via /epic-proxy del Worker para eliminar WWW-Authenticate
+      // y evitar que Samsung Tizen abra el cuadro nativo de "Autenticacion del usuario / Contraseña" en HTTP 401.
+      if (isPlaylatamHost(targetUrl) && relay && typeof relay.relayBase === 'function' && relay.relayBase()) {
+        return execViaEpicProxy(targetUrl, null, false, false);
       }
       if (isTizen3Device() && relay && typeof relay.wrapPortalRequest === 'function') {
         return execOnce(targetUrl, true, '');

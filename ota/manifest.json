@@ -1,10 +1,10 @@
 {
-  "rev": 144,
-  "version": "v3.2.7",
+  "rev": 145,
+  "version": "v3.2.8",
   "minBaseRev": 1,
-  "bundle": "bundle-144.json",
-  "sha256": "9c26419f77a7af8556efceaae7c94cf445c967fba8143c03e72725419557efe1",
-  "sig": "5727e809ae90b8823631314847c9b99b",
-  "notes": "Mejoras de estabilidad y diagnóstico en la reproducción de películas y series.",
-  "updatedAt": "2026-12-23T13:29:59.592Z"
+  "bundle": "bundle-145.json",
+  "sha256": "ef60c06203fc42f13e6f1f59b63df966734d9cbe7546c4d5106a3a4562b1d143",
+  "sig": "849b71764f52815d638f8255b7bdf344",
+  "notes": "Corrección de bug que pedía usuario y contraseña.",
+  "updatedAt": "2026-12-23T16:00:24.745Z"
 }
