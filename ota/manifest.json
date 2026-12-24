@@ -1,10 +1,10 @@
 {
-  "rev": 147,
-  "version": "v3.2.9",
+  "rev": 148,
+  "version": "v3.2.10",
   "minBaseRev": 1,
-  "bundle": "bundle-147.json",
-  "sha256": "88fd17e2a172123604e1c15b59b5f17ddabd8f5b0dc0493880f587cace5b5afa",
-  "sig": "a677394f02eaff140110c31503c7944a",
-  "notes": "Películas y series inician más rápido sin errores al abrir y recuperación automática mejorada ante cortes.",
-  "updatedAt": "2026-12-23T19:46:35.018Z"
+  "bundle": "bundle-148.json",
+  "sha256": "d031eed9bc4ee40dfe92f19b93993d92c84b2e44a95f6bbd22d9ea2f2b28d613",
+  "sig": "700b41f351ff7e727e151742305c1874",
+  "notes": "Cambio automático más rápido de servidor en películas y series para evitar esperas largas al conectar.",
+  "updatedAt": "2026-12-24T02:27:44.514Z"
 }

@@ -36,24 +36,33 @@
   function errText(e) { return String(e && (e.message || e.name) || e || 'Error'); }
   function reported(e) { return new Error(errText(e).slice(0,240)); }
   function int(v, fallback) { var n = Number(v); return isFinite(n) && n >= 0 ? n : fallback; }
-  function httpRequest(req, array, rangeCheck) {
+  function httpRequest(req, array, rangeCheck, timeoutMs) {
     if (!req || !/^https?:\/\//i.test(req.url)) return Promise.reject(Error('El proveedor no entregó un destino de video válido.'));
-    return w.fetch(req.url, {method:'GET', headers:req.headers || {}, redirect:'follow', cache:'no-store'})
+    var ctrl = (typeof w.AbortController === 'function') ? new w.AbortController() : null;
+    var tMs = (timeoutMs && timeoutMs > 0) ? timeoutMs : 12000;
+    var timedOut = false;
+    var timer = ctrl ? setTimeout(function () { timedOut = true; try { ctrl.abort(); } catch (_) {} }, tMs) : null;
+    var fetchOpts = {method:'GET', headers:req.headers || {}, redirect:'follow', cache:'no-store'};
+    if (ctrl) fetchOpts.signal = ctrl.signal;
+    return w.fetch(req.url, fetchOpts)
       .then(function (r) {
-        if (!r.ok && r.status !== 206) {try{if(r.body)r.body.cancel();}catch(_){ }throw Error('El servidor multimedia rechazó la solicitud (HTTP '+r.status+').');}
+        if (!r.ok && r.status !== 206) {if(timer){clearTimeout(timer);timer=null;}try{if(r.body)r.body.cancel();}catch(_){ }throw Error('El servidor multimedia rechazó la solicitud (HTTP '+r.status+').');}
         if (rangeCheck && r.status === 200) {
+          if(timer){clearTimeout(timer);timer=null;}
           try {if(r.body)r.body.cancel();}catch(_){}
           throw Error('El servidor no acepta solicitudes HTTP Range; no se descargará una película completa.');
         }
-        if (!array) return r;
-        return r.arrayBuffer();
+        if (!array) {if(timer){clearTimeout(timer);timer=null;}return r;}
+        return r.arrayBuffer().then(function(buf){if(timer){clearTimeout(timer);timer=null;}return buf;});
       }).catch(function(e) {
+        if(timer){clearTimeout(timer);timer=null;}
+        var errOut = timedOut ? Error('Tiempo de espera agotado (' + tMs + 'ms) en servidor multimedia.') : e;
         try {
           var _hm = /^https?:\/\/([^\/]+)/i.exec(String(req && req.url || ''));
-          sendVodDiag('HTTP_ERR host=' + (_hm ? _hm[1].slice(0, 32) : '?') + ' err=' + errText(e).slice(0, 80));
+          sendVodDiag('HTTP_ERR host=' + (_hm ? _hm[1].slice(0, 32) : '?') + ' err=' + errText(errOut).slice(0, 80));
         } catch (_) {}
-        if (e instanceof TypeError) throw Error('El navegador Tizen no pudo leer el servidor multimedia. Revisa permisos CORS/HTTP del proveedor.');
-        throw e;
+        if (!timedOut && e instanceof TypeError) throw Error('El navegador Tizen no pudo leer el servidor multimedia. Revisa permisos CORS/HTTP del proveedor.');
+        throw errOut;
       });
   }
   function inspectIdxg(buffer, total) {
@@ -350,8 +359,10 @@
             var _idxT0 = Date.now();
             var _slbMs = _idxT0 - _tsSlbT0;
             var tryIdxg = function(triesLeft) {
-              return httpRequest(session.idxgRequest(),true,false).catch(function(err){
+              var idxgTmo = triesLeft > 0 ? 6000 : 12000;
+              return httpRequest(session.idxgRequest(),true,false,idxgTmo).catch(function(err){
                 if(triesLeft>0&&typeof session.rotateHost==='function'&&session.hasNextHost&&session.hasNextHost()){
+                  if(typeof session.penalizeCurrentHost==='function'){try{session.penalizeCurrentHost();}catch(_){}}
                   session.rotateHost();
                   return tryIdxg(triesLeft-1);
                 }
