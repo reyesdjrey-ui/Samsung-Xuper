@@ -1,10 +1,10 @@
 {
-  "rev": 148,
-  "version": "v3.2.10",
+  "rev": 149,
+  "version": "v3.2.11",
   "minBaseRev": 1,
-  "bundle": "bundle-148.json",
-  "sha256": "d031eed9bc4ee40dfe92f19b93993d92c84b2e44a95f6bbd22d9ea2f2b28d613",
-  "sig": "700b41f351ff7e727e151742305c1874",
-  "notes": "Cambio automático más rápido de servidor en películas y series para evitar esperas largas al conectar.",
-  "updatedAt": "2026-12-24T02:27:44.514Z"
+  "bundle": "bundle-149.json",
+  "sha256": "df83680ffd4c74a74f9a643281b343d8beb3637ab06bea829635835b8bbe3b6c",
+  "sig": "f31c2779b42f31d8eb548deec8b23a21",
+  "notes": "Cierre limpio al finalizar capítulos y películas sin reinicios, y versión actualizada automáticamente en Sobre nosotros.",
+  "updatedAt": "2026-12-26T15:50:53.566Z"
 }

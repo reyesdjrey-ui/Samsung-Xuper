@@ -653,10 +653,11 @@
           s.stallReset=function(){lastWatchTime=-1;stallTicks=-2;seekingTicks=0;hardStallCycles=0;goodPlayTicks=0;s.stalled=false;};
           s.stallTimer=setInterval(function(){
             if(s.ended||active!==s||s.ms!==myMs||!s.started||!s.video)return;
-            if(s.video.error||myMs.readyState!=='open'){
+            if(s.video.error||(myMs.readyState!=='open'&&!s.eosReached&&myMs.readyState!=='ended')){
               s.recoverInPlace('watchdog_dead_mse');
               return;
             }
+            if(s.eosReached||myMs.readyState==='ended')return;
             if(s.video.paused){lastWatchTime=s.video.currentTime;stallTicks=0;seekingTicks=0;s.stalled=false;return;}
             var cur=s.video.currentTime||0;
             // No apagar el vigilante si video.seeking queda colgado tras "Adelantar"
@@ -772,7 +773,13 @@
             if(loopRunning||s.seekDebounceTimer)return;
             if(done&&!s.started)return;
             if(s.ended||active!==s||s.ms!==myMs)return;
-            if(myMs.readyState!=='open'||(s.video&&s.video.error)){
+            if(s.video&&s.video.error){
+              s.recoverInPlace('loop_dead_mse');
+              return;
+            }
+            if(s.seekIndex!=null){s.eosReached=false;idx=s.seekIndex;s.seekIndex=null;segRetryCount=0;appendRetryCount=0;}
+            if(s.eosReached||myMs.readyState==='ended')return;
+            if(myMs.readyState!=='open'){
               s.recoverInPlace('loop_dead_mse');
               return;
             }
@@ -791,10 +798,9 @@
               });
               return;
             }
-            if(s.seekIndex!=null){idx=s.seekIndex;s.seekIndex=null;segRetryCount=0;appendRetryCount=0;}
             if(idx>=s.segments.length){
+              s.eosReached=true;
               if(myMs.readyState==='open')try{myMs.endOfStream();}catch(e){}
-              scheduleLoop(800);
               return;
             }
             loopRunning=true;
