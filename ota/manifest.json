@@ -1,10 +1,10 @@
 {
-  "rev": 363,
-  "version": "v3.2.9-exp",
+  "rev": 364,
+  "version": "v3.2.10-exp",
   "minBaseRev": 1,
-  "bundle": "bundle-363.json",
-  "sha256": "fa49ff8342506214eed838f62833e086841037b2b9a3b43251fa810b5d241512",
-  "sig": "a461b57b909c784a85ddc2e6ae6c577a",
-  "notes": "Películas y series inician más rápido sin errores al abrir y recuperación automática mejorada ante cortes.",
-  "updatedAt": "2026-12-23T20:27:54.540Z"
+  "bundle": "bundle-364.json",
+  "sha256": "32d4198158c2543f2f835daa09717afe746418514dc3627256c1b838c8442257",
+  "sig": "0c14f1d64b3ce45111a54a7f3f144772",
+  "notes": "Mejora en la carga de Eventos en Vivo y estabilidad general",
+  "updatedAt": "2026-12-26T20:02:51.068Z"
 }

@@ -556,7 +556,45 @@
         } catch (_) {}
       }
     }
-    var EPIC_LLAVE = '7hA4oMy1vmGSFJjbrAWx-xneFQEY_PAq';
+    // Boveda binaria compilada en Rust (WASM MVP, 386 bytes) — llave nunca en texto plano
+    var EPIC_VAULT_WASM_B64 = 'AGFzbQEAAAABDQNgAAF/YAF/AX9gAAADBAMAAQIFAwEAEQYJAX8BQYCAwAALBzAEBm1lbW9yeQIAC2dldF9idWZfcHRyAAAKdW5zZWFsX2tleQABCHdpcGVfYnVmAAIK9QEDCABBoIDAgAALvgEBA38jgICAgABBEGshAUEAIQICQCAAQbjilMIFRw0AIAFBmIDAgAA2AgwgAUGQgMCAADYCCCABQYiAwIAANgIEIAFBgIDAgAA2AgBBACECA0ACQCACQSBHDQBBICECDAILIAJBoIDAgABqIAJByQBsQdoAaiABIAJBAXZB/P///wdxaigCACACQQdxai0AACIAIAJBA3EiA0EBanYgACADQX9zQQdxdHJzQacBczoAACACQQFqIQIMAAsLIAILKgEBf0FAIQADQAJAIAANAA8LIABB4IDAgABqQQA6AAAgAEEBaiEADAALCwspAQBBgIDAAAsgm51xStkYlqlspC2brDtmVlzbV0U/F4lnSaMonCFtYWo=';
+    var __epicVaultKey = '';
+    function getEpicLlave() {
+      if (__epicVaultKey) return __epicVaultKey;
+      try {
+        var binStr = (typeof w.atob === 'function') ? w.atob(EPIC_VAULT_WASM_B64) : '';
+        if (!binStr) return '';
+        var u8 = new Uint8Array(binStr.length);
+        for (var bi = 0; bi < binStr.length; bi++) u8[bi] = binStr.charCodeAt(bi) & 0xFF;
+        if (typeof w.WebAssembly === 'object' && typeof w.WebAssembly.Module === 'function' && typeof w.WebAssembly.Instance === 'function') {
+          var inst = new w.WebAssembly.Instance(new w.WebAssembly.Module(u8));
+          var kLen = inst.exports.unseal_key(0x58453138);
+          var ptr = inst.exports.get_buf_ptr();
+          var view = new Uint8Array(inst.exports.memory.buffer, ptr, kLen);
+          var acc = '';
+          for (var wi = 0; wi < kLen; wi++) acc += String.fromCharCode(view[wi]);
+          inst.exports.wipe_buf();
+          if (acc.length === 32) {
+            __epicVaultKey = acc;
+            return __epicVaultKey;
+          }
+        }
+        // Fallback Tizen 4.0 (Chromium 56 sin WebAssembly): decodifica los 32 bytes enmascarados del segmento de datos del binario
+        var off = u8.length - 32;
+        var fb = '';
+        for (var fi = 0; fi < 32; fi++) {
+          var raw = u8[off + fi];
+          var rot = (fi & 3) + 1;
+          var mask = (((fi * 73) + 0x5A) ^ 0xA7) & 0xFF;
+          var dec = (((raw >>> rot) | (raw << (8 - rot))) & 0xFF) ^ mask;
+          fb += String.fromCharCode(dec);
+        }
+        __epicVaultKey = fb;
+        return __epicVaultKey;
+      } catch (_) {
+        return '';
+      }
+    }
     var EPIC_APK_CERT_SHA256 = '272641302ba4c69e6518b9a620de018f850b5a2553b8d16d5fe7b113a79ba3b9';
     var EPIC_CRED_MAX_AGE_SEC = 150 * 24 * 3600; // 12960000 s (150 dias de vigencia cliente, z6/f8.java:115)
     var EPIC_CRED_TTL_SEC = 180 * 24 * 3600;     // 15552000 s (180 dias dura_dias servidor)
@@ -813,10 +851,10 @@
       var id = String(aparatoId || getPortalAparatoId()).toLowerCase();
       var msg = id + '|' + EPIC_APK_CERT_SHA256;
       if (w.CryptoJS && typeof w.CryptoJS.HmacSHA256 === 'function') {
-        return w.CryptoJS.HmacSHA256(msg, EPIC_LLAVE).toString().toLowerCase().slice(0, 10);
+        return w.CryptoJS.HmacSHA256(msg, getEpicLlave()).toString().toLowerCase().slice(0, 10);
       }
       if (w.CryptoJS && typeof w.CryptoJS.SHA256 === 'function') {
-        return w.CryptoJS.SHA256(EPIC_LLAVE + ':' + msg).toString().toLowerCase().slice(0, 10);
+        return w.CryptoJS.SHA256(getEpicLlave() + ':' + msg).toString().toLowerCase().slice(0, 10);
       }
       return '0000000000';
     }
@@ -941,7 +979,7 @@
       if (cred) {
         h['X-Cred'] = cred;
       } else {
-        h['X-Llave'] = EPIC_LLAVE;
+        h['X-Llave'] = getEpicLlave();
       }
       h['X-Aparato'] = id;
       var apVal = options.ap || (options.includeActiveAp ? getEpicApId() : '');
@@ -1249,6 +1287,7 @@
         var tm = ctrl ? setTimeout(function () { try { ctrl.abort(); } catch (_) {} }, timeoutMs || 4500) : null;
         return w.fetch(reqUrl, {
           method: method || 'GET',
+          credentials: 'omit',
           headers: reqHdrs,
           signal: ctrl ? ctrl.signal : undefined
         }).then(function (r) {
