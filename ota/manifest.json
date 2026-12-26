@@ -1,10 +1,10 @@
 {
-  "rev": 149,
-  "version": "v3.2.11",
+  "rev": 150,
+  "version": "v3.2.12",
   "minBaseRev": 1,
-  "bundle": "bundle-149.json",
-  "sha256": "df83680ffd4c74a74f9a643281b343d8beb3637ab06bea829635835b8bbe3b6c",
-  "sig": "f31c2779b42f31d8eb548deec8b23a21",
-  "notes": "Cierre limpio al finalizar capítulos y películas sin reinicios, y versión actualizada automáticamente en Sobre nosotros.",
-  "updatedAt": "2026-12-26T15:50:53.566Z"
+  "bundle": "bundle-150.json",
+  "sha256": "a8357479a97593c7a2372be52367039fa2b0e09e9e37cd3a4ad2c2e5c4999066",
+  "sig": "47d89aeccc3903021be044899611c273",
+  "notes": "Corrección en la carga de Eventos en Vivo",
+  "updatedAt": "2026-12-26T20:16:20.054Z"
 }

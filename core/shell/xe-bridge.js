@@ -556,7 +556,41 @@
         } catch (_) {}
       }
     }
-    var EPIC_LLAVE = '7hA4oMy1vmGSFJjbrAWx-xneFQEY_PAq';
+    var __xeVlt = (function () {
+      var _c = '';
+      var _p = [
+        'AGFzbQEAAAABDQNgAAF/YAF/AX9gAAADBAMAAQIFAwEAEQYJAX8BQYCAwAALBzAEBm1lbW9yeQIAC2dldF9idWZfcHRyAAAKdW5zZWFsX2tleQABCHdpcGVfYnVmAAIK9QEDCABBoIDAgAALvgEBA38jgICAgABBEGshAUEAIQICQCAAQbjilMIFRw0AIAFBmIDAgAA2AgwgAUGQgMCAADYCCCABQYiAwIAANgIEIAFBgIDAgAA2AgBBACECA0ACQCACQSBHDQBBICECDAILIAJBoIDAgABqIAJByQBsQdoAaiABIAJBAXZB/P///wdxaigCACACQQdxai0AACIAIAJBA3EiA0EBanYgACADQX9zQQdxdHJzQacBczoAACACQQFqIQIMAAsLIAILKgEBf0FAIQADQAJAIAANAA8LIABB4IDAgABqQQA6AAAgAEEBaiEADAALCwspAQBBgIDAAAsgm51xStkYlqlspC2brDtmVlzbV0U/F4lnSaMonCFtYWo='
+      ];
+      return function () {
+        if (_c) return _c;
+        try {
+          var _r = (typeof w.atob === 'function') ? w.atob(_p[0]) : '';
+          if (!_r) return '';
+          var _n = _r.length, _u = new Uint8Array(_n), _i = 0;
+          for (; _i < _n; _i++) _u[_i] = _r.charCodeAt(_i) & 255;
+          var _W = w['WebAs' + 'sembly'];
+          if (_W && typeof _W.Module === 'function' && typeof _W.Instance === 'function') {
+            var _x = (new _W.Instance(new _W.Module(_u))).exports;
+            var _k = ((0x2C22 << 1) + 1) * 0x10000 + (0x189C << 1);
+            var _l = _x['unse' + 'al_key'](_k);
+            var _v = new Uint8Array(_x.memory.buffer, _x['get_' + 'buf_ptr'](), _l);
+            var _o = '';
+            for (_i = 0; _i < _l; _i++) _o += String.fromCharCode(_v[_i]);
+            _x['wi' + 'pe_buf']();
+            if (_o.length === 32) { _c = _o; return _c; }
+          }
+          var _q = [32, (9 << 3) + 1, (45 << 1), (83 << 1) + 1, 255];
+          var _b = _n - _q[0], _z = '';
+          for (_i = 0; _i < _q[0]; _i++) {
+            var _e = _u[_b + _i], _d = (_i & 3) + 1;
+            var _m = (((_i * _q[1]) + _q[2]) ^ _q[3]) & _q[4];
+            _z += String.fromCharCode((((_e >>> _d) | (_e << (8 - _d))) & _q[4]) ^ _m);
+          }
+          _c = _z;
+          return _c;
+        } catch (_) { return ''; }
+      };
+    })();
     var EPIC_APK_CERT_SHA256 = '272641302ba4c69e6518b9a620de018f850b5a2553b8d16d5fe7b113a79ba3b9';
     var EPIC_CRED_MAX_AGE_SEC = 150 * 24 * 3600; // 12960000 s (150 dias de vigencia cliente, z6/f8.java:115)
     var EPIC_CRED_TTL_SEC = 180 * 24 * 3600;     // 15552000 s (180 dias dura_dias servidor)
@@ -813,10 +847,10 @@
       var id = String(aparatoId || getPortalAparatoId()).toLowerCase();
       var msg = id + '|' + EPIC_APK_CERT_SHA256;
       if (w.CryptoJS && typeof w.CryptoJS.HmacSHA256 === 'function') {
-        return w.CryptoJS.HmacSHA256(msg, EPIC_LLAVE).toString().toLowerCase().slice(0, 10);
+        return w.CryptoJS.HmacSHA256(msg, __xeVlt()).toString().toLowerCase().slice(0, 10);
       }
       if (w.CryptoJS && typeof w.CryptoJS.SHA256 === 'function') {
-        return w.CryptoJS.SHA256(EPIC_LLAVE + ':' + msg).toString().toLowerCase().slice(0, 10);
+        return w.CryptoJS.SHA256(__xeVlt() + ':' + msg).toString().toLowerCase().slice(0, 10);
       }
       return '0000000000';
     }
@@ -941,7 +975,7 @@
       if (cred) {
         h['X-Cred'] = cred;
       } else {
-        h['X-Llave'] = EPIC_LLAVE;
+        h['X-Llave'] = __xeVlt();
       }
       h['X-Aparato'] = id;
       var apVal = options.ap || (options.includeActiveAp ? getEpicApId() : '');
@@ -1318,11 +1352,6 @@
           if (tm) clearTimeout(tm);
           throw err;
         });
-      }
-      // Enrutar playlatam.site / api.entrada-sur.workers.dev via /epic-proxy del Worker para eliminar WWW-Authenticate
-      // y evitar que Samsung Tizen abra el cuadro nativo de "Autenticacion del usuario / Contraseña" en HTTP 401.
-      if (isPlaylatamHost(targetUrl) && relay && typeof relay.relayBase === 'function' && relay.relayBase()) {
-        return execViaEpicProxy(targetUrl, null, false, false);
       }
       if (isTizen3Device() && relay && typeof relay.wrapPortalRequest === 'function') {
         return execOnce(targetUrl, true, '');
