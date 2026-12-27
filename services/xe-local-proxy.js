@@ -17,7 +17,7 @@ var os = require('os');
 var fs = require('fs');
 
 var PORT = 2729;
-var PROXY_VER = 10;
+var PROXY_VER = 11;
 var server = null;
 var activeSockets = [];
 var ramPeakFreeMb = 0;
@@ -364,12 +364,57 @@ function rewriteM3u8(rawText, sid, baseUrl, sess) {
   var isMaster = /#EXT-X-STREAM-INF/i.test(rawText || '');
   var isEndlist = /#EXT-X-ENDLIST/i.test(rawText || '');
   if (isMaster || isEndlist) {
+    if (isMaster) {
+      // Idea 1: ordenar variantes #EXT-X-STREAM-INF de mayor BANDWIDTH a menor para que AVPlay abra directo en HD/FHD
+      var mHeaders = [];
+      var mVariants = [];
+      for (var mi = 0; mi < lines.length; mi++) {
+        var ml = lines[mi];
+        var ms = ml.trim();
+        if (!ms) continue;
+        if (/^#EXT-X-STREAM-INF:/i.test(ms)) {
+          var bwMatch = ms.match(/BANDWIDTH=(\d+)/i);
+          var bwVal = bwMatch ? Number(bwMatch[1]) : 0;
+          var nextUrl = '';
+          while (mi + 1 < lines.length) {
+            mi++;
+            var cand = lines[mi].trim();
+            if (!cand) continue;
+            if (cand.charAt(0) === '#') { mHeaders.push(lines[mi]); continue; }
+            var vAbs = urlMod.resolve(baseUrl, cand);
+            var vEnc = b64uEnc(vAbs);
+            nextUrl = /\.m3u8(\?|$)/i.test(vAbs)
+              ? ('http://127.0.0.1:' + PORT + '/v/' + sid + '/' + vEnc + '.m3u8')
+              : ('http://127.0.0.1:' + PORT + '/s/' + sid + '/' + vEnc + '.ts');
+            break;
+          }
+          if (nextUrl) mVariants.push({ bw: bwVal, inf: ml, url: nextUrl });
+        } else if (ms.charAt(0) === '#') {
+          mHeaders.push(ml);
+        } else {
+          var fAbs = urlMod.resolve(baseUrl, ms);
+          var fEnc = b64uEnc(fAbs);
+          mHeaders.push(/\.m3u8(\?|$)/i.test(fAbs)
+            ? ('http://127.0.0.1:' + PORT + '/v/' + sid + '/' + fEnc + '.m3u8')
+            : ('http://127.0.0.1:' + PORT + '/s/' + sid + '/' + fEnc + '.ts'));
+        }
+      }
+      if (mVariants.length > 1) {
+        mVariants.sort(function (a, b) { return b.bw - a.bw; });
+      }
+      var outMaster = mHeaders.slice();
+      for (var vi = 0; vi < mVariants.length; vi++) {
+        outMaster.push(mVariants[vi].inf);
+        outMaster.push(mVariants[vi].url);
+      }
+      return outMaster.join('\n') + '\n';
+    }
     var outM = [];
-    for (var mi = 0; mi < lines.length; mi++) {
-      var ml = lines[mi];
-      var ms = ml.trim();
-      if (!ms || ms.charAt(0) === '#') { outM.push(ml); continue; }
-      var mAbs = urlMod.resolve(baseUrl, ms);
+    for (var ei = 0; ei < lines.length; ei++) {
+      var el = lines[ei];
+      var es = el.trim();
+      if (!es || es.charAt(0) === '#') { outM.push(el); continue; }
+      var mAbs = urlMod.resolve(baseUrl, es);
       var mEnc = b64uEnc(mAbs);
       if (/\.m3u8(\?|$)/i.test(mAbs)) outM.push('http://127.0.0.1:' + PORT + '/v/' + sid + '/' + mEnc + '.m3u8');
       else outM.push('http://127.0.0.1:' + PORT + '/s/' + sid + '/' + mEnc + '.ts');

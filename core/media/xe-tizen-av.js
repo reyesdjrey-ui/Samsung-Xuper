@@ -921,11 +921,12 @@
               console.warn('[AVPlay header config warn]', hdrErr);
             }
             try {
-              if (isFastLive && typeof av.setStreamingProperty === 'function') {
+              if (isLive && typeof av.setStreamingProperty === 'function') {
                 var tzMaj = parseInt((/Tizen\s+(\d+)/i.exec(navigator.userAgent || '') || [])[1], 10);
-                if (tzMaj > 0 && tzMaj <= 4) {
-                  av.setStreamingProperty('ADAPTIVE_INFO', 'STARTBITRATE=LOWEST');
-                }
+                // Idea 1 activa: arranque rapido directo en maxima calidad (HIGHEST en Tizen 5+, AVERAGE en Tizen <=4).
+                // Nota (Opcion 2 guardada): si en redes lentas tarda en abrir, cambiar HIGHEST por STARTBITRATE=AVERAGE.
+                var startBitrate = (tzMaj > 0 && tzMaj <= 4) ? 'AVERAGE' : 'HIGHEST';
+                av.setStreamingProperty('ADAPTIVE_INFO', 'STARTBITRATE=' + startBitrate);
               }
             } catch (_) {}
             try {
@@ -933,8 +934,9 @@
             } catch (bufErr1) {
               console.warn('[AVPlay timeout config warn]', bufErr1);
             }
-            var bufPlaySec = isFastLive ? 10 : (isLive ? 3 : 5);
-            var bufResumeSec = isFastLive ? 8 : (isLive ? 3 : 6);
+            // Idea 1: colchon inicial corto (2s) para arranque rapido + colchon estable de respaldo (6s) en vivo.
+            var bufPlaySec = isFastLive ? 2 : (isLive ? 2 : 5);
+            var bufResumeSec = isFastLive ? 6 : (isLive ? 4 : 6);
             try {
               if (typeof av.setBufferingParam === 'function') {
                 av.setBufferingParam('PLAYER_BUFFER_FOR_PLAY', 'PLAYER_BUFFER_SIZE_IN_SECOND', bufPlaySec);
