@@ -1,12 +1,12 @@
 {
-  "rev": 366,
-  "version": "v3.3.2-exp",
+  "rev": 367,
+  "version": "v3.3.3-exp",
   "minBaseRev": 1,
-  "bundle": "bundle-366.json",
-  "sha256": "6a9f25925fa66ccf03c526f5e6081e01722002ce405314e4ab3c0160ac9c8983",
-  "sig": "2ec9a2724dd09ece92ae8cb40d6ca976",
+  "bundle": "bundle-367.json",
+  "sha256": "9207cd6070b89fabc692ac0f2758ad7e6a6323ded55a4f002d13f13e79674886",
+  "sig": "9564a8e9d04d0b329578d7ab04050c9b",
   "proxyVer": 9,
   "proxySha256": "de47dea0c13c9320f08722b532487d33853a4d8ee971fd25e477ac0cb53b409d",
-  "notes": "Fase 2 Rust WASM (20.4 KB): SHA-256, MD5, AES-128-CBC, Boveda y parser M3U",
-  "updatedAt": "2026-12-27T22:09:00.097Z"
+  "notes": "Fase 3 Rust WASM v300 (21.6 KB): escaner H.264/HEVC Annex-B, ADTS AAC y RBSP 6x mas rapido",
+  "updatedAt": "2026-12-27T22:18:58.710Z"
 }

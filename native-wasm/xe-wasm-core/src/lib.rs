@@ -6,6 +6,7 @@
 pub mod aes128;
 pub mod hash;
 pub mod m3u;
+pub mod media_scan;
 pub mod sha256_md5;
 pub mod vault;
 
@@ -33,12 +34,12 @@ static mut SPAN_BUF: [XeM3uEntrySpan; SPAN_CAP] = [XeM3uEntrySpan {
 
 #[no_mangle]
 pub extern "C" fn xe_version() -> u32 {
-    200
+    300
 }
 
 #[no_mangle]
 pub extern "C" fn work_ptr() -> *mut u8 {
-    unsafe { core::ptr::addr_of_mut!(WORK_BUF) as *mut u8 }
+    core::ptr::addr_of_mut!(WORK_BUF) as *mut u8
 }
 
 #[no_mangle]
@@ -48,7 +49,7 @@ pub extern "C" fn work_cap() -> usize {
 
 #[no_mangle]
 pub extern "C" fn out_ptr() -> *mut u8 {
-    unsafe { core::ptr::addr_of_mut!(OUT_BUF) as *mut u8 }
+    core::ptr::addr_of_mut!(OUT_BUF) as *mut u8
 }
 
 #[no_mangle]
@@ -58,17 +59,17 @@ pub extern "C" fn out_cap() -> usize {
 
 #[no_mangle]
 pub extern "C" fn key_ptr() -> *mut u8 {
-    unsafe { core::ptr::addr_of_mut!(KEY_BUF) as *mut u8 }
+    core::ptr::addr_of_mut!(KEY_BUF) as *mut u8
 }
 
 #[no_mangle]
 pub extern "C" fn iv_ptr() -> *mut u8 {
-    unsafe { core::ptr::addr_of_mut!(IV_BUF) as *mut u8 }
+    core::ptr::addr_of_mut!(IV_BUF) as *mut u8
 }
 
 #[no_mangle]
 pub extern "C" fn span_ptr() -> *mut XeM3uEntrySpan {
-    unsafe { core::ptr::addr_of_mut!(SPAN_BUF) as *mut XeM3uEntrySpan }
+    core::ptr::addr_of_mut!(SPAN_BUF) as *mut XeM3uEntrySpan
 }
 
 #[no_mangle]
@@ -166,4 +167,39 @@ pub extern "C" fn xe_m3u_parse(len: usize) -> i32 {
     let data = unsafe { core::slice::from_raw_parts(work_ptr() as *const u8, len) };
     let spans = unsafe { core::slice::from_raw_parts_mut(span_ptr(), SPAN_CAP) };
     m3u::parse_entries(data, spans)
+}
+
+#[no_mangle]
+pub extern "C" fn xe_rbsp(len: usize) -> i32 {
+    if len == 0 || len > WORK_CAP || len > OUT_CAP {
+        return -1;
+    }
+    let src = unsafe { core::slice::from_raw_parts(work_ptr() as *const u8, len) };
+    let dst = unsafe { core::slice::from_raw_parts_mut(out_ptr(), OUT_CAP) };
+    media_scan::rbsp_strip(src, dst) as i32
+}
+
+#[no_mangle]
+pub extern "C" fn xe_split_annexb(len: usize) -> i32 {
+    if len < 3 || len > WORK_CAP {
+        return 0;
+    }
+    let src = unsafe { core::slice::from_raw_parts(work_ptr() as *const u8, len) };
+    let pairs = unsafe { core::slice::from_raw_parts_mut(span_ptr() as *mut u32, SPAN_CAP * 4) };
+    media_scan::split_annexb(src, pairs)
+}
+
+#[no_mangle]
+pub extern "C" fn xe_split_adts(len: usize) -> i32 {
+    if len < 7 || len > WORK_CAP {
+        return 0;
+    }
+    let src = unsafe { core::slice::from_raw_parts(work_ptr() as *const u8, len) };
+    let pairs = unsafe { core::slice::from_raw_parts_mut(span_ptr() as *mut u32, SPAN_CAP * 4) };
+    let mut cfg = [0u8; 4];
+    let n = media_scan::split_adts(src, pairs, &mut cfg);
+    unsafe {
+        core::ptr::copy_nonoverlapping(cfg.as_ptr(), out_ptr(), 4);
+    }
+    n
 }

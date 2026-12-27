@@ -255,6 +255,63 @@ const outJs = `/* Xuper Eclectic — Pure Rust WebAssembly Accelerator (ES5 wrap
     return out;
   }
 
+  var AAC_RATES = [96000, 88200, 64000, 48000, 44100, 32000, 24000, 22050, 16000, 12000, 11025, 8000, 7350];
+
+  function splitAnnexB(u8) {
+    if (!_ready || !_ex.xe_split_annexb || !u8 || u8.length < 3 || u8.length > _workCap) return null;
+    var mv = memView();
+    mv.set(u8, _workPtr);
+    var count = _ex.xe_split_annexb(u8.length);
+    if (count < 0) return null;
+    _ops++;
+    var baseIdx = _spanPtr >>> 2;
+    var out = new Array(count);
+    for (var i = 0; i < count; i++) {
+      var off = _u32[baseIdx + i * 2];
+      var len = _u32[baseIdx + i * 2 + 1];
+      out[i] = u8.subarray(off, off + len);
+    }
+    return out;
+  }
+
+  function splitAdts(u8) {
+    if (!_ready || !_ex.xe_split_adts || !u8 || u8.length < 7 || u8.length > _workCap) return null;
+    var mv = memView();
+    mv.set(u8, _workPtr);
+    var count = _ex.xe_split_adts(u8.length);
+    if (count < 0) return null;
+    _ops++;
+    var baseIdx = _spanPtr >>> 2;
+    var frames = new Array(count);
+    for (var i = 0; i < count; i++) {
+      var off = _u32[baseIdx + i * 2];
+      var len = _u32[baseIdx + i * 2 + 1];
+      frames[i] = u8.subarray(off, off + len);
+    }
+    var cfg = null;
+    if (mv[_outPtr] === 1) {
+      var ot = mv[_outPtr + 1];
+      var fi = mv[_outPtr + 2];
+      var ch = mv[_outPtr + 3];
+      if (fi < AAC_RATES.length && ch > 0) {
+        cfg = { objectType: ot, freqIndex: fi, channels: ch, sampleRate: AAC_RATES[fi] };
+      }
+    }
+    return { frames: frames, config: cfg };
+  }
+
+  function rbsp(u8) {
+    if (!_ready || !_ex.xe_rbsp || !u8 || u8.length === 0 || u8.length > _workCap || u8.length > _outCap) return null;
+    var mv = memView();
+    mv.set(u8, _workPtr);
+    var n = _ex.xe_rbsp(u8.length);
+    if (n < 0) return null;
+    _ops++;
+    var copy = new Uint8Array(n);
+    copy.set(mv.subarray(_outPtr, _outPtr + n));
+    return copy;
+  }
+
   initWasm();
 
   var api = {
@@ -266,6 +323,9 @@ const outJs = `/* Xuper Eclectic — Pure Rust WebAssembly Accelerator (ES5 wrap
     aes128CbcEncrypt: aes128CbcEncrypt,
     unsealEpicKey: unsealEpicKey,
     parseM3uEntries: parseM3uEntries,
+    splitAnnexB: splitAnnexB,
+    splitAdts: splitAdts,
+    rbsp: rbsp,
     strToUtf8: strToUtf8,
     utf8ToStr: utf8ToStr,
     getInfo: function () {
