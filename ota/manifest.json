@@ -1,12 +1,12 @@
 {
-  "rev": 371,
-  "version": "v3.3.7-exp",
+  "rev": 372,
+  "version": "v3.3.8-exp",
   "minBaseRev": 1,
-  "bundle": "bundle-371.json",
-  "sha256": "ce8abc1eb4d3b818c5001dd60dd789f96cdec05d1261e3fd0380a5f54e3b964c",
-  "sig": "af84bbac9a047a33082d1b0da5026042",
+  "bundle": "bundle-372.json",
+  "sha256": "7060905a71633408107cfcb17e3803dcc7df1a3c606dd800caa6c97901d43014",
+  "sig": "f227842b68ba827d3e73589f0b8bb6d9",
   "proxyVer": 12,
   "proxySha256": "a77e605e88da881de1683ab3fa6169647062c5ef9856b5222b544a3110ead776",
-  "notes": "Despertar automatico del Ayudante v12 + rescate DoH en VOD (AVPlay, IDXG y HEVC)",
-  "updatedAt": "2026-12-27T23:38:14.902Z"
+  "notes": "Motor Web 100% conectado a los 8 DNS cifrados (DoH) del Ayudante v12 (Hls, HEVC, Shaka y MP4)",
+  "updatedAt": "2026-12-27T23:45:59.405Z"
 }

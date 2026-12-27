@@ -132,10 +132,11 @@
     try{var _hm=/^https?:\/\/([^\/]+)/i.exec(req.url);_dohHost=_hm?_hm[1].toLowerCase():'';s.lastHost=_hm?_hm[1].slice(0,28):'?';}catch(_){}
     var ctrl=new AbortController();s.pending=ctrl;
     var timedOut=false,timeout=setTimeout(function(){timedOut=true;ctrl.abort();},25000);
-    var useDohNow=!!(_dohHost&&w.__xeVodDohHosts&&w.__xeVodDohHosts[_dohHost]&&w.XuperLocalProxy&&w.XuperLocalProxy.ready&&typeof w.__xeBuildVodProxyFetch==='function');
+    var lpV12 = !!(w.XuperLocalProxy && w.XuperLocalProxy.ready && Number(w.XuperLocalProxy.ver || 0) >= 12);
+    var useDohNow=!!((lpV12 || (_dohHost&&w.__xeVodDohHosts&&w.__xeVodDohHosts[_dohHost]&&w.XuperLocalProxy&&w.XuperLocalProxy.ready))&&typeof w.__xeBuildVodProxyFetch==='function');
     var effReq=useDohNow?w.__xeBuildVodProxyFetch(req):req;
     return fetch(effReq.url,{method:'GET',headers:effReq.headers||{},redirect:'follow',cache:'no-store',signal:ctrl.signal}).catch(function(fe){
-      if(!useDohNow&&(fe instanceof TypeError)&&w.XuperLocalProxy&&typeof w.__xeBuildVodProxyFetch==='function'&&typeof w.__xeEnsureVodProxy==='function'){
+      if(!useDohNow&&((fe instanceof TypeError)||timedOut)&&w.XuperLocalProxy&&typeof w.__xeBuildVodProxyFetch==='function'&&typeof w.__xeEnsureVodProxy==='function'){
         return w.__xeEnsureVodProxy(7000).then(function(ok){
           if(!ok)throw fe;
           if(!w.__xeVodDohHosts)w.__xeVodDohHosts=Object.create(null);

@@ -155,14 +155,16 @@
         var xi = s.pendingXhrs.indexOf(xhr);
         if (xi !== -1) s.pendingXhrs.splice(xi, 1);
       }
-      xhr.open('GET', req.url, true);
+      var lpV12 = !!(w.XuperLocalProxy && w.XuperLocalProxy.ready && Number(w.XuperLocalProxy.ver || 0) >= 12);
+      var effReq = (lpV12 && typeof w.__xeBuildVodProxyFetch === 'function') ? w.__xeBuildVodProxyFetch(req) : req;
+      xhr.open('GET', effReq.url, true);
       xhr.responseType = 'arraybuffer';
       xhr.timeout = 25000;
-      if (req.headers) {
-        for (var k in req.headers) {
-          if (Object.prototype.hasOwnProperty.call(req.headers, k)) {
+      if (effReq.headers) {
+        for (var k in effReq.headers) {
+          if (Object.prototype.hasOwnProperty.call(effReq.headers, k)) {
             if (/^(user-agent|connection|host|content-length)$/i.test(k)) continue;
-            try { xhr.setRequestHeader(k, req.headers[k]); } catch (_) {}
+            try { xhr.setRequestHeader(k, effReq.headers[k]); } catch (_) {}
           }
         }
       }

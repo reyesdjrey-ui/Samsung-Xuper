@@ -79,12 +79,16 @@
           return r.arrayBuffer();
         });
     }
-    if (hostKey && vodDohHosts[hostKey] && w.XuperLocalProxy && w.XuperLocalProxy.ready) {
+    var lpV12 = !!(w.XuperLocalProxy && w.XuperLocalProxy.ready && Number(w.XuperLocalProxy.ver || 0) >= 12);
+    if (lpV12 || (hostKey && vodDohHosts[hostKey] && w.XuperLocalProxy && w.XuperLocalProxy.ready)) {
       var pf0 = buildVodProxyFetch(req);
-      return doFetch(pf0.url, pf0.headers);
+      return doFetch(pf0.url, pf0.headers).catch(function (pe) {
+        if (pe instanceof TypeError) return doFetch(req.url, req.headers || {});
+        throw pe;
+      });
     }
     return doFetch(req.url, req.headers || {}).catch(function(e) {
-      if (e instanceof TypeError && w.XuperLocalProxy) {
+      if ((e instanceof TypeError || /timeout|abort/i.test(errText(e))) && w.XuperLocalProxy) {
         return ensureLocalProxyReady(7000).then(function (ok) {
           if (!ok) throw e;
           if (hostKey) vodDohHosts[hostKey] = true;

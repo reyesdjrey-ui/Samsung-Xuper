@@ -108,15 +108,27 @@
       if (ctrl) try { ctrl.abort(); } catch (_) {}
     }, segTimeoutMs);
 
+    var lpV12 = !!(w.XuperLocalProxy && w.XuperLocalProxy.ready && Number(w.XuperLocalProxy.ver || 0) >= 12);
+    var useDohNow = !!(lpV12 && typeof w.__xeBuildVodProxyFetch === 'function');
+    var effReq = useDohNow ? w.__xeBuildVodProxyFetch(req) : req;
     var fetchOpts = {
       method: 'GET',
-      headers: req.headers || {},
+      headers: effReq.headers || {},
       redirect: 'follow',
       cache: 'no-store'
     };
     if (ctrl) fetchOpts.signal = ctrl.signal;
 
-    return fetch(req.url, fetchOpts).then(function (r) {
+    return fetch(effReq.url, fetchOpts).catch(function (fe) {
+      if (!useDohNow && ((fe instanceof TypeError) || timedOut) && typeof w.__xeBuildVodProxyFetch === 'function' && typeof w.__xeEnsureVodProxy === 'function') {
+        return w.__xeEnsureVodProxy(7000).then(function (ok) {
+          if (!ok) throw fe;
+          var pf = w.__xeBuildVodProxyFetch(req);
+          return fetch(pf.url, { method: 'GET', headers: pf.headers || {}, redirect: 'follow', cache: 'no-store' });
+        });
+      }
+      throw fe;
+    }).then(function (r) {
       clearTimeout(timer);
       if (abortState && abortState.aborted) throw new Error('Aborted');
 
