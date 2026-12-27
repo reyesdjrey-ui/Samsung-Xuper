@@ -4412,7 +4412,8 @@ function refreshResources(){
     var agoSec=Math.max(1,Math.round((Date.now()-snap.ts)/1000));
     var agoTxt=agoSec<60?("hace "+agoSec+" s"):("hace "+Math.round(agoSec/60)+" min");
     var kindLbl=snap.isLive?"Canal":"VOD";
-    var lpTag=snap.lpActive?("Ayudante v"+(snap.lpVer||"?")+" activo"):"Directo sin Ayudante";
+    var snapOtaTag=(lp&&lp.otaCapable?(lp.otaMode==="ota"?" OTA":" Base"):"");
+    var lpTag=snap.lpActive?("Ayudante v"+(snap.lpVer||"?")+snapOtaTag+" activo"):"Directo sin Ayudante";
     hwVals2[0].textContent=(snap.title?(snap.title+" · "):"")+kindLbl+" · "+lpTag+" ("+agoTxt+")";
     hwVals2[0].className="net-stat-val "+(snap.lpActive?"ok":"");
     if(snap.hasSys&&snap.ramTotalMb>0){
@@ -4443,9 +4444,9 @@ function refreshResources(){
   var webMb=0;
   try{if(window.performance&&window.performance.memory&&window.performance.memory.usedJSHeapSize)webMb=Math.round(window.performance.memory.usedJSHeapSize/1048576);}catch(_){}
   function readSysInfoNow(){
-    var lpModeTag=(lp.otaCapable?(lp.otaMode==="ota"?" (OTA)":" (Base)"):"");
+    var lpModeTag=(lp.otaCapable?(lp.otaMode==="ota"?(" OTA"+(lp.otaRev?(" r"+lp.otaRev):"")):" Base"):"");
     var wasmTag="";
-    try{if(window.XuperWasm&&window.XuperWasm.getInfo){var wi=window.XuperWasm.getInfo();if(wi&&wi.ready)wasmTag=" · Rust WASM ("+wi.sizeKb+" KB · "+wi.ops+" ops)";}}catch(_){}
+    try{if(window.XuperWasm&&window.XuperWasm.getInfo){var wi=window.XuperWasm.getInfo();if(wi&&wi.ready)wasmTag=" · Rust WASM v"+(wi.version||300)+" ("+wi.sizeKb+" KB · "+wi.ops+" ops)";}}catch(_){}
     tvVals[2].textContent=(wgtVer?("v"+wgtVer):"v3.x")+(otaRev?(" · OTA "+otaRev):"")+(lp.ready?(" · Ayudante v"+(lp.ver||"?")+lpModeTag):" · Sin Ayudante")+wasmTag;
     if(!lp.ready){
       barFill.style.width="0%";

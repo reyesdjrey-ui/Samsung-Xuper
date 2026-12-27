@@ -17,7 +17,7 @@ var os = require('os');
 var fs = require('fs');
 
 var PORT = 2729;
-var PROXY_VER = 9;
+var PROXY_VER = 10;
 var server = null;
 var activeSockets = [];
 var ramPeakFreeMb = 0;
@@ -37,11 +37,14 @@ var idleTimer = null;
  * Uses direct IPv4 endpoints + TLS SNI so router DNS is completely bypassed.
  * ============================================================================ */
 var DOH_PROVIDERS = [
-  { name: 'cloudflare',  ip: '1.1.1.1',      host: 'cloudflare-dns.com',  path: '/dns-query?type=A&name=', accept: 'application/dns-json' },
-  { name: 'google',      ip: '8.8.8.8',      host: 'dns.google',          path: '/resolve?type=A&name=',   accept: 'application/dns-json' },
-  { name: 'quad9',       ip: '9.9.9.9',      host: 'dns.quad9.net',       path: '/dns-query?type=A&name=', accept: 'application/dns-json' },
-  { name: 'adguard',     ip: '94.140.14.14', host: 'dns.adguard-dns.com', path: '/resolve?type=A&name=',   accept: 'application/dns-json' },
-  { name: 'cloudflare2', ip: '1.0.0.1',      host: 'cloudflare-dns.com',  path: '/dns-query?type=A&name=', accept: 'application/dns-json' }
+  { name: 'cloudflare',  ip: '1.1.1.1',         host: 'cloudflare-dns.com',  path: '/dns-query?type=A&name=', accept: 'application/dns-json' },
+  { name: 'google',      ip: '8.8.8.8',         host: 'dns.google',          path: '/resolve?type=A&name=',   accept: 'application/dns-json' },
+  { name: 'google2',     ip: '8.8.4.4',         host: 'dns.google',          path: '/resolve?type=A&name=',   accept: 'application/dns-json' },
+  { name: 'quad9',       ip: '9.9.9.9',         host: 'dns.quad9.net',       path: '/dns-query?type=A&name=', accept: 'application/dns-json' },
+  { name: 'adguard',     ip: '94.140.14.14',    host: 'dns.adguard-dns.com', path: '/resolve?type=A&name=',   accept: 'application/dns-json' },
+  { name: 'cloudflare2', ip: '1.0.0.1',         host: 'cloudflare-dns.com',  path: '/dns-query?type=A&name=', accept: 'application/dns-json' },
+  { name: 'adguard2',    ip: '94.140.15.15',    host: 'dns.adguard-dns.com', path: '/resolve?type=A&name=',   accept: 'application/dns-json' },
+  { name: 'quad9_2',     ip: '149.112.112.112', host: 'dns.quad9.net',       path: '/dns-query?type=A&name=', accept: 'application/dns-json' }
 ];
 var dohCache = Object.create(null); // hostname -> { ip, provider, ts, ms }
 var DOH_TTL_MS = 300000; // 5 min RAM cache
@@ -703,9 +706,13 @@ function handleSysInfo(res) {
   try { if (os && typeof os.arch === 'function') archStr = String(os.arch() || ''); } catch (_) {}
   var platStr = '';
   try { if (os && typeof os.platform === 'function') platStr = String(os.platform() || ''); } catch (_) {}
+  var hostMeta = (global && global.__XE_PROXY_HOST__ && typeof global.__XE_PROXY_HOST__.getHealthMeta === 'function')
+    ? global.__XE_PROXY_HOST__.getHealthMeta(PROXY_VER) : null;
   sendJson(res, 200, {
     ok: true,
     ver: PROXY_VER,
+    otaMode: hostMeta ? (hostMeta.otaMode || 'base') : 'base',
+    otaRev: hostMeta ? Number(hostMeta.otaRev || 0) : 0,
     arch: archStr,
     platform: platStr,
     ramTotalMb: totalMb,

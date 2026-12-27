@@ -1,12 +1,12 @@
 {
-  "rev": 367,
-  "version": "v3.3.3-exp",
+  "rev": 368,
+  "version": "v3.3.4-exp",
   "minBaseRev": 1,
-  "bundle": "bundle-367.json",
-  "sha256": "9207cd6070b89fabc692ac0f2758ad7e6a6323ded55a4f002d13f13e79674886",
-  "sig": "9564a8e9d04d0b329578d7ab04050c9b",
-  "proxyVer": 9,
-  "proxySha256": "de47dea0c13c9320f08722b532487d33853a4d8ee971fd25e477ac0cb53b409d",
-  "notes": "Fase 3 Rust WASM v300 (21.6 KB): escaner H.264/HEVC Annex-B, ADTS AAC y RBSP 6x mas rapido",
-  "updatedAt": "2026-12-27T22:18:58.710Z"
+  "bundle": "bundle-368.json",
+  "sha256": "7b284b884c5bcee548556ddfaf268656335400f426ecf7d2dbcf8f375e3579d1",
+  "sig": "fc9287851662298801eb9e344d1953bb",
+  "proxyVer": 10,
+  "proxySha256": "cfa4c4debc3945a7dabeb1302b52350a1ab4def27527d6ce67815366e11f59ea",
+  "notes": "Ayudante v10 OTA + Google DNS secundario 8.8.4.4 + etiqueta OTA visible",
+  "updatedAt": "2026-12-27T22:33:17.058Z"
 }
