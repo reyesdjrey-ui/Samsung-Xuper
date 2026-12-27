@@ -7007,8 +7007,13 @@
       var mgr = {
         ready: false,
         ver: 0,
+        otaCapable: false,
+        otaMode: 'base',
+        otaRev: 0,
+        otaSha256: '',
         caps: [],
         _starting: false,
+        _otaSyncDone: false,
         _waiters: [],
         _probeReported: false
       };
@@ -7040,7 +7045,12 @@
                   mgr.ready = true;
                   mgr._everReady = true;
                   mgr.ver = Number(j.ver) || 1;
+                  mgr.otaCapable = !!j.otaCapable;
+                  mgr.otaMode = String(j.otaMode || 'base');
+                  mgr.otaRev = Number(j.otaRev || 0);
+                  mgr.otaSha256 = String(j.otaSha256 || '');
                   mgr.caps = Array.isArray(j.caps) ? j.caps : ['hls'];
+                  trySyncProxyOta();
                   return cb(true, j);
                 }
               } catch (_) {}
@@ -7050,6 +7060,43 @@
           x.onerror = x.ontimeout = function () { cb(false, null); };
           x.send();
         } catch (_) { cb(false, null); }
+      }
+      function trySyncProxyOta() {
+        if (mgr._otaSyncDone || !mgr.otaCapable) return;
+        var pkg = w.__XE_OTA_PROXY;
+        if (!pkg || !pkg.code || !pkg.sha256 || !pkg.sig) return;
+        var targetSha = String(pkg.sha256).toLowerCase();
+        var targetVer = Number(pkg.ver || 0);
+        var targetRev = Number(pkg.rev || 0);
+        if (mgr.otaMode === 'ota' && mgr.otaSha256 === targetSha) {
+          mgr._otaSyncDone = true;
+          return;
+        }
+        if (mgr.otaMode === 'base' && targetVer <= mgr.ver && targetRev <= mgr.otaRev) {
+          mgr._otaSyncDone = true;
+          return;
+        }
+        mgr._otaSyncDone = true;
+        try {
+          var x = new XMLHttpRequest();
+          x.open('POST', BASE + '/ota-update', true);
+          x.timeout = 6000;
+          x.setRequestHeader('Content-Type', 'application/json');
+          x.onload = function () {
+            if (x.status === 200) {
+              setTimeout(function () {
+                checkHealth(function () {});
+              }, 900);
+            }
+          };
+          x.send(JSON.stringify({
+            code: pkg.code,
+            ver: targetVer,
+            rev: targetRev,
+            sha256: targetSha,
+            sig: pkg.sig
+          }));
+        } catch (_) {}
       }
       function getServiceId() {
         var svcId = 'XupEcExp01.LocalProxyService';

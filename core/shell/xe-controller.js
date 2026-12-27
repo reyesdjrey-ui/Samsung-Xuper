@@ -4420,7 +4420,7 @@ function refreshResources(){
       var pkTxt=(snap.peakUsedMb&&snap.peakUsedMb>snap.ramUsedMb)?(" · Pico "+snap.peakUsedMb+" MB"):"";
       var spLpMb=snap.peakProxyMb||snap.proxyRssMb||0;
       var spLpTxt=spLpMb>0?("Ayudante "+spLpMb+" MB"):"Ayudante oculto por TV";
-      hwVals2[1].textContent=snap.ramUsedMb+"/"+snap.ramTotalMb+" MB ("+spPct+"%) · "+spLpTxt+" · Web "+(snap.webMb||0)+" MB"+pkTxt;
+      hwVals2[1].textContent=snap.ramUsedMb+"/"+snap.ramTotalMb+" MB ("+spPct+"%) · "+spLpTxt+" · Datos JS "+(snap.webMb||0)+" MB"+pkTxt;
       hwVals2[1].className="net-stat-val "+(spPct>=85?"err":(spPct>=70?"warn":"ok"));
       var sCores=snap.cpuCores||1,sLd=Number(snap.load1m||0),sRatio=sCores>0?(sLd/sCores):sLd;
       var sLbl=sRatio>=0.85?"Alta":(sRatio>=0.5?"Media":"Baja");
@@ -4443,7 +4443,8 @@ function refreshResources(){
   var webMb=0;
   try{if(window.performance&&window.performance.memory&&window.performance.memory.usedJSHeapSize)webMb=Math.round(window.performance.memory.usedJSHeapSize/1048576);}catch(_){}
   function readSysInfoNow(){
-    tvVals[2].textContent=(wgtVer?("v"+wgtVer):"v3.x")+(otaRev?(" · OTA "+otaRev):"")+(lp.ready?(" · Ayudante v"+(lp.ver||"?")):" · Sin Ayudante");
+    var lpModeTag=(lp.otaCapable?(lp.otaMode==="ota"?" (OTA)":" (Base)"):"");
+    tvVals[2].textContent=(wgtVer?("v"+wgtVer):"v3.x")+(otaRev?(" · OTA "+otaRev):"")+(lp.ready?(" · Ayudante v"+(lp.ver||"?")+lpModeTag):" · Sin Ayudante");
     if(!lp.ready){
       barFill.style.width="0%";
       pillHw.textContent="Ayudante dormido";pillHw.className="net-pill warn";
@@ -4483,8 +4484,15 @@ function refreshResources(){
       barFill.className="res-bar-fill"+(pct>=85?" err":(pct>=70?" warn":""));
       hwVals1[0].textContent=tot+" MB total · "+free+" MB libre ("+pct+"% uso)";
       hwVals1[0].className="net-stat-val "+(pct>=85?"err":(pct>=70?"warn":"ok"));
-      var rssNum=Number(si.proxyRssMb)||0;
-      hwVals1[1].textContent="Ayudante: "+(rssNum>0?(rssNum+" MB"):"Oculto por TV")+(webMb?(" · Web: "+webMb+" MB"):"");
+      var rssNum=Number(si.proxyPssMb||si.proxyRssMb)||0;
+      var segMb=Number(si.segCacheMb)||0;
+      var deltaMb=Number(si.sessionDeltaMb)||0;
+      var detailParts=[];
+      detailParts.push("Ayudante: "+(rssNum>0?(rssNum+" MB"):"oculto por TV"));
+      if(segMb>0)detailParts.push("Caché video: "+segMb+" MB");
+      if(webMb>0)detailParts.push("Datos JS: "+webMb+" MB");
+      if(deltaMb>0)detailParts.push("Sesión: +"+deltaMb+" MB");
+      hwVals1[1].textContent=detailParts.join(" · ");
       var ld=Number(si.load1m||0),cores=Number(si.cpuCores||1);
       var loadRatio=cores>0?(ld/cores):ld;
       var loadLbl=loadRatio>=0.85?"Alta":(loadRatio>=0.5?"Media":"Baja");
