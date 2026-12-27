@@ -1,12 +1,12 @@
 {
-  "rev": 370,
-  "version": "v3.3.6-exp",
+  "rev": 371,
+  "version": "v3.3.7-exp",
   "minBaseRev": 1,
-  "bundle": "bundle-370.json",
-  "sha256": "56a9e0de91725674d2253d00cd9948b7a1887b4a8273272699be4bfd4829dac7",
-  "sig": "2776808a385a3a999c8a6b848c930484",
+  "bundle": "bundle-371.json",
+  "sha256": "ce8abc1eb4d3b818c5001dd60dd789f96cdec05d1261e3fd0380a5f54e3b964c",
+  "sig": "af84bbac9a047a33082d1b0da5026042",
   "proxyVer": 12,
   "proxySha256": "a77e605e88da881de1683ab3fa6169647062c5ef9856b5222b544a3110ead776",
-  "notes": "VOD AVPlay via Ayudante v12 OTA + DoH en /stream-proxy (salta bloqueos DNS del router en peliculas y series)",
-  "updatedAt": "2026-12-27T23:30:49.454Z"
+  "notes": "Despertar automatico del Ayudante v12 + rescate DoH en VOD (AVPlay, IDXG y HEVC)",
+  "updatedAt": "2026-12-27T23:38:14.902Z"
 }

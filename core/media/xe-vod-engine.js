@@ -36,25 +36,71 @@
   function errText(e) { return String(e && (e.message || e.name) || e || 'Error'); }
   function reported(e) { return new Error(errText(e).slice(0,240)); }
   function int(v, fallback) { var n = Number(v); return isFinite(n) && n >= 0 ? n : fallback; }
+  var vodDohHosts = w.__xeVodDohHosts || (w.__xeVodDohHosts = Object.create(null));
+  function extractHost(u) {
+    var m = /^https?:\/\/([^\/]+)/i.exec(String(u || ''));
+    return m ? m[1].toLowerCase() : '';
+  }
+  function buildVodProxyFetch(req) {
+    var hdrs = (req && req.headers) || {};
+    var pUrl = 'http://127.0.0.1:2729/stream-proxy?url=' + encodeURIComponent(req.url) +
+      '&auth=' + encodeURIComponent(hdrs['Content-Auth'] || hdrs['content-auth'] || '') +
+      '&license=' + encodeURIComponent(hdrs['Content-License'] || hdrs['content-license'] || '') +
+      '&ua=' + encodeURIComponent(hdrs['User-Agent'] || hdrs['user-agent'] || 'Ranger/4.9.4-17294ac0');
+    var outHdrs = {};
+    var rng = hdrs['Range'] || hdrs['range'];
+    if (rng) outHdrs['Range'] = rng;
+    return { url: pUrl, headers: outHdrs };
+  }
+  w.__xeBuildVodProxyFetch = buildVodProxyFetch;
+  function ensureLocalProxyReady(timeoutMs) {
+    var lp = w.XuperLocalProxy;
+    if (!lp) return Promise.resolve(false);
+    if (lp.ready) return Promise.resolve(true);
+    if (typeof lp.ensure === 'function') {
+      return lp.ensure(timeoutMs || 7000).then(function (ok) { return !!ok; }).catch(function () { return false; });
+    }
+    return Promise.resolve(false);
+  }
+  w.__xeEnsureVodProxy = ensureLocalProxyReady;
+
   function httpRequest(req, array, rangeCheck) {
     if (!req || !/^https?:\/\//i.test(req.url)) return Promise.reject(Error('El proveedor no entregó un destino de video válido.'));
-    return w.fetch(req.url, {method:'GET', headers:req.headers || {}, redirect:'follow', cache:'no-store'})
-      .then(function (r) {
-        if (!r.ok && r.status !== 206) {try{if(r.body)r.body.cancel();}catch(_){ }throw Error('El servidor multimedia rechazó la solicitud (HTTP '+r.status+').');}
-        if (rangeCheck && r.status === 200) {
-          try {if(r.body)r.body.cancel();}catch(_){}
-          throw Error('El servidor no acepta solicitudes HTTP Range; no se descargará una película completa.');
-        }
-        if (!array) return r;
-        return r.arrayBuffer();
-      }).catch(function(e) {
-        try {
-          var _hm = /^https?:\/\/([^\/]+)/i.exec(String(req && req.url || ''));
-          sendVodDiag('HTTP_ERR host=' + (_hm ? _hm[1].slice(0, 32) : '?') + ' err=' + errText(e).slice(0, 80));
-        } catch (_) {}
-        if (e instanceof TypeError) throw Error('El navegador Tizen no pudo leer el servidor multimedia. Revisa permisos CORS/HTTP del proveedor.');
-        throw e;
-      });
+    var hostKey = extractHost(req.url);
+    function doFetch(targetUrl, targetHdrs) {
+      return w.fetch(targetUrl, {method:'GET', headers:targetHdrs || {}, redirect:'follow', cache:'no-store'})
+        .then(function (r) {
+          if (!r.ok && r.status !== 206) {try{if(r.body)r.body.cancel();}catch(_){ }throw Error('El servidor multimedia rechazó la solicitud (HTTP '+r.status+').');}
+          if (rangeCheck && r.status === 200) {
+            try {if(r.body)r.body.cancel();}catch(_){}
+            throw Error('El servidor no acepta solicitudes HTTP Range; no se descargará una película completa.');
+          }
+          if (!array) return r;
+          return r.arrayBuffer();
+        });
+    }
+    if (hostKey && vodDohHosts[hostKey] && w.XuperLocalProxy && w.XuperLocalProxy.ready) {
+      var pf0 = buildVodProxyFetch(req);
+      return doFetch(pf0.url, pf0.headers);
+    }
+    return doFetch(req.url, req.headers || {}).catch(function(e) {
+      if (e instanceof TypeError && w.XuperLocalProxy) {
+        return ensureLocalProxyReady(7000).then(function (ok) {
+          if (!ok) throw e;
+          if (hostKey) vodDohHosts[hostKey] = true;
+          sendVodDiag('VOD_DOH_FALLBACK host=' + hostKey.slice(0, 32));
+          var pf = buildVodProxyFetch(req);
+          return doFetch(pf.url, pf.headers);
+        });
+      }
+      throw e;
+    }).catch(function(e) {
+      try {
+        sendVodDiag('HTTP_ERR host=' + (hostKey ? hostKey.slice(0, 32) : '?') + ' err=' + errText(e).slice(0, 80));
+      } catch (_) {}
+      if (e instanceof TypeError) throw Error('El navegador Tizen no pudo leer el servidor multimedia. Revisa permisos CORS/HTTP del proveedor.');
+      throw e;
+    });
   }
   function inspectIdxg(buffer, total) {
     var b = new Uint8Array(buffer), v = new DataView(buffer);
@@ -299,7 +345,9 @@
           sendVodDiag('START pref=' + _prefQ + ' picked=' + (m.quality || '?') + '/' + container + '/' + (encFmt || '?') + ' eng=' + _engN + ' title=' + String(item.title || item.name || '').slice(0, 24));
         } catch (_) {}
         if (needsDirectAvPlay) {
-          return c.stream.getSlbInfo({forceRefresh:false}).then(function(slb){
+          return ensureLocalProxyReady(6000).then(function(){
+            return c.stream.getSlbInfo({forceRefresh:false});
+          }).then(function(slb){
             var avReq = buildDirectAvPlayReq(slb, code, license, container);
             var cflFallback = null;
             try { cflFallback = c.stream.createCflSession('vod', {mediaCode:code, license:license, container:container}, slb); } catch(_) {}

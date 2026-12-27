@@ -128,10 +128,24 @@
     var req=s.session.mediaRequest('bytes='+part.start+'-'+part.end);
     if(!req || !/^https?:\/\//i.test(req.url))return Promise.reject(Error('Destino multimedia no válido'));
     var _ft0=Date.now();
-    try{var _hm=/^https?:\/\/([^\/]+)/i.exec(req.url);s.lastHost=_hm?_hm[1].slice(0,28):'?';}catch(_){}
+    var _dohHost='';
+    try{var _hm=/^https?:\/\/([^\/]+)/i.exec(req.url);_dohHost=_hm?_hm[1].toLowerCase():'';s.lastHost=_hm?_hm[1].slice(0,28):'?';}catch(_){}
     var ctrl=new AbortController();s.pending=ctrl;
     var timedOut=false,timeout=setTimeout(function(){timedOut=true;ctrl.abort();},25000);
-    return fetch(req.url,{method:'GET',headers:req.headers||{},redirect:'follow',cache:'no-store',signal:ctrl.signal}).then(function(r){
+    var useDohNow=!!(_dohHost&&w.__xeVodDohHosts&&w.__xeVodDohHosts[_dohHost]&&w.XuperLocalProxy&&w.XuperLocalProxy.ready&&typeof w.__xeBuildVodProxyFetch==='function');
+    var effReq=useDohNow?w.__xeBuildVodProxyFetch(req):req;
+    return fetch(effReq.url,{method:'GET',headers:effReq.headers||{},redirect:'follow',cache:'no-store',signal:ctrl.signal}).catch(function(fe){
+      if(!useDohNow&&(fe instanceof TypeError)&&w.XuperLocalProxy&&typeof w.__xeBuildVodProxyFetch==='function'&&typeof w.__xeEnsureVodProxy==='function'){
+        return w.__xeEnsureVodProxy(7000).then(function(ok){
+          if(!ok)throw fe;
+          if(!w.__xeVodDohHosts)w.__xeVodDohHosts=Object.create(null);
+          if(_dohHost)w.__xeVodDohHosts[_dohHost]=true;
+          var pf=w.__xeBuildVodProxyFetch(req);
+          return fetch(pf.url,{method:'GET',headers:pf.headers||{},redirect:'follow',cache:'no-store',signal:ctrl.signal});
+        });
+      }
+      throw fe;
+    }).then(function(r){
       if((r.status===401||r.status===403)&&attempt<3&&s.sessionOpts){
         clearTimeout(timeout);if(s.pending===ctrl)s.pending=null;
         return renewSession(s).then(function(){
