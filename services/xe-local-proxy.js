@@ -17,7 +17,7 @@ var os = require('os');
 var fs = require('fs');
 
 var PORT = 2729;
-var PROXY_VER = 11;
+var PROXY_VER = 12;
 var server = null;
 var activeSockets = [];
 var ramPeakFreeMb = 0;
@@ -848,6 +848,10 @@ function handleStreamProxy(req, res, parsedReq) {
     }
     if (q.auth) h['Content-Auth'] = q.auth;
     if (q.license) h['Content-License'] = q.license;
+    if (q.auth && q.license) {
+      h['App'] = 'com.android.msandroid';
+      h['App-Version'] = '49920';
+    }
     if (q.pulsera) h['X-Pulsera'] = q.pulsera;
     if (req.headers && req.headers['range']) h['Range'] = req.headers['range'];
     return h;
@@ -857,16 +861,21 @@ function handleStreamProxy(req, res, parsedReq) {
     if (!isSafePipeHost(parsed)) return sendJson(res, 403, { ok: false, error: 'forbidden_host' });
     var isHttps = parsed.protocol === 'https:';
     var tr = isHttps ? https : http;
-    var finished = false;
-    var outReq = tr.request({
-      protocol: parsed.protocol,
-      hostname: parsed.hostname,
-      port: parsed.port || (isHttps ? 443 : 80),
-      path: parsed.path || '/',
-      method: req.method === 'HEAD' ? 'HEAD' : 'GET',
-      headers: buildPipeHeaders(),
-      rejectUnauthorized: false
-    }, function (upRes) {
+    resolveHostWithDoh(parsed.hostname, function (dohErr, resolvedIp) {
+      var finished = false;
+      var pipeHdrs = buildPipeHeaders();
+      if (parsed.host) pipeHdrs['Host'] = parsed.host;
+      var reqOpts = {
+        protocol: parsed.protocol,
+        hostname: (!dohErr && resolvedIp) ? resolvedIp : parsed.hostname,
+        port: parsed.port || (isHttps ? 443 : 80),
+        path: parsed.path || '/',
+        method: req.method === 'HEAD' ? 'HEAD' : 'GET',
+        headers: pipeHdrs,
+        rejectUnauthorized: false
+      };
+      if (isHttps) reqOpts.servername = parsed.hostname;
+      var outReq = tr.request(reqOpts, function (upRes) {
       var code = upRes.statusCode || 502;
       if ((code === 301 || code === 302 || code === 303 || code === 307 || code === 308) && upRes.headers.location && hopsLeft > 0) {
         upRes.resume();
@@ -913,20 +922,21 @@ function handleStreamProxy(req, res, parsedReq) {
       res.on('close', function () { if (!finished) { finished = true; try { outReq.abort(); } catch (e) {} } });
       upRes.on('end', function () { finished = true; });
     });
-    outReq.setTimeout(15000, function () {
-      if (finished) return;
-      finished = true;
-      outReq.abort();
-      if (!res.headersSent) sendJson(res, 504, { ok: false, error: 'pipe_timeout' });
-      else try { res.end(); } catch (e) {}
+      outReq.setTimeout(25000, function () {
+        if (finished) return;
+        finished = true;
+        outReq.abort();
+        if (!res.headersSent) sendJson(res, 504, { ok: false, error: 'pipe_timeout' });
+        else try { res.end(); } catch (e) {}
+      });
+      outReq.on('error', function (upErr) {
+        if (finished) return;
+        finished = true;
+        if (!res.headersSent) sendJson(res, 502, { ok: false, error: String(upErr && upErr.message || upErr) });
+        else try { res.end(); } catch (e) {}
+      });
+      outReq.end();
     });
-    outReq.on('error', function (upErr) {
-      if (finished) return;
-      finished = true;
-      if (!res.headersSent) sendJson(res, 502, { ok: false, error: String(upErr && upErr.message || upErr) });
-      else try { res.end(); } catch (e) {}
-    });
-    outReq.end();
   }
   hop(targetUrl, 5);
 }

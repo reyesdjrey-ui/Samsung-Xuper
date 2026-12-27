@@ -266,10 +266,23 @@
             }
             cands = good.concat(bad);
           }
-          var first = cands[0];
+          var lpReady = !!(w.XuperLocalProxy && w.XuperLocalProxy.ready);
+          function wrapVodProxy(cand) {
+            if (!lpReady || !cand || !cand.url) return cand;
+            var pUrl = 'http://127.0.0.1:2729/stream-proxy?url=' + encodeURIComponent(cand.url) +
+              '&auth=' + encodeURIComponent((cand.headers && cand.headers['Content-Auth']) || '') +
+              '&license=' + encodeURIComponent((cand.headers && cand.headers['Content-License']) || '') +
+              '&ua=' + encodeURIComponent((cand.headers && cand.headers['User-Agent']) || 'Ranger/4.9.4-17294ac0');
+            return { host: cand.host, url: pUrl, headers: {} };
+          }
+          var first = wrapVodProxy(cands[0]);
           var backups = [];
           for (var bi = 1; bi < cands.length; bi++) {
-            backups.push({ url: cands[bi].url, headers: cands[bi].headers });
+            var bWrapped = wrapVodProxy(cands[bi]);
+            backups.push({ url: bWrapped.url, headers: bWrapped.headers });
+          }
+          if (lpReady && cands[0]) {
+            backups.push({ url: cands[0].url, headers: cands[0].headers });
           }
           return {
             url: first.url,

@@ -1,12 +1,12 @@
 {
-  "rev": 369,
-  "version": "v3.3.5-exp",
+  "rev": 370,
+  "version": "v3.3.6-exp",
   "minBaseRev": 1,
-  "bundle": "bundle-369.json",
-  "sha256": "4cc2d5dc8d199970af6eb5e1b24eb7beadb857a08b2205b16889a97c1bdb5c57",
-  "sig": "66b32f981942dc7ba5ab3a214ff1ef8f",
-  "proxyVer": 11,
-  "proxySha256": "46fe8447a4b1096af94d32cec2f6ed15e5540433a3a04e0d356c40b2e69ab7a7",
-  "notes": "Idea 1: AVPlay arranque rapido (2s) directo en HD/FHD (HIGHEST) + Ayudante v11 OTA ordena variantes por bitrate",
-  "updatedAt": "2026-12-27T22:50:53.751Z"
+  "bundle": "bundle-370.json",
+  "sha256": "56a9e0de91725674d2253d00cd9948b7a1887b4a8273272699be4bfd4829dac7",
+  "sig": "2776808a385a3a999c8a6b848c930484",
+  "proxyVer": 12,
+  "proxySha256": "a77e605e88da881de1683ab3fa6169647062c5ef9856b5222b544a3110ead776",
+  "notes": "VOD AVPlay via Ayudante v12 OTA + DoH en /stream-proxy (salta bloqueos DNS del router en peliculas y series)",
+  "updatedAt": "2026-12-27T23:30:49.454Z"
 }
