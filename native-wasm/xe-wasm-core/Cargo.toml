@@ -1,0 +1,17 @@
+[package]
+name = "xe-wasm-core"
+version = "0.2.0"
+edition = "2021"
+description = "Unified pure-Rust no_std WebAssembly accelerator (SHA-256, MD5, AES-128-CBC, Epic+ Vault, M3U Parser) for Xuper Eclectic WGT (Tizen 4.0-10.0)"
+
+[lib]
+name = "xe_wasm_core"
+crate-type = ["cdylib"]
+doctest = false
+
+[profile.release]
+opt-level = "z"
+lto = true
+codegen-units = 1
+panic = "abort"
+strip = true

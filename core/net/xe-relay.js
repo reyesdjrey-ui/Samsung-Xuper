@@ -57,6 +57,10 @@
     if (isNode) {
       return require("crypto").createHash("md5").update(String(input)).digest("hex");
     }
+    if (root.XuperWasm && root.XuperWasm.isReady && root.XuperWasm.isReady()) {
+      var wh = root.XuperWasm.md5Hex(String(input));
+      if (wh) return wh;
+    }
     if (root.CryptoJS && root.CryptoJS.MD5) {
       return root.CryptoJS.MD5(String(input)).toString();
     }

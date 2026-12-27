@@ -4444,7 +4444,9 @@ function refreshResources(){
   try{if(window.performance&&window.performance.memory&&window.performance.memory.usedJSHeapSize)webMb=Math.round(window.performance.memory.usedJSHeapSize/1048576);}catch(_){}
   function readSysInfoNow(){
     var lpModeTag=(lp.otaCapable?(lp.otaMode==="ota"?" (OTA)":" (Base)"):"");
-    tvVals[2].textContent=(wgtVer?("v"+wgtVer):"v3.x")+(otaRev?(" · OTA "+otaRev):"")+(lp.ready?(" · Ayudante v"+(lp.ver||"?")+lpModeTag):" · Sin Ayudante");
+    var wasmTag="";
+    try{if(window.XuperWasm&&window.XuperWasm.getInfo){var wi=window.XuperWasm.getInfo();if(wi&&wi.ready)wasmTag=" · Rust WASM ("+wi.sizeKb+" KB · "+wi.ops+" ops)";}}catch(_){}
+    tvVals[2].textContent=(wgtVer?("v"+wgtVer):"v3.x")+(otaRev?(" · OTA "+otaRev):"")+(lp.ready?(" · Ayudante v"+(lp.ver||"?")+lpModeTag):" · Sin Ayudante")+wasmTag;
     if(!lp.ready){
       barFill.style.width="0%";
       pillHw.textContent="Ayudante dormido";pillHw.className="net-pill warn";

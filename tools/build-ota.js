@@ -39,6 +39,7 @@ const includeStores = args.includes('--include-stores');
 
 const orderedScripts = [
   'core/media/xe-polyfill.js',
+  'core/net/xe-wasm-core.js',
   'core/net/xe-env.js',
   'core/net/xe-cipher.js',
   'core/net/xe-relay.js',
@@ -73,6 +74,7 @@ const orderedScripts = [
 ];
 
 const coreNet = [
+  'core/net/xe-wasm-core.js',
   'core/net/xe-env.js',
   'core/net/xe-cipher.js',
   'core/net/xe-crypto-worker.js',

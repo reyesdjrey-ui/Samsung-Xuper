@@ -853,6 +853,10 @@
       if (w.CryptoJS && typeof w.CryptoJS.HmacSHA256 === 'function') {
         return w.CryptoJS.HmacSHA256(msg, getEpicLlave()).toString().toLowerCase().slice(0, 10);
       }
+      if (w.XuperWasm && w.XuperWasm.isReady && w.XuperWasm.isReady()) {
+        var wEpicSig = w.XuperWasm.sha256Hex(getEpicLlave() + ':' + msg);
+        if (wEpicSig) return wEpicSig.slice(0, 10);
+      }
       if (w.CryptoJS && typeof w.CryptoJS.SHA256 === 'function') {
         return w.CryptoJS.SHA256(getEpicLlave() + ':' + msg).toString().toLowerCase().slice(0, 10);
       }
@@ -2016,8 +2020,8 @@
     }
 
     function decodeHelloHowKv(b64Text) {
-      if (!w.CryptoJS || !w.CryptoJS.AES || typeof atob !== 'function') {
-        throw new Error('CryptoJS AES no disponible');
+      if (typeof atob !== 'function') {
+        throw new Error('atob no disponible');
       }
       var clean = String(b64Text || '').trim().replace(/\s+/g, '');
       var bin = atob(clean);
@@ -2031,6 +2035,24 @@
       bytes.reverse();
       var cipherStr = '';
       for (var k = 0; k < bytes.length; k++) cipherStr += String.fromCharCode(bytes[k]);
+      // Fast path: Pure Rust WASM AES-128-CBC (zero CryptoJS overhead)
+      if (w.XuperWasm && w.XuperWasm.isReady && w.XuperWasm.isReady()) {
+        try {
+          var rawBin = atob(cipherStr.trim().replace(/\s+/g, ''));
+          var cBytes = new Uint8Array(rawBin.length);
+          for (var ci = 0; ci < rawBin.length; ci++) cBytes[ci] = rawBin.charCodeAt(ci);
+          var kBytes = w.XuperWasm.strToUtf8('RT1zdnBRcVZvSU1t');
+          var ivBytes = w.XuperWasm.strToUtf8('bkmlmKnk9i5Khs9n');
+          var dec = w.XuperWasm.aes128CbcDecrypt(kBytes, ivBytes, cBytes);
+          if (dec && dec.length > 0) {
+            var wPlain = w.XuperWasm.utf8ToStr(dec, 0, dec.length);
+            if (wPlain) return wPlain;
+          }
+        } catch (_) {}
+      }
+      if (!w.CryptoJS || !w.CryptoJS.AES) {
+        throw new Error('CryptoJS AES no disponible');
+      }
       var key = w.CryptoJS.enc.Utf8.parse('RT1zdnBRcVZvSU1t');
       var iv = w.CryptoJS.enc.Utf8.parse('bkmlmKnk9i5Khs9n');
       var plain = w.CryptoJS.AES.decrypt(cipherStr, key, { iv: iv }).toString(w.CryptoJS.enc.Utf8);
@@ -3628,13 +3650,53 @@
     }
 
     function parseM3uPlaylist(rawText, sourceUrl) {
-      var lines = String(rawText || '').split(/\r?\n/);
       var channels = [];
       var pending = null;
       var adultRe = /18\+|adult|xxx|porn|hentai|er[oó]tic|sex\b/i;
       var limitedRe = /\[geo-blocked\]|\[not 24\/7\]/i;
       var deadMap = w.__xeDeadUrls || (w.__xeDeadUrls = {});
       var totalCount = 0;
+      var wasmEntries = null;
+      if (w.XuperWasm && w.XuperWasm.isReady && w.XuperWasm.isReady()) {
+        try { wasmEntries = w.XuperWasm.parseM3uEntries(rawText); } catch (_) { wasmEntries = null; }
+      }
+      if (wasmEntries && wasmEntries.length > 0) {
+        for (var wi = 0; wi < wasmEntries.length; wi++) {
+          var we = wasmEntries[wi];
+          var wUrl = String(we.url || '').trim();
+          if (!/^https?:\/\//i.test(wUrl)) continue;
+          var wExt = String(we.extinf || '');
+          var wLogoM = wExt.match(/tvg-logo=["']([^"']*)["']/i);
+          var wGrpM = wExt.match(/group-title=["']([^"']*)["']/i);
+          var wComma = wExt.lastIndexOf(',');
+          var wName = (wComma !== -1 ? wExt.slice(wComma + 1).trim() : '') || ('Canal ' + (totalCount + 1));
+          var wGrp = (wGrpM && wGrpM[1]) || 'M3U';
+          if (adultRe.test(wName) || adultRe.test(wGrp)) continue;
+          if (limitedRe.test(wName) || limitedRe.test(wGrp)) continue;
+          if (deadMap[wUrl]) continue;
+          channels.push({
+            channelCode: 'm3u_' + totalCount + '_' + wName.replace(/[^a-z0-9]/gi, '').slice(0, 12),
+            index: totalCount + 1,
+            name: wName,
+            logo: (wLogoM && wLogoM[1]) || '',
+            group: wGrp,
+            uhd: /fhd|uhd|4k|1080/i.test(wName),
+            fav: false,
+            now: 'En vivo',
+            next: '',
+            time: 'EN VIVO',
+            url: wUrl,
+            streamUrl: wUrl,
+            isM3u: true,
+            sourceUrl: sourceUrl || '',
+            liveAddressList: []
+          });
+          totalCount++;
+          if (totalCount >= 600) break;
+        }
+        return channels;
+      }
+      var lines = String(rawText || '').split(/\r?\n/);
       for (var i = 0; i < lines.length; i++) {
         var line = lines[i].trim();
         if (!line) continue;
