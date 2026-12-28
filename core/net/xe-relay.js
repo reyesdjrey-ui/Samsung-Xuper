@@ -573,7 +573,10 @@
       var _otaRev = 0;
       try { var _bs = root.localStorage && JSON.parse(root.localStorage.getItem("xuper.ota.boot_state") || "{}"); if (_bs && _bs.rev) _otaRev = Number(_bs.rev) || 0; } catch (_) {}
       var _lpVer = (root.XuperLocalProxy && root.XuperLocalProxy.ready) ? (Number(root.XuperLocalProxy.ver) || 0) : 0;
-      var _lpTag = _lpVer > 0 ? ("lp" + _lpVer + (root.XuperLocalProxy && root.XuperLocalProxy.otaMode === "ota" ? "o" : "b")) : "lp0";
+      var _ndVer = (root.XuperNativeDns && root.XuperNativeDns.ready) ? (Number(root.XuperNativeDns.ver) || 0) : 0;
+      var _lpTag = _lpVer > 0
+        ? ("lp" + _lpVer + (root.XuperLocalProxy && root.XuperLocalProxy.otaMode === "ota" ? "o" : "b"))
+        : (_ndVer > 0 ? ("nd" + _ndVer + (root.XuperNativeDns && root.XuperNativeDns.otaMode === "ota" ? "o" : "b")) : "lp0");
       var _verStr = (_wgtVer || "3.x") + (_otaRev ? ("-r" + _otaRev) : "") + "|" + _lpTag;
       var body = {
         channel: "exp",

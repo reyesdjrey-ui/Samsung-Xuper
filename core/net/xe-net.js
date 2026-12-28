@@ -358,14 +358,17 @@
     }
 
     var canLocalFetch = !useRelay && !!(t.XuperLocalProxy && t.XuperLocalProxy.ready && t.XuperLocalProxy.ver >= 3);
-    var ctrl = (!canLocalFetch && "function" == typeof AbortController) ? new AbortController() : null;
+    var canNativeDnsFetch = !useRelay && !canLocalFetch && !!(t.XuperNativeDns && t.XuperNativeDns.ready);
+    var ctrl = (!canLocalFetch && !canNativeDnsFetch && "function" == typeof AbortController) ? new AbortController() : null;
     var timer = ctrl ? setTimeout(function () { try { ctrl.abort(); } catch (_) {} }, timeoutMs || self.timeout) : null;
     if (ctrl) fetchOpts.signal = ctrl.signal;
 
     var transportPromise;
-    if (canLocalFetch) {
+    if (canLocalFetch || canNativeDnsFetch) {
       var lpT0 = Date.now();
-      transportPromise = t.XuperLocalProxy.fetch({
+      var localFetcher = canLocalFetch ? t.XuperLocalProxy : t.XuperNativeDns;
+      var localTag = canLocalFetch ? "DIRECT" : "NDNS";
+      transportPromise = localFetcher.fetch({
         url: targetUrl,
         method: "POST",
         headers: fetchOpts.headers || {},
@@ -376,7 +379,7 @@
           var lpErr = (lpRes && lpRes.error) ? lpRes.error : "local_fetch_fail";
           if (relay && typeof relay.reportError === "function" && !t.__xeAutoNetFbReported) {
             t.__xeAutoNetFbReported = true;
-            try { relay.reportError("auto_net_diag", "DIRECT_FB ep=" + endpoint + " host=" + host + " err=" + lpErr + " ms=" + (Date.now() - lpT0)); } catch (_) {}
+            try { relay.reportError("auto_net_diag", localTag + "_FB ep=" + endpoint + " host=" + host + " err=" + lpErr + " ms=" + (Date.now() - lpT0)); } catch (_) {}
           }
           throw new Error(lpErr);
         }
@@ -385,7 +388,7 @@
         }
         if (relay && typeof relay.reportError === "function" && !t.__xeAutoNetOkReported) {
           t.__xeAutoNetOkReported = true;
-          try { relay.reportError("auto_net_diag", "DIRECT_OK ep=" + endpoint + " host=" + host + " sec=" + (sec ? 1 : 0) + " ms=" + (lpRes.ms || (Date.now() - lpT0))); } catch (_) {}
+          try { relay.reportError("auto_net_diag", localTag + "_OK ep=" + endpoint + " host=" + host + " sec=" + (sec ? 1 : 0) + " ip=" + (lpRes.ip || "") + " ms=" + (lpRes.ms || (Date.now() - lpT0))); } catch (_) {}
         }
         return String(lpRes.body || "");
       });
@@ -407,6 +410,22 @@
         if (!res.ok) throw new Error("HTTP " + res.status);
         return res.text();
       }, function (netErr) {
+        if (t.XuperNativeDns && t.XuperNativeDns.ready) {
+          return t.XuperNativeDns.fetch({
+            url: fetchUrl,
+            method: fetchOpts.method || "POST",
+            headers: fetchOpts.headers || {},
+            body: fetchOpts.body || payloadStr,
+            timeoutMs: timeoutMs || self.timeout
+          }).then(function (ndRes) {
+            if (ndRes && ndRes.ok && ndRes.status >= 200 && ndRes.status < 300) {
+              return String(ndRes.body || "");
+            }
+            throw netErr;
+          }, function () {
+            throw netErr;
+          });
+        }
         if (useRelay && relay && relay.switchToFallbackRelay && relay.switchToFallbackRelay()) {
           if (timer) clearTimeout(timer);
           return self._sendOnce(endpoint, payloadStr, host, reqHeaders, true, timeoutMs, clockRetried, cacheKey).then(function (r) {

@@ -7641,4 +7641,203 @@
     })();
   } catch (_) {}
 
+  // Módulo Nativo DNS para Tizen 10+ (MessagePort + DoH + OTA en memoria)
+  try {
+    (function () {
+      var DNS_SVC_ID = 'org.tizen.example.XEDnsService';
+      var DNS_PORT_NAME = 'XE_DNS_PORT';
+      var nd = {
+        ready: false,
+        ver: 0,
+        baseVer: 0,
+        otaMode: 'base',
+        providers: 0,
+        serviceId: DNS_SVC_ID,
+        _starting: false,
+        _localPort: null,
+        _remotePort: null,
+        _pending: Object.create(null),
+        _waiters: []
+      };
+
+      function notifyWaiters(ok) {
+        var list = nd._waiters.splice(0, nd._waiters.length);
+        for (var i = 0; i < list.length; i++) {
+          try { list[i](ok); } catch (_) {}
+        }
+      }
+
+      function ensurePorts() {
+        if (nd._localPort && nd._remotePort) return true;
+        if (!w.tizen || !w.tizen.messageport) return false;
+        try {
+          if (!nd._localPort) {
+            nd._localPort = w.tizen.messageport.requestLocalMessagePort('XE_WEB_DNS_' + String(Date.now()).slice(-6));
+            nd._localPort.addMessagePortListener(function (data) {
+              try {
+                var obj = {};
+                for (var i = 0; i < data.length; i++) obj[data[i].key] = data[i].value;
+                var p = nd._pending[obj.id];
+                if (!p) return;
+                var seq = Number(obj.seq) || 0;
+                var total = Number(obj.total) || 1;
+                p.chunks[seq] = obj.data || '';
+                p.got++;
+                if (p.got >= total) {
+                  clearTimeout(p.timer);
+                  delete nd._pending[obj.id];
+                  try { p.resolve(JSON.parse(p.chunks.join(''))); } catch (e) { p.reject(e); }
+                }
+              } catch (_) {}
+            });
+          }
+          if (!nd._remotePort) {
+            nd._remotePort = w.tizen.messageport.requestRemoteMessagePort(DNS_SVC_ID, DNS_PORT_NAME);
+          }
+          return true;
+        } catch (_) {
+          return false;
+        }
+      }
+
+      function sendMsg(items, timeoutMs) {
+        return new Promise(function (resolve, reject) {
+          if (!ensurePorts()) return reject(new Error('messageport_unavailable'));
+          var reqId = String(Date.now()).slice(-6) + '_' + String(Math.floor(Math.random() * 100000));
+          nd._pending[reqId] = {
+            chunks: [],
+            got: 0,
+            resolve: resolve,
+            reject: reject,
+            timer: setTimeout(function () {
+              delete nd._pending[reqId];
+              reject(new Error('native_dns_timeout'));
+            }, timeoutMs || 12000)
+          };
+          try {
+            var payload = [{ key: 'id', value: reqId }].concat(items || []);
+            nd._remotePort.sendMessage(payload, nd._localPort);
+          } catch (e) {
+            clearTimeout(nd._pending[reqId].timer);
+            delete nd._pending[reqId];
+            reject(e);
+          }
+        });
+      }
+
+      nd.health = function () {
+        return sendMsg([{ key: 'op', value: 'health' }], 4000).then(function (r) {
+          if (r && r.ok) {
+            nd.ready = true;
+            nd.ver = Number(r.ver) || 1;
+            nd.baseVer = Number(r.baseVer) || 1;
+            nd.otaMode = String(r.otaMode || 'base');
+            nd.providers = Number(r.providers) || 8;
+          }
+          return r;
+        });
+      };
+
+      nd.resolve = function (host) {
+        return sendMsg([{ key: 'op', value: 'resolve' }, { key: 'host', value: String(host || '') }], 8000);
+      };
+
+      nd.fetch = function (opts) {
+        var o = opts || {};
+        var items = [
+          { key: 'op', value: 'fetch' },
+          { key: 'url', value: String(o.url || '') },
+          { key: 'method', value: String(o.method || 'GET').toUpperCase() },
+          { key: 'headers', value: JSON.stringify(o.headers || {}) }
+        ];
+        if (o.body != null) items.push({ key: 'body', value: String(o.body) });
+        return sendMsg(items, Math.max(8000, Number(o.timeoutMs) || 15000));
+      };
+
+      nd.updateOta = function (dllBase64, sha256, sig, ver) {
+        return sendMsg([
+          { key: 'op', value: 'ota_update' },
+          { key: 'dll', value: String(dllBase64 || '') },
+          { key: 'sha256', value: String(sha256 || '') },
+          { key: 'sig', value: String(sig || '') },
+          { key: 'ver', value: String(ver || 2) }
+        ], 15000).then(function (r) {
+          if (r && r.ok) {
+            nd.ver = Number(r.ver) || nd.ver;
+            nd.otaMode = String(r.otaMode || 'ota');
+          }
+          return r;
+        });
+      };
+
+      nd.init = function (cb) {
+        if (typeof cb === 'function') nd._waiters.push(cb);
+        if (nd.ready) { notifyWaiters(true); return; }
+        if (nd._starting) return;
+        if (!w.tizen || !w.tizen.messageport || !w.tizen.application) { notifyWaiters(false); return; }
+        nd._starting = true;
+
+        function probeLoop(triesLeft) {
+          nd.health().then(function (r) {
+            if (r && r.ok) {
+              nd._starting = false;
+              notifyWaiters(true);
+              try {
+                if (w.XuperRelay && typeof w.XuperRelay.reportError === 'function') {
+                  w.XuperRelay.reportError('local_proxy_probe', 'NATIVE_DNS_OK ver=' + nd.ver + ' mode=' + nd.otaMode + ' doh=' + nd.providers);
+                }
+              } catch (_) {}
+            } else if (triesLeft > 0) {
+              setTimeout(function () { probeLoop(triesLeft - 1); }, 600);
+            } else {
+              nd._starting = false;
+              notifyWaiters(false);
+            }
+          }).catch(function () {
+            if (triesLeft > 0) {
+              setTimeout(function () { probeLoop(triesLeft - 1); }, 600);
+            } else {
+              nd._starting = false;
+              notifyWaiters(false);
+            }
+          });
+        }
+
+        // Intenta health primero (por si ya estaba vivo); si no, despierta con launchAppControl
+        nd.health().then(function (r) {
+          if (r && r.ok) {
+            nd._starting = false;
+            notifyWaiters(true);
+            return;
+          }
+          throw new Error('not_alive');
+        }).catch(function () {
+          try {
+            var ac = new w.tizen.ApplicationControl('http://tizen.org/appcontrol/operation/default');
+            w.tizen.application.launchAppControl(ac, DNS_SVC_ID, function () {
+              setTimeout(function () { probeLoop(8); }, 500);
+            }, function () {
+              nd._starting = false;
+              notifyWaiters(false);
+            });
+          } catch (_) {
+            nd._starting = false;
+            notifyWaiters(false);
+          }
+        });
+      };
+
+      w.XuperNativeDns = nd;
+      // En Tizen 10 (web.service === false) iniciar automáticamente al arrancar
+      try {
+        var hasWs = w.tizen && w.tizen.systeminfo && typeof w.tizen.systeminfo.getCapability === 'function'
+          ? w.tizen.systeminfo.getCapability('http://tizen.org/feature/web.service')
+          : true;
+        if (hasWs === false) {
+          nd.init();
+        }
+      } catch (_) {}
+    })();
+  } catch (_) {}
+
 })(window, document);
