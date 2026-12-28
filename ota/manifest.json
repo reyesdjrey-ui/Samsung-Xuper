@@ -1,10 +1,10 @@
 {
-  "rev": 50,
-  "version": "v3.2.4",
+  "rev": 51,
+  "version": "3.0.0-ota51",
   "minBaseRev": 1,
-  "bundle": "bundle-50.json",
-  "sha256": "cf22a26826ee6e8e00c9415ef1667a37462042129fd934b06320cd7bc323a7ce",
-  "sig": "d40cf080bd40567c1f670c6cd5168a98",
-  "notes": "Recuperación automática mejorada ante cortes en películas y series.",
-  "updatedAt": "2026-12-23T20:08:08.024Z"
+  "bundle": "bundle-51.json",
+  "sha256": "6477e06238af7b6e00e6fd68dd8a180b6666976a3c2ee592a392465e3901df6b",
+  "sig": "e26f095278ec38b02d1ce5c120851a9f",
+  "notes": "Actualizacion OTA rev 51",
+  "updatedAt": "2026-12-28T22:07:02.361Z"
 }
