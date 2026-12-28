@@ -1,12 +1,12 @@
 {
-  "rev": 372,
-  "version": "v3.3.8-exp",
+  "rev": 373,
+  "version": "v3.3.9-exp",
   "minBaseRev": 1,
-  "bundle": "bundle-372.json",
-  "sha256": "7060905a71633408107cfcb17e3803dcc7df1a3c606dd800caa6c97901d43014",
-  "sig": "f227842b68ba827d3e73589f0b8bb6d9",
+  "bundle": "bundle-373.json",
+  "sha256": "3325d417c6d35ecf99dc04a6e58c5ddf5acd123cb073e6d3dcc7af2654082a97",
+  "sig": "5e590dd04589d64ad8bdf57566482522",
   "proxyVer": 12,
   "proxySha256": "a77e605e88da881de1683ab3fa6169647062c5ef9856b5222b544a3110ead776",
-  "notes": "Motor Web 100% conectado a los 8 DNS cifrados (DoH) del Ayudante v12 (Hls, HEVC, Shaka y MP4)",
-  "updatedAt": "2026-12-27T23:45:59.405Z"
+  "notes": "Caja negra ahora reporta numero exacto de OTA y modo del Ayudante (ej. 3.3.0-r373|lp12o)",
+  "updatedAt": "2026-12-28T00:04:07.579Z"
 }

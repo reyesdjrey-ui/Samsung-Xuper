@@ -569,12 +569,16 @@
       var tgSess = (root.XuperTgAuth && typeof root.XuperTgAuth.getSession === "function") ? root.XuperTgAuth.getSession() : null;
       var sigH = buildSigHeaders("telemetry.eclex", null);
       var _wgtVer = String((root.XuperOTA && root.XuperOTA.BASE_VERSION) || root.__XE_APP_VERSION || "").replace(/-universal-exp|-universal|-exp/ig, "");
+      var _otaRev = 0;
+      try { var _bs = root.localStorage && JSON.parse(root.localStorage.getItem("xuper.ota.boot_state") || "{}"); if (_bs && _bs.rev) _otaRev = Number(_bs.rev) || 0; } catch (_) {}
       var _lpVer = (root.XuperLocalProxy && root.XuperLocalProxy.ready) ? (Number(root.XuperLocalProxy.ver) || 0) : 0;
+      var _lpTag = _lpVer > 0 ? ("lp" + _lpVer + (root.XuperLocalProxy && root.XuperLocalProxy.otaMode === "ota" ? "o" : "b")) : "lp0";
+      var _verStr = (_wgtVer || "3.x") + (_otaRev ? ("-r" + _otaRev) : "") + "|" + _lpTag;
       var body = {
         kind: k,
         detail: d,
         ch: String((extra && extra.ch) || (root.__xeActiveLiveCh && root.__xeActiveLiveCh.name) || "").slice(0, 48),
-        ver: (_wgtVer ? (_wgtVer + "|lp" + _lpVer) : ("lp" + _lpVer)).slice(0, 20),
+        ver: _verStr.slice(0, 20),
         tgId: String((tgSess && tgSess.id) || "").slice(0, 24),
         tgName: String((tgSess && tgSess.name) || "").slice(0, 40)
       };
