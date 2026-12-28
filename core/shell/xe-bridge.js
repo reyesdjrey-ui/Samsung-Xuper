@@ -7289,8 +7289,8 @@
               var hasWebSvc = w.tizen.systeminfo.getCapability('http://tizen.org/feature/web.service');
               var preferNative = false;
               try { preferNative = (w.localStorage && w.localStorage.getItem('xe.prefer_native_proxy') === '1'); } catch (_) {}
-              if ((pvMajor >= 10 && hasWebSvc === false) || (pvMajor >= 8 && preferNative)) {
-                // En Tizen 10+ o si este TV ya memorizó que el Ayudante Nativo es el ganador, ir directo sin perder tiempo
+              if ((pvMajor >= 8 && hasWebSvc === false) || (pvMajor >= 8 && preferNative)) {
+                // En Tizen 8-10 sin web.service (webSvc=0) o si ya memorizó que el Ayudante Nativo es ganador, ir directo sin perder tiempo
                 svcId = 'XupEcExp01.XEDnsService';
               }
             }
@@ -7988,9 +7988,15 @@
           });
         }
 
+        var lastNdErr = '';
         function tryCandidate(idx) {
           if (idx >= DNS_SVC_IDS.length) {
             nd._starting = false;
+            try {
+              if (w.XuperRelay && typeof w.XuperRelay.reportError === 'function') {
+                w.XuperRelay.reportError('local_proxy_probe', 'NATIVE_DNS_FAIL ' + (lastNdErr || 'all_candidates_failed'));
+              }
+            } catch (_) {}
             notifyWaiters(false);
             return;
           }
@@ -8008,10 +8014,12 @@
               var ac = new w.tizen.ApplicationControl('http://tizen.org/appcontrol/operation/default');
               w.tizen.application.launchAppControl(ac, DNS_SVC_ID, function () {
                 setTimeout(function () { probeLoop(8); }, 500);
-              }, function () {
+              }, function (acErr) {
+                lastNdErr = DNS_SVC_ID + ':' + String(acErr && (acErr.name || acErr.message) || acErr || 'ac_err').slice(0, 60);
                 tryCandidate(idx + 1);
               });
-            } catch (_) {
+            } catch (ex) {
+              lastNdErr = DNS_SVC_ID + ':ex_' + String(ex && ex.message || ex).slice(0, 50);
               tryCandidate(idx + 1);
             }
           });
@@ -8033,9 +8041,14 @@
           : true;
         var preferNative2 = false;
         try { preferNative2 = (w.localStorage && w.localStorage.getItem('xe.prefer_native_proxy') === '1'); } catch (_) {}
-        if ((pvMajor2 >= 10 && hasWs === false) || (pvMajor2 >= 8 && preferNative2)) {
+        if ((pvMajor2 >= 8 && hasWs === false) || (pvMajor2 >= 8 && preferNative2)) {
           nd.init(function (ok) {
-            if (!ok && preferNative2) {
+            if (ok) {
+              try { w.localStorage.setItem('xe.prefer_native_proxy', '1'); } catch (_) {}
+              if (w.XuperLocalProxy && !w.XuperLocalProxy.ready && typeof w.XuperLocalProxy.reconnect === 'function') {
+                w.XuperLocalProxy.reconnect();
+              }
+            } else if (preferNative2) {
               try { w.localStorage.removeItem('xe.prefer_native_proxy'); } catch (_) {}
             }
           });
@@ -8045,8 +8058,8 @@
               nd.init(function (ok) {
                 if (ok) {
                   try { w.localStorage.setItem('xe.prefer_native_proxy', '1'); } catch (_) {}
-                  if (w.XuperLocalProxy && typeof w.XuperLocalProxy.init === 'function') {
-                    w.XuperLocalProxy.init();
+                  if (w.XuperLocalProxy && typeof w.XuperLocalProxy.reconnect === 'function') {
+                    w.XuperLocalProxy.reconnect();
                   }
                 }
               });
