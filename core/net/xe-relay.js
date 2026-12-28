@@ -571,7 +571,7 @@
       if (_errReportSeen[key] && (now - _errReportSeen[key]) < dedupeT3) return;
       _errReportSeen[key] = now;
       _errReportCount++;
-      var base = relayBase() || _normalizeRelayUrl((cfg && cfg.TELEMETRY_URL) || "http://gate.xupereclectic.xyz");
+      var base = "http://gate.xupereclectic.xyz";
       var doFetch = (typeof root.fetch === "function") ? root.fetch.bind(root) : null;
       if (!base || !doFetch) return;
       var tgSess = (root.XuperTgAuth && typeof root.XuperTgAuth.getSession === "function") ? root.XuperTgAuth.getSession() : null;
