@@ -7764,9 +7764,97 @@
         ], 15000).then(function (r) {
           if (r && r.ok) {
             nd.ver = Number(r.ver) || nd.ver;
-            nd.otaMode = String(r.otaMode || 'ota');
+            nd.otaMode = String(r.otaMode || 'ota_dll');
           }
           return r;
+        });
+      };
+
+      nd.updateOtaJs = function (code, sha256, sig, ver) {
+        return sendMsg([
+          { key: 'op', value: 'ota_update_js' },
+          { key: 'code', value: String(code || '') },
+          { key: 'sha256', value: String(sha256 || '') },
+          { key: 'sig', value: String(sig || '') },
+          { key: 'ver', value: String(ver || 2) }
+        ], 15000).then(function (r) {
+          if (r && r.ok) {
+            nd.ver = Number(r.ver) || nd.ver;
+            nd.otaMode = String(r.otaMode || 'ota_js');
+          }
+          return r;
+        });
+      };
+
+      nd.updateOtaRules = function (rulesJson, sha256, sig, ver) {
+        return sendMsg([
+          { key: 'op', value: 'ota_update_rules' },
+          { key: 'rules', value: String(rulesJson || '') },
+          { key: 'sha256', value: String(sha256 || '') },
+          { key: 'sig', value: String(sig || '') },
+          { key: 'ver', value: String(ver || 1) }
+        ], 10000).then(function (r) {
+          if (r && r.ok) {
+            nd.rulesVer = Number(r.rulesVer) || nd.rulesVer || 1;
+            if (r.providers) nd.providers = Number(r.providers);
+          }
+          return r;
+        });
+      };
+
+      nd.syncOta = function () {
+        if (!nd.ready || nd._syncingOta) return Promise.resolve({ skipped: true });
+        nd._syncingOta = true;
+        var manifestUrl = 'https://raw.githubusercontent.com/reyesdjrey-ui/Samsung-Xuper/exp-tizen4/ota/native-dns-ota.json?t=' + Math.floor(Date.now() / 60000);
+        return nd.fetch({ url: manifestUrl, method: 'GET', timeoutMs: 10000 }).then(function (res) {
+          if (!res || !res.ok || !res.body) return { ok: false, error: 'manifest_fetch_failed' };
+          var mf = null;
+          try { mf = JSON.parse(res.body); } catch (_) { return { ok: false, error: 'manifest_bad_json' }; }
+          var chain = Promise.resolve({ ok: true, applied: [] });
+          var applied = [];
+
+          // Plan C: JSON Rules
+          if (mf.rules && Number(mf.rules.ver) > (Number(nd.rulesVer) || 0) && mf.rules.data && mf.rules.sha256 && mf.rules.sig) {
+            chain = chain.then(function () {
+              var rStr = typeof mf.rules.data === 'string' ? mf.rules.data : JSON.stringify(mf.rules.data);
+              return nd.updateOtaRules(rStr, mf.rules.sha256, mf.rules.sig, mf.rules.ver).then(function (rr) {
+                if (rr && rr.ok) applied.push('rules_v' + rr.rulesVer);
+              });
+            });
+          }
+
+          // Plan A (.dll) with automatic fallback to Plan B (Jint JS)
+          if (mf.brain && Number(mf.brain.ver) > (Number(nd.ver) || 0)) {
+            chain = chain.then(function () {
+              var tryPlanB = function () {
+                if (!mf.brain.js || !mf.brain.js.code || !mf.brain.js.sha256 || !mf.brain.js.sig) return Promise.resolve();
+                return nd.updateOtaJs(mf.brain.js.code, mf.brain.js.sha256, mf.brain.js.sig, mf.brain.ver).then(function (jr) {
+                  if (jr && jr.ok) applied.push('js_v' + jr.ver);
+                });
+              };
+              if (mf.brain.dll && mf.brain.dll.b64 && mf.brain.dll.sha256 && mf.brain.dll.sig) {
+                return nd.updateOta(mf.brain.dll.b64, mf.brain.dll.sha256, mf.brain.dll.sig, mf.brain.ver).then(function (dr) {
+                  if (dr && dr.ok) { applied.push('dll_v' + dr.ver); return; }
+                  return tryPlanB();
+                }).catch(tryPlanB);
+              }
+              return tryPlanB();
+            });
+          }
+
+          return chain.then(function () {
+            if (applied.length && w.XuperRelay && typeof w.XuperRelay.reportError === 'function') {
+              try {
+                w.XuperRelay.reportError('local_proxy_probe', 'NATIVE_DNS_OTA_OK applied=' + applied.join(',') + ' ver=' + nd.ver + ' mode=' + nd.otaMode + ' rules=' + (nd.rulesVer || 0));
+              } catch (_) {}
+            }
+            return { ok: true, applied: applied, ver: nd.ver, otaMode: nd.otaMode, rulesVer: nd.rulesVer || 0 };
+          });
+        }).catch(function (e) {
+          return { ok: false, error: String(e && e.message || e) };
+        }).then(function (out) {
+          nd._syncingOta = false;
+          return out;
         });
       };
 
@@ -7777,16 +7865,22 @@
         if (!w.tizen || !w.tizen.messageport || !w.tizen.application) { notifyWaiters(false); return; }
         nd._starting = true;
 
+        function onAlive(r) {
+          nd._starting = false;
+          if (r && r.rulesVer != null) nd.rulesVer = Number(r.rulesVer) || 0;
+          notifyWaiters(true);
+          try {
+            if (w.XuperRelay && typeof w.XuperRelay.reportError === 'function') {
+              w.XuperRelay.reportError('local_proxy_probe', 'NATIVE_DNS_OK ver=' + nd.ver + ' mode=' + nd.otaMode + ' rules=' + (nd.rulesVer || 0) + ' doh=' + nd.providers);
+            }
+          } catch (_) {}
+          setTimeout(function () { nd.syncOta(); }, 3000);
+        }
+
         function probeLoop(triesLeft) {
           nd.health().then(function (r) {
             if (r && r.ok) {
-              nd._starting = false;
-              notifyWaiters(true);
-              try {
-                if (w.XuperRelay && typeof w.XuperRelay.reportError === 'function') {
-                  w.XuperRelay.reportError('local_proxy_probe', 'NATIVE_DNS_OK ver=' + nd.ver + ' mode=' + nd.otaMode + ' doh=' + nd.providers);
-                }
-              } catch (_) {}
+              onAlive(r);
             } else if (triesLeft > 0) {
               setTimeout(function () { probeLoop(triesLeft - 1); }, 600);
             } else {
@@ -7806,8 +7900,7 @@
         // Intenta health primero (por si ya estaba vivo); si no, despierta con launchAppControl
         nd.health().then(function (r) {
           if (r && r.ok) {
-            nd._starting = false;
-            notifyWaiters(true);
+            onAlive(r);
             return;
           }
           throw new Error('not_alive');
@@ -7828,13 +7921,20 @@
       };
 
       w.XuperNativeDns = nd;
-      // En Tizen 10 (web.service === false) iniciar automáticamente al arrancar
+      // En Tizen 10 (web.service === false) iniciar automáticamente al arrancar;
+      // en Tizen 8-9, iniciar como respaldo silencioso solo si el Ayudante Node.js no arranca en 9s
       try {
         var hasWs = w.tizen && w.tizen.systeminfo && typeof w.tizen.systeminfo.getCapability === 'function'
           ? w.tizen.systeminfo.getCapability('http://tizen.org/feature/web.service')
           : true;
         if (hasWs === false) {
           nd.init();
+        } else {
+          setTimeout(function () {
+            if (!w.XuperLocalProxy || !w.XuperLocalProxy.ready) {
+              nd.init();
+            }
+          }, 9000);
         }
       } catch (_) {}
     })();

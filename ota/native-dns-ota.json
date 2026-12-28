@@ -1,0 +1,17 @@
+{
+  "updatedAt": "2026-12-28T03:43:35.175Z",
+  "rules": {
+    "ver": 1,
+    "data": "{\"dohProviders\":[{\"name\":\"cloudflare-1.1.1.1\",\"url\":\"https://1.1.1.1/dns-query?name={0}&type=A\"},{\"name\":\"cloudflare-1.0.0.1\",\"url\":\"https://1.0.0.1/dns-query?name={0}&type=A\"},{\"name\":\"google-8.8.8.8\",\"url\":\"https://8.8.8.8/resolve?name={0}&type=A\"},{\"name\":\"google-8.8.4.4\",\"url\":\"https://8.8.4.4/resolve?name={0}&type=A\"},{\"name\":\"quad9-9.9.9.9\",\"url\":\"https://9.9.9.9:5053/dns-query?name={0}&type=A\"},{\"name\":\"quad9-149.112.112.112\",\"url\":\"https://149.112.112.112:5053/dns-query?name={0}&type=A\"},{\"name\":\"adguard-94.140.14.14\",\"url\":\"https://94.140.14.14/resolve?name={0}&type=A\"},{\"name\":\"adguard-94.140.15.15\",\"url\":\"https://94.140.15.15/resolve?name={0}&type=A\"}],\"hostOverrides\":{},\"extraHeaders\":{},\"urlRewrites\":{}}",
+    "sha256": "672a5c19582c790d8017a4448172b874228f013cd6f61b53288db8a100057bed",
+    "sig": "d1dc430a10a67b1c6a7d1f5b19b40260"
+  },
+  "brain": {
+    "ver": 2,
+    "js": {
+      "code": "function xePing(){ return \"OK\"; }\nfunction xeHandle(op, payloadJson){\n  if(op === \"ota_info\") return JSON.stringify({ ok:true, brain:\"jint-js\", ver:2 });\n  return null;\n}\n",
+      "sha256": "eb7aba2d33f5816daa41a6a6f9366001e60a05628975f2463e66a1b902d7455a",
+      "sig": "6001661972935b67a4dc146137e67125"
+    }
+  }
+}
