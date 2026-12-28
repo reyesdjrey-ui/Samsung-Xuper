@@ -1,12 +1,12 @@
 {
-  "rev": 373,
-  "version": "v3.3.9-exp",
+  "rev": 374,
+  "version": "v3.3.10-exp",
   "minBaseRev": 1,
-  "bundle": "bundle-373.json",
-  "sha256": "3325d417c6d35ecf99dc04a6e58c5ddf5acd123cb073e6d3dcc7af2654082a97",
-  "sig": "5e590dd04589d64ad8bdf57566482522",
+  "bundle": "bundle-374.json",
+  "sha256": "35b7c1e5c73b1aa604b93bd88794f80186fd37e302e72dc7015c3d0a2129e020",
+  "sig": "7d624e470c9096bdb3bee478787d9bca",
   "proxyVer": 12,
   "proxySha256": "a77e605e88da881de1683ab3fa6169647062c5ef9856b5222b544a3110ead776",
-  "notes": "Caja negra ahora reporta numero exacto de OTA y modo del Ayudante (ej. 3.3.0-r373|lp12o)",
-  "updatedAt": "2026-12-28T00:04:07.579Z"
+  "notes": "Arranque instantaneo del Ayudante en Tizen 8/9/10 (launchAppControl directo + 26 intentos + recheck tardio)",
+  "updatedAt": "2026-12-28T00:43:57.784Z"
 }

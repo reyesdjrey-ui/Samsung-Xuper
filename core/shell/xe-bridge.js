@@ -7204,7 +7204,7 @@
                   reportProbe('ALIVE_AFTER_LAUNCH ver=' + (info2 && info2.ver || 1) + ' tries=' + tries + (acTried ? ' ac=1' : ''), t0);
                   notifyWaiters(true);
                   if (typeof mgr._tryReportSysInfo === 'function') setTimeout(mgr._tryReportSysInfo, 1500);
-                } else if (tries === 7 && !acTried && w.tizen && w.tizen.application && typeof w.tizen.application.launchAppControl === 'function') {
+                } else if (tries === 4 && !acTried && w.tizen && w.tizen.application && typeof w.tizen.application.launchAppControl === 'function') {
                   acTried = true;
                   try {
                     var ac2 = new w.tizen.ApplicationControl('http://tizen.org/appcontrol/operation/default');
@@ -7215,19 +7215,42 @@
                     return;
                   } catch (exAc) {}
                   setTimeout(step, 700);
-                } else if (tries < 14) {
+                } else if (tries < 26) {
                   setTimeout(step, 700);
                 } else {
                   mgr._starting = false;
                   mgr._lastDiag = 'LAUNCH_OK_NO_HEALTH svc=' + svcId + ' tries=' + tries + (acTried ? ' ac=1' : '');
                   reportProbe(mgr._lastDiag, t0);
                   notifyWaiters(false);
+                  // Reintento silencioso tardio por si Node.js termino de arrancar justo despues del timeout
+                  setTimeout(function () {
+                    if (!mgr.ready) checkHealth(function () {});
+                  }, 6000);
                 }
               });
             }
             setTimeout(step, 350);
           }
-          // Usar tizen.application.launch() primero (silencioso en segundo plano como Exu TV)
+          // En Tizen 8.0/9.0/10.0, launchAppControl despierta <tizen:service> al instante sin perder 5s en launch()
+          var tzMajLp = 0;
+          try {
+            var mTzLp = /Tizen\s+(\d+)/i.exec(navigator.userAgent || '');
+            if (mTzLp) tzMajLp = parseInt(mTzLp[1], 10) || 0;
+          } catch (_) {}
+          if (tzMajLp >= 8 && typeof w.tizen.application.launchAppControl === 'function') {
+            try {
+              var acFirst = new w.tizen.ApplicationControl('http://tizen.org/appcontrol/operation/default');
+              w.tizen.application.launchAppControl(acFirst, svcId, function () { pollAfterLaunch(true); }, function () {
+                if (typeof w.tizen.application.launch === 'function') {
+                  try { w.tizen.application.launch(svcId, function () { pollAfterLaunch(true); }, function () { mgr._starting = false; notifyWaiters(false); }); return; } catch (_) {}
+                }
+                mgr._starting = false;
+                notifyWaiters(false);
+              });
+              return;
+            } catch (_) {}
+          }
+          // Tizen 3.0-7.0: usar tizen.application.launch() primero (silencioso en segundo plano)
           if (typeof w.tizen.application.launch === 'function') {
             try {
               w.tizen.application.launch(svcId, function () { pollAfterLaunch(false); }, function (err) {
