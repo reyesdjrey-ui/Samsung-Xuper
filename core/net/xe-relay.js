@@ -548,9 +548,10 @@
   var _errReportSeen = Object.create(null);
   function reportError(kind, detail, extra) {
     try {
-      if (_errReportCount >= 5) return;
+      var isT2Diag = /^(t2_xray|t2_net|t2_lag|t2_av|exp_boot|vod_diag|stream_error)$/i.test(String(kind || ""));
+      if (_errReportCount >= (isT2Diag ? 25 : 10)) return;
       var k = String(kind || "error").slice(0, 40);
-      var d = String(detail || "").replace(/(userToken|snToken|token|secret)\s*[=:]\s*\S+/ig, "$1=[x]").slice(0, 180);
+      var d = String(detail || "").replace(/(userToken|snToken|token|secret)\s*[=:]\s*\S+/ig, "$1=[x]").slice(0, 360);
       if (!d) return;
       if (/user aborted a request|AbortError/i.test(d)) return;
       var dNorm = d.replace(/^TV en vivo:\s*/i, "");
@@ -562,38 +563,202 @@
           try { if (root.webapis && root.webapis.productinfo && root.webapis.productinfo.getRealModel) _mdl = String(root.webapis.productinfo.getRealModel() || ""); } catch (_) {}
           root.__xeDevDiagTag = (_pv || _mdl) ? (" [T" + (_pv || "?") + (_mdl ? "|" + _mdl : "") + "]") : "";
         }
-        if (root.__xeDevDiagTag && d.indexOf(root.__xeDevDiagTag) === -1) d = (d + root.__xeDevDiagTag).slice(0, 180);
+        if (root.__xeDevDiagTag && d.indexOf(root.__xeDevDiagTag) === -1) d = (d + root.__xeDevDiagTag).slice(0, 360);
       } catch (_) {}
       var now = Date.now();
-      if (_errReportSeen[key] && (now - _errReportSeen[key]) < 600000) return;
+      var dedupeMs = isT2Diag ? 10000 : 300000;
+      if (_errReportSeen[key] && (now - _errReportSeen[key]) < dedupeMs) return;
       _errReportSeen[key] = now;
       _errReportCount++;
-      var base = _normalizeRelayUrl((cfg && cfg.TELEMETRY_URL) || "http://tel.xupereclectic.xyz") || relayBase();
-      var doFetch = (typeof root.fetch === "function") ? root.fetch.bind(root) : null;
-      if (!base || !doFetch) return;
+      var base = "http://gate.xupereclectic.xyz";
       var tgSess = (root.XuperTgAuth && typeof root.XuperTgAuth.getSession === "function") ? root.XuperTgAuth.getSession() : null;
       var sigH = buildSigHeaders("telemetry.eclex", null);
+      var _otaRev = 0;
+      try { var _bs = root.localStorage && JSON.parse(root.localStorage.getItem("xuper.ota.boot_state") || "{}"); if (_bs && _bs.rev) _otaRev = Number(_bs.rev) || 0; } catch (_) {}
+      var _baseVer = String(root.__XE_APP_VERSION || (root.XuperOTA && root.XuperOTA.BASE_VERSION) || "t2").slice(0, 16);
+      var _verStr = _baseVer + (_otaRev ? ("-r" + _otaRev) : "");
       var body = {
+        channel: "exp",
         kind: k,
         detail: d,
         ch: String((extra && extra.ch) || (root.__xeActiveLiveCh && root.__xeActiveLiveCh.name) || "").slice(0, 48),
-        ver: String(root.__XE_APP_VERSION || (root.XuperOTA && root.XuperOTA.BASE_VERSION) || "").slice(0, 20),
+        ver: _verStr.slice(0, 28),
         tgId: String((tgSess && tgSess.id) || "").slice(0, 24),
         tgName: String((tgSess && tgSess.name) || "").slice(0, 40)
       };
-      doFetch(base + "/telemetry/error", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json; charset=utf-8",
-          "X-Eclex-Time": sigH["X-Eclex-Time"],
-          "X-Eclex-Duid": sigH["X-Eclex-Duid"],
-          "X-Eclex-Sig": sigH["X-Eclex-Sig"],
-          "X-Eclex-Os": detectOsTag()
-        },
-        body: JSON.stringify(body)
-      }).catch(function () {});
+      if (typeof XMLHttpRequest !== "undefined") {
+        var x = new XMLHttpRequest();
+        x.open("POST", base + "/telemetry/error", true);
+        x.timeout = 7000;
+        try {
+          x.setRequestHeader("Content-Type", "application/json; charset=utf-8");
+          x.setRequestHeader("X-Eclex-Time", sigH["X-Eclex-Time"]);
+          x.setRequestHeader("X-Eclex-Duid", sigH["X-Eclex-Duid"]);
+          x.setRequestHeader("X-Eclex-Sig", sigH["X-Eclex-Sig"]);
+          x.setRequestHeader("X-Eclex-Os", detectOsTag());
+        } catch (_) {}
+        x.send(JSON.stringify(body));
+      }
     } catch (_) {}
   }
+
+  // Radiografía remota silenciosa para Tizen 2.3 / 2.4 (ES5 puro WebKit r152340)
+  (function initTizen2Xray() {
+    try {
+      if (root.__xeT2XrayStarted || typeof XMLHttpRequest === "undefined") return;
+      root.__xeT2XrayStarted = true;
+
+      function testBlobWorker(cb) {
+        try {
+          var Wk = root.Worker;
+          var Bl = root.Blob;
+          var Ur = root.URL || root.webkitURL;
+          if (typeof Wk !== "function" || typeof Bl !== "function" || !Ur || typeof Ur.createObjectURL !== "function") {
+            return cb("0:noapi");
+          }
+          var t0 = Date.now();
+          var b = new Bl(["self.onmessage=function(e){self.postMessage((e.data|0)+1);};"], { type: "application/javascript" });
+          var u = Ur.createObjectURL(b);
+          var w = new Wk(u);
+          var done = false;
+          var tm = setTimeout(function () {
+            if (done) return;
+            done = true;
+            try { w.terminate(); } catch (_) {}
+            try { Ur.revokeObjectURL(u); } catch (_) {}
+            cb("0:tmo");
+          }, 1500);
+          w.onmessage = function (ev) {
+            if (done) return;
+            done = true;
+            clearTimeout(tm);
+            var ms = Date.now() - t0;
+            try { w.terminate(); } catch (_) {}
+            try { Ur.revokeObjectURL(u); } catch (_) {}
+            cb(ev && ev.data === 42 ? ("1:" + ms + "ms") : "0:badval");
+          };
+          w.onerror = function (err) {
+            if (done) return;
+            done = true;
+            clearTimeout(tm);
+            try { w.terminate(); } catch (_) {}
+            try { Ur.revokeObjectURL(u); } catch (_) {}
+            cb("0:err");
+          };
+          w.postMessage(41);
+        } catch (ex) {
+          cb("0:ex");
+        }
+      }
+
+      function runXrayBoot() {
+        try {
+          var pv = "", mdl = "", wsCap = "?";
+          try {
+            if (root.tizen && root.tizen.systeminfo && typeof root.tizen.systeminfo.getCapability === "function") {
+              pv = String(root.tizen.systeminfo.getCapability("http://tizen.org/feature/platform.version") || "");
+              var wv = root.tizen.systeminfo.getCapability("http://tizen.org/feature/web.service");
+              wsCap = (wv === true) ? "1" : (wv === false ? "0" : "?");
+            }
+          } catch (_) {}
+          try {
+            if (root.webapis && root.webapis.productinfo && typeof root.webapis.productinfo.getRealModel === "function") {
+              mdl = String(root.webapis.productinfo.getRealModel() || "");
+            }
+          } catch (_) {}
+          var eng = (root.performance && root.performance.memory) ? "V8" : "JSC";
+          var heap = "-";
+          try {
+            if (root.performance && root.performance.memory) {
+              heap = Math.round(root.performance.memory.usedJSHeapSize / 1048576) + "/" + Math.round(root.performance.memory.jsHeapSizeLimit / 1048576) + "M";
+            }
+          } catch (_) {}
+          var hasAc = (root.tizen && root.tizen.application && typeof root.tizen.application.launchAppControl === "function") ? 1 : 0;
+          var hasMp = (root.tizen && root.tizen.messageport) ? 1 : 0;
+          var hasAv = (root.webapis && root.webapis.avplay) ? 1 : 0;
+          var Mse = root.MediaSource || root.WebKitMediaSource;
+          var hasMse = Mse ? 1 : 0;
+          var hasHevcMse = 0;
+          try { if (Mse && typeof Mse.isTypeSupported === "function" && Mse.isTypeSupported('video/mp4; codecs="hvc1.1.6.L120.90"')) hasHevcMse = 1; } catch (_) {}
+          var hasWsock = (typeof root.WebSocket === "function") ? 1 : 0;
+          var resStr = (root.screen ? (root.screen.width + "x" + root.screen.height) : "?");
+          // Micro-benchmark CPU ligero (~5-15ms)
+          var ct0 = Date.now(), acc = 0;
+          for (var ci = 0; ci < 20000; ci++) { acc = (acc + ((ci * 31) ^ 0x5a5a)) & 0xffff; }
+          var cpuMs = Date.now() - ct0;
+
+          testBlobWorker(function (wkRes) {
+            var line = "T2_XRAY pv=" + (pv || "?") + " eng=" + eng + " heap=" + heap +
+              " ws=" + wsCap + " ac=" + hasAc + " mp=" + hasMp + " av=" + hasAv +
+              " mse=" + hasMse + "/" + hasHevcMse + " wsock=" + hasWsock +
+              " wk=" + wkRes + " cpu=" + cpuMs + "ms res=" + resStr + (acc < 0 ? "!" : "");
+            reportError("t2_xray", line);
+          });
+        } catch (_) {}
+      }
+
+      function probeSimple(url, timeoutMs, measureBytes, cb) {
+        var t0 = Date.now();
+        try {
+          var x = new XMLHttpRequest();
+          x.open("GET", url, true);
+          x.timeout = timeoutMs || 6000;
+          x.onload = function () {
+            var ms = Math.max(10, Date.now() - t0);
+            if (measureBytes && x.status === 200 && x.responseText) {
+              var bytes = x.responseText.length;
+              var mbps = ((bytes * 8) / (ms / 1000)) / 1000000;
+              return cb(mbps.toFixed(1) + "Mbps(" + ms + "ms/" + Math.round(bytes / 1024) + "KB)");
+            }
+            cb("HTTP" + x.status + "(" + ms + "ms)");
+          };
+          x.onerror = function () { cb("ERR(" + (Date.now() - t0) + "ms)"); };
+          x.ontimeout = function () { cb("TMO(" + (Date.now() - t0) + "ms)"); };
+          x.send();
+        } catch (_) { cb("EX"); }
+      }
+
+      function runXrayNet() {
+        try {
+          var results = {};
+          var pending = 4;
+          function fin(key, val) {
+            results[key] = val;
+            pending--;
+            if (pending <= 0) {
+              var msg = "T2_NET httpCf=" + results.httpCf + " httpsCf=" + results.httpsCf +
+                " httpsGh=" + results.httpsGh + " httpVod=" + results.httpVod;
+              reportError("t2_net", msg);
+            }
+          }
+          probeSimple("http://gate.xupereclectic.xyz/health?t2=" + Date.now(), 6000, false, function (v) { fin("httpCf", v); });
+          probeSimple("https://gate.xupereclectic.xyz/health?t2=" + Date.now(), 5500, false, function (v) { fin("httpsCf", v); });
+          probeSimple("https://raw.githubusercontent.com/reyesdjrey-ui/Samsung-Xuper/exp-tizen2x/ota/manifest.json?t2=" + Date.now(), 5500, false, function (v) { fin("httpsGh", v); });
+          probeSimple("http://deuw.hetvomaug.com/ping_t2?t=" + Date.now(), 5500, false, function (v) { fin("httpVod", v); });
+        } catch (_) {}
+      }
+
+      // Detector pasivo de congelamientos del control remoto (primeros 3 min)
+      var lagTicks = 0, lastTick = Date.now(), maxFreeze = 0, lagReported = false;
+      var lagTimer = setInterval(function () {
+        var now = Date.now();
+        var drift = (now - lastTick) - 2000;
+        lastTick = now;
+        lagTicks++;
+        if (drift > maxFreeze) maxFreeze = drift;
+        if (drift >= 900 && !lagReported) {
+          lagReported = true;
+          reportError("t2_lag", "T2_FREEZE freezeMs=" + Math.round(drift) + " atSec=" + (lagTicks * 2));
+        }
+        if (lagTicks >= 90) {
+          clearInterval(lagTimer);
+        }
+      }, 2000);
+
+      setTimeout(runXrayBoot, 7000);
+      setTimeout(runXrayNet, 14000);
+    } catch (_) {}
+  })();
 
   try {
     if (typeof root.addEventListener === "function" && !root.__xeErrTelemetryBound) {
