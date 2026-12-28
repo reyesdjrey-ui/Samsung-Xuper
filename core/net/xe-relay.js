@@ -555,7 +555,9 @@
     try {
       if (_errReportCount >= 60) return;
       var k = String(kind || "error").slice(0, 40);
-      var d = String(detail || "").replace(/(userToken|snToken|token|secret)\s*[=:]\s*\S+/ig, "$1=[x]").slice(0, 180);
+      var isT3Diag = (k.indexOf("t3_") === 0 || k === "net_speed_diag" || k === "sysinfo_diag" || k === "exp_boot" || k === "icdn_t3_diag" || k === "icdn_t3_err" || k === "live_t3_ok" || k === "local_proxy_ok" || k === "local_proxy_err" || k === "t3_av_diag" || k === "auto_net_diag" || k === "fast_cat_diag" || k === "local_proxy_probe");
+      var maxLen = isT3Diag ? 400 : 180;
+      var d = String(detail || "").replace(/(userToken|snToken|token|secret)\s*[=:]\s*\S+/ig, "$1=[x]").slice(0, maxLen);
       if (!d) return;
       if (/user aborted a request|AbortError/i.test(d)) return;
       var dNorm = d.replace(/^TV en vivo:\s*/i, "");
@@ -567,10 +569,9 @@
           try { if (root.webapis && root.webapis.productinfo && root.webapis.productinfo.getRealModel) _mdl = String(root.webapis.productinfo.getRealModel() || ""); } catch (_) {}
           root.__xeDevDiagTag = (_pv || _mdl) ? (" [T" + (_pv || "?") + (_mdl ? "|" + _mdl : "") + "]") : "";
         }
-        if (root.__xeDevDiagTag && d.indexOf(root.__xeDevDiagTag) === -1) d = (d + root.__xeDevDiagTag).slice(0, 180);
+        if (root.__xeDevDiagTag && d.indexOf(root.__xeDevDiagTag) === -1) d = (d + root.__xeDevDiagTag).slice(0, maxLen);
       } catch (_) {}
       var now = Date.now();
-      var isT3Diag = (k === "sysinfo_diag" || k === "exp_boot" || k === "icdn_t3_diag" || k === "icdn_t3_err" || k === "live_t3_ok" || k === "local_proxy_ok" || k === "local_proxy_err" || k === "t3_av_diag" || k === "auto_net_diag" || k === "fast_cat_diag" || k === "local_proxy_probe");
       var dedupeT3 = isT3Diag ? 15000 : 600000;
       if (_errReportSeen[key] && (now - _errReportSeen[key]) < dedupeT3) return;
       _errReportSeen[key] = now;
@@ -879,6 +880,147 @@
   };
 
   root.XuperRelay = api;
+
+  // Tizen 3.0 Silent X-Ray Scanner (RAM, capacidades, red/TLS, fluidez UI) -> /admin/t3-errors
+  (function initTizen3Xray() {
+    try {
+      if (root.__xeT3XrayStarted || typeof root.setTimeout !== "function") return;
+      root.__xeT3XrayStarted = true;
+      function _cap(uri) {
+        try {
+          if (root.tizen && root.tizen.systeminfo && root.tizen.systeminfo.getCapability) {
+            return root.tizen.systeminfo.getCapability(uri);
+          }
+        } catch (_) {}
+        return null;
+      }
+      function _safeStr(fn) {
+        try { var v = fn(); return v == null ? "" : String(v); } catch (_) { return ""; }
+      }
+      function _sendXray(memExtra) {
+        var pv = _safeStr(function () { return _cap("http://tizen.org/feature/platform.version"); });
+        var webSvc = _cap("http://tizen.org/feature/web.service");
+        var mdl = _safeStr(function () { return root.webapis && root.webapis.productinfo && root.webapis.productinfo.getRealModel(); });
+        var fw = _safeStr(function () { return root.webapis && root.webapis.productinfo && root.webapis.productinfo.getFirmware(); }).slice(0, 28);
+        var netType = _safeStr(function () { return root.webapis && root.webapis.network && root.webapis.network.getActiveConnectionType(); });
+        var uaM = (typeof navigator !== "undefined" && navigator.userAgent) ? navigator.userAgent.match(/Chrome\/([0-9.]+)/i) : null;
+        var cr = uaM ? uaM[1] : "?";
+        var wasm = (typeof WebAssembly === "object") ? 1 : 0;
+        var heap = "";
+        try {
+          if (root.performance && root.performance.memory) {
+            var u = Math.round(root.performance.memory.usedJSHeapSize / 1048576);
+            var l = Math.round(root.performance.memory.jsHeapSizeLimit / 1048576);
+            heap = u + "/" + l + "MB";
+          }
+        } catch (_) {}
+        var lp = (root.XuperLocalProxy && root.XuperLocalProxy.ready) ? ("OK_v" + (root.XuperLocalProxy.ver || 0)) : "OFF";
+        var msg = "XRAY pv=" + (pv || "?") + " mdl=" + (mdl || "?") + " fw=" + (fw || "?") +
+          " cr=" + cr + " webSvc=" + (webSvc === true ? 1 : (webSvc === false ? 0 : "?")) +
+          " wasm=" + wasm + " net=" + (netType || "?") + " lp=" + lp +
+          (heap ? (" heap=" + heap) : "") + (memExtra ? (" " + memExtra) : "");
+        reportError("t3_xray", msg);
+      }
+
+      root.setTimeout(function () {
+        try {
+          var sent = false;
+          if (root.tizen && root.tizen.systeminfo && root.tizen.systeminfo.getPropertyValue) {
+            var tmo = root.setTimeout(function () { if (!sent) { sent = true; _sendXray(""); } }, 2000);
+            try {
+              root.tizen.systeminfo.getPropertyValue("MEMORY", function (m) {
+                if (sent) return;
+                sent = true;
+                try { root.clearTimeout(tmo); } catch (_) {}
+                var extra = "";
+                try {
+                  if (m && typeof m.availableCapacity === "number") {
+                    extra = "memAvail=" + Math.round(m.availableCapacity / 1048576) + "MB";
+                  }
+                  if (m && typeof m.totalCapacity === "number") {
+                    extra += (extra ? "/" : "memTot=") + Math.round(m.totalCapacity / 1048576) + "MB";
+                  }
+                } catch (_) {}
+                _sendXray(extra);
+              }, function () {
+                if (sent) return;
+                sent = true;
+                try { root.clearTimeout(tmo); } catch (_) {}
+                _sendXray("memApi=err");
+              });
+            } catch (_) {
+              if (!sent) { sent = true; try { root.clearTimeout(tmo); } catch (__) {} _sendXray("memApi=exc"); }
+            }
+          } else {
+            _sendXray("memApi=no");
+          }
+        } catch (_) {}
+      }, 9000);
+
+      // Prueba silenciosa de red, velocidad y soporte HTTPS directo en Tizen 3.0
+      root.setTimeout(function () {
+        try {
+          function _probeUrl(url, timeoutMs, cb) {
+            var done = false;
+            var t0 = Date.now();
+            var xhr = new XMLHttpRequest();
+            var timer = root.setTimeout(function () {
+              if (done) return;
+              done = true;
+              try { xhr.abort(); } catch (_) {}
+              cb({ ok: false, st: "TMO", ms: Date.now() - t0, bytes: 0 });
+            }, timeoutMs);
+            xhr.onreadystatechange = function () {
+              if (done || xhr.readyState !== 4) return;
+              done = true;
+              try { root.clearTimeout(timer); } catch (_) {}
+              var bytes = (xhr.responseText && xhr.responseText.length) ? xhr.responseText.length : 0;
+              cb({ ok: xhr.status >= 200 && xhr.status < 400, st: xhr.status || 0, ms: Date.now() - t0, bytes: bytes });
+            };
+            try {
+              xhr.open("GET", url, true);
+              xhr.send(null);
+            } catch (_) {
+              if (!done) { done = true; try { root.clearTimeout(timer); } catch (__) {} cb({ ok: false, st: "EXC", ms: Date.now() - t0, bytes: 0 }); }
+            }
+          }
+          var base = relayBase() || "http://gate.xupereclectic.xyz";
+          var parts = [];
+          _probeUrl(base + "/health", 5000, function (r1) {
+            parts.push("gate=" + (r1.ok ? ("OK:" + r1.ms + "ms") : ("ERR:" + r1.st + ":" + r1.ms + "ms")));
+            _probeUrl("https://gate.xupereclectic.xyz/health", 5000, function (r2) {
+              parts.push("tlsCF=" + (r2.ok ? ("OK:" + r2.ms + "ms") : ("ERR:" + r2.st + ":" + r2.ms + "ms")));
+              _probeUrl("http://catalog.xupereclectic.xyz/home.json", 6000, function (r3) {
+                var mbps = (r3.ok && r3.ms > 0 && r3.bytes > 0) ? ((r3.bytes * 8 / 1000) / r3.ms).toFixed(1) : "0";
+                parts.push("cat=" + (r3.ok ? ("OK:" + mbps + "Mbps(" + r3.ms + "ms/" + Math.round(r3.bytes / 1024) + "KB)") : ("ERR:" + r3.st + ":" + r3.ms + "ms")));
+                reportError("t3_net", "NET " + parts.join(" | "));
+              });
+            });
+          });
+        } catch (_) {}
+      }, 15000);
+
+      // Medidor de fluidez UI (detecta congelamientos del navegador)
+      root.setTimeout(function () {
+        try {
+          var ticks = 0, stalls = 0, maxLag = 0, last = Date.now();
+          var iv = root.setInterval(function () {
+            var now = Date.now();
+            var lag = now - last - 100;
+            last = now;
+            if (lag > maxLag) maxLag = lag;
+            if (lag > 250) stalls++;
+            ticks++;
+            if (ticks >= 30) {
+              try { root.clearInterval(iv); } catch (_) {}
+              reportError("t3_lag", "UI_LAG max=" + Math.max(0, maxLag) + "ms stalls=" + stalls + "/30");
+            }
+          }, 100);
+        } catch (_) {}
+      }, 11000);
+    } catch (_) {}
+  })();
+
   if (typeof module !== "undefined" && module.exports) {
     module.exports = api;
   }
