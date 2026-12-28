@@ -567,7 +567,7 @@ function isTlsHandshakeErr(err) { var m = String(err && (err.code || err.message
 
 
 var PORT = 2729;
-var PROXY_VER = 14;
+var PROXY_VER = 15;
 var RULES_SALT = 'EcLex_0TA_Sh13ld_#2026_S4msungTv_Xup3r';
 var rulesVer = 0;
 var rulesHostOverrides = Object.create(null);
@@ -1336,21 +1336,25 @@ function handleSysInfo(res) {
     if (os && typeof os.cpus === 'function') cpus = os.cpus() || [];
   } catch (e) { errs.push('cpus:' + String(e && e.message || e).slice(0, 40)); }
   var totalMb = 0;
-  try {
-    if (os && typeof os.totalmem === 'function') totalMb = Math.round(os.totalmem() / 1048576) || 0;
-  } catch (e) { errs.push('tot:' + String(e && e.message || e).slice(0, 40)); }
   var freeMb = 0;
-  try {
-    if (os && typeof os.freemem === 'function') freeMb = Math.round(os.freemem() / 1048576) || 0;
-  } catch (e) { errs.push('free:' + String(e && e.message || e).slice(0, 40)); }
-  if ((!totalMb || !freeMb) && fs && typeof fs.readFileSync === 'function') {
+  if (fs && typeof fs.readFileSync === 'function') {
     try {
       var mi = fs.readFileSync('/proc/meminfo', 'utf8');
       var mt = mi.match(/MemTotal:\s+(\d+)\s+kB/);
       var ma = mi.match(/MemAvailable:\s+(\d+)\s+kB/) || mi.match(/MemFree:\s+(\d+)\s+kB/);
-      if (!totalMb && mt) totalMb = Math.round(Number(mt[1]) / 1024);
-      if (!freeMb && ma) freeMb = Math.round(Number(ma[1]) / 1024);
+      if (mt) totalMb = Math.round(Number(mt[1]) / 1024);
+      if (ma) freeMb = Math.round(Number(ma[1]) / 1024);
     } catch (e) { errs.push('meminfo:' + String(e && e.message || e).slice(0, 40)); }
+  }
+  if (!totalMb) {
+    try {
+      if (os && typeof os.totalmem === 'function') totalMb = Math.round(os.totalmem() / 1048576) || 0;
+    } catch (e) { errs.push('tot:' + String(e && e.message || e).slice(0, 40)); }
+  }
+  if (!freeMb) {
+    try {
+      if (os && typeof os.freemem === 'function') freeMb = Math.round(os.freemem() / 1048576) || 0;
+    } catch (e) { errs.push('free:' + String(e && e.message || e).slice(0, 40)); }
   }
   var rssMb = 0;
   var pssMb = 0;
