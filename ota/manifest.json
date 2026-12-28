@@ -1,12 +1,12 @@
 {
-  "rev": 374,
-  "version": "v3.3.10-exp",
+  "rev": 375,
+  "version": "v3.3.11-exp",
   "minBaseRev": 1,
-  "bundle": "bundle-374.json",
-  "sha256": "35b7c1e5c73b1aa604b93bd88794f80186fd37e302e72dc7015c3d0a2129e020",
-  "sig": "7d624e470c9096bdb3bee478787d9bca",
+  "bundle": "bundle-375.json",
+  "sha256": "8b925d9919134a5cc6ad07ea9c6ef015ebd18d903cd36f821fa5b88d8257dfe8",
+  "sig": "e85e93a97349df19d889342a8d035c95",
   "proxyVer": 12,
   "proxySha256": "a77e605e88da881de1683ab3fa6169647062c5ef9856b5222b544a3110ead776",
-  "notes": "Arranque instantaneo del Ayudante en Tizen 8/9/10 (launchAppControl directo + 26 intentos + recheck tardio)",
-  "updatedAt": "2026-12-28T00:43:57.784Z"
+  "notes": "Deteccion instantanea de web.service=false en Tizen 10.0 (sin perder 18s intentando despertar Node)",
+  "updatedAt": "2026-12-28T01:18:54.553Z"
 }

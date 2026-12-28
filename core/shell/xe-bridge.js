@@ -7192,6 +7192,19 @@
             notifyWaiters(false);
             return;
           }
+          try {
+            if (w.tizen.systeminfo && typeof w.tizen.systeminfo.getCapability === 'function') {
+              var hasWebSvc = w.tizen.systeminfo.getCapability('http://tizen.org/feature/web.service');
+              if (hasWebSvc === false) {
+                mgr._starting = false;
+                mgr.unsupported = true;
+                mgr._lastDiag = 'NO_WEB_SERVICE_FEATURE';
+                reportProbe('NO_WEB_SERVICE_FEATURE', t0);
+                notifyWaiters(false);
+                return;
+              }
+            }
+          } catch (_) {}
           function pollAfterLaunch(usedAc) {
             var tries = 0;
             var acTried = !!usedAc;
