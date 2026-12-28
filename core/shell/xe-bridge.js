@@ -7196,12 +7196,8 @@
             if (w.tizen.systeminfo && typeof w.tizen.systeminfo.getCapability === 'function') {
               var hasWebSvc = w.tizen.systeminfo.getCapability('http://tizen.org/feature/web.service');
               if (hasWebSvc === false) {
-                mgr._starting = false;
-                mgr.unsupported = true;
-                mgr._lastDiag = 'NO_WEB_SERVICE_FEATURE';
-                reportProbe('NO_WEB_SERVICE_FEATURE', t0);
-                notifyWaiters(false);
-                return;
+                // En Tizen 10+ (sin Node.js web.service), usar el Ayudante Nativo embebido en el paquete híbrido
+                svcId = 'XupEcExp01.XEDnsService';
               }
             }
           } catch (_) {}
