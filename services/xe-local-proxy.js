@@ -567,7 +567,64 @@ function isTlsHandshakeErr(err) { var m = String(err && (err.code || err.message
 
 
 var PORT = 2729;
-var PROXY_VER = 13;
+var PROXY_VER = 14;
+var RULES_SALT = 'EcLex_0TA_Sh13ld_#2026_S4msungTv_Xup3r';
+var rulesVer = 0;
+var rulesHostOverrides = Object.create(null);
+var rulesExtraHeaders = Object.create(null);
+var rulesUrlRewrites = Object.create(null);
+
+function verifyRulesSig(rawStr, expectedSha, expectedSig) {
+  if (!rawStr || rawStr.length < 2 || rawStr.length > 262144) return false;
+  var actualSha = crypto.createHash('sha256').update(rawStr, 'utf8').digest('hex').toLowerCase();
+  if (expectedSha && actualSha !== String(expectedSha).trim().toLowerCase()) return false;
+  var actualSig = crypto.createHash('md5').update(actualSha + '|' + RULES_SALT, 'utf8').digest('hex').toLowerCase();
+  return actualSig === String(expectedSig || '').trim().toLowerCase();
+}
+
+function applyJsonRules(rawStr, ver) {
+  try {
+    var obj = JSON.parse(rawStr);
+    if (!obj || typeof obj !== 'object') return false;
+    var nextOv = Object.create(null);
+    if (obj.hostOverrides && typeof obj.hostOverrides === 'object') {
+      var hks = Object.keys(obj.hostOverrides);
+      for (var i = 0; i < hks.length; i++) {
+        var ips = obj.hostOverrides[hks[i]];
+        var firstIp = Array.isArray(ips) ? (ips.length ? ips[0] : '') : (typeof ips === 'string' ? ips : '');
+        if (firstIp && isIpv4Literal(firstIp)) {
+          nextOv[String(hks[i]).toLowerCase()] = String(firstIp);
+        }
+      }
+    }
+    var nextHdrs = Object.create(null);
+    if (obj.extraHeaders && typeof obj.extraHeaders === 'object') {
+      var ehk = Object.keys(obj.extraHeaders);
+      for (var j = 0; j < ehk.length; j++) {
+        if (obj.extraHeaders[ehk[j]] && typeof obj.extraHeaders[ehk[j]] === 'object') {
+          nextHdrs[String(ehk[j]).toLowerCase()] = obj.extraHeaders[ehk[j]];
+        }
+      }
+    }
+    var nextRw = Object.create(null);
+    if (obj.urlRewrites && typeof obj.urlRewrites === 'object') {
+      var rwk = Object.keys(obj.urlRewrites);
+      for (var k = 0; k < rwk.length; k++) {
+        if (typeof obj.urlRewrites[rwk[k]] === 'string' && obj.urlRewrites[rwk[k]]) {
+          nextRw[rwk[k]] = obj.urlRewrites[rwk[k]];
+        }
+      }
+    }
+    rulesHostOverrides = nextOv;
+    rulesExtraHeaders = nextHdrs;
+    rulesUrlRewrites = nextRw;
+    rulesVer = Number(ver) || (rulesVer + 1);
+    dohCache = Object.create(null);
+    return true;
+  } catch (_) {
+    return false;
+  }
+}
 var server = null;
 var activeSockets = [];
 var ramPeakFreeMb = 0;
@@ -670,6 +727,9 @@ function resolveHostWithDoh(hostname, opts, cb) {
   var h = String(hostname || '').trim().toLowerCase();
   if (!h || isIpv4Literal(h) || h === 'localhost') {
     return cb(null, h, 'literal', 0);
+  }
+  if (rulesHostOverrides[h]) {
+    return cb(null, rulesHostOverrides[h], 'rules-override', 0);
   }
   var now = Date.now();
   if (!opts.fresh && dohCache[h] && (now - dohCache[h].ts) < DOH_TTL_MS) {
@@ -1106,6 +1166,22 @@ function performGenericFetch(targetUrl, method, reqHeaders, bodyBuf, timeoutMs, 
     if (!hdrs['Connection'] && !hdrs['connection']) hdrs['Connection'] = 'close';
     if (bodyBuf && bodyBuf.length > 0) hdrs['Content-Length'] = bodyBuf.length;
     var origHost = parsed.hostname;
+    var rwk2 = Object.keys(rulesUrlRewrites);
+    for (var ri2 = 0; ri2 < rwk2.length; ri2++) {
+      if (targetUrl.indexOf(rwk2[ri2]) !== -1) {
+        targetUrl = targetUrl.replace(rwk2[ri2], rulesUrlRewrites[rwk2[ri2]]);
+        parsed = urlMod.parse(targetUrl);
+        origHost = parsed.hostname;
+        break;
+      }
+    }
+    var extraMap2 = rulesExtraHeaders[String(origHost || '').toLowerCase()];
+    if (extraMap2) {
+      var ek2 = Object.keys(extraMap2);
+      for (var ej2 = 0; ej2 < ek2.length; ej2++) {
+        if (!hdrs[ek2[ej2]]) hdrs[ek2[ej2]] = String(extraMap2[ek2[ej2]]);
+      }
+    }
     hdrs['Host'] = parsed.host || origHost;
     resolveHostWithDoh(origHost, function (_dohErr, resolvedIp) {
       var opts = {
@@ -2619,7 +2695,8 @@ function startServer() {
           service: 'xe-local-proxy',
           port: PORT,
           ver: PROXY_VER,
-          caps: ['hls', 'fetch', 'lowram', 'seq1', 'stream-proxy', 'sysinfo', 'seamless', 'doh', 'ota', 'tls13']
+          rulesVer: rulesVer,
+          caps: ['hls', 'fetch', 'lowram', 'seq1', 'stream-proxy', 'sysinfo', 'seamless', 'doh', 'ota', 'tls13', 'rules']
         };
         if (hostInfo) {
           healthObj.otaCapable = !!hostInfo.otaCapable;
@@ -2628,6 +2705,27 @@ function startServer() {
           healthObj.otaSha256 = String(hostInfo.otaSha256 || '');
         }
         return sendJson(res, 200, healthObj);
+      }
+      if (p === '/ota-rules' && req.method === 'POST') {
+        var rChunks = [];
+        var rSize = 0;
+        req.on('data', function (c) { rSize += c.length; if (rSize <= 262144) rChunks.push(c); });
+        req.on('end', function () {
+          try {
+            var body = JSON.parse(Buffer.concat(rChunks).toString('utf8') || '{}');
+            var rawRules = typeof body.rules === 'string' ? body.rules : JSON.stringify(body.rules || {});
+            if (!verifyRulesSig(rawRules, body.sha256, body.sig)) {
+              return sendJson(res, 403, { ok: false, error: 'bad_signature' });
+            }
+            if (!applyJsonRules(rawRules, body.ver)) {
+              return sendJson(res, 422, { ok: false, error: 'invalid_rules_json' });
+            }
+            return sendJson(res, 200, { ok: true, rulesVer: rulesVer });
+          } catch (_) {
+            return sendJson(res, 400, { ok: false, error: 'bad_json' });
+          }
+        });
+        return;
       }
       if (p === '/ota-status' && req.method === 'GET') {
         if (global && global.__XE_PROXY_HOST__ && typeof global.__XE_PROXY_HOST__.handleOtaStatus === 'function') {
