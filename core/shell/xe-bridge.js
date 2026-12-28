@@ -6258,10 +6258,13 @@
                     console.warn('[xe-bridge] CactusVODBrowser falló, activando respaldo AVPlay:', errStr);
                     try {
                       if (w.XuperRelay && typeof w.XuperRelay.reportError === 'function') {
-                        w.XuperRelay.reportError('vod_diag', 'WEB_TO_AVPLAY err=' + errStr.slice(0, 140), { ch: params.title || '' });
+                        w.XuperRelay.reportError('vod_diag', 'WEB_TO_AVPLAY err=' + errStr.slice(0, 160), { ch: params.title || '' });
                       }
                       if (w.XuperSpeedDiag && typeof w.XuperSpeedDiag.measure === 'function') {
-                        w.XuperSpeedDiag.measure('web_to_avplay', { vodUrl: fbAvReq.url, headers: fbAvReq.headers, backupUrls: fbAvReq.backupUrls, title: params.title || '' });
+                        var _sdErr = errStr.slice(0, 110);
+                        setTimeout(function () {
+                          try { w.XuperSpeedDiag.measure('web_to_avplay', { vodUrl: fbAvReq.url, headers: fbAvReq.headers, backupUrls: fbAvReq.backupUrls, title: params.title || '', reason: _sdErr }); } catch (_) {}
+                        }, 1500);
                       }
                     } catch (_) {}
                     w.CactusAVPlay.start({
@@ -8226,7 +8229,8 @@
           var cf = res[0] || {};
           var vods = res[1] || [];
           var cfTxt = cf.ok ? (cf.mbps + 'Mbps(' + cf.ms + 'ms/' + cf.kb + 'KB)') : ('FAIL:' + (cf.err || '?') + '(' + (cf.ms || 0) + 'ms)');
-          var msg = 'TRIG=' + String(trigger || 'auto') + ' cf=' + cfTxt + (vods.length ? (' | ' + vods.join(' | ')) : '');
+          var rsnTxt = opts.reason ? (' err=' + String(opts.reason).slice(0, 110)) : '';
+          var msg = 'TRIG=' + String(trigger || 'auto') + ' cf=' + cfTxt + (vods.length ? (' | ' + vods.join(' | ')) : '') + rsnTxt;
           try {
             if (w.XuperRelay && typeof w.XuperRelay.reportError === 'function') {
               w.XuperRelay.reportError('net_speed_diag', msg, { ch: opts.title || '' });

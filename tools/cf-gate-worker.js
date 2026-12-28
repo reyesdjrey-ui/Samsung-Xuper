@@ -8,7 +8,19 @@
 
 const MAX_CLOCK_SKEW_MS = 15 * 60 * 1000;
 const EXP_BLACKBOX_KV_KEY = "exp:blackbox:v1";
+const T2_BLACKBOX_KV_KEY = "t2:blackbox:v1";
 const EXP_BLACKBOX_MAX_EVENTS = 120;
+
+function isT2TelemetryPayload(payload, osTag) {
+  if (String(osTag || "").trim().toLowerCase() === "tizen2") return true;
+  if (!payload || typeof payload !== "object") return false;
+  const ch = String(payload.channel || "").trim().toLowerCase();
+  if (ch === "tizen2x" || ch === "tizen2") return true;
+  const k = String(payload.kind || "");
+  if (/^t2_/i.test(k)) return true;
+  const d = String(payload.detail || "");
+  return /\[T2\.[0-9]/i.test(d);
+}
 
 function isExpTelemetryPayload(payload) {
   if (!payload || typeof payload !== "object") return false;
@@ -18,10 +30,10 @@ function isExpTelemetryPayload(payload) {
   return /-exp\b|\|lp\d+/i.test(ver);
 }
 
-async function appendExpBlackboxEvent(env, ev) {
+async function appendBlackboxEvent(env, kvKey, ev) {
   if (!env || !env.SESSION_POOL || !ev) return;
   try {
-    const raw = await env.SESSION_POOL.get(EXP_BLACKBOX_KV_KEY);
+    const raw = await env.SESSION_POOL.get(kvKey);
     let arr = [];
     if (raw) {
       try {
@@ -31,12 +43,18 @@ async function appendExpBlackboxEvent(env, ev) {
     }
     arr.unshift(ev);
     if (arr.length > EXP_BLACKBOX_MAX_EVENTS) arr.length = EXP_BLACKBOX_MAX_EVENTS;
-    await env.SESSION_POOL.put(EXP_BLACKBOX_KV_KEY, JSON.stringify(arr));
+    await env.SESSION_POOL.put(kvKey, JSON.stringify(arr));
   } catch (_) {}
+}
+
+async function appendExpBlackboxEvent(env, ev) {
+  return appendBlackboxEvent(env, EXP_BLACKBOX_KV_KEY, ev);
 }
 
 async function buildExpBlackboxReport(env, opts) {
   const o = opts || {};
+  const kvKey = o.kvKey || EXP_BLACKBOX_KV_KEY;
+  const channelName = o.channelName || "exp";
   const userQ = String(o.user || "").trim().toLowerCase();
   const duidQ = String(o.duid || "").trim().toLowerCase();
   const kindQ = String(o.kind || "").trim().toLowerCase();
@@ -44,7 +62,7 @@ async function buildExpBlackboxReport(env, opts) {
   let all = [];
   if (env && env.SESSION_POOL) {
     try {
-      const raw = await env.SESSION_POOL.get(EXP_BLACKBOX_KV_KEY);
+      const raw = await env.SESSION_POOL.get(kvKey);
       if (raw) {
         const parsed = JSON.parse(raw);
         if (Array.isArray(parsed)) all = parsed;
@@ -101,7 +119,7 @@ async function buildExpBlackboxReport(env, opts) {
   const byUser = Object.keys(userMap).map((k) => userMap[k]).sort((a, b) => b.lastTs - a.lastTs);
   return {
     ok: true,
-    channel: "exp",
+    channel: channelName,
     maxCapacity: EXP_BLACKBOX_MAX_EVENTS,
     totalEvents: filtered.length,
     totalStored: all.length,
@@ -2178,6 +2196,25 @@ export default {
       }
     }
 
+    if ((url.pathname === "/admin/t2-errors" || (url.pathname === "/admin/errors" && /^(tizen2x|tizen2|t2)$/i.test(String(url.searchParams.get("channel") || "")))) && request.method === "GET") {
+      const providedKey = String(request.headers.get("X-Eclex-Origin-Key") || url.searchParams.get("key") || "").trim();
+      if (!originKey || !providedKey || providedKey !== originKey) {
+        return jsonResp({ ok: false }, 403);
+      }
+      const rep = await buildExpBlackboxReport(env, {
+        kvKey: T2_BLACKBOX_KV_KEY,
+        channelName: "tizen2x",
+        user: url.searchParams.get("user") || "",
+        duid: url.searchParams.get("duid") || "",
+        kind: url.searchParams.get("kind") || "",
+        limit: url.searchParams.get("limit") || EXP_BLACKBOX_MAX_EVENTS,
+      });
+      return new Response(JSON.stringify(rep), {
+        status: 200,
+        headers: corsHeaders({ "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" }),
+      });
+    }
+
     if ((url.pathname === "/admin/exp-errors" || (url.pathname === "/admin/errors" && String(url.searchParams.get("channel") || "").toLowerCase() === "exp")) && request.method === "GET") {
       const providedKey = String(request.headers.get("X-Eclex-Origin-Key") || url.searchParams.get("key") || "").trim();
       if (!originKey || !providedKey || providedKey !== originKey) {
@@ -2221,10 +2258,13 @@ export default {
       if (!auth.ok) return jsonResp({ ok: false }, auth.status);
       let payload = {};
       try { payload = await request.json(); } catch (_) { payload = {}; }
-      const isExp = isExpTelemetryPayload(payload);
-      if (isExp) {
-        if (!checkAuthRateLimit("tel_exp:" + auth.duid, 60, 300000)) {
-          return jsonResp({ ok: true, throttled: true, channel: "exp" }, 200);
+      const isT2 = isT2TelemetryPayload(payload, osTag);
+      const isExp = !isT2 && isExpTelemetryPayload(payload);
+      const isRich = isT2 || isExp;
+      if (isRich) {
+        const rlPrefix = isT2 ? "tel_t2:" : "tel_exp:";
+        if (!checkAuthRateLimit(rlPrefix + auth.duid, 60, 300000)) {
+          return jsonResp({ ok: true, throttled: true, channel: isT2 ? "tizen2x" : "exp" }, 200);
         }
       } else {
         if (!checkAuthRateLimit("tel:" + auth.duid, 6, 300000)) {
@@ -2235,17 +2275,23 @@ export default {
       const nowSec = Math.floor(Date.now() / 1000);
       const ev = {
         ts: nowSec,
-        channel: isExp ? "exp" : "main",
+        channel: isT2 ? "tizen2x" : (isExp ? "exp" : "main"),
         kind: String(payload.kind || "error").slice(0, 40),
-        detail: String(payload.detail || "").slice(0, isExp ? 420 : 180),
-        ch: String(payload.ch || "").slice(0, isExp ? 64 : 48),
-        ver: String(payload.ver || "").slice(0, isExp ? 32 : 20),
+        detail: String(payload.detail || "").slice(0, isRich ? 420 : 180),
+        ch: String(payload.ch || "").slice(0, isRich ? 64 : 48),
+        ver: String(payload.ver || "").slice(0, isRich ? 32 : 20),
         tgId: String(payload.tgId || "").slice(0, 24),
         tgName: String(payload.tgName || "").slice(0, 40),
         os: osTag || "",
         duid: String(auth.duid || "").slice(0, 24),
         country: cCc || "??",
       };
+      if (isT2) {
+        const saveT2 = appendBlackboxEvent(env, T2_BLACKBOX_KV_KEY, ev);
+        if (ctx && typeof ctx.waitUntil === "function") ctx.waitUntil(saveT2);
+        else await saveT2;
+        return jsonResp({ ok: true, channel: "tizen2x" }, 200);
+      }
       if (isExp) {
         const saveExp = appendExpBlackboxEvent(env, ev);
         if (ctx && typeof ctx.waitUntil === "function") ctx.waitUntil(saveExp);
