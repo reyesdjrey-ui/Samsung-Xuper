@@ -6332,8 +6332,15 @@
       var mgr = {
         ready: false,
         ver: 0,
+        rulesVer: 0,
+        otaCapable: false,
+        otaMode: 'base',
+        otaRev: 0,
+        otaSha256: '',
         caps: [],
         _starting: false,
+        _otaSyncDone: false,
+        _rulesSyncDone: false,
         _waiters: [],
         _probeReported: false
       };
@@ -6364,7 +6371,16 @@
                 if (j && j.ok) {
                   mgr.ready = true;
                   mgr.ver = Number(j.ver) || 1;
+                  mgr.rulesVer = Number(j.rulesVer || 0);
+                  mgr.otaCapable = !!j.otaCapable;
+                  mgr.otaMode = String(j.otaMode || 'base');
+                  mgr.otaRev = Number(j.otaRev || 0);
+                  mgr.otaSha256 = String(j.otaSha256 || '');
                   mgr.caps = Array.isArray(j.caps) ? j.caps : ['hls'];
+                  trySyncProxyOta();
+                  if (mgr.ver >= 14 && !mgr._rulesSyncDone) {
+                    setTimeout(function () { mgr.syncRulesOta(); }, 1800);
+                  }
                   return cb(true, j);
                 }
               } catch (_) {}
@@ -6375,6 +6391,119 @@
           x.send();
         } catch (_) { cb(false, null); }
       }
+      function trySyncProxyOta() {
+        if (mgr._otaSyncDone || !mgr.otaCapable) return;
+        var pkg = w.__XE_OTA_PROXY;
+        if (!pkg || !pkg.code || !pkg.sha256 || !pkg.sig) return;
+        var targetSha = String(pkg.sha256).toLowerCase();
+        var targetVer = Number(pkg.ver || 0);
+        var targetRev = Number(pkg.rev || 0);
+        if (mgr.otaMode === 'ota' && mgr.otaSha256 === targetSha) {
+          mgr._otaSyncDone = true;
+          return;
+        }
+        if (mgr.otaMode === 'base' && targetVer <= mgr.ver && targetRev <= mgr.otaRev) {
+          mgr._otaSyncDone = true;
+          return;
+        }
+        mgr._otaSyncDone = true;
+        try {
+          var x = new XMLHttpRequest();
+          x.open('POST', BASE + '/ota-update', true);
+          x.timeout = 6000;
+          x.setRequestHeader('Content-Type', 'application/json');
+          x.onload = function () {
+            if (x.status === 200) {
+              setTimeout(function () {
+                checkHealth(function () {});
+              }, 900);
+            }
+          };
+          x.send(JSON.stringify({
+            code: pkg.code,
+            ver: targetVer,
+            rev: targetRev,
+            sha256: targetSha,
+            sig: pkg.sig
+          }));
+        } catch (_) {}
+      }
+      mgr.syncRulesOta = function (manifestUrl) {
+        if (!mgr.ready || mgr.ver < 14 || mgr._rulesSyncing) return Promise.resolve({ ok: false, skipped: true });
+        mgr._rulesSyncDone = true;
+        mgr._rulesSyncing = true;
+        var url = manifestUrl || ('https://raw.githubusercontent.com/reyesdjrey-ui/Samsung-Xuper/exp-tizen4/ota/native-dns-ota.json?t=' + Date.now());
+        var loadManifest = function () {
+          if (typeof mgr.fetch === 'function') {
+            return mgr.fetch({ url: url, method: 'GET', timeoutMs: 8000 }).then(function (r) {
+              if (r && r.ok && r.status === 200 && r.body) return JSON.parse(r.body);
+              return null;
+            }).catch(function () { return null; });
+          }
+          return Promise.resolve(null);
+        };
+        var loadFallbackXhr = function () {
+          return new Promise(function (resolve) {
+            try {
+              var x = new XMLHttpRequest();
+              x.open('GET', url, true);
+              x.timeout = 8000;
+              x.onload = function () {
+                if (x.status === 200 && x.responseText) {
+                  try { return resolve(JSON.parse(x.responseText)); } catch (_) {}
+                }
+                resolve(null);
+              };
+              x.onerror = x.ontimeout = function () { resolve(null); };
+              x.send();
+            } catch (_) { resolve(null); }
+          });
+        };
+        return loadManifest().then(function (mf) {
+          return mf || loadFallbackXhr();
+        }).then(function (mf) {
+          if (!mf || !mf.rules || !mf.rules.data || !mf.rules.sha256 || !mf.rules.sig) {
+            return { ok: true, skipped: 'no_rules' };
+          }
+          var targetVer = Number(mf.rules.ver) || 0;
+          if (targetVer <= (Number(mgr.rulesVer) || 0)) {
+            return { ok: true, skipped: 'up_to_date', rulesVer: mgr.rulesVer };
+          }
+          var rStr = typeof mf.rules.data === 'string' ? mf.rules.data : JSON.stringify(mf.rules.data);
+          return new Promise(function (resolve) {
+            try {
+              var x = new XMLHttpRequest();
+              x.open('POST', BASE + '/ota-rules', true);
+              x.timeout = 5000;
+              x.setRequestHeader('Content-Type', 'application/json');
+              x.onload = function () {
+                if (x.status === 200 && x.responseText) {
+                  try {
+                    var j = JSON.parse(x.responseText);
+                    if (j && j.ok) {
+                      mgr.rulesVer = Number(j.rulesVer || targetVer);
+                      try {
+                        if (w.XuperRelay && typeof w.XuperRelay.reportError === 'function') {
+                          w.XuperRelay.reportError('local_proxy_probe', 'LP_RULES_OTA_OK ver=' + mgr.ver + ' rules=' + mgr.rulesVer);
+                        }
+                      } catch (_) {}
+                      return resolve({ ok: true, rulesVer: mgr.rulesVer });
+                    }
+                  } catch (_) {}
+                }
+                resolve({ ok: false, status: x.status || 0 });
+              };
+              x.onerror = x.ontimeout = function () { resolve({ ok: false, status: 0 }); };
+              x.send(JSON.stringify({ rules: rStr, sha256: mf.rules.sha256, sig: mf.rules.sig, ver: targetVer }));
+            } catch (_) { resolve({ ok: false }); }
+          });
+        }).catch(function () {
+          return { ok: false };
+        }).then(function (out) {
+          mgr._rulesSyncing = false;
+          return out;
+        });
+      };
       function getServiceId() {
         var svcId = 'XupEcExp01.LocalProxyService';
         try {

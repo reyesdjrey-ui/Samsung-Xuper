@@ -133,6 +133,24 @@ for (const rel of targetFiles) {
   filesMap[rel] = fs.readFileSync(full, 'utf8');
 }
 
+const proxyRel = 'services/xe-local-proxy.js';
+const proxyFull = path.join(rootDir, proxyRel);
+let proxyVer = 0;
+let proxySha256 = '';
+let proxySig = '';
+if (fs.existsSync(proxyFull)) {
+  execFileSync(process.execPath, ['-c', proxyFull], { stdio: 'inherit' });
+  const proxyCode = fs.readFileSync(proxyFull, 'utf8');
+  const mVer = proxyCode.match(/var\s+PROXY_VER\s*=\s*(\d+)/);
+  proxyVer = mVer ? Number(mVer[1]) : 8;
+  proxySha256 = crypto.createHash('sha256').update(proxyCode, 'utf8').digest('hex').toLowerCase();
+  proxySig = crypto.createHash('md5')
+    .update('xuper-proxy-ota:' + proxyVer + ':' + rev + ':' + proxySha256 + ':' + OTA_SALT, 'utf8')
+    .digest('hex')
+    .toLowerCase();
+  filesMap[proxyRel] = proxyCode;
+}
+
 if (!fs.existsSync(otaDir)) fs.mkdirSync(otaDir, { recursive: true });
 
 const bundleName = 'bundle-' + rev + '.json';
@@ -140,6 +158,9 @@ const bundleObj = {
   rev: rev,
   version: version,
   createdAt: new Date().toISOString(),
+  proxyVer: proxyVer,
+  proxySha256: proxySha256,
+  proxySig: proxySig,
   scripts: orderedScripts.filter(function (p) { return !!filesMap[p]; }),
   files: filesMap
 };
