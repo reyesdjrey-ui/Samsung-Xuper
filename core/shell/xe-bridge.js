@@ -1337,7 +1337,7 @@
       ]).then(function (resArr) {
         var pereList = Array.isArray(resArr[0]) ? resArr[0] : [];
         var portalList = Array.isArray(resArr[1]) ? resArr[1] : [];
-        var t3LogoSkip = isTizen3Device();
+        var t3LogoSkip = isTizen3Device() && !hasRustTls13();
         var buckets = {};
         var order = [];
         var seenNames = {};
@@ -1628,7 +1628,7 @@
       var byKey = {};
       var byFamilyWorking = {};
       var keys = [];
-      var t3LogoSkip = isTizen3Device();
+      var t3LogoSkip = isTizen3Device() && !hasRustTls13();
 
       function addCandidate(chObj, evTitle, liga, isLiveEv, fuente) {
         if (!chObj) return;
@@ -1640,7 +1640,7 @@
         if (!chName) return;
         var fam = normalizeMenuFamilyKey(chName);
         var k = (fam && fam.length >= 3) ? fam : chName.toLowerCase();
-        var rawLogo = t3LogoSkip ? '' : String(chObj.logo || '').trim();
+        var rawLogo = t3LogoSkip ? '' : wrapT3RustLogo(chObj.logo || '');
         var logo = rawLogo
           ? (rawLogo.indexOf('http') === 0 ? rawLogo : ('https://playlatam.site' + (rawLogo.charAt(0) === '/' ? '' : '/') + rawLogo))
           : '';
@@ -2090,7 +2090,7 @@
             key: bKey,
             family: fam,
             name: nm,
-            logo: skipLogo ? '' : (row.logo || ''),
+            logo: skipLogo ? '' : wrapT3RustLogo(row.logo || ''),
             now: row.now || 'Señal 24/7',
             next: row.next || (row.isSports === false ? 'TV Internacional' : 'Deportes 24/7'),
             isLiveEv: !!row.active,
@@ -2098,7 +2098,7 @@
           };
           orderList.push(bKey);
         } else if (row.logo && !bucketMap[bKey].logo && !skipLogo) {
-          bucketMap[bKey].logo = row.logo;
+          bucketMap[bKey].logo = wrapT3RustLogo(row.logo);
         }
         if (nameSeenMap) nameSeenMap[nl] = true;
         var cands = bucketMap[bKey].cands;
@@ -2224,7 +2224,7 @@
         fetchPortalCanales().catch(function () { return []; }),
         masterLiveFetch
       ]).then(function (resArr) {
-        var t3LogoSkip = isTizen3Device();
+        var t3LogoSkip = isTizen3Device() && !hasRustTls13();
         var buckets = {};
         var order = [];
         var seenNames = {};
@@ -2440,7 +2440,7 @@
       ]).then(function (resArr) {
         var portalAll = Array.isArray(resArr[0]) ? resArr[0] : [];
         var m3uList = Array.isArray(resArr[1]) ? resArr[1] : [];
-        var t3LogoSkip = isTizen3Device();
+        var t3LogoSkip = isTizen3Device() && !hasRustTls13();
         var buckets = {};
         var order = [];
         var seenNames = {};
@@ -2482,7 +2482,7 @@
       return fetchRawEpicPerelmanChannels().catch(function () {
         return mergeEpicChannels(null);
       }).then(function (pereList) {
-        var t3LogoSkip = isTizen3Device();
+        var t3LogoSkip = isTizen3Device() && !hasRustTls13();
         var orderMap = {
           dsportsperu: 1, dsports: 1,
           dsports2: 2,
@@ -2526,7 +2526,7 @@
             channelCode: code,
             index: sportsItems.length + 1,
             name: chName,
-            logo: t3LogoSkip ? '' : (pc.logo || ''),
+            logo: t3LogoSkip ? '' : wrapT3RustLogo(pc.logo || ''),
             uhd: /fhd|uhd|4k|plus|max/i.test(chName),
             fav: false,
             now: 'En vivo',
@@ -2572,7 +2572,7 @@
         fetchStreamTpChannels().catch(function () { return []; }),
         fetchKsdChannels().catch(function () { return []; })
       ]).then(function (resArr) {
-        var t3LogoSkip = isTizen3Device();
+        var t3LogoSkip = isTizen3Device() && !hasRustTls13();
         var buckets = {};
         var order = [];
         var seenNames = {};
@@ -2596,7 +2596,7 @@
 
     function fetchPortalCategoryChannels() {
       return fetchPortalCanales().then(function (rows) {
-        var t3LogoSkip = isTizen3Device();
+        var t3LogoSkip = isTizen3Device() && !hasRustTls13();
         var buckets = {};
         var order = [];
         var seenNames = {};
@@ -2795,6 +2795,16 @@
       try {
         return !!(w.XuperLocalProxy && w.XuperLocalProxy.ready && Number(w.XuperLocalProxy.ver || 0) >= 16);
       } catch (_) { return false; }
+    }
+
+    function wrapT3RustLogo(u) {
+      var s = String(u || '').trim();
+      if (!s) return '';
+      if (/^http:\/\/127\.0\.0\.1:2729\//i.test(s)) return s;
+      if (isTizen3Device() && hasRustTls13() && /^https:\/\//i.test(s)) {
+        return 'http://127.0.0.1:2729/stream-proxy?url=' + encodeURIComponent(s);
+      }
+      return s;
     }
 
     function getLimaDateStr(ms) {
