@@ -102,11 +102,7 @@
     return s._renewing;
   }
   function isDiagTv(){
-    try{
-      var duid=w.webapis&&w.webapis.productinfo&&typeof w.webapis.productinfo.getDuid==='function'?String(w.webapis.productinfo.getDuid()||''):'';
-      if(duid==='Q2FOALIM7PANP'||duid==='MBAOZH56N2LPF')return true;
-    }catch(_){}
-    return false;
+    return true;
   }
   function sendHevcDiag(s,tag,cur,fwd){
     try{

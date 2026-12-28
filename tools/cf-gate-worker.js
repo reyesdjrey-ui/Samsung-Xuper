@@ -7,6 +7,110 @@
 //   TG_TOKEN      = token de @eclextv_bot (Secret)
 
 const MAX_CLOCK_SKEW_MS = 15 * 60 * 1000;
+const EXP_BLACKBOX_KV_KEY = "exp:blackbox:v1";
+const EXP_BLACKBOX_MAX_EVENTS = 120;
+
+function isExpTelemetryPayload(payload) {
+  if (!payload || typeof payload !== "object") return false;
+  const ch = String(payload.channel || "").trim().toLowerCase();
+  if (ch === "exp") return true;
+  const ver = String(payload.ver || "");
+  return /-exp\b|\|lp\d+/i.test(ver);
+}
+
+async function appendExpBlackboxEvent(env, ev) {
+  if (!env || !env.SESSION_POOL || !ev) return;
+  try {
+    const raw = await env.SESSION_POOL.get(EXP_BLACKBOX_KV_KEY);
+    let arr = [];
+    if (raw) {
+      try {
+        const parsed = JSON.parse(raw);
+        if (Array.isArray(parsed)) arr = parsed;
+      } catch (_) {}
+    }
+    arr.unshift(ev);
+    if (arr.length > EXP_BLACKBOX_MAX_EVENTS) arr.length = EXP_BLACKBOX_MAX_EVENTS;
+    await env.SESSION_POOL.put(EXP_BLACKBOX_KV_KEY, JSON.stringify(arr));
+  } catch (_) {}
+}
+
+async function buildExpBlackboxReport(env, opts) {
+  const o = opts || {};
+  const userQ = String(o.user || "").trim().toLowerCase();
+  const duidQ = String(o.duid || "").trim().toLowerCase();
+  const kindQ = String(o.kind || "").trim().toLowerCase();
+  const limit = Math.max(1, Math.min(EXP_BLACKBOX_MAX_EVENTS, Number(o.limit) || EXP_BLACKBOX_MAX_EVENTS));
+  let all = [];
+  if (env && env.SESSION_POOL) {
+    try {
+      const raw = await env.SESSION_POOL.get(EXP_BLACKBOX_KV_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (Array.isArray(parsed)) all = parsed;
+      }
+    } catch (_) {}
+  }
+  const filtered = all.filter((r) => {
+    if (!r) return false;
+    if (userQ) {
+      const n = String(r.tgName || "").toLowerCase();
+      const id = String(r.tgId || "").toLowerCase();
+      if (n.indexOf(userQ) === -1 && id.indexOf(userQ) === -1) return false;
+    }
+    if (duidQ && String(r.duid || "").toLowerCase().indexOf(duidQ) === -1) return false;
+    if (kindQ && String(r.kind || "").toLowerCase() !== kindQ) return false;
+    return true;
+  });
+  const groupMap = Object.create(null);
+  const userMap = Object.create(null);
+  for (let i = 0; i < filtered.length; i++) {
+    const r = filtered[i];
+    const gKey = String(r.kind || "err") + "|" + String(r.country || "??") + "|" + String(r.detail || "").slice(0, 70);
+    if (!groupMap[gKey]) {
+      groupMap[gKey] = {
+        kind: r.kind || "err",
+        country: r.country || "??",
+        detail: String(r.detail || "").slice(0, 140),
+        hits: 0,
+        lastTs: r.ts || 0,
+        lastTg: r.tgName || r.tgId || "",
+        lastCh: r.ch || "",
+      };
+    }
+    groupMap[gKey].hits++;
+    const uKey = String(r.tgId || r.duid || "anon");
+    if (!userMap[uKey]) {
+      userMap[uKey] = {
+        tgId: r.tgId || "",
+        tgName: r.tgName || "",
+        duid: r.duid || "",
+        country: r.country || "??",
+        os: r.os || "",
+        ver: r.ver || "",
+        lastTs: r.ts || 0,
+        events: 0,
+        kinds: Object.create(null),
+      };
+    }
+    userMap[uKey].events++;
+    const k = String(r.kind || "err");
+    userMap[uKey].kinds[k] = (userMap[uKey].kinds[k] || 0) + 1;
+  }
+  const topGroups = Object.keys(groupMap).map((k) => groupMap[k]).sort((a, b) => b.hits - a.hits).slice(0, 25);
+  const byUser = Object.keys(userMap).map((k) => userMap[k]).sort((a, b) => b.lastTs - a.lastTs);
+  return {
+    ok: true,
+    channel: "exp",
+    maxCapacity: EXP_BLACKBOX_MAX_EVENTS,
+    totalEvents: filtered.length,
+    totalStored: all.length,
+    uniqueGroups: topGroups.length,
+    byUser,
+    topGroups,
+    recent: filtered.slice(0, limit),
+  };
+}
 const PRIMARY_GATE_ORIGIN = "https://gate.xupereclectic.xyz";
 const TG_BOT_USERNAME = "eclextv_bot";
 const TG_CHANNEL_INVITE = "https://t.me/+HVBGfaj-DDxiYWQx";
@@ -1161,6 +1265,35 @@ async function handleTelegramWebhook(request, env, ctx, signSalt) {
       }
       return jsonResp({ ok: true }, 200);
     }
+    if (/^\/experrors?\b/i.test(text)) {
+      try {
+        const arg = String(text.replace(/^\/experrors?\s*/i, "") || "").trim();
+        const er = await buildExpBlackboxReport(env, { user: arg, limit: 12 });
+        const recent = (er && Array.isArray(er.recent)) ? er.recent : [];
+        if (!recent.length) {
+          await tgApiCall(env, "sendMessage", { chat_id: chatId, parse_mode: "HTML", text: "✅ <b>Caja Negra Exp vacía</b>" + (arg ? (" para filtro <code>" + arg.replace(/</g, "&lt;") + "</code>") : "") + "." });
+          return jsonResp({ ok: true }, 200);
+        }
+        const uLines = (er.byUser || []).slice(0, 6).map((u) =>
+          "• <b>" + String(u.tgName || u.tgId || u.duid).replace(/</g, "&lt;") + "</b> [" + String(u.country || "??") + "] <code>" + String(u.ver || "?") + "</code> (" + u.events + " ev)"
+        ).join("\n");
+        const rLines = recent.slice(0, 10).map((r) => {
+          const mins = Math.max(0, Math.round((Date.now() / 1000 - (r.ts || 0)) / 60));
+          return "• hace " + mins + "m [<b>" + String(r.country || "??") + "</b>] " +
+            (r.tgName ? String(r.tgName).replace(/</g, "&lt;") + " " : "") +
+            "<code>" + String(r.kind || "") + "</code>" +
+            (r.ch ? " [" + String(r.ch).replace(/</g, "&lt;").slice(0, 24) + "]" : "") +
+            ": " + String(r.detail || "").replace(/</g, "&lt;").slice(0, 110);
+        }).join("\n");
+        const outMsg =
+          "🧪 <b>Caja Negra Exp (" + er.totalEvents + "/" + er.maxCapacity + ")</b>\n" +
+          uLines + "\n\n<b>Últimos eventos:</b>\n" + rLines;
+        await tgApiCall(env, "sendMessage", { chat_id: chatId, parse_mode: "HTML", text: outMsg.slice(0, 3900) });
+      } catch (e) {
+        await tgApiCall(env, "sendMessage", { chat_id: chatId, text: "⚠️ Error consultando la Caja Negra Exp." });
+      }
+      return jsonResp({ ok: true }, 200);
+    }
   }
 
   // Comando /dispositivos o /cerrar
@@ -1886,6 +2019,23 @@ export default {
       }
     }
 
+    if ((url.pathname === "/admin/exp-errors" || (url.pathname === "/admin/errors" && String(url.searchParams.get("channel") || "").toLowerCase() === "exp")) && request.method === "GET") {
+      const providedKey = String(request.headers.get("X-Eclex-Origin-Key") || url.searchParams.get("key") || "").trim();
+      if (!originKey || !providedKey || providedKey !== originKey) {
+        return jsonResp({ ok: false }, 403);
+      }
+      const rep = await buildExpBlackboxReport(env, {
+        user: url.searchParams.get("user") || "",
+        duid: url.searchParams.get("duid") || "",
+        kind: url.searchParams.get("kind") || "",
+        limit: url.searchParams.get("limit") || EXP_BLACKBOX_MAX_EVENTS,
+      });
+      return new Response(JSON.stringify(rep), {
+        status: 200,
+        headers: corsHeaders({ "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" }),
+      });
+    }
+
     if (url.pathname === "/admin/errors" && request.method === "GET") {
       const providedKey = String(request.headers.get("X-Eclex-Origin-Key") || url.searchParams.get("key") || "").trim();
       if (!originKey || !providedKey || providedKey !== originKey) {
@@ -1910,23 +2060,39 @@ export default {
     if (url.pathname === "/telemetry/error" && request.method === "POST") {
       const auth = verifySig(request, url, "telemetry.eclex", signSalt);
       if (!auth.ok) return jsonResp({ ok: false }, auth.status);
-      if (!checkAuthRateLimit("tel:" + auth.duid, 6, 300000)) {
-        return jsonResp({ ok: true, throttled: true }, 200);
-      }
       let payload = {};
       try { payload = await request.json(); } catch (_) { payload = {}; }
+      const isExp = isExpTelemetryPayload(payload);
+      if (isExp) {
+        if (!checkAuthRateLimit("tel_exp:" + auth.duid, 60, 300000)) {
+          return jsonResp({ ok: true, throttled: true, channel: "exp" }, 200);
+        }
+      } else {
+        if (!checkAuthRateLimit("tel:" + auth.duid, 6, 300000)) {
+          return jsonResp({ ok: true, throttled: true }, 200);
+        }
+      }
       const cCc = String(request.headers.get("CF-IPCountry") || "").trim().toUpperCase();
+      const nowSec = Math.floor(Date.now() / 1000);
       const ev = {
+        ts: nowSec,
+        channel: isExp ? "exp" : "main",
         kind: String(payload.kind || "error").slice(0, 40),
-        detail: String(payload.detail || "").slice(0, 180),
-        ch: String(payload.ch || "").slice(0, 48),
-        ver: String(payload.ver || "").slice(0, 20),
+        detail: String(payload.detail || "").slice(0, isExp ? 420 : 180),
+        ch: String(payload.ch || "").slice(0, isExp ? 64 : 48),
+        ver: String(payload.ver || "").slice(0, isExp ? 32 : 20),
         tgId: String(payload.tgId || "").slice(0, 24),
         tgName: String(payload.tgName || "").slice(0, 40),
         os: osTag || "",
         duid: String(auth.duid || "").slice(0, 24),
         country: cCc || "??",
       };
+      if (isExp) {
+        const saveExp = appendExpBlackboxEvent(env, ev);
+        if (ctx && typeof ctx.waitUntil === "function") ctx.waitUntil(saveExp);
+        else await saveExp;
+        return jsonResp({ ok: true, channel: "exp" }, 200);
+      }
       if (oracleBase && originKey) {
         const fwd = fetch(oracleBase + "/telemetry/error", {
           method: "POST",

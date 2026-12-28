@@ -165,18 +165,13 @@
     return 720;
   }
   function isDiagTv(){
-    try{
-      var duid=w.webapis&&w.webapis.productinfo&&typeof w.webapis.productinfo.getDuid==='function'?String(w.webapis.productinfo.getDuid()||''):'';
-      if(duid==='Q2FOALIM7PANP'||duid==='MBAOZH56N2LPF')return true;
-      var tg=String(w.localStorage&&(w.localStorage.getItem('xe.tg.uid')||w.localStorage.getItem('xe_tg_uid')||'')||'');
-      if(tg.indexOf('5260542516')!==-1||tg.indexOf('5133479924')!==-1)return true;
-    }catch(_){}
-    return false;
+    return true;
   }
-  function sendVodDiag(msg){
+  function sendVodDiag(msg, chTitle){
     try{
       if(isDiagTv()&&w.XuperRelay&&typeof w.XuperRelay.reportError==='function'){
-        w.XuperRelay.reportError('vod_diag',String(msg||'').slice(0,160));
+        var extra = chTitle ? { ch: String(chTitle).slice(0, 64) } : undefined;
+        w.XuperRelay.reportError('vod_diag',String(msg||'').slice(0,360), extra);
       }
     }catch(_){}
   }
@@ -343,10 +338,12 @@
         /* TS (H.264/H.265) va por Motor Web (Hls.js / CactusHEVC) igual que Main: instantáneo y sin bloqueos;
            solo si una película únicamente trae MP4 (sin TS), usar AVPlay hardware para evitar congelar la TV parseando moov gigantes en JS */
         var needsDirectAvPlay = ((container === 'mp4') || (isHevcTrack && !w.CactusHEVC)) && hasAvPlay;
+        var _vodTitle = String((item && (item.title || item.name)) || '').slice(0, 64);
         try {
           var _prefQ = String(w.__xePreferredQuality || (w.localStorage && w.localStorage.getItem('xuper.preferredQuality')) || 'auto');
           var _engN = needsDirectAvPlay ? 'avplay' : (isHevcTrack ? 'hevc' : (container === 'mp4' ? 'mp4js' : 'hls'));
-          sendVodDiag('START pref=' + _prefQ + ' picked=' + (m.quality || '?') + '/' + container + '/' + (encFmt || '?') + ' eng=' + _engN + ' title=' + String(item.title || item.name || '').slice(0, 24));
+          var _lpOn = (w.XuperLocalProxy && w.XuperLocalProxy.ready) ? ('lp' + (w.XuperLocalProxy.ver || 0)) : 'lp0';
+          sendVodDiag('START pref=' + _prefQ + ' picked=' + (m.quality || '?') + '/' + container + '/' + (encFmt || '?') + ' eng=' + _engN + ' ' + _lpOn, _vodTitle);
         } catch (_) {}
         if (needsDirectAvPlay) {
           return ensureLocalProxyReady(6000).then(function(){
@@ -356,6 +353,10 @@
             var cflFallback = null;
             try { cflFallback = c.stream.createCflSession('vod', {mediaCode:code, license:license, container:container}, slb); } catch(_) {}
             if (avReq) {
+              try {
+                var _avHost = /^https?:\/\/([^\/]+)/i.exec(String(avReq.url || ''));
+                sendVodDiag('AVPLAY_REQ host=' + (_avHost ? _avHost[1] : '?') + ' backups=' + ((avReq.backupUrls && avReq.backupUrls.length) || 0) + ' c=' + container, _vodTitle);
+              } catch (_) {}
               return {
                 container: container,
                 encodeFormat: encFmt,
@@ -410,7 +411,11 @@
                 throw err;
               });
             };
+            var _idxT0 = Date.now();
             return tryIdxg(Math.max(0,(session.hostCount||1)-1)).then(function(index){
+              try {
+                sendVodDiag('IDXG_OK host=' + String(session.host || '?') + ' ms=' + (Date.now() - _idxT0) + ' bytes=' + (index && index.byteLength ? index.byteLength : 0), _vodTitle);
+              } catch (_) {}
               var total = null;
               try {
                 var b = new Uint8Array(index), v = new DataView(index);

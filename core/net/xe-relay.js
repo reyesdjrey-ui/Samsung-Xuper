@@ -535,20 +535,21 @@
   function reportError(kind, detail, extra) {
     try {
       var isVodDiag = (String(kind || "") === "vod_diag");
-      var isExpDiag = /^(live_t4_ok|t4_av_diag|live_icdn_av_fb|auto_net_diag|local_proxy_probe|fast_cat_diag|web_diag|live_recover|cat_diag)$/i.test(String(kind || ""));
+      var isExpDiag = /^(exp_boot|vod_ok|vod_fail|live_t4_ok|t4_av_diag|live_icdn_av_fb|auto_net_diag|local_proxy_probe|fast_cat_diag|web_diag|live_recover|cat_diag)$/i.test(String(kind || ""));
       if (isVodDiag) {
-        if (_vodDiagCount >= 25) return;
+        if (_vodDiagCount >= 80) return;
       } else if (isExpDiag) {
-        if (_errReportCount >= 60) return;
+        if (_errReportCount >= 120) return;
       } else {
-        if (_errReportCount >= 60) return;
+        if (_errReportCount >= 120) return;
       }
       var k = String(kind || "error").slice(0, 40);
-      var d = String(detail || "").replace(/(userToken|snToken|token|secret)\s*[=:]\s*\S+/ig, "$1=[x]").slice(0, 180);
+      var d = String(detail || "").replace(/(userToken|snToken|token|secret)\s*[=:]\s*\S+/ig, "$1=[x]").slice(0, 420);
       if (!d) return;
       if (/user aborted a request|AbortError/i.test(d)) return;
+      var chName = String((extra && extra.ch) || (root.__xeActiveLiveCh && root.__xeActiveLiveCh.name) || "").slice(0, 64);
       var dNorm = d.replace(/^TV en vivo:\s*/i, "");
-      var key = k + "|" + dNorm.slice(0, 64);
+      var key = k + "|" + chName.slice(0, 24) + "|" + dNorm.slice(0, 72);
       try {
         if (!root.__xeDevDiagTag) {
           var _pv = "", _mdl = "";
@@ -556,11 +557,11 @@
           try { if (root.webapis && root.webapis.productinfo && root.webapis.productinfo.getRealModel) _mdl = String(root.webapis.productinfo.getRealModel() || ""); } catch (_) {}
           root.__xeDevDiagTag = (_pv || _mdl) ? (" [T" + (_pv || "?") + (_mdl ? "|" + _mdl : "") + "]") : "";
         }
-        if (root.__xeDevDiagTag && d.indexOf(root.__xeDevDiagTag) === -1) d = (d + root.__xeDevDiagTag).slice(0, 180);
+        if (root.__xeDevDiagTag && d.indexOf(root.__xeDevDiagTag) === -1) d = (d + root.__xeDevDiagTag).slice(0, 420);
       } catch (_) {}
       var now = Date.now();
-      var dedupeMs = isExpDiag ? 15000 : 600000;
-      if (!isVodDiag && _errReportSeen[key] && (now - _errReportSeen[key]) < dedupeMs) return;
+      var dedupeMs = (isVodDiag || isExpDiag) ? 4000 : 120000;
+      if (_errReportSeen[key] && (now - _errReportSeen[key]) < dedupeMs) return;
       _errReportSeen[key] = now;
       if (isVodDiag) _vodDiagCount++; else _errReportCount++;
       var base = telemetryBase() || relayBase();
@@ -575,10 +576,11 @@
       var _lpTag = _lpVer > 0 ? ("lp" + _lpVer + (root.XuperLocalProxy && root.XuperLocalProxy.otaMode === "ota" ? "o" : "b")) : "lp0";
       var _verStr = (_wgtVer || "3.x") + (_otaRev ? ("-r" + _otaRev) : "") + "|" + _lpTag;
       var body = {
+        channel: "exp",
         kind: k,
         detail: d,
-        ch: String((extra && extra.ch) || (root.__xeActiveLiveCh && root.__xeActiveLiveCh.name) || "").slice(0, 48),
-        ver: _verStr.slice(0, 20),
+        ch: chName,
+        ver: _verStr.slice(0, 32),
         tgId: String((tgSess && tgSess.id) || "").slice(0, 24),
         tgName: String((tgSess && tgSess.name) || "").slice(0, 40)
       };
@@ -595,6 +597,25 @@
       }).catch(function () {});
     } catch (_) {}
   }
+
+  try {
+    if (typeof root.setTimeout === "function" && !root.__xeExpBootReported) {
+      root.__xeExpBootReported = true;
+      root.setTimeout(function () {
+        try {
+          var lp = root.XuperLocalProxy || {};
+          var wsCap = "?";
+          try {
+            if (root.tizen && root.tizen.systeminfo && typeof root.tizen.systeminfo.getCapability === "function") {
+              wsCap = root.tizen.systeminfo.getCapability("http://tizen.org/feature/web.service") ? "1" : "0";
+            }
+          } catch (_) {}
+          var lpState = lp.ready ? ("OK_v" + (lp.ver || 0) + "_" + (lp.otaMode || "base")) : ("OFF_" + (lp.reason || "wait"));
+          reportError("exp_boot", "BOOT webSvc=" + wsCap + " lp=" + lpState + " doh=" + (lp.doh ? 1 : 0) + " wasm=" + (root.XuperWasmCore && root.XuperWasmCore.ready ? 1 : 0));
+        } catch (_) {}
+      }, 7500);
+    }
+  } catch (_) {}
 
   try {
     if (typeof root.addEventListener === "function" && !root.__xeErrTelemetryBound) {
