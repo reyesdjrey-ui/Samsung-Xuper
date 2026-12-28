@@ -15,9 +15,559 @@ var urlMod = require('url');
 var crypto = require('crypto');
 var os = require('os');
 var fs = require('fs');
+var net = require('net');
+
+/* ==================== PURE-ES5 TLS 1.3 RESCUE (Tizen 4.0 OpenSSL 1.0.2) ==================== */
+var _HAS_MOD_BUF_FROM = (typeof Buffer.from === 'function' && Buffer.from !== Uint8Array.from);
+function allocBuf(n) { if (typeof Buffer.alloc === 'function') return Buffer.alloc(n); var b = new Buffer(n); b.fill(0); return b; }
+/**
+ * Pure ES5 TLS 1.3 client (TLS_AES_128_GCM_SHA256 + X25519) for Tizen 3.0 - 9.0 Node.js
+ * Zero external dependencies — uses only built-in `net` and `crypto` (sha256 + aes-128-gcm).
+ */
+var HAS_MODERN_BUF_FROM = (typeof Buffer.from === 'function' && Buffer.from !== Uint8Array.from);
+// ==================== TweetNaCl X25519 (pure ES5, Float64Array) ====================
+function gf(init) {
+  var r = new Float64Array(16);
+  if (init) {
+    for (var i = 0; i < init.length; i++) r[i] = init[i];
+  }
+  return r;
+}
+var GF0 = gf();
+var GF1 = gf([1]);
+var _121665 = gf([0xdb41, 1]);
+
+function car25519(o) {
+  var c;
+  for (var i = 0; i < 16; i++) {
+    o[i] += 65536;
+    c = Math.floor(o[i] / 65536);
+    o[(i + 1) * (i < 15 ? 1 : 0)] += c - 1 + 37 * (c - 1) * (i === 15 ? 1 : 0);
+    o[i] -= c * 65536;
+  }
+}
+
+function sel25519(p, q, b) {
+  var t, c = ~(b - 1);
+  for (var i = 0; i < 16; i++) {
+    t = c & (p[i] ^ q[i]);
+    p[i] ^= t;
+    q[i] ^= t;
+  }
+}
+
+function pack25519(o, n) {
+  var i, j, b;
+  var m = gf(), t = gf();
+  for (i = 0; i < 16; i++) t[i] = n[i];
+  car25519(t);
+  car25519(t);
+  car25519(t);
+  for (j = 0; j < 2; j++) {
+    m[0] = t[0] - 0xffed;
+    for (i = 1; i < 15; i++) {
+      m[i] = t[i] - 0xffff - ((m[i - 1] >> 16) & 1);
+      m[i - 1] &= 0xffff;
+    }
+    m[15] = t[15] - 0x7fff - ((m[14] >> 16) & 1);
+    b = (m[15] >> 16) & 1;
+    m[14] &= 0xffff;
+    sel25519(t, m, 1 - b);
+  }
+  for (i = 0; i < 16; i++) {
+    o[2 * i] = t[i] & 0xff;
+    o[2 * i + 1] = t[i] >> 8;
+  }
+}
+
+function unpack25519(o, n) {
+  for (var i = 0; i < 16; i++) o[i] = n[2 * i] + (n[2 * i + 1] << 8);
+  o[15] &= 0x7fff;
+}
+
+function A(o, a, b) { for (var i = 0; i < 16; i++) o[i] = a[i] + b[i]; }
+function Z(o, a, b) { for (var i = 0; i < 16; i++) o[i] = a[i] - b[i]; }
+
+function M(o, a, b) {
+  var i, j, t = new Float64Array(31);
+  for (i = 0; i < 31; i++) t[i] = 0;
+  for (i = 0; i < 16; i++) {
+    for (j = 0; j < 16; j++) t[i + j] += a[i] * b[j];
+  }
+  for (i = 0; i < 15; i++) t[i] += 38 * t[i + 16];
+  for (i = 0; i < 16; i++) o[i] = t[i];
+  car25519(o);
+  car25519(o);
+}
+
+function S(o, a) { M(o, a, a); }
+
+function inv25519(o, i) {
+  var c = gf();
+  var a;
+  for (a = 0; a < 16; a++) c[a] = i[a];
+  for (a = 253; a >= 0; a--) {
+    S(c, c);
+    if (a !== 2 && a !== 4) M(c, c, i);
+  }
+  for (a = 0; a < 16; a++) o[a] = c[a];
+}
+
+function x25519(scalarBytes, pointBytes) {
+  var z = allocBuf(32);
+  var i, r;
+  for (i = 0; i < 32; i++) z[i] = scalarBytes[i];
+  z[31] = (z[31] & 127) | 64;
+  z[0] &= 248;
+
+  var x = new Float64Array(80);
+  var a = gf([1]), b = gf(), c = gf(), d = gf([1]), e = gf(), f = gf();
+  unpack25519(x, pointBytes);
+  for (i = 0; i < 16; i++) {
+    b[i] = x[i];
+    d[i] = a[i] = c[i] = 0;
+  }
+  a[0] = d[0] = 1;
+
+  for (i = 254; i >= 0; --i) {
+    r = (z[i >>> 3] >>> (i & 7)) & 1;
+    sel25519(a, b, r);
+    sel25519(c, d, r);
+    A(e, a, c);
+    Z(a, a, c);
+    A(c, b, d);
+    Z(b, b, d);
+    S(d, e);
+    S(f, a);
+    M(a, c, a);
+    M(c, b, e);
+    A(e, a, c);
+    Z(a, a, c);
+    S(b, a);
+    Z(c, d, f);
+    M(a, c, _121665);
+    A(a, a, d);
+    M(c, c, a);
+    M(a, d, f);
+    M(d, b, x);
+    S(b, e);
+    sel25519(a, b, r);
+    sel25519(c, d, r);
+  }
+  for (i = 0; i < 16; i++) {
+    x[i + 16] = a[i];
+    x[i + 32] = c[i];
+    x[i + 48] = b[i];
+    x[i + 64] = d[i];
+  }
+  var x32 = x.subarray(32);
+  var x16 = x.subarray(16);
+  inv25519(x32, x32);
+  M(x16, x16, x32);
+  var out = allocBuf(32);
+  pack25519(out, x16);
+  return out;
+}
+
+var X25519_BASE = allocBuf(32);
+X25519_BASE[0] = 9;
+
+// ==================== HKDF-SHA256 & TLS 1.3 Key Schedule ====================
+function sha256(buf) {
+  return crypto.createHash('sha256').update(buf).digest();
+}
+
+function hmacSha256(key, data) {
+  return crypto.createHmac('sha256', key).update(data).digest();
+}
+
+function hkdfExtract(salt, ikm) {
+  return hmacSha256(salt && salt.length ? salt : allocBuf(32), ikm);
+}
+
+function hkdfExpandLabel(secret, label, context, length) {
+  var fullLabel = makeBuf('tls13 ' + label, 'ascii');
+  var ctx = context || allocBuf(0);
+  var info = allocBuf(2 + 1 + fullLabel.length + 1 + ctx.length);
+  info.writeUInt16BE(length, 0);
+  info[2] = fullLabel.length;
+  fullLabel.copy(info, 3);
+  info[3 + fullLabel.length] = ctx.length;
+  if (ctx.length) ctx.copy(info, 4 + fullLabel.length);
+
+  var out = [];
+  var prev = allocBuf(0);
+  var outLen = 0;
+  var ctr = 1;
+  while (outLen < length) {
+    var inp = Buffer.concat([prev, info, makeBuf([ctr])]);
+    prev = hmacSha256(secret, inp);
+    out.push(prev);
+    outLen += prev.length;
+    ctr++;
+  }
+  return Buffer.concat(out).slice(0, length);
+}
+
+function deriveSecret(secret, label, transcriptHash) {
+  return hkdfExpandLabel(secret, label, transcriptHash, 32);
+}
+
+function makeNonce(iv, seq) {
+  var nonce = makeBuf(iv);
+  // XOR 64-bit big-endian seq into last 8 bytes (JS safe integer up to 2^53)
+  var hi = Math.floor(seq / 4294967296);
+  var lo = seq >>> 0;
+  nonce[4] ^= (hi >>> 24) & 0xff;
+  nonce[5] ^= (hi >>> 16) & 0xff;
+  nonce[6] ^= (hi >>> 8) & 0xff;
+  nonce[7] ^= hi & 0xff;
+  nonce[8] ^= (lo >>> 24) & 0xff;
+  nonce[9] ^= (lo >>> 16) & 0xff;
+  nonce[10] ^= (lo >>> 8) & 0xff;
+  nonce[11] ^= lo & 0xff;
+  return nonce;
+}
+
+function encryptRecord(key, iv, seq, innerPlaintext, contentType) {
+  var inner = Buffer.concat([innerPlaintext, makeBuf([contentType])]);
+  var outLen = inner.length + 16;
+  var aad = makeBuf([0x17, 0x03, 0x03, (outLen >> 8) & 0xff, outLen & 0xff]);
+  var nonce = makeNonce(iv, seq);
+  var cipher = crypto.createCipheriv('aes-128-gcm', key, nonce);
+  cipher.setAAD(aad);
+  var c1 = cipher.update(inner);
+  var c2 = cipher.final();
+  var tag = cipher.getAuthTag();
+  return Buffer.concat([aad, c1, c2, tag]);
+}
+
+function decryptRecord(key, iv, seq, recordHeader, ciphertextWithTag) {
+  if (ciphertextWithTag.length < 17) throw new Error('tls13_short_record');
+  var ct = ciphertextWithTag.slice(0, ciphertextWithTag.length - 16);
+  var tag = ciphertextWithTag.slice(ciphertextWithTag.length - 16);
+  var nonce = makeNonce(iv, seq);
+  var decipher = crypto.createDecipheriv('aes-128-gcm', key, nonce);
+  decipher.setAAD(recordHeader);
+  decipher.setAuthTag(tag);
+  var p1 = decipher.update(ct);
+  var p2 = decipher.final();
+  var plain = Buffer.concat([p1, p2]);
+  var end = plain.length - 1;
+  while (end >= 0 && plain[end] === 0) end--;
+  if (end < 0) throw new Error('tls13_empty_inner');
+  return { type: plain[end], data: plain.slice(0, end) };
+}
+
+function buildClientHello(hostname, clientPub) {
+  var clientRandom = crypto.randomBytes(32);
+  var sessionId = crypto.randomBytes(32);
+
+  // Extension: server_name (0x0000)
+  var hostBuf = makeBuf(hostname, 'ascii');
+  var sniExt = allocBuf(9 + hostBuf.length);
+  sniExt.writeUInt16BE(0x0000, 0);
+  sniExt.writeUInt16BE(5 + hostBuf.length, 2);
+  sniExt.writeUInt16BE(3 + hostBuf.length, 4);
+  sniExt[6] = 0x00;
+  sniExt.writeUInt16BE(hostBuf.length, 7);
+  hostBuf.copy(sniExt, 9);
+
+  // Extension: supported_groups (0x000a): x25519 (0x001d)
+  var groupsExt = makeBuf([0x00, 0x0a, 0x00, 0x04, 0x00, 0x02, 0x00, 0x1d]);
+
+  // Extension: signature_algorithms (0x000d)
+  var sigAlgs = makeBuf([
+    0x00, 0x0d, 0x00, 0x10, 0x00, 0x0e,
+    0x04, 0x03, // ecdsa_secp256r1_sha256
+    0x08, 0x04, // rsa_pss_rsae_sha256
+    0x04, 0x01, // rsa_pkcs1_sha256
+    0x05, 0x03, // ecdsa_secp384r1_sha384
+    0x08, 0x05, // rsa_pss_rsae_sha384
+    0x05, 0x01, // rsa_pkcs1_sha384
+    0x08, 0x07  // ed25519
+  ]);
+
+  // Extension: supported_versions (0x002b): TLS 1.3 (0x0304)
+  var versExt = makeBuf([0x00, 0x2b, 0x00, 0x03, 0x02, 0x03, 0x04]);
+
+  // Extension: key_share (0x0033): x25519 + 32-byte key
+  var ksExt = allocBuf(4 + 2 + 2 + 2 + 32);
+  ksExt.writeUInt16BE(0x0033, 0);
+  ksExt.writeUInt16BE(38, 2);
+  ksExt.writeUInt16BE(36, 4);
+  ksExt.writeUInt16BE(0x001d, 6);
+  ksExt.writeUInt16BE(32, 8);
+  clientPub.copy(ksExt, 10);
+
+  var exts = Buffer.concat([sniExt, groupsExt, sigAlgs, versExt, ksExt]);
+  var extLenBuf = allocBuf(2);
+  extLenBuf.writeUInt16BE(exts.length, 0);
+
+  var body = Buffer.concat([
+    makeBuf([0x03, 0x03]), // legacy_version TLS 1.2
+    clientRandom,
+    makeBuf([sessionId.length]),
+    sessionId,
+    makeBuf([0x00, 0x02, 0x13, 0x01]), // cipher_suites: TLS_AES_128_GCM_SHA256
+    makeBuf([0x01, 0x00]), // legacy_compression_methods: null
+    extLenBuf,
+    exts
+  ]);
+
+  var hsHdr = makeBuf([0x01, (body.length >> 16) & 0xff, (body.length >> 8) & 0xff, body.length & 0xff]);
+  return Buffer.concat([hsHdr, body]);
+}
+
+function parseServerHello(hsPayload) {
+  if (hsPayload.length < 38 || hsPayload[0] !== 0x02) throw new Error('tls13_not_server_hello');
+  var off = 4 + 2 + 32; // hdr + version + random
+  var sidLen = hsPayload[off];
+  off += 1 + sidLen;
+  var cipher = hsPayload.readUInt16BE(off);
+  off += 3; // cipher(2) + compression(1)
+  if (cipher !== 0x1301) throw new Error('tls13_unsupported_cipher_' + cipher.toString(16));
+  var extsLen = hsPayload.readUInt16BE(off);
+  off += 2;
+  var end = off + extsLen;
+  var serverPub = null;
+  var isTls13 = false;
+  while (off + 4 <= end) {
+    var et = hsPayload.readUInt16BE(off);
+    var el = hsPayload.readUInt16BE(off + 2);
+    off += 4;
+    if (et === 0x002b && el === 2 && hsPayload.readUInt16BE(off) === 0x0304) {
+      isTls13 = true;
+    } else if (et === 0x0033 && el >= 36) {
+      var grp = hsPayload.readUInt16BE(off);
+      var klen = hsPayload.readUInt16BE(off + 2);
+      if (grp === 0x001d && klen === 32) {
+        serverPub = makeBuf(hsPayload.slice(off + 4, off + 36));
+      }
+    }
+    off += el;
+  }
+  if (!isTls13 || !serverPub) throw new Error('tls13_missing_keyshare');
+  return serverPub;
+}
+
+function decodeChunked(buf) {
+  var out = [];
+  var pos = 0;
+  while (pos < buf.length) {
+    var nl = buf.indexOf('\r\n', pos, 'ascii');
+    if (nl === -1) break;
+    var sizeHex = buf.slice(pos, nl).toString('ascii').split(';')[0].trim();
+    var sz = parseInt(sizeHex, 16);
+    if (isNaN(sz) || sz <= 0) break;
+    pos = nl + 2;
+    if (pos + sz > buf.length) {
+      out.push(buf.slice(pos));
+      break;
+    }
+    out.push(buf.slice(pos, pos + sz));
+    pos += sz + 2;
+  }
+  return Buffer.concat(out);
+}
+
+function tls13HttpRequest(opts, cb) {
+  var done = false;
+  function finish(err, res) {
+    if (done) return;
+    done = true;
+    if (timer) clearTimeout(timer);
+    try { sock.destroy(); } catch (_) {}
+    cb(err, res);
+  }
+
+  var host = opts.host;
+  var connectHost = opts.ip || host;
+  var port = opts.port || 443;
+  var method = opts.method || 'GET';
+  var pathStr = opts.path || '/';
+  var headers = opts.headers || {};
+  var bodyBuf = opts.body ? (Buffer.isBuffer(opts.body) ? opts.body : makeBuf(String(opts.body), 'utf8')) : null;
+  var timeoutMs = opts.timeoutMs || 12000;
+
+  var clientPriv = crypto.randomBytes(32);
+  var clientPub = x25519(clientPriv, X25519_BASE);
+  var chMsg = buildClientHello(host, clientPub);
+
+  var transcript = [chMsg];
+  var state = 'wait_sh'; // wait_sh -> wait_hs -> app
+  var sHsKey = null, sHsIv = null, sHsSeq = 0;
+  var cHsKey = null, cHsIv = null, cHsSeq = 0;
+  var sAppKey = null, sAppIv = null, sAppSeq = 0;
+  var cAppKey = null, cAppIv = null, cAppSeq = 0;
+  var cHsTraffic = null, hsSecret = null;
+
+  var rxBuf = allocBuf(0);
+  var hsStreamBuf = allocBuf(0);
+  var appChunks = [];
+
+  var timer = setTimeout(function () {
+    finish(new Error('tls13_timeout'));
+  }, timeoutMs);
+
+  var sock = net.connect({ host: connectHost, port: port });
+  sock.on('error', function (err) { finish(err); });
+
+  sock.on('connect', function () {
+    var rec = Buffer.concat([makeBuf([0x16, 0x03, 0x01, (chMsg.length >> 8) & 0xff, chMsg.length & 0xff]), chMsg]);
+    sock.write(rec);
+  });
+
+  function sendHttpOverTls() {
+    var lines = [method + ' ' + pathStr + ' HTTP/1.1', 'Host: ' + host, 'Connection: close'];
+    var hasUa = false;
+    var hks = Object.keys(headers);
+    for (var i = 0; i < hks.length; i++) {
+      var k = hks[i];
+      if (k.toLowerCase() === 'host' || k.toLowerCase() === 'connection') continue;
+      if (k.toLowerCase() === 'user-agent') hasUa = true;
+      lines.push(k + ': ' + headers[k]);
+    }
+    if (!hasUa) lines.push('User-Agent: Mozilla/5.0 (SMART-TV; LINUX; Tizen 4.0) AppleWebKit/537.36');
+    if (bodyBuf && bodyBuf.length) lines.push('Content-Length: ' + bodyBuf.length);
+    var reqHead = makeBuf(lines.join('\r\n') + '\r\n\r\n', 'utf8');
+    var reqFull = bodyBuf ? Buffer.concat([reqHead, bodyBuf]) : reqHead;
+    // Send in <= 16000 byte TLS records
+    for (var off = 0; off < reqFull.length; off += 16000) {
+      var slice = reqFull.slice(off, Math.min(off + 16000, reqFull.length));
+      var encRec = encryptRecord(cAppKey, cAppIv, cAppSeq++, slice, 0x17);
+      sock.write(encRec);
+    }
+  }
+
+  function processHandshakeMessages() {
+    while (hsStreamBuf.length >= 4) {
+      var msgType = hsStreamBuf[0];
+      var msgLen = (hsStreamBuf[1] << 16) | (hsStreamBuf[2] << 8) | hsStreamBuf[3];
+      if (hsStreamBuf.length < 4 + msgLen) break;
+      var fullMsg = makeBuf(hsStreamBuf.slice(0, 4 + msgLen));
+      hsStreamBuf = hsStreamBuf.slice(4 + msgLen);
+      transcript.push(fullMsg);
+
+      if (msgType === 0x14) { // Server Finished
+        var thHash = sha256(Buffer.concat(transcript));
+        var emptyHash = sha256(allocBuf(0));
+        var derivedHs = deriveSecret(hsSecret, 'derived', emptyHash);
+        var masterSecret = hkdfExtract(derivedHs, allocBuf(32));
+        var cAppTraffic = deriveSecret(masterSecret, 'c ap traffic', thHash);
+        var sAppTraffic = deriveSecret(masterSecret, 's ap traffic', thHash);
+
+        cAppKey = hkdfExpandLabel(cAppTraffic, 'key', null, 16);
+        cAppIv = hkdfExpandLabel(cAppTraffic, 'iv', null, 12);
+        sAppKey = hkdfExpandLabel(sAppTraffic, 'key', null, 16);
+        sAppIv = hkdfExpandLabel(sAppTraffic, 'iv', null, 12);
+
+        // Client Finished
+        var finKey = hkdfExpandLabel(cHsTraffic, 'finished', null, 32);
+        var verifyData = hmacSha256(finKey, thHash);
+        var cFinMsg = Buffer.concat([makeBuf([0x14, 0x00, 0x00, 0x20]), verifyData]);
+
+        // Send ChangeCipherSpec + Encrypted Client Finished
+        sock.write(makeBuf([0x14, 0x03, 0x03, 0x00, 0x01, 0x01]));
+        sock.write(encryptRecord(cHsKey, cHsIv, cHsSeq++, cFinMsg, 0x16));
+
+        state = 'app';
+        sendHttpOverTls();
+      }
+    }
+  }
+
+  sock.on('data', function (chunk) {
+    try {
+      rxBuf = Buffer.concat([rxBuf, chunk]);
+      while (rxBuf.length >= 5) {
+        var rType = rxBuf[0];
+        var rLen = rxBuf.readUInt16BE(3);
+        if (rxBuf.length < 5 + rLen) break;
+        var recHdr = rxBuf.slice(0, 5);
+        var recBody = rxBuf.slice(5, 5 + rLen);
+        rxBuf = rxBuf.slice(5 + rLen);
+
+        if (rType === 0x14) continue; // ChangeCipherSpec (ignore)
+        if (rType === 0x15) {
+          if (state === 'app') { sock.end(); return; }
+          return finish(new Error('tls13_alert_' + (recBody[1] || 0)));
+        }
+
+        if (state === 'wait_sh') {
+          if (rType !== 0x16) return finish(new Error('tls13_unexpected_rec_' + rType));
+          var serverPub = parseServerHello(recBody);
+          transcript.push(makeBuf(recBody));
+
+          var shared = x25519(clientPriv, serverPub);
+          var emptyHash = sha256(allocBuf(0));
+          var earlySecret = hkdfExtract(allocBuf(32), allocBuf(32));
+          var derivedEarly = deriveSecret(earlySecret, 'derived', emptyHash);
+          hsSecret = hkdfExtract(derivedEarly, shared);
+
+          var shHash = sha256(Buffer.concat(transcript));
+          cHsTraffic = deriveSecret(hsSecret, 'c hs traffic', shHash);
+          var sHsTraffic = deriveSecret(hsSecret, 's hs traffic', shHash);
+
+          cHsKey = hkdfExpandLabel(cHsTraffic, 'key', null, 16);
+          cHsIv = hkdfExpandLabel(cHsTraffic, 'iv', null, 12);
+          sHsKey = hkdfExpandLabel(sHsTraffic, 'key', null, 16);
+          sHsIv = hkdfExpandLabel(sHsTraffic, 'iv', null, 12);
+          state = 'wait_hs';
+        } else if (state === 'wait_hs' && rType === 0x17) {
+          var decHs = decryptRecord(sHsKey, sHsIv, sHsSeq++, recHdr, recBody);
+          if (decHs.type === 0x16) {
+            hsStreamBuf = Buffer.concat([hsStreamBuf, decHs.data]);
+            processHandshakeMessages();
+          } else if (decHs.type === 0x15) {
+            return finish(new Error('tls13_enc_alert_' + (decHs.data[1] || 0)));
+          }
+        } else if (state === 'app' && rType === 0x17) {
+          var decApp = decryptRecord(sAppKey, sAppIv, sAppSeq++, recHdr, recBody);
+          if (decApp.type === 0x17) {
+            appChunks.push(decApp.data);
+          } else if (decApp.type === 0x15) {
+            // close_notify -> done
+            sock.end();
+          }
+          // Ignore 0x16 (NewSessionTicket)
+        }
+      }
+    } catch (ex) {
+      finish(ex);
+    }
+  });
+
+  sock.on('end', function () {
+    if (done) return;
+    var raw = Buffer.concat(appChunks);
+    var sep = raw.indexOf('\r\n\r\n', 0, 'ascii');
+    if (sep === -1) return finish(new Error('tls13_no_http_response'));
+    var headStr = raw.slice(0, sep).toString('ascii');
+    var bodyRaw = raw.slice(sep + 4);
+    var lines = headStr.split('\r\n');
+    var mStatus = /^HTTP\/\d\.\d\s+(\d+)/.exec(lines[0] || '');
+    var status = mStatus ? Number(mStatus[1]) : 0;
+    var resHdrs = {};
+    for (var i = 1; i < lines.length; i++) {
+      var col = lines[i].indexOf(':');
+      if (col > 0) {
+        resHdrs[lines[i].slice(0, col).trim().toLowerCase()] = lines[i].slice(col + 1).trim();
+      }
+    }
+    var finalBody = (resHdrs['transfer-encoding'] && resHdrs['transfer-encoding'].toLowerCase().indexOf('chunked') !== -1)
+      ? decodeChunked(bodyRaw)
+      : bodyRaw;
+    finish(null, { status: status, headers: resHdrs, body: finalBody });
+  });
+}
+
+
+function isTlsHandshakeErr(err) { var m = String(err && (err.code || err.message) || err || ''); return /ssl|tls|handshake|cipher|protocol|cert|eof|econnreset|socket hang up/i.test(m); }
+
 
 var PORT = 2729;
-var PROXY_VER = 12;
+var PROXY_VER = 13;
 var server = null;
 var activeSockets = [];
 var ramPeakFreeMb = 0;
@@ -181,9 +731,7 @@ try {
   });
 } catch (e) {}
 
-function makeBuf(str, enc) {
-  return new Buffer(String(str || ''), enc || 'utf8');
-}
+function makeBuf(a, enc) { if (_HAS_MOD_BUF_FROM) return enc ? Buffer.from(a, enc) : Buffer.from(a); return enc ? new Buffer(a, enc) : new Buffer(a); }
 
 function recordStat(kind, ms, bytes, extra) {
   statsLog.push({
@@ -629,6 +1177,29 @@ function performGenericFetch(targetUrl, method, reqHeaders, bodyBuf, timeoutMs, 
       });
       req.on('error', function (err) {
         if (done) return;
+        if (parsed.protocol === 'https:' && isTlsHandshakeErr(err)) {
+          recordStat('tls13_fb', Date.now() - t0, 0, origHost.slice(0, 28));
+          return tls13HttpRequest({
+            host: origHost,
+            ip: resolvedIp || origHost,
+            port: Number(parsed.port) || 443,
+            method: method || 'GET',
+            path: parsed.path || '/',
+            headers: hdrs,
+            body: bodyBuf,
+            timeoutMs: timeoutMs || 12000
+          }, function (tErr, tRes) {
+            if (done) return;
+            done = true;
+            if (tErr || !tRes) return cb(new Error('tls13_' + (tErr && tErr.message || 'err')), 0, {}, [], '', Date.now() - t0);
+            if ((tRes.status === 301 || tRes.status === 302 || tRes.status === 303 || tRes.status === 307 || tRes.status === 308) && tRes.headers && tRes.headers.location && redirectsLeft > 0) {
+              var nextUrl2 = urlMod.resolve(targetUrl, tRes.headers.location);
+              var nextMethod2 = (tRes.status === 303 || ((tRes.status === 301 || tRes.status === 302) && method === 'POST')) ? 'GET' : method;
+              return performGenericFetch(nextUrl2, nextMethod2, reqHeaders, nextMethod2 === 'GET' ? null : bodyBuf, timeoutMs, redirectsLeft - 1, cb);
+            }
+            cb(null, tRes.status || 200, tRes.headers || {}, [], tRes.body ? tRes.body.toString('utf8') : '', Date.now() - t0);
+          });
+        }
         done = true;
         cb(new Error('net_' + (err && (err.code || err.message) || 'err')), 0, {}, [], '', Date.now() - t0);
       });
@@ -931,6 +1502,44 @@ function handleStreamProxy(req, res, parsedReq) {
       });
       outReq.on('error', function (upErr) {
         if (finished) return;
+        if (parsed.protocol === 'https:' && !res.headersSent && isTlsHandshakeErr(upErr)) {
+          recordStat('sp_tls13', 0, 0, String(parsed.hostname || '').slice(0, 28));
+          return tls13HttpRequest({
+            host: parsed.hostname,
+            ip: resolvedIp || parsed.hostname,
+            port: Number(parsed.port) || 443,
+            method: req.method === 'HEAD' ? 'HEAD' : 'GET',
+            path: parsed.path || '/',
+            headers: buildPipeHeaders(),
+            timeoutMs: 18000
+          }, function (tErr, tRes) {
+            if (finished) return;
+            finished = true;
+            if (tErr || !tRes) {
+              if (!res.headersSent) sendJson(res, 502, { ok: false, error: 'tls13_' + String(tErr && tErr.message || 'err') });
+              return;
+            }
+            if ((tRes.status === 301 || tRes.status === 302 || tRes.status === 303 || tRes.status === 307 || tRes.status === 308) && tRes.headers && tRes.headers.location && hopsLeft > 0) {
+              return hop(urlMod.resolve(curUrl, tRes.headers.location), hopsLeft - 1);
+            }
+            var ct2 = String((tRes.headers && tRes.headers['content-type']) || 'application/octet-stream');
+            var bodyOut = tRes.body || allocBuf(0);
+            if (req.method !== 'HEAD' && tRes.status === 200 && (/mpegurl/i.test(ct2) || /\.m3u8(?=([?#]|$))/i.test(curUrl))) {
+              var txt2 = bodyOut.toString('utf8');
+              if (txt2.trim().indexOf('#EXTM3U') === 0) {
+                bodyOut = makeBuf(rewritePipeM3u8(txt2, curUrl, needsSegProxy, q), 'utf8');
+                ct2 = 'application/vnd.apple.mpegurl; charset=utf-8';
+              }
+            }
+            res.writeHead(tRes.status || 200, {
+              'Content-Type': ct2,
+              'Content-Length': bodyOut.length,
+              'Access-Control-Allow-Origin': '*',
+              'Cache-Control': 'no-store'
+            });
+            res.end(req.method === 'HEAD' ? undefined : bodyOut);
+          });
+        }
         finished = true;
         if (!res.headersSent) sendJson(res, 502, { ok: false, error: String(upErr && upErr.message || upErr) });
         else try { res.end(); } catch (e) {}
@@ -2010,7 +2619,7 @@ function startServer() {
           service: 'xe-local-proxy',
           port: PORT,
           ver: PROXY_VER,
-          caps: ['hls', 'fetch', 'lowram', 'seq1', 'stream-proxy', 'sysinfo', 'seamless', 'doh', 'ota']
+          caps: ['hls', 'fetch', 'lowram', 'seq1', 'stream-proxy', 'sysinfo', 'seamless', 'doh', 'ota', 'tls13']
         };
         if (hostInfo) {
           healthObj.otaCapable = !!hostInfo.otaCapable;
@@ -2056,6 +2665,16 @@ function startServer() {
             skipped: skipP || null,
             error: err ? String(err.message || err) : null
           });
+        });
+      }
+      if (p === '/tls13-test' && req.method === 'GET') {
+        var tq = parseQueryStr(parsedReq.query || '');
+        var tHost = String(tq.host || 'raw.githubusercontent.com').trim();
+        var tPath = String(tq.path || '/reyesdjrey-ui/Samsung-Xuper/exp-tizen4/ota/manifest.json');
+        var t0 = Date.now();
+        return tls13HttpRequest({ host: tHost, path: tPath, timeoutMs: 8000 }, function (tErr, tRes) {
+          if (tErr) return sendJson(res, 502, { ok: false, host: tHost, error: String(tErr.message || tErr), ms: Date.now() - t0, node: process.version, openssl: process.versions && process.versions.openssl });
+          sendJson(res, 200, { ok: true, host: tHost, status: tRes.status, bytes: tRes.body.length, ms: Date.now() - t0, node: process.version, openssl: process.versions && process.versions.openssl });
         });
       }
       if (p === '/sysinfo' && req.method === 'GET') {

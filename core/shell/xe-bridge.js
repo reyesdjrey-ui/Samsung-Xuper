@@ -7194,8 +7194,10 @@
           }
           try {
             if (w.tizen.systeminfo && typeof w.tizen.systeminfo.getCapability === 'function') {
+              var pvStr = String(w.tizen.systeminfo.getCapability('http://tizen.org/feature/platform.version') || '');
+              var pvMajor = parseFloat(pvStr) || 0;
               var hasWebSvc = w.tizen.systeminfo.getCapability('http://tizen.org/feature/web.service');
-              if (hasWebSvc === false) {
+              if (pvMajor >= 10 && hasWebSvc === false) {
                 // En Tizen 10+ (sin Node.js web.service), usar el Ayudante Nativo embebido en el paquete híbrido
                 svcId = 'XupEcExp01.XEDnsService';
               }
@@ -7930,12 +7932,16 @@
       // En Tizen 10 (web.service === false) iniciar automáticamente al arrancar;
       // en Tizen 8-9, iniciar como respaldo silencioso solo si el Ayudante Node.js no arranca en 9s
       try {
+        var pvStr2 = w.tizen && w.tizen.systeminfo && typeof w.tizen.systeminfo.getCapability === 'function'
+          ? String(w.tizen.systeminfo.getCapability('http://tizen.org/feature/platform.version') || '')
+          : '';
+        var pvMajor2 = parseFloat(pvStr2) || 0;
         var hasWs = w.tizen && w.tizen.systeminfo && typeof w.tizen.systeminfo.getCapability === 'function'
           ? w.tizen.systeminfo.getCapability('http://tizen.org/feature/web.service')
           : true;
-        if (hasWs === false) {
+        if (pvMajor2 >= 10 && hasWs === false) {
           nd.init();
-        } else {
+        } else if (pvMajor2 >= 8) {
           setTimeout(function () {
             if (!w.XuperLocalProxy || !w.XuperLocalProxy.ready) {
               nd.init();
