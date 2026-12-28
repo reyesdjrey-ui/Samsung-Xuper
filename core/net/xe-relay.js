@@ -564,7 +564,8 @@
       if (_errReportSeen[key] && (now - _errReportSeen[key]) < dedupeMs) return;
       _errReportSeen[key] = now;
       if (isVodDiag) _vodDiagCount++; else _errReportCount++;
-      var base = telemetryBase() || relayBase();
+      // En canal Exp, enviar reportes a gate.xupereclectic.xyz (Caja Negra Exclusiva de 120 eventos)
+      var base = relayBase() || telemetryBase();
       var doFetch = (typeof root.fetch === "function") ? root.fetch.bind(root) : null;
       if (!base || !doFetch) return;
       var tgSess = (root.XuperTgAuth && typeof root.XuperTgAuth.getSession === "function") ? root.XuperTgAuth.getSession() : null;
