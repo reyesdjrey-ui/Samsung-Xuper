@@ -6256,6 +6256,14 @@
                   }
                   if (fbAvReq && w.CactusAVPlay && w.CactusAVPlay.available()) {
                     console.warn('[xe-bridge] CactusVODBrowser falló, activando respaldo AVPlay:', errStr);
+                    try {
+                      if (w.XuperRelay && typeof w.XuperRelay.reportError === 'function') {
+                        w.XuperRelay.reportError('vod_diag', 'WEB_TO_AVPLAY err=' + errStr.slice(0, 140), { ch: params.title || '' });
+                      }
+                      if (w.XuperSpeedDiag && typeof w.XuperSpeedDiag.measure === 'function') {
+                        w.XuperSpeedDiag.measure('web_to_avplay', { vodUrl: fbAvReq.url, headers: fbAvReq.headers, backupUrls: fbAvReq.backupUrls, title: params.title || '' });
+                      }
+                    } catch (_) {}
                     w.CactusAVPlay.start({
                       url: fbAvReq.url,
                       headers: fbAvReq.headers,
@@ -8046,6 +8054,194 @@
           }, 9000);
         }
       } catch (_) {}
+    })();
+  } catch (_) {}
+
+  // Medidor de velocidad automático + doble lectura (Internet general + Servidores VOD) -> Caja Negra Exp
+  try {
+    (function () {
+      var sd = {
+        _busy: false,
+        _lastAutoAt: 0,
+        lastCfMbps: 0
+      };
+      function extractHost(u) {
+        try {
+          var s = String(u || '');
+          if (s.indexOf('127.0.0.1:2729') !== -1) {
+            var m = /[?&](?:url|u)=([^&]+)/i.exec(s);
+            if (m && m[1]) s = decodeURIComponent(m[1]);
+          }
+          var hm = /^https?:\/\/([^\/]+)/i.exec(s);
+          return hm ? hm[1].toLowerCase() : '';
+        } catch (_) { return ''; }
+      }
+      function measureCf(rounds) {
+        return new Promise(function (resolve) {
+          var totalBytes = 0, t0 = Date.now(), idx = 0, maxR = rounds || 1;
+          function step() {
+            if (idx >= maxR) {
+              var ms = Math.max(20, Date.now() - t0);
+              var mbps = ((totalBytes * 8) / (ms / 1000)) / 1000000;
+              sd.lastCfMbps = Number(mbps.toFixed(1));
+              return resolve({ ok: true, mbps: mbps.toFixed(1), ms: ms, kb: Math.round(totalBytes / 1024) });
+            }
+            idx++;
+            try {
+              var x = new XMLHttpRequest();
+              x.open('GET', 'https://catalog.xupereclectic.xyz/data/home.json?spd=' + Date.now() + '_' + idx, true);
+              x.timeout = 8000;
+              x.onload = function () {
+                if (x.status === 200 && x.responseText) {
+                  totalBytes += x.responseText.length;
+                  step();
+                } else {
+                  resolve({ ok: false, err: 'HTTP' + x.status, ms: Date.now() - t0 });
+                }
+              };
+              x.onerror = function () { resolve({ ok: false, err: 'NET_ERR', ms: Date.now() - t0 }); };
+              x.ontimeout = function () { resolve({ ok: false, err: 'TMO', ms: Date.now() - t0 }); };
+              x.send();
+            } catch (_) { resolve({ ok: false, err: 'EX', ms: Date.now() - t0 }); }
+          }
+          step();
+        });
+      }
+      function probeUrlRange(rawUrl, hdrs) {
+        return new Promise(function (resolve) {
+          var host = extractHost(rawUrl);
+          if (!rawUrl || !/^https?:\/\//i.test(rawUrl)) return resolve(null);
+          var t0 = Date.now();
+          var targetUrl = rawUrl;
+          // Si viene envuelta en 127.0.0.1:2729/stream-proxy, extraer destino real si lp esta apagado
+          if (targetUrl.indexOf('127.0.0.1:2729') !== -1 && !(w.XuperLocalProxy && w.XuperLocalProxy.ready)) {
+            var mu = /[?&](?:url|u)=([^&]+)/i.exec(targetUrl);
+            if (mu && mu[1]) {
+              try { targetUrl = decodeURIComponent(mu[1]); } catch (_) {}
+            }
+          }
+          try {
+            var reqHdrs = { 'Range': 'bytes=0-262143' };
+            if (hdrs && typeof hdrs === 'object' && targetUrl.indexOf('127.0.0.1:2729') === -1) {
+              if (hdrs['Content-Auth']) reqHdrs['Content-Auth'] = hdrs['Content-Auth'];
+              if (hdrs['Content-License']) reqHdrs['Content-License'] = hdrs['Content-License'];
+            }
+            var ctrl = (typeof AbortController === 'function') ? new AbortController() : null;
+            var tmo = setTimeout(function () { if (ctrl) try { ctrl.abort(); } catch (_) {} }, 7500);
+            w.fetch(targetUrl, { method: 'GET', headers: reqHdrs, redirect: 'follow', cache: 'no-store', signal: ctrl ? ctrl.signal : undefined })
+              .then(function (r) {
+                if (r.status !== 200 && r.status !== 206) {
+                  clearTimeout(tmo);
+                  return resolve((host || '?') + ':HTTP' + r.status + '(' + (Date.now() - t0) + 'ms)');
+                }
+                return r.arrayBuffer().then(function (buf) {
+                  clearTimeout(tmo);
+                  var ms = Math.max(15, Date.now() - t0);
+                  var mbps = ((buf.byteLength * 8) / (ms / 1000)) / 1000000;
+                  resolve((host || '?') + ':' + mbps.toFixed(1) + 'Mbps(' + ms + 'ms/' + Math.round(buf.byteLength / 1024) + 'KB)');
+                });
+              })
+              .catch(function (e) {
+                clearTimeout(tmo);
+                var ms = Date.now() - t0;
+                var tag = (e && e.name === 'AbortError') ? 'TMO' : 'ERR';
+                resolve((host || '?') + ':' + tag + '(' + ms + 'ms)');
+              });
+          } catch (_) {
+            resolve((host || '?') + ':EX');
+          }
+        });
+      }
+      function probeSlbVodHosts() {
+        var c = (w.XuperCactus && w.XuperCactus.client) ? w.XuperCactus.client : null;
+        var slbProm = (c && c.stream && c.stream._slbCache)
+          ? Promise.resolve(c.stream._slbCache)
+          : ((w.CactusDirect && typeof w.CactusDirect.connect === 'function')
+            ? w.CactusDirect.connect().then(function (cl) { return (cl && cl.stream && cl.stream._slbCache) ? cl.stream._slbCache : (cl && cl.stream ? cl.stream.getSlbInfo({ forceRefresh: false }) : null); }).catch(function () { return null; })
+            : Promise.resolve(null));
+        return slbProm.then(function (slb) {
+          var list = (slb && slb.cdn_list) || [];
+          var hosts = [];
+          var seen = Object.create(null);
+          for (var i = 0; i < list.length; i++) {
+            var x = list[i];
+            if (!x || x.tag !== 'vod' || !x.url_list || !x.url_list.length) continue;
+            var u0 = x.url_list[0] && x.url_list[0].url || '';
+            if (/sign_type=cs/i.test(u0)) continue;
+            var h = extractHost(x.main_addr);
+            if (h && !seen[h]) { seen[h] = true; hosts.push(h); }
+          }
+          if (!hosts.length) return [];
+          var probes = [];
+          for (var j = 0; j < Math.min(2, hosts.length); j++) {
+            (function (hName) {
+              probes.push(new Promise(function (resolve) {
+                var t0 = Date.now();
+                var x = new XMLHttpRequest();
+                x.open('GET', 'http://' + hName + '/ping_xe?t=' + Date.now(), true);
+                x.timeout = 5000;
+                x.onload = function () { resolve(hName + ':HTTP' + x.status + '(' + (Date.now() - t0) + 'ms)'); };
+                x.onerror = function () { resolve(hName + ':BLOCK/ERR(' + (Date.now() - t0) + 'ms)'); };
+                x.ontimeout = function () { resolve(hName + ':TMO(' + (Date.now() - t0) + 'ms)'); };
+                try { x.send(); } catch (_) { resolve(hName + ':EX'); }
+              }));
+            })(hosts[j]);
+          }
+          return Promise.all(probes);
+        }).catch(function () { return []; });
+      }
+      sd.measure = function (trigger, opts) {
+        opts = opts || {};
+        var isManual = (trigger === 'manual');
+        var now = Date.now();
+        if (sd._busy) return Promise.resolve(false);
+        if (!isManual && sd._lastAutoAt && (now - sd._lastAutoAt) < 45000) return Promise.resolve(false);
+        sd._busy = true;
+        if (!isManual) sd._lastAutoAt = now;
+        var cfProm = measureCf(isManual ? 2 : 1);
+        var vodProm;
+        if (opts.vodUrl) {
+          var vList = [probeUrlRange(opts.vodUrl, opts.headers)];
+          if (opts.backupUrls && opts.backupUrls.length && opts.backupUrls[0] && opts.backupUrls[0].url) {
+            vList.push(probeUrlRange(opts.backupUrls[0].url, opts.backupUrls[0].headers));
+          }
+          vodProm = Promise.all(vList).then(function (arr) { return arr.filter(Boolean); });
+        } else {
+          vodProm = probeSlbVodHosts();
+        }
+        return Promise.all([cfProm, vodProm]).then(function (res) {
+          var cf = res[0] || {};
+          var vods = res[1] || [];
+          var cfTxt = cf.ok ? (cf.mbps + 'Mbps(' + cf.ms + 'ms/' + cf.kb + 'KB)') : ('FAIL:' + (cf.err || '?') + '(' + (cf.ms || 0) + 'ms)');
+          var msg = 'TRIG=' + String(trigger || 'auto') + ' cf=' + cfTxt + (vods.length ? (' | ' + vods.join(' | ')) : '');
+          try {
+            if (w.XuperRelay && typeof w.XuperRelay.reportError === 'function') {
+              w.XuperRelay.reportError('net_speed_diag', msg, { ch: opts.title || '' });
+            }
+          } catch (_) {}
+          sd._busy = false;
+          return true;
+        }).catch(function () {
+          sd._busy = false;
+          return false;
+        });
+      };
+      sd.reportManual = function (mbps, ms, bytes) {
+        sd.lastCfMbps = Number(Number(mbps || 0).toFixed(1));
+        probeSlbVodHosts().then(function (vods) {
+          var msg = 'TRIG=manual cf=' + Number(mbps || 0).toFixed(1) + 'Mbps(' + (ms || 0) + 'ms/' + Math.round((bytes || 0) / 1024) + 'KB)' + (vods.length ? (' | ' + vods.join(' | ')) : '');
+          try {
+            if (w.XuperRelay && typeof w.XuperRelay.reportError === 'function') {
+              w.XuperRelay.reportError('net_speed_diag', msg);
+            }
+          } catch (_) {}
+        });
+      };
+      w.XuperSpeedDiag = sd;
+      // Medición silenciosa única al arrancar (14s después del boot) para registrar Mbps reales en Caja Negra Exp
+      setTimeout(function () {
+        sd.measure('boot');
+      }, 14000);
     })();
   } catch (_) {}
 

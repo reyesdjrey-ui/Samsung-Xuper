@@ -111,7 +111,7 @@
       if(s._lastDiagAt&&(now-s._lastDiagAt)<18000)return;
       s._lastDiagAt=now;
       var ve=s.video&&s.video.error?s.video.error.code:0;
-      var line='HEVC_'+tag+' t='+Math.round(cur||0)+'s buf='+(typeof fwd==='number'?fwd.toFixed(1):'?')+'s fetch='+(s.lastFetchMs||0)+'ms demux='+(s.lastDemuxMs||0)+'ms app='+(s.lastAppMs||0)+'ms host='+(s.lastHost||'?')+' sb='+(s.lastSbError||'0')+' vErr='+ve;
+      var line='HEVC_'+tag+' t='+Math.round(cur||0)+'s buf='+(typeof fwd==='number'?fwd.toFixed(1):'?')+'s fetch='+(s.lastFetchMs||0)+'ms mbps='+(s.lastMbps||'?')+' demux='+(s.lastDemuxMs||0)+'ms app='+(s.lastAppMs||0)+'ms host='+(s.lastHost||'?')+' sb='+(s.lastSbError||'0')+' vErr='+ve;
       w.XuperRelay.reportError('vod_diag',line);
     }catch(_){}
   }
@@ -165,6 +165,16 @@
     }).then(function(data){
       clearTimeout(timeout);if(s.pending===ctrl)s.pending=null;
       s.lastFetchMs=Date.now()-_ft0;
+      s.lastBytes=data.byteLength;
+      s.lastMbps=s.lastFetchMs>0?(((data.byteLength*8)/(s.lastFetchMs/1000))/1000000).toFixed(1):'0';
+      if(num===0&&!s._firstSegDiag){
+        s._firstSegDiag=true;
+        try{
+          if(isDiagTv()&&w.XuperRelay&&typeof w.XuperRelay.reportError==='function'){
+            w.XuperRelay.reportError('vod_diag','HEVC_SEG0 kb='+Math.round(data.byteLength/1024)+' ms='+s.lastFetchMs+' mbps='+s.lastMbps+' host='+(s.lastHost||'?'));
+          }
+        }catch(_){}
+      }
       if(data.byteLength<188)throw Error('Segmento demasiado corto');
       if(data.byteLength%188!==0){
         var validLen=Math.floor(data.byteLength/188)*188;

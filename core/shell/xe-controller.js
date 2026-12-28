@@ -4533,6 +4533,13 @@ function runSpeedTest(){
       spdVals[2].textContent=mbps.toFixed(1)+" Mbps · "+qual;
       spdVals[2].className="net-stat-val "+cls;
       pillSpd.textContent=mbps.toFixed(1)+" Mbps";pillSpd.className="net-pill "+cls;
+      try{
+        if(window.XuperSpeedDiag&&typeof window.XuperSpeedDiag.reportManual==="function"){
+          window.XuperSpeedDiag.reportManual(mbps,Math.round(sec*1000),totalBytes);
+        }else if(window.XuperRelay&&typeof window.XuperRelay.reportError==="function"){
+          window.XuperRelay.reportError("net_speed_diag","TRIG=manual cf="+mbps.toFixed(1)+"Mbps("+Math.round(sec*1000)+"ms/"+Math.round(totalBytes/1024)+"KB)");
+        }
+      }catch(_){}
       return;
     }
     idx++;

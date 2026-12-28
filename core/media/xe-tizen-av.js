@@ -1111,6 +1111,9 @@
                   }
                   if(!isLive&&window.XuperRelay&&typeof window.XuperRelay.reportError==='function'){
                     window.XuperRelay.reportError('vod_diag','AVPLAY_ERR err='+errorText(t).slice(0,80)+' st='+state()+' lp='+(opts.localProxy?1:0)+' ms='+(Date.now()-vodOpenT0)+' host='+extractDiagHost(url),{ch:opts.title||''});
+                    if(window.XuperSpeedDiag&&typeof window.XuperSpeedDiag.measure==='function'){
+                      window.XuperSpeedDiag.measure('vod_av_err',{vodUrl:url,headers:opts.headers,backupUrls:opts.backupUrls,title:opts.title||''});
+                    }
                   }
                 }catch(_){}
                 if(!isLive&&tryVodBackup(Math.floor((lastPosition||0)/1000),'avplay_err'))return;
@@ -1125,6 +1128,9 @@
               try{
                 if(window.XuperRelay&&typeof window.XuperRelay.reportError==='function'){
                   window.XuperRelay.reportError(isLive?'t4_av_diag':'vod_diag','AVPLAY_TIMEOUT mode='+(isLive?'live':'vod')+' st='+state()+' lp='+(opts.localProxy?1:0)+' ms='+(Date.now()-vodOpenT0)+' host='+extractDiagHost(url),{ch:opts.title||''});
+                  if(!isLive&&window.XuperSpeedDiag&&typeof window.XuperSpeedDiag.measure==='function'){
+                    window.XuperSpeedDiag.measure('vod_av_tmo',{vodUrl:url,headers:opts.headers,backupUrls:opts.backupUrls,title:opts.title||''});
+                  }
                 }
               }catch(_){}
               fail('El video no respondio a tiempo');

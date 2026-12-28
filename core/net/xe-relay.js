@@ -535,7 +535,7 @@
   function reportError(kind, detail, extra) {
     try {
       var isVodDiag = (String(kind || "") === "vod_diag");
-      var isExpDiag = /^(exp_boot|vod_ok|vod_fail|live_t4_ok|t4_av_diag|live_icdn_av_fb|auto_net_diag|local_proxy_probe|fast_cat_diag|web_diag|live_recover|cat_diag)$/i.test(String(kind || ""));
+      var isExpDiag = /^(exp_boot|vod_ok|vod_fail|live_t4_ok|t4_av_diag|live_icdn_av_fb|auto_net_diag|local_proxy_probe|fast_cat_diag|web_diag|live_recover|cat_diag|net_speed_diag)$/i.test(String(kind || ""));
       if (isVodDiag) {
         if (_vodDiagCount >= 80) return;
       } else if (isExpDiag) {
