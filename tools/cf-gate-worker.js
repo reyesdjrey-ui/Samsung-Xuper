@@ -285,7 +285,7 @@ function corsHeaders(extra) {
     {
       "Access-Control-Allow-Origin": "*",
       "Access-Control-Allow-Methods": "GET, POST, HEAD, OPTIONS",
-      "Access-Control-Allow-Headers": "Content-Type, Accept, Authorization, Cache-Control, X-Eclex-Time, X-Eclex-Duid, X-Eclex-Sig, X-Eclex-Os, X-Eclex-Cache, X-Eclex-Tg, X-Target-Host, X-Cookie, apk, apkVer, spkgVer",
+      "Access-Control-Allow-Headers": "Content-Type, Accept, Authorization, Cache-Control, X-Eclex-Time, X-Eclex-Duid, X-Eclex-Sig, X-Eclex-Os, X-Eclex-Cache, X-Eclex-Tg, X-Target-Host, X-Cookie, X-Cred, X-Aparato, X-Firma, X-Llave, X-Pulsera, apk, apkVer, spkgVer",
       "Access-Control-Expose-Headers": "Content-Type, X-Server-Time, X-Cache, X-Eclex-Tg-Status",
       "X-Server-Time": String(Date.now()),
     },
@@ -962,10 +962,13 @@ async function handleTelegramWebhook(request, env, ctx, signSalt) {
       }
 
       rec.devices = rec.devices.filter((d) => d && d.deviceId !== devId && d.code !== code);
+      // [TGIP1] Guardar IP y país de la TV en la ficha de Telegram (Oracle)
       rec.devices.unshift({
         deviceId: devId,
         code: code,
         model: devModel,
+        ip: String(pendingInfo.ip || ""),
+        country: String(pendingInfo.country || ""),
         linkedAt: now,
         lastSeenAt: now,
       });
@@ -1489,6 +1492,135 @@ async function handleTelegramWebhook(request, env, ctx, signSalt) {
   return jsonResp({ ok: true }, 200);
 }
 
+
+// ============================================================================
+// MUNDO 2: RESOLUCION DIRECTA DE SERVIDORES TV EN VIVO (/icdn/live)
+// Ejecuta desde el nodo local de Cloudflare (0 bytes de proxy, ~0.4s)
+// con failover automatico a Oracle (Decodo -> Proxy-Cheap, pais mas cercano).
+// El inicio de sesion (Mundo 1) NO usa esta ruta y permanece 100% separado.
+// ============================================================================
+const ICDN_STD_B64 = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
+const ICDN_SEC_ALPHA = "jWB7YtC3n9iXbEkUcJl1VxF4STpQoOIaRmh2M-efAgLwPqGr6uyD5vNsdH_Kz0Z8";
+const ICDN_KEY_BYTES = new Uint8Array([0xd7,0xa0,0x97,0x29,0x60,0x3a,0x04,0xef,0xbd,0xeb,0xfd,0x4d,0xc5,0xba,0x37,0xf0]);
+const ICDN_SEC_S = "QD3j1DsI6uZvjWDW38Oz1tLQawD45VOr4KC4K3Sv8hq-Qj";
+const ICDN_SEC_T = "Hg6zqHL0i4GivJvSwZcOnoBPAMJJoWuMXkqtQRB5Ctb";
+const ICDN_HOST_RE = /^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?)+$/i;
+
+let _icdnEncKeyPromise = null;
+let _icdnDecKeyPromise = null;
+
+function icdnB64ToSec(b64) {
+  const clean = b64.replace(/=+$/, "");
+  let out = "";
+  for (let i = 0; i < clean.length; i++) {
+    const idx = ICDN_STD_B64.indexOf(clean[i]);
+    out += idx >= 0 ? ICDN_SEC_ALPHA[idx] : clean[i];
+  }
+  return out;
+}
+
+function icdnSecToB64(sec) {
+  const clean = String(sec || "").trim();
+  let out = "";
+  for (let i = 0; i < clean.length; i++) {
+    const idx = ICDN_SEC_ALPHA.indexOf(clean[i]);
+    out += idx >= 0 ? ICDN_STD_B64[idx] : clean[i];
+  }
+  const pad = (4 - (out.length % 4)) % 4;
+  return out + "=".repeat(pad);
+}
+
+async function icdnAesWrap(plainStr) {
+  if (!_icdnEncKeyPromise) {
+    _icdnEncKeyPromise = crypto.subtle.importKey("raw", ICDN_KEY_BYTES, { name: "AES-CBC" }, false, ["encrypt"]);
+  }
+  const key = await _icdnEncKeyPromise;
+  const encBuf = await crypto.subtle.encrypt({ name: "AES-CBC", iv: ICDN_KEY_BYTES }, key, new TextEncoder().encode(plainStr));
+  const bytes = new Uint8Array(encBuf);
+  let bin = "";
+  for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
+  return icdnB64ToSec(btoa(bin));
+}
+
+async function icdnAesUnwrap(encStr) {
+  if (!_icdnDecKeyPromise) {
+    _icdnDecKeyPromise = crypto.subtle.importKey("raw", ICDN_KEY_BYTES, { name: "AES-CBC" }, false, ["decrypt"]);
+  }
+  const key = await _icdnDecKeyPromise;
+  const bin = atob(icdnSecToB64(encStr));
+  const raw = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) raw[i] = bin.charCodeAt(i);
+  const decBuf = await crypto.subtle.decrypt({ name: "AES-CBC", iv: ICDN_KEY_BYTES }, key, raw);
+  return new TextDecoder().decode(decBuf);
+}
+
+async function resolveIcdnDirectFromCf(hosts, authUrl) {
+  const cleanHosts = [];
+  for (const h of hosts) {
+    const ch = String(h || "").trim().toLowerCase().replace(/^https?:\/\//, "").split("/")[0].split(":")[0];
+    if (ch && ICDN_HOST_RE.test(ch) && !/^\d+\.\d+\.\d+\.\d+$/.test(ch) && !cleanHosts.includes(ch)) {
+      cleanHosts.push(ch);
+    }
+  }
+  if (!cleanHosts.length) return { servers: null, error: "invalid_host" };
+
+  const uri = "/slb/v10/live";
+  const encBody = await icdnAesWrap(authUrl);
+  const innerHdrs = {
+    "App": "com.android.msandroid",
+    "App-Version": "49920",
+    "Content-Type": "application/octet-stream",
+    "User-Agent": "Ranger/4.13.9-e84208b9",
+  };
+  const sortedKeys = Object.keys(innerHdrs).sort();
+  let plainHdr = "";
+  for (const k of sortedKeys) plainHdr += k + ": " + innerHdrs[k] + "\r\n";
+  plainHdr += "uri: " + uri + "\r\n";
+  const cookieVal = "d=" + (await icdnAesWrap(plainHdr)) + "; s=" + ICDN_SEC_S + "; t=" + ICDN_SEC_T;
+
+  let lastErr = "cf_icdn_failed";
+  for (const targetHost of cleanHosts.slice(0, 2)) {
+    try {
+      const res = await fetch("https://" + targetHost + uri, {
+        method: "POST",
+        headers: Object.assign({}, innerHdrs, { "Cookie": cookieVal, "Accept": "*/*" }),
+        body: encBody,
+      });
+      const rawTxt = await res.text();
+      if (res.status === 200 && rawTxt) {
+        const clearTxt = await icdnAesUnwrap(rawTxt);
+        const parsed = JSON.parse(clearTxt);
+        const svs = Array.isArray(parsed && parsed.servers) ? parsed.servers : [];
+        const outSvs = [];
+        for (const sv of svs) {
+          const mu = String((sv && sv.media_url) || "");
+          if (!mu.startsWith("http")) continue;
+          try {
+            const pu = new URL(mu);
+            const tok = pu.searchParams.get("token") || "";
+            const exp = Number(pu.searchParams.get("expired") || "0") || 0;
+            if (pu.host && tok) {
+              outSvs.push({
+                origin: pu.protocol + "//" + pu.host,
+                authBase: pu.pathname + pu.search,
+                token: tok,
+                expired: exp,
+              });
+            }
+          } catch (_) {}
+        }
+        if (outSvs.length) return { servers: outSvs, error: null };
+        lastErr = "empty_servers";
+      } else {
+        lastErr = "http_" + res.status;
+      }
+    } catch (ex) {
+      lastErr = String((ex && ex.message) || ex || "err").slice(0, 80);
+    }
+  }
+  return { servers: null, error: lastErr };
+}
+
 export default {
   async fetch(request, env, ctx) {
     if (request.method === "OPTIONS") {
@@ -1575,11 +1707,15 @@ export default {
       const expSec = Math.floor(Date.now() / 1000) + QR_TTL_SEC;
       const key = signQrKey(code, expSec, deviceId, model, signSalt);
 
+      // [TGIP1] Adjuntar IP y país del cliente al QR pendiente
+      const clientCountry = String(request.headers.get("CF-IPCountry") || "").trim().slice(0, 8);
       const pendingObj = {
         status: "pending",
         code,
         deviceId,
         model,
+        ip: clientIp,
+        country: clientCountry,
         version,
         expSec,
         createdAt: Date.now(),
@@ -1658,12 +1794,23 @@ export default {
           const uid = String(entry.user.id);
           const rec = await loadTgUserRecord(env, uid, false);
           if (rec && Array.isArray(rec.devices)) {
+            // [TGIP1] Registrar IP y país reales de la TV al confirmar vinculación
+            const statusIp = String(request.headers.get("CF-Connecting-IP") || "").trim().slice(0, 64);
+            const statusCountry = String(request.headers.get("CF-IPCountry") || "").trim().slice(0, 8);
             let changed = false;
             for (const d of rec.devices) {
-              if (d && (d.code === code || d.deviceId === "qr_" + code)) {
-                if (d.deviceId !== parsedKey.deviceId) {
+              if (d && (d.code === code || d.deviceId === "qr_" + code || d.deviceId === parsedKey.deviceId)) {
+                if (d.deviceId !== parsedKey.deviceId && (d.code === code || d.deviceId === "qr_" + code)) {
                   d.deviceId = parsedKey.deviceId;
                   d.model = parsedKey.model || d.model;
+                  changed = true;
+                }
+                if (statusIp && d.ip !== statusIp) {
+                  d.ip = statusIp;
+                  changed = true;
+                }
+                if (statusCountry && d.country !== statusCountry) {
+                  d.country = statusCountry;
                   changed = true;
                 }
               }
@@ -1697,6 +1844,9 @@ export default {
       try { body = await request.json(); } catch (_) {}
       const deviceId = String(body.deviceId || request.headers.get("X-Eclex-Duid") || "").trim().slice(0, 64);
       const model = String(body.model || "Samsung Smart TV").trim().slice(0, 64);
+      // [TGIP1] Capturar IP y país de la TV en /tv/session
+      const sessIp = String(request.headers.get("CF-Connecting-IP") || "").trim().slice(0, 64);
+      const sessCountry = String(request.headers.get("CF-IPCountry") || "").trim().slice(0, 8);
 
       if (deviceId && await isDeviceBanned(env, deviceId, !!(body.force || body.forceFresh))) {
         return jsonResp({
@@ -1719,7 +1869,7 @@ export default {
           revokedBefore: 0,
           lastChannelCheckAt: 0,
           lastNameRepairAt: 0,
-          devices: deviceId ? [{ deviceId, model, linkedAt: Date.now(), lastSeenAt: Date.now() }] : [],
+          devices: deviceId ? [{ deviceId, model, ip: sessIp, country: sessCountry, linkedAt: Date.now(), lastSeenAt: Date.now() }] : [],
         };
       }
 
@@ -1763,8 +1913,17 @@ export default {
         if (existingIdx !== -1) {
           rec.devices[existingIdx].lastSeenAt = Date.now();
           if (model) rec.devices[existingIdx].model = model;
+          // [TGIP1] Actualizar IP y país si faltan o cambiaron (sin escrituras KV)
+          if (sessIp && rec.devices[existingIdx].ip !== sessIp) {
+            rec.devices[existingIdx].ip = sessIp;
+            shouldPersistRec = true;
+          }
+          if (sessCountry && rec.devices[existingIdx].country !== sessCountry) {
+            rec.devices[existingIdx].country = sessCountry;
+            shouldPersistRec = true;
+          }
         } else if (rec.devices.length < MAX_TVS_PER_USER) {
-          rec.devices.unshift({ deviceId, model, linkedAt: Date.now(), lastSeenAt: Date.now() });
+          rec.devices.unshift({ deviceId, model, ip: sessIp, country: sessCountry, linkedAt: Date.now(), lastSeenAt: Date.now() });
           shouldPersistRec = true;
         } else {
           // Ya tiene 5 TVs distintas activas y esta fue desplazada
@@ -2105,6 +2264,78 @@ export default {
       return jsonResp({ ok: true }, 200);
     }
 
+    if (url.pathname.startsWith("/epic-proxy/") && (request.method === "GET" || request.method === "POST")) {
+      const auth = verifySig(request, url, "ping.eclex", signSalt);
+      if (!auth.ok) return jsonResp({ ok: false, serverTime: Date.now() }, auth.status);
+      const subPath = url.pathname.slice("/epic-proxy".length);
+      if (!/^\/(?:registrar|menu|canales|app\/version|perelman\/[a-zA-Z0-9._-]+)$/.test(subPath)) {
+        return jsonResp({ ok: false, error: "invalid_epic_path" }, 400);
+      }
+      const reqHost = String(request.headers.get("X-Target-Host") || "playlatam.site").trim().toLowerCase().replace(/^https?:\/\//, "").split("/")[0];
+      const allowedHost = (reqHost === "playlatam.site" || reqHost === "api.entrada-sur.workers.dev" || /^[a-z0-9.-]+\.workers\.dev$/.test(reqHost));
+      const hostsToTry = allowedHost ? (reqHost === "api.entrada-sur.workers.dev" ? ["api.entrada-sur.workers.dev", "playlatam.site"] : [reqHost, "api.entrada-sur.workers.dev"]) : ["api.entrada-sur.workers.dev"];
+      const fwdHdrs = new Headers();
+      for (const [k, v] of request.headers.entries()) {
+        const lk = k.toLowerCase();
+        if (lk === "host" || lk === "origin" || lk === "referer" || lk === "connection" || lk === "content-length" || lk === "accept-encoding" || lk.startsWith("cf-") || lk.startsWith("x-eclex-") || lk === "x-target-host") continue;
+        if (lk === "x-cookie") { fwdHdrs.set("Cookie", v); continue; }
+        fwdHdrs.set(k, v);
+      }
+      if (!fwdHdrs.get("User-Agent")) fwdHdrs.set("User-Agent", "Dalvik/2.1.0 (Linux; U; Android 13; motorola edge 40)");
+      const bodyBuf = request.method === "POST" ? await request.arrayBuffer() : undefined;
+      let lastRes = null;
+      for (const h of hostsToTry) {
+        try {
+          const ctrl = new AbortController();
+          const tm = setTimeout(() => ctrl.abort(), 4500);
+          const up = await fetch("https://" + h + subPath + url.search, {
+            method: request.method,
+            headers: fwdHdrs,
+            body: bodyBuf,
+            signal: ctrl.signal,
+          });
+          clearTimeout(tm);
+          lastRes = up;
+          if (up.ok || up.status === 401 || up.status === 403) break;
+        } catch (_) {}
+      }
+      if (!lastRes) return jsonResp({ ok: false, error: "epic_unreachable" }, 502);
+      const outHdrs = new Headers(lastRes.headers);
+      outHdrs.delete("www-authenticate");
+      outHdrs.delete("WWW-Authenticate");
+      outHdrs.delete("set-cookie");
+      outHdrs.delete("Set-Cookie");
+      outHdrs.set("Access-Control-Allow-Origin", "*");
+      outHdrs.set("Access-Control-Expose-Headers", "X-Faros, X-Faro, X-Cred, X-Pulsera");
+      outHdrs.set("Cache-Control", subPath === "/canales" ? "public, max-age=120" : "no-store");
+      return new Response(lastRes.body, { status: lastRes.status, headers: outHdrs });
+    }
+
+    if (url.pathname === "/blackbox/config" && request.method === "GET") {
+      const auth = verifySig(request, url, "ping.eclex", signSalt);
+      if (!auth.ok) return jsonResp({ enabled: false, tizenMin: 0, tgIds: [], duids: [] }, auth.status);
+      const nowBb = Date.now();
+      if (globalThis.__xeBbCache && (nowBb - (globalThis.__xeBbTs || 0)) < 60000) {
+        return jsonResp(globalThis.__xeBbCache, 200);
+      }
+      let bbCfg = { enabled: false, tizenMin: 0, tgIds: [], duids: [] };
+      if (oracleBase && originKey) {
+        try {
+          const bRes = await fetch(oracleBase + "/blackbox/config", {
+            method: "GET",
+            headers: { "X-Eclex-Origin-Key": originKey },
+          });
+          if (bRes && bRes.ok) {
+            const bJson = await bRes.json();
+            if (bJson && typeof bJson === "object") bbCfg = bJson;
+          }
+        } catch (_) {}
+      }
+      globalThis.__xeBbCache = bbCfg;
+      globalThis.__xeBbTs = nowBb;
+      return jsonResp(bbCfg, 200);
+    }
+
     if (url.pathname === "/ping" && (request.method === "GET" || request.method === "POST")) {
       const auth = verifySig(request, url, "ping.eclex", signSalt);
       if (!auth.ok) return jsonResp({ ok: false, serverTime: Date.now() }, auth.status);
@@ -2355,6 +2586,68 @@ export default {
         }
         return jsonResp({ ok: false }, 502);
       }
+    }
+
+
+    if (url.pathname === "/icdn/live" && request.method === "POST") {
+      const auth = verifySig(request, url, "icdn.xupereclectic.xyz", signSalt);
+      if (!auth.ok) return jsonResp({ ok: false, serverTime: Date.now() }, auth.status);
+      const icdnTgHdr = String(request.headers.get("X-Eclex-Tg") || url.searchParams.get("tg") || "").trim();
+      if (icdnTgHdr) {
+        const parsedIcdnTg = parseTgToken(icdnTgHdr, signSalt);
+        if (!parsedIcdnTg) {
+          return jsonResp({ ok: false, error: "tg_auth_required" }, 401, { "X-Eclex-Tg-Status": "revoked" });
+        }
+      } else if (STRICT_TG_GATE) {
+        return jsonResp({ ok: false, error: "tg_auth_required" }, 401, { "X-Eclex-Tg-Status": "missing" });
+      }
+      const clientIp = request.headers.get("CF-Connecting-IP") || "0.0.0.0";
+      const clientCc = String(request.headers.get("CF-IPCountry") || "").trim().toUpperCase();
+      if (!checkAuthRateLimit("icdn:" + (auth.duid || clientIp), 20, 3600000)) {
+        return jsonResp({ ok: false, error: "rate_limited" }, 429);
+      }
+      let payload = null;
+      try {
+        const txt = await request.text();
+        if (txt.length > 8192) return jsonResp({ ok: false, error: "too_large" }, 413);
+        payload = JSON.parse(txt || "{}");
+      } catch (_) {
+        return jsonResp({ ok: false, error: "bad_json" }, 400);
+      }
+      const authUrl = String((payload && payload.authUrl) || "").trim();
+      const hosts = [payload && payload.host, payload && payload.sparedHost];
+      if (!authUrl || authUrl.length < 40 || authUrl.length > 2048) {
+        return jsonResp({ ok: false, error: "bad_auth" }, 400);
+      }
+      // 1. Intentar directo desde el nodo local de Cloudflare (0 bytes de proxy, ~0.4s)
+      const directRes = await resolveIcdnDirectFromCf(hosts, authUrl);
+      if (directRes && directRes.servers && directRes.servers.length) {
+        return jsonResp({ ok: true, servers: directRes.servers }, 200, { "X-Icdn-Via": "cf-direct" });
+      }
+      // 2. Respaldo automatico a Oracle (Decodo -> Proxy-Cheap, pais seguro mas cercano)
+      if (oracleBase && originKey) {
+        try {
+          const oRes = await fetch(oracleBase + "/icdn/live", {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json",
+              "X-Eclex-Origin-Key": originKey,
+              "X-Eclex-Duid": auth.duid || "",
+              "X-Eclex-Client-Ip": clientIp,
+              "X-Eclex-Country": clientCc,
+            },
+            body: JSON.stringify({ host: hosts[0] || "", sparedHost: hosts[1] || "", authUrl }),
+          });
+          const oBody = await oRes.text();
+          if (oRes.status === 200) {
+            return new Response(oBody, {
+              status: 200,
+              headers: corsHeaders({ "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store", "X-Icdn-Via": "oracle-fb" }),
+            });
+          }
+        } catch (_) {}
+      }
+      return jsonResp({ ok: false, error: (directRes && directRes.error) || "resolve_failed" }, 502);
     }
 
     return jsonResp({ ok: false }, 404);
