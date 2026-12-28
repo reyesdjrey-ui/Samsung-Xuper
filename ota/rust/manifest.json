@@ -1,0 +1,13 @@
+{
+  "ver": 16,
+  "arm": {
+    "file": "xe-t3-rust-helper-arm",
+    "size": 609124,
+    "sha256": "d9fd8209dfed5e70116646bd3f0a287beaafad3e24aa17dd8f67034693161560"
+  },
+  "x86": {
+    "file": "xe-t3-rust-helper-x86",
+    "size": 715944,
+    "sha256": "51e0de9a7189993dd8b5c63f4f4a55c2ae154c50fbeb3486900ef718a935d565"
+  }
+}

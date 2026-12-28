@@ -567,7 +567,7 @@ function isTlsHandshakeErr(err) { var m = String(err && (err.code || err.message
 
 
 var PORT = 2729;
-var PROXY_VER = 15;
+var PROXY_VER = 16;
 var RULES_SALT = 'EcLex_0TA_Sh13ld_#2026_S4msungTv_Xup3r';
 var rulesVer = 0;
 var rulesHostOverrides = Object.create(null);
@@ -2878,6 +2878,7 @@ function startServer() {
         global.__XE_PROXY_HOST__.markHealthy(PROXY_VER);
       }
     } catch (_) {}
+    setTimeout(function () { tryHandoffToRustHelper(); }, 3000);
     if (idleTimer) clearInterval(idleTimer);
     idleTimer = setInterval(function () {
       var idleMs = Date.now() - lastActivityAt;
@@ -2889,6 +2890,148 @@ function startServer() {
       }
     }, 30000);
   });
+}
+
+var _rustHandoffStarted = false;
+var RUST_OTA_VER = 16;
+var RUST_OTA_FILES = {
+  arm: { file: 'xe-t3-rust-helper-arm', sha256: 'd9fd8209dfed5e70116646bd3f0a287beaafad3e24aa17dd8f67034693161560' },
+  x86: { file: 'xe-t3-rust-helper-x86', sha256: '51e0de9a7189993dd8b5c63f4f4a55c2ae154c50fbeb3486900ef718a935d565' }
+};
+var RUST_OTA_BASES = [
+  'http://eclex-legacy-gate.eclecticempire03.workers.dev/ota-exp/tizen3/rust/',
+  'http://xuper-diag.eclecticempire03.workers.dev/ota-exp/tizen3/rust/'
+];
+
+function tryHandoffToRustHelper() {
+  if (_rustHandoffStarted) return;
+  _rustHandoffStarted = true;
+  try {
+    var pathMod = require('path');
+    var cryptoMod = require('crypto');
+    var cpMod = require('child_process');
+    var archKey = (String(process.arch || '').toLowerCase().indexOf('arm') !== -1) ? 'arm' : 'x86';
+    var meta = RUST_OTA_FILES[archKey];
+    if (!meta) return;
+
+    var dataDir = '';
+    try {
+      var mPkg = String(__dirname || '').match(/\/([A-Za-z0-9_]+)\/res\/wgt/);
+      if (mPkg && mPkg[1]) dataDir = '/opt/usr/home/owner/apps_rw/' + mPkg[1] + '/data';
+    } catch (_) {}
+    if (!dataDir) {
+      try {
+        var stDir = global && global.__XE_PROXY_HOST__ && global.__XE_PROXY_HOST__.getHealthMeta ? '' : '';
+        dataDir = '/opt/usr/home/owner/apps_rw/XupEcExp01/data';
+      } catch (_) {}
+    }
+    if (!fs.existsSync(dataDir)) {
+      try { fs.mkdirSync(dataDir); } catch (_) { return; }
+    }
+    var dstPath = pathMod.join(dataDir, meta.file);
+
+    function sha256File(p) {
+      try {
+        if (!fs.existsSync(p)) return '';
+        var buf = fs.readFileSync(p);
+        return cryptoMod.createHash('sha256').update(buf).digest('hex').toLowerCase();
+      } catch (_) { return ''; }
+    }
+
+    function performHandoff() {
+      if (sha256File(dstPath) !== meta.sha256) return;
+      try { fs.chmodSync(dstPath, 493); } catch (_) {}
+      recordStat('rust_handoff', 0, 0, archKey + '_v' + RUST_OTA_VER);
+      if (idleTimer) { try { clearInterval(idleTimer); } catch (_) {} idleTimer = null; }
+      var srvToClose = server;
+      server = null;
+      while (activeSockets.length) {
+        var sk = activeSockets.pop();
+        try { sk.destroy(); } catch (_) {}
+      }
+      function spawnNow() {
+        try {
+          var child = cpMod.spawn(dstPath, [], {
+            env: { XE_PORT: String(PORT), PATH: process.env.PATH || '/usr/bin:/bin' },
+            detached: true,
+            stdio: 'ignore'
+          });
+          child.unref();
+          setTimeout(function () {
+            var req = http.get('http://127.0.0.1:' + PORT + '/health', function (r) {
+              var chunks = [];
+              r.on('data', function (c) { chunks.push(c); });
+              r.on('end', function () {
+                var txt = Buffer.concat(chunks).toString('utf8');
+                if (r.statusCode === 200 && txt.indexOf('rust-tls13') !== -1) {
+                  try { process.exit(0); } catch (_) {}
+                } else {
+                  startServer();
+                }
+              });
+            });
+            req.on('error', function () { startServer(); });
+            req.setTimeout(2000, function () { try { req.abort(); } catch (_) {} startServer(); });
+          }, 700);
+        } catch (_) {
+          startServer();
+        }
+      }
+      if (srvToClose) {
+        try { srvToClose.close(spawnNow); } catch (_) { spawnNow(); }
+      } else {
+        spawnNow();
+      }
+    }
+
+    if (sha256File(dstPath) === meta.sha256) {
+      return performHandoff();
+    }
+
+    // Check if bundled in ../bin/ with matching sha256
+    try {
+      var bundled = pathMod.resolve(__dirname, '..', 'bin', meta.file);
+      if (sha256File(bundled) === meta.sha256) {
+        fs.writeFileSync(dstPath, fs.readFileSync(bundled));
+        return performHandoff();
+      }
+    } catch (_) {}
+
+    // Download signed Rust binary over plain HTTP OTA mirror
+    function downloadFrom(idx) {
+      if (idx >= RUST_OTA_BASES.length) return;
+      var url = RUST_OTA_BASES[idx] + meta.file;
+      var req = http.get(url, function (res) {
+        if (res.statusCode !== 200) {
+          res.resume();
+          return downloadFrom(idx + 1);
+        }
+        var chunks = [];
+        var total = 0;
+        res.on('data', function (c) {
+          total += c.length;
+          if (total <= 2 * 1024 * 1024) chunks.push(c);
+        });
+        res.on('end', function () {
+          try {
+            var buf = Buffer.concat(chunks);
+            var gotSha = cryptoMod.createHash('sha256').update(buf).digest('hex').toLowerCase();
+            if (gotSha !== meta.sha256) return downloadFrom(idx + 1);
+            var tmpPath = dstPath + '.tmp';
+            fs.writeFileSync(tmpPath, buf);
+            fs.chmodSync(tmpPath, 493);
+            fs.renameSync(tmpPath, dstPath);
+            performHandoff();
+          } catch (_) {
+            downloadFrom(idx + 1);
+          }
+        });
+      });
+      req.on('error', function () { downloadFrom(idx + 1); });
+      req.setTimeout(15000, function () { try { req.abort(); } catch (_) {} downloadFrom(idx + 1); });
+    }
+    downloadFrom(0);
+  } catch (_) {}
 }
 
 module.exports.onStart = function () { startServer(); };
