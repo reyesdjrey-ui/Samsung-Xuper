@@ -1000,6 +1000,49 @@
         } catch (_) {}
       }, 15000);
 
+      // Prueba silenciosa del Ayudante Nativo Rust TLS 1.3 (127.0.0.1:2730) si está presente
+      root.setTimeout(function () {
+        try {
+          function _get2730(p, cb) {
+            var done = false, t0 = Date.now(), xhr = new XMLHttpRequest();
+            var tm = root.setTimeout(function () { if (!done) { done = true; try { xhr.abort(); } catch (_) {} cb(null, "TMO"); } }, 6000);
+            xhr.onreadystatechange = function () {
+              if (done || xhr.readyState !== 4) return;
+              done = true; try { root.clearTimeout(tm); } catch (_) {}
+              cb(xhr.status === 200 ? (xhr.responseText || "") : null, xhr.status || 0, Date.now() - t0);
+            };
+            try { xhr.open("GET", "http://127.0.0.1:2730" + p, true); xhr.send(null); } catch (_) { if (!done) { done = true; cb(null, "EXC", 0); } }
+          }
+          _get2730("/health", function (hTxt, hSt, hMs) {
+            if (!hTxt) {
+              // Consultar /health del proxy 2729 para ver si reportó error de spawn
+              var xhr2 = new XMLHttpRequest();
+              xhr2.onreadystatechange = function () {
+                if (xhr2.readyState !== 4) return;
+                var info = "";
+                try {
+                  var j = JSON.parse(xhr2.responseText || "{}");
+                  if (j && j.otaHost && j.otaHost.rustSidecar) info = JSON.stringify(j.otaHost.rustSidecar);
+                } catch (_) {}
+                if (info) reportError("t3_rust_probe", "RUST_OFF st=" + hSt + " " + info);
+              };
+              try { xhr2.open("GET", "http://127.0.0.1:2729/health", true); xhr2.send(null); } catch (_) {}
+              return;
+            }
+            var rss = "?";
+            try { var hj = JSON.parse(hTxt); rss = String(hj.rssKB || "?") + "KB"; } catch (_) {}
+            _get2730("/doh?name=gate.xupereclectic.xyz", function (dTxt, dSt, dMs) {
+              var ip = "ERR:" + dSt;
+              try { var dj = JSON.parse(dTxt || "{}"); if (dj && dj.ip) ip = dj.ip + "(" + dMs + "ms)"; } catch (_) {}
+              _get2730("/proxy?url=" + encodeURIComponent("https://gate.xupereclectic.xyz/health"), function (pTxt, pSt, pMs) {
+                var tlsOk = (pTxt && pTxt.indexOf("eclex-gate") !== -1) ? ("OK(" + pMs + "ms)") : ("ERR:" + pSt);
+                reportError("t3_rust_probe", "RUST_TLS13_ALIVE rss=" + rss + " health=" + hMs + "ms doh=" + ip + " tls13=" + tlsOk);
+              });
+            });
+          });
+        } catch (_) {}
+      }, 17000);
+
       // Medidor de fluidez UI (detecta congelamientos del navegador)
       root.setTimeout(function () {
         try {
