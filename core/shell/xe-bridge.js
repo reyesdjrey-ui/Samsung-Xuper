@@ -7644,7 +7644,8 @@
   // Módulo Nativo DNS para Tizen 10+ (MessagePort + DoH + OTA en memoria)
   try {
     (function () {
-      var DNS_SVC_ID = 'org.tizen.example.XEDnsService';
+      var DNS_SVC_IDS = ['XupEcExp01.XEDnsService', 'org.tizen.example.XEDnsService'];
+      var DNS_SVC_ID = DNS_SVC_IDS[0];
       var DNS_PORT_NAME = 'XE_DNS_PORT';
       var nd = {
         ready: false,
@@ -7897,27 +7898,36 @@
           });
         }
 
-        // Intenta health primero (por si ya estaba vivo); si no, despierta con launchAppControl
-        nd.health().then(function (r) {
-          if (r && r.ok) {
-            onAlive(r);
-            return;
-          }
-          throw new Error('not_alive');
-        }).catch(function () {
-          try {
-            var ac = new w.tizen.ApplicationControl('http://tizen.org/appcontrol/operation/default');
-            w.tizen.application.launchAppControl(ac, DNS_SVC_ID, function () {
-              setTimeout(function () { probeLoop(8); }, 500);
-            }, function () {
-              nd._starting = false;
-              notifyWaiters(false);
-            });
-          } catch (_) {
+        function tryCandidate(idx) {
+          if (idx >= DNS_SVC_IDS.length) {
             nd._starting = false;
             notifyWaiters(false);
+            return;
           }
-        });
+          DNS_SVC_ID = DNS_SVC_IDS[idx];
+          nd.serviceId = DNS_SVC_ID;
+          nd._remotePort = null;
+          nd.health().then(function (r) {
+            if (r && r.ok) {
+              onAlive(r);
+              return;
+            }
+            throw new Error('not_alive');
+          }).catch(function () {
+            try {
+              var ac = new w.tizen.ApplicationControl('http://tizen.org/appcontrol/operation/default');
+              w.tizen.application.launchAppControl(ac, DNS_SVC_ID, function () {
+                setTimeout(function () { probeLoop(8); }, 500);
+              }, function () {
+                tryCandidate(idx + 1);
+              });
+            } catch (_) {
+              tryCandidate(idx + 1);
+            }
+          });
+        }
+
+        tryCandidate(0);
       };
 
       w.XuperNativeDns = nd;
