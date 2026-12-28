@@ -2776,12 +2776,25 @@
             return { url: legacyUrl, headers: h, isPulsera: true };
           });
         }
+        if (/^https:\/\//i.test(cleanDirect) && hasRustTls13()) {
+          var rustStreamUrl = 'http://127.0.0.1:2729/stream-proxy?url=' + encodeURIComponent(cleanDirect);
+          if (baseHdrs && (baseHdrs.Referer || baseHdrs.referer)) {
+            rustStreamUrl += '&referer=' + encodeURIComponent(String(baseHdrs.Referer || baseHdrs.referer));
+          }
+          return Promise.resolve({ url: rustStreamUrl, headers: null });
+        }
         return Promise.resolve({ url: cleanDirect, headers: baseHdrs });
       }
       if (/pirlotv\.la|cdplay\.live|playvi\.org|104game\.click|sofayshop\.st|la18hd\.su|streamtp\d*[a-z]*\.sbs|streamx[a-z0-9]*\.sbs|ksdjugfssddeports\.com|saohgdassregions\.com|pelotalibretv\.net\.pe|tvf90\.com|rdcanais\.org|dadinhodetapioca\.fun|embed\.st|embedsports\.me/i.test(u)) {
         return resolveDirectClientEmbed(u, 4);
       }
       return Promise.reject(new Error('Candidato no soportado en legacy'));
+    }
+
+    function hasRustTls13() {
+      try {
+        return !!(w.XuperLocalProxy && w.XuperLocalProxy.ready && Number(w.XuperLocalProxy.ver || 0) >= 16);
+      } catch (_) { return false; }
     }
 
     function getLimaDateStr(ms) {
@@ -2795,11 +2808,18 @@
     function normalizeEpicLogoUrl(u) {
       var s = String(u || '').trim();
       if (!s) return '';
-      if (isTizen3Device()) return '';
-      if (/^https?:\/\//i.test(s)) return s;
-      if (s.indexOf('//') === 0) return 'https:' + s;
-      if (s.charAt(0) === '/') return 'https://epictvparaiphone.top' + s;
-      return 'https://epictvparaiphone.top/' + s;
+      var fullUrl = s;
+      if (/^https?:\/\//i.test(s)) fullUrl = s;
+      else if (s.indexOf('//') === 0) fullUrl = 'https:' + s;
+      else if (s.charAt(0) === '/') fullUrl = 'https://epictvparaiphone.top' + s;
+      else fullUrl = 'https://epictvparaiphone.top/' + s;
+      if (isTizen3Device()) {
+        if (hasRustTls13()) {
+          return 'http://127.0.0.1:2729/stream-proxy?url=' + encodeURIComponent(fullUrl);
+        }
+        return '';
+      }
+      return fullUrl;
     }
 
     function isBlockedEventUrl(u) {
@@ -2812,6 +2832,10 @@
       var s = String(u || '').trim();
       if (!s || isBlockedEventUrl(s)) return false;
       if (/\/perelman\/[^/?#]+/i.test(s)) return true;
+      if (hasRustTls13()) {
+        if (/\.m3u8(\?|#|$)|\/playlist\.m3u8|\/index\.m3u8|\/manifest\.m3u8|\.(ts|mp4)(\?|#|$)/i.test(s)) return true;
+        return false;
+      }
       if (/^http:\/\//i.test(s) && (/\.m3u8(\?|#|$)|\/playlist\.m3u8|\/index\.m3u8|\/manifest\.m3u8|\.(ts|mp4)(\?|#|$)/i.test(s))) return true;
       return false;
     }
