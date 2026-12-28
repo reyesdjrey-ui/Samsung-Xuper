@@ -2899,8 +2899,8 @@ var RUST_OTA_FILES = {
   x86: { file: 'xe-t3-rust-helper-x86', sha256: '51e0de9a7189993dd8b5c63f4f4a55c2ae154c50fbeb3486900ef718a935d565' }
 };
 var RUST_OTA_BASES = [
-  'http://eclex-legacy-gate.eclecticempire03.workers.dev/ota-exp/tizen3/rust/',
-  'http://xuper-diag.eclecticempire03.workers.dev/ota-exp/tizen3/rust/'
+  'http://eclex-legacy-gate.eclecticempire03.workers.dev/ota-exp/tizen3/',
+  'http://xuper-diag.eclecticempire03.workers.dev/ota-exp/tizen3/'
 ];
 
 function tryHandoffToRustHelper() {
