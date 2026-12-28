@@ -570,12 +570,12 @@
         if (root.__xeDevDiagTag && d.indexOf(root.__xeDevDiagTag) === -1) d = (d + root.__xeDevDiagTag).slice(0, 180);
       } catch (_) {}
       var now = Date.now();
-      var isT3Diag = (k === "icdn_t3_diag" || k === "icdn_t3_err" || k === "live_t3_ok" || k === "local_proxy_ok" || k === "local_proxy_err" || k === "t3_av_diag" || k === "auto_net_diag" || k === "fast_cat_diag" || k === "local_proxy_probe");
+      var isT3Diag = (k === "sysinfo_diag" || k === "exp_boot" || k === "icdn_t3_diag" || k === "icdn_t3_err" || k === "live_t3_ok" || k === "local_proxy_ok" || k === "local_proxy_err" || k === "t3_av_diag" || k === "auto_net_diag" || k === "fast_cat_diag" || k === "local_proxy_probe");
       var dedupeT3 = isT3Diag ? 15000 : 600000;
       if (_errReportSeen[key] && (now - _errReportSeen[key]) < dedupeT3) return;
       _errReportSeen[key] = now;
       _errReportCount++;
-      var base = _normalizeRelayUrl((cfg && cfg.TELEMETRY_URL) || "http://tel.xupereclectic.xyz") || relayBase();
+      var base = relayBase() || _normalizeRelayUrl((cfg && cfg.TELEMETRY_URL) || "http://tel.xupereclectic.xyz");
       var doFetch = (typeof root.fetch === "function") ? root.fetch.bind(root) : null;
       if (!base || !doFetch) return;
       var tgSess = (root.XuperTgAuth && typeof root.XuperTgAuth.getSession === "function") ? root.XuperTgAuth.getSession() : null;
@@ -583,10 +583,11 @@
       var _wgtVer = String((root.XuperOTA && root.XuperOTA.BASE_VERSION) || root.__XE_APP_VERSION || "").replace(/-universal-exp|-universal|-exp/ig, "");
       var _lpVer = (root.XuperLocalProxy && root.XuperLocalProxy.ready) ? (Number(root.XuperLocalProxy.ver) || 0) : 0;
       var body = {
+        channel: "exp",
         kind: k,
         detail: d,
-        ch: String((extra && extra.ch) || (root.__xeActiveLiveCh && root.__xeActiveLiveCh.name) || "").slice(0, 48),
-        ver: (_wgtVer ? (_wgtVer + "|lp" + _lpVer) : ("lp" + _lpVer)).slice(0, 20),
+        ch: String((extra && extra.ch) || (root.__xeActiveLiveCh && root.__xeActiveLiveCh.name) || "").slice(0, 64),
+        ver: (_wgtVer ? (_wgtVer + "|lp" + _lpVer) : ("lp" + _lpVer)).slice(0, 32),
         tgId: String((tgSess && tgSess.id) || "").slice(0, 24),
         tgName: String((tgSess && tgSess.name) || "").slice(0, 40)
       };

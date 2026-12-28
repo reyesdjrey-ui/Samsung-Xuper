@@ -6426,6 +6426,26 @@
             }
             setTimeout(step, 350);
           }
+          if (typeof w.tizen.application.launchAppControl === 'function') {
+            try {
+              var acSvc = new w.tizen.ApplicationControl('http://tizen.org/appcontrol/operation/service');
+              w.tizen.application.launchAppControl(acSvc, svcId, pollAfterLaunch, function () {
+                try {
+                  if (typeof w.tizen.application.launch === 'function') {
+                    w.tizen.application.launch(svcId, pollAfterLaunch, function (err) {
+                      mgr._starting = false;
+                      reportProbe('LAUNCH_ERR svc=' + svcId + ' err=' + String(err && (err.name || err.message) || err).slice(0, 80), t0);
+                      notifyWaiters(false);
+                    });
+                    return;
+                  }
+                } catch (_) {}
+                mgr._starting = false;
+                notifyWaiters(false);
+              });
+              return;
+            } catch (ex2) {}
+          }
           if (typeof w.tizen.application.launch === 'function') {
             try {
               w.tizen.application.launch(svcId, pollAfterLaunch, function (err) {
@@ -6436,22 +6456,39 @@
               return;
             } catch (ex1) {}
           }
-          if (typeof w.tizen.application.launchAppControl === 'function') {
-            try {
-              var ac = new w.tizen.ApplicationControl('http://tizen.org/appcontrol/operation/default');
-              w.tizen.application.launchAppControl(ac, svcId, pollAfterLaunch, function (err2) {
-                mgr._starting = false;
-                reportProbe('LAUNCH_AC_ERR svc=' + svcId + ' err=' + String(err2 && (err2.name || err2.message) || err2).slice(0, 80), t0);
-                notifyWaiters(false);
-              });
-              return;
-            } catch (ex2) {}
-          }
           mgr._starting = false;
           reportProbe('NO_LAUNCH_METHOD', t0);
           notifyWaiters(false);
         });
       }
+      mgr.getSysInfo = function () {
+        if (!mgr.ready) return Promise.resolve(null);
+        return new Promise(function (resolve) {
+          try {
+            var x = new XMLHttpRequest();
+            x.open('GET', BASE + '/sysinfo', true);
+            x.timeout = 3000;
+            x.onload = function () {
+              if (x.status === 200 && x.responseText) {
+                try { return resolve(JSON.parse(x.responseText)); } catch (_) {}
+              }
+              resolve(null);
+            };
+            x.onerror = x.ontimeout = function () { resolve(null); };
+            x.send();
+          } catch (_) { resolve(null); }
+        });
+      };
+      setTimeout(function () {
+        if (mgr.ready && !w.__xeT3SysReported) {
+          w.__xeT3SysReported = true;
+          mgr.getSysInfo().then(function (si) {
+            if (si && si.ok && w.XuperRelay && typeof w.XuperRelay.reportError === 'function') {
+              w.XuperRelay.reportError('sysinfo_diag', 'T3_RAM=' + (si.ramUsedMb || 0) + '/' + (si.ramTotalMb || 0) + 'MB free=' + (si.ramFreeMb || 0) + 'MB lp=' + (si.proxyRssMb || 0) + 'MB v=' + (si.ver || 0) + ' cpu=' + (si.cpuCores || 0) + 'x' + (si.cpuSpeedMhz || 0) + 'MHz');
+            }
+          });
+        }
+      }, 6500);
       mgr.ensure = function (timeoutMs) {
         if (mgr.ready) return Promise.resolve(true);
         return new Promise(function (resolve) {
