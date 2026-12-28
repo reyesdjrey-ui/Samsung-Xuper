@@ -615,7 +615,7 @@
             }
           } catch (_) {}
           var lpState = lp.ready ? ("OK_v" + (lp.ver || 0) + "_" + (lp.otaMode || "base")) : ("OFF_" + (lp.reason || "wait"));
-          reportError("exp_boot", "BOOT webSvc=" + wsCap + " lp=" + lpState + " doh=" + (lp.doh ? 1 : 0) + " wasm=" + (root.XuperWasmCore && root.XuperWasmCore.ready ? 1 : 0));
+          reportError("exp_boot", "BOOT webSvc=" + wsCap + " lp=" + lpState + " doh=" + (lp.doh ? 1 : 0) + " wasm=" + (root.XuperWasm && typeof root.XuperWasm.isReady === "function" && root.XuperWasm.isReady() ? 1 : 0));
         } catch (_) {}
       }, 7500);
     }

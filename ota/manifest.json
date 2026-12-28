@@ -1,12 +1,12 @@
 {
-  "rev": 386,
+  "rev": 387,
   "version": "v3.1.3",
   "minBaseRev": 1,
-  "bundle": "bundle-386.json",
-  "sha256": "8b3a93aa2b574cb61b2ae1685a66786f061940be9136cafa5128b78e71a24ed8",
-  "sig": "2b1530b1c16134c3a5c29d2e31e2e597",
-  "proxyVer": 14,
-  "proxySha256": "ef031961604ec7f18ff90ebe75c9b82aefb042053c5892a6294ee80a4e3bf460",
-  "notes": "Actualizacion OTA rev 386",
-  "updatedAt": "2026-12-28T17:48:28.986Z"
+  "bundle": "bundle-387.json",
+  "sha256": "fd951c9fb1f10be46f7526e208ae9506de6daf0179a13e5c764455bd7976104a",
+  "sig": "e6e7b675e076a0b0d72a4506a235f6d9",
+  "proxyVer": 15,
+  "proxySha256": "ead5a8a7dafd99112ae5b358a18828b22333be0ed4a6bf445baccb27974d664a",
+  "notes": "Actualizacion OTA rev 387",
+  "updatedAt": "2026-12-28T19:51:30.542Z"
 }
