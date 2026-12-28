@@ -7197,8 +7197,10 @@
               var pvStr = String(w.tizen.systeminfo.getCapability('http://tizen.org/feature/platform.version') || '');
               var pvMajor = parseFloat(pvStr) || 0;
               var hasWebSvc = w.tizen.systeminfo.getCapability('http://tizen.org/feature/web.service');
-              if (pvMajor >= 10 && hasWebSvc === false) {
-                // En Tizen 10+ (sin Node.js web.service), usar el Ayudante Nativo embebido en el paquete híbrido
+              var preferNative = false;
+              try { preferNative = (w.localStorage && w.localStorage.getItem('xe.prefer_native_proxy') === '1'); } catch (_) {}
+              if ((pvMajor >= 10 && hasWebSvc === false) || (pvMajor >= 8 && preferNative)) {
+                // En Tizen 10+ o si este TV ya memorizó que el Ayudante Nativo es el ganador, ir directo sin perder tiempo
                 svcId = 'XupEcExp01.XEDnsService';
               }
             }
@@ -7939,12 +7941,25 @@
         var hasWs = w.tizen && w.tizen.systeminfo && typeof w.tizen.systeminfo.getCapability === 'function'
           ? w.tizen.systeminfo.getCapability('http://tizen.org/feature/web.service')
           : true;
-        if (pvMajor2 >= 10 && hasWs === false) {
-          nd.init();
+        var preferNative2 = false;
+        try { preferNative2 = (w.localStorage && w.localStorage.getItem('xe.prefer_native_proxy') === '1'); } catch (_) {}
+        if ((pvMajor2 >= 10 && hasWs === false) || (pvMajor2 >= 8 && preferNative2)) {
+          nd.init(function (ok) {
+            if (!ok && preferNative2) {
+              try { w.localStorage.removeItem('xe.prefer_native_proxy'); } catch (_) {}
+            }
+          });
         } else if (pvMajor2 >= 8) {
           setTimeout(function () {
             if (!w.XuperLocalProxy || !w.XuperLocalProxy.ready) {
-              nd.init();
+              nd.init(function (ok) {
+                if (ok) {
+                  try { w.localStorage.setItem('xe.prefer_native_proxy', '1'); } catch (_) {}
+                  if (w.XuperLocalProxy && typeof w.XuperLocalProxy.init === 'function') {
+                    w.XuperLocalProxy.init();
+                  }
+                }
+              });
             }
           }, 9000);
         }
