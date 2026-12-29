@@ -1,10 +1,10 @@
 {
-  "rev": 68,
-  "version": "3.0.0-ota68",
+  "rev": 69,
+  "version": "3.0.0-ota69",
   "minBaseRev": 1,
-  "bundle": "bundle-68.json",
-  "sha256": "e83e82b85c398a94eab69b2c731ae301882ddb95908cdded8e93409185ba4305",
-  "sig": "2bf8672b8b3a35d9fc90e804aa5a6a12",
-  "notes": "Actualizacion OTA rev 68",
-  "updatedAt": "2026-12-29T01:32:06.961Z"
+  "bundle": "bundle-69.json",
+  "sha256": "a863cdc2a7cdf01c9b271877ac25ac2f1e0ad1bf77930fd496fd2ee23720ef5f",
+  "sig": "452e5e1be7971a45830931de3438bee5",
+  "notes": "Fase 1: descifrado 3DES por tandas (sin congelar arranque 3.5s) y arranque escalonado en Tizen 2.x",
+  "updatedAt": "2026-12-29T02:22:24.059Z"
 }

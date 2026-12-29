@@ -4134,16 +4134,29 @@ function xn(){
   window.addEventListener("popstate",function(){je()},!1);
   document.addEventListener("click",function(e){var t=s(e.target,".focusable");t&&(Fe(t,!0),t._activate&&t._activate())});
   window.__splashScreenVisible=true;
-  try{
-    var cachedCat=loadCachedCatalog();
-    if(cachedCat&&cachedCat.length){
-      M(cachedCat,"cache",!0);
-      preloadCatalogPosters(cachedCat);
-    }
-  }catch(e){console.warn("[Catalog cache load err]",e);}
+  var bootCachedCat=null;
   try{Xe();}catch(e){console.error("[Xe err]",e);}
-  try{F();}catch(e){console.error("[F err]",e);}
-  try{bt();}catch(e){console.error("[bt err]",e);}
+  setTimeout(function(){
+    try{
+      bootCachedCat=loadCachedCatalog();
+      if(bootCachedCat&&bootCachedCat.length){
+        M(bootCachedCat,"cache",!0);
+      }
+    }catch(e){console.warn("[Catalog cache load err]",e);}
+  },40);
+  setTimeout(function(){
+    try{F();}catch(e){console.error("[F err]",e);}
+  },220);
+  setTimeout(function(){
+    try{bt();}catch(e){console.error("[bt err]",e);}
+  },520);
+  setTimeout(function(){
+    try{
+      if(bootCachedCat&&bootCachedCat.length){
+        preloadCatalogPosters(bootCachedCat);
+      }
+    }catch(e){}
+  },1400);
   (function(){
     if(A()){
       var e=h.serviceId||"com.webosflux.xuptertv.fidelity.service";
@@ -4189,12 +4202,16 @@ function xn(){
         if("home"===ke.screen&&0===ke.tab&&z[ke.channel])mt(z[ke.channel]);
       }
       if(window.XuperTgAuth&&typeof window.XuperTgAuth.startBackgroundServices==="function"){
-        window.XuperTgAuth.startBackgroundServices(function(reason){
-          try{ht(!1);dn();}catch(_){}
-          window.XuperTgAuth.openLoginScreen(function(){
-            completeAppStartup();
-          },reason);
-        });
+        setTimeout(function(){
+          try{
+            window.XuperTgAuth.startBackgroundServices(function(reason){
+              try{ht(!1);dn();}catch(_){}
+              window.XuperTgAuth.openLoginScreen(function(){
+                completeAppStartup();
+              },reason);
+            });
+          }catch(_){}
+        },600);
       }
     }catch(err){
       console.error("[Splash dismiss error]",err);

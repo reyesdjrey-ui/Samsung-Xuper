@@ -248,10 +248,24 @@
     var e = "res" in t ? "res" : "data" in t ? "data" : null;
     if (!e) return Promise.resolve(t);
     var val = t[e];
-    if ("string" == typeof val && /^[0-9a-fA-F]+$/.test(val) && val.length >= 1024 && WorkerPool.isSupported()) {
-      return WorkerPool.unwrapAsync(val).catch(function () {
-        return i(t);
-      });
+    if ("string" == typeof val && /^[0-9a-fA-F]+$/.test(val) && val.length >= 1024) {
+      if (WorkerPool.isSupported()) {
+        return WorkerPool.unwrapAsync(val).catch(function () {
+          return i(t);
+        });
+      }
+      // Tizen 2.3/2.4 sin Web Workers: descifrar 3DES en tandas de 8 KB cediendo el hilo principal
+      if (val.length >= 4096 && n && typeof n.unwrapAsyncChunked === "function") {
+        return n.unwrapAsyncChunked(val, null, 8192).then(function (plain) {
+          return new Promise(function (resolve) {
+            setTimeout(function () {
+              try { resolve(JSON.parse(plain)); } catch (_) { resolve(plain); }
+            }, 0);
+          });
+        }).catch(function () {
+          return i(t);
+        });
+      }
     }
     return Promise.resolve(i(t));
   }

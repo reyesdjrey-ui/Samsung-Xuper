@@ -335,6 +335,7 @@
       }
     }
 
+    var sliceStart = Date.now();
     function step() {
       if (idx >= scriptList.length) {
         onAllDone();
@@ -346,12 +347,17 @@
         s.type = "text/javascript";
         s.text = files[path] + "\n//# sourceURL=" + path;
         parent.appendChild(s);
-        step();
+        if ((Date.now() - sliceStart) >= 25 && idx < scriptList.length) {
+          sliceStart = Date.now();
+          setTimeout(step, 0);
+        } else {
+          step();
+        }
       } else {
         s.src = path;
         s.async = false;
-        s.onload = step;
-        s.onerror = step;
+        s.onload = function () { sliceStart = Date.now(); step(); };
+        s.onerror = function () { sliceStart = Date.now(); step(); };
         parent.appendChild(s);
       }
     }
