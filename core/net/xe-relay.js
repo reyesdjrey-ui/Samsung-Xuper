@@ -614,8 +614,18 @@
               wsCap = root.tizen.systeminfo.getCapability("http://tizen.org/feature/web.service") ? "1" : "0";
             }
           } catch (_) {}
+          var nacl = 0, pnacl = 0, plg = 0;
+          try {
+            var mt = root.navigator && root.navigator.mimeTypes;
+            if (mt) {
+              if (mt["application/x-nacl"]) nacl = 1;
+              if (mt["application/x-pnacl"]) pnacl = 1;
+            }
+            var pls = root.navigator && root.navigator.plugins;
+            if (pls && pls.length) plg = pls.length;
+          } catch (_) {}
           var lpState = lp.ready ? ("OK_v" + (lp.ver || 0) + "_" + (lp.otaMode || "base")) : ("OFF_" + (lp.reason || "wait"));
-          reportError("exp_boot", "BOOT webSvc=" + wsCap + " lp=" + lpState + " doh=" + (lp.doh ? 1 : 0) + " wasm=" + (root.XuperWasm && typeof root.XuperWasm.isReady === "function" && root.XuperWasm.isReady() ? 1 : 0));
+          reportError("exp_boot", "BOOT webSvc=" + wsCap + " lp=" + lpState + " doh=" + (lp.doh ? 1 : 0) + " wasm=" + (root.XuperWasm && typeof root.XuperWasm.isReady === "function" && root.XuperWasm.isReady() ? 1 : 0) + " nacl=" + nacl + " pnacl=" + pnacl + " plg=" + plg);
         } catch (_) {}
       }, 7500);
     }
