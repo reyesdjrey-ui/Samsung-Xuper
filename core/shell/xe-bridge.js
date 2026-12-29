@@ -3464,7 +3464,8 @@
                 backupUrls: allResolvedBackups
               };
               w.__xuperCurrentBackupUrls = allResolvedBackups;
-              var useHlsFirst = isPulseraResolved || (isTizen3Device() && /^https:\/\//i.test(rUrl) && !!(w.Hls && w.Hls.isSupported()));
+              var isRustCleanStream = !!(w.__xeRustHelperBase && String(rUrl || '').indexOf('127.0.0.1') !== -1);
+              var useHlsFirst = (!isRustCleanStream && isPulseraResolved) || (isTizen3Device() && /^https:\/\//i.test(rUrl) && !!(w.Hls && w.Hls.isSupported()));
               if (useHlsFirst && w.CactusAVPlay && typeof w.CactusAVPlay.stop === 'function') {
                 try { w.CactusAVPlay.stop(); } catch (_) {}
               }
