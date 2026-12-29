@@ -617,7 +617,8 @@
         chain = runMode(true);
       } else {
         // Direct-first (o ayudante local Slim incluso en SEC): solo usar el Worker si la ruta directa/local esta bloqueada
-        chain = runMode(false, isSlb ? 1 : 2, isSlb ? 2000 : 3500).catch(function (directErr) {
+        var directTout = isSlb ? 2500 : (hasLocalHelper ? 6500 : 3500);
+        chain = runMode(false, isSlb ? 1 : 2, directTout).catch(function (directErr) {
           if (directErr && directErr.portalError) directGotPortalError = true;
           self.debug && console.warn("[xe-net] Ruta directa bloqueada/fallida en " + endpoint + " (" + directErr.message + "), activando Worker...");
           if (relay && relay.markPortalBlocked && !(directErr && directErr.portalError)) relay.markPortalBlocked();

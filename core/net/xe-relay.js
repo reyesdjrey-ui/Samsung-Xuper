@@ -584,26 +584,43 @@
       })(job.el, job.url, h0);
     }
   };
+  var rescueOneImgEl = function (el) {
+    try {
+      if (!_rustHelperReady || !_activeHelperBase || !el) return;
+      if (String(el.tagName || "").toUpperCase() !== "IMG") return;
+      if (el.__xeHelperRescued) return;
+      var src = String(el.getAttribute("src") || el.src || "").trim();
+      if (!/^https?:\/\//i.test(src) || isLocalOrRelay(src)) return;
+      var hk = extractHost(src);
+      if (hk && _deadImgHosts[hk] >= 2) return;
+      el.__xeHelperRescued = 1;
+      if (_imgRescueQueue.length < 60) {
+        _imgRescueQueue.push({ el: el, url: src });
+        pumpImgRescue();
+      }
+    } catch (_) {}
+  };
+  var rescueBrokenImagesNow = function () {
+    try {
+      if (!_rustHelperReady || !_activeHelperBase || !root.document || typeof root.document.querySelectorAll !== "function") return;
+      var imgs = root.document.querySelectorAll("img");
+      for (var i = 0; i < imgs.length; i++) {
+        var im = imgs[i];
+        if (im && im.complete && im.naturalWidth === 0) {
+          rescueOneImgEl(im);
+        }
+      }
+    } catch (_) {}
+  };
   var bindSmartImgRescue = function () {
     if (_imgRescueBound || isNode || !root.document || typeof root.document.addEventListener !== "function") return;
     _imgRescueBound = true;
     root.document.addEventListener("error", function (ev) {
-      try {
-        if (!_rustHelperReady || !_activeHelperBase) return;
-        var el = ev && ev.target;
-        if (!el || String(el.tagName || "").toUpperCase() !== "IMG") return;
-        if (el.__xeHelperRescued) return;
-        var src = String(el.getAttribute("src") || el.src || "").trim();
-        if (!/^https?:\/\//i.test(src) || isLocalOrRelay(src)) return;
-        var hk = extractHost(src);
-        if (hk && _deadImgHosts[hk] >= 2) return;
-        el.__xeHelperRescued = 1;
-        if (_imgRescueQueue.length < 40) {
-          _imgRescueQueue.push({ el: el, url: src });
-          pumpImgRescue();
-        }
-      } catch (_) {}
+      rescueOneImgEl(ev && ev.target);
     }, true);
+    /* Rescatar logos/portadas que ya fallaron durante el primer segundo antes de que Slim encendiera */
+    setTimeout(rescueBrokenImagesNow, 600);
+    setTimeout(rescueBrokenImagesNow, 3000);
   };
 
   var activateNaclT2 = function (info, embedEl) {
