@@ -415,7 +415,7 @@
     } catch (_) {}
   };
 
-  var NACL_OTA_NMF = "http://eclex-legacy-gate.eclecticempire03.workers.dev/ota-exp/tizen2x/nacl/xe_nacl_helper.nmf";
+  var NACL_OTA_NMF = "https://cdn.jsdelivr.net/gh/reyesdjrey-ui/Samsung-Xuper@exp-tizen2x/ota/nacl/xe_nacl_helper.nmf";
 
   var mountNaclEmbed = function (nmfSrc, tag, onResult) {
     var done = false;

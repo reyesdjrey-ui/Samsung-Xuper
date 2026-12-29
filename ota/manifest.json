@@ -1,10 +1,10 @@
 {
-  "rev": 77,
-  "version": "3.0.0-ota77",
+  "rev": 78,
+  "version": "3.0.0-ota78",
   "minBaseRev": 1,
-  "bundle": "bundle-77.json",
-  "sha256": "b841c9658a7b33fb869ae428340d46b15bff42fc655defcbeef157bcaa05d753",
-  "sig": "0d6c0003448dbaa9d1ffa025c3f8be2c",
-  "notes": "Ayudante NaCl ncval-100% cargado directo por OTA (ota/nacl/) + fallback local",
-  "updatedAt": "2026-12-29T07:15:34.809Z"
+  "bundle": "bundle-78.json",
+  "sha256": "4ed644c917a374a363709250ac3fb0202a7bd99d157683a80d63dd50970d4506",
+  "sig": "6c10a2d4a2012d7be1ffeb7a73096e48",
+  "notes": "URL jsDelivr verificada HTTP 200 para carga OTA del ayudante NaCl ncval-validado",
+  "updatedAt": "2026-12-29T07:16:06.018Z"
 }
