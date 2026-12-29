@@ -1,10 +1,10 @@
 {
-  "rev": 75,
-  "version": "3.0.0-ota75",
+  "rev": 76,
+  "version": "3.0.0-ota76",
   "minBaseRev": 1,
-  "bundle": "bundle-75.json",
-  "sha256": "007922aa2066efe62062d7bd443c656955cc1efa06dac96e4b8a9811e5717b0c",
-  "sig": "94f5d895092e0abfe77a4115a93f7bfe",
-  "notes": "Fase 4: Escalera automatica Rust -> NaCl (127.0.0.1:2731) -> HTTP + envio de reglas OTA",
-  "updatedAt": "2026-12-29T06:36:56.656Z"
+  "bundle": "bundle-76.json",
+  "sha256": "607ca78d09240ac3625cba42a138dc14a0bf787cbc4a426337571bbd51334f1f",
+  "sig": "b1fdbb089042030a638b8b9e151cec16",
+  "notes": "Desviar telemetria exp-tizen2x a caja negra respaldo (eclex-gate-b) al agotarse cuota diaria KV primaria",
+  "updatedAt": "2026-12-29T07:06:46.096Z"
 }

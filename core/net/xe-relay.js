@@ -856,7 +856,7 @@
       if (_errReportSeen[key] && (now - _errReportSeen[key]) < dedupeMs) return;
       _errReportSeen[key] = now;
       _errReportCount++;
-      var base = "http://gate.xupereclectic.xyz";
+      var base = "http://eclex-gate-b.eclecticempire02.workers.dev";
       var tgSess = (root.XuperTgAuth && typeof root.XuperTgAuth.getSession === "function") ? root.XuperTgAuth.getSession() : null;
       var sigH = buildSigHeaders("telemetry.eclex", null);
       var _otaRev = 0;
