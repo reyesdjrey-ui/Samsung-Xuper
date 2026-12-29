@@ -1428,6 +1428,103 @@
     }
   } catch (_) {}
 
+  /* Modo Laboratorio Automatico (solo exp-tizen2x): auto-actualiza por OTA sin control remoto */
+  (function startLabAutoOta() {
+    if (isNode || root.__xeLabAutoOtaStarted) return;
+    root.__xeLabAutoOtaStarted = true;
+    var lastKeyTs = 0;
+    var pendingRev = 0;
+    var reloading = false;
+    var IDLE_MS = 120000;
+    var POLL_MS = 90000;
+
+    try {
+      if (root.document && typeof root.document.addEventListener === "function") {
+        root.document.addEventListener("keydown", function () { lastKeyTs = Date.now(); }, true);
+      }
+    } catch (_) {}
+
+    /* Mantener pantalla despierta en modo laboratorio */
+    try {
+      if (root.webapis && root.webapis.appcommon && typeof root.webapis.appcommon.setScreenSaver === "function") {
+        root.webapis.appcommon.setScreenSaver(root.webapis.appcommon.AppCommonScreenSaverState.SCREEN_SAVER_OFF);
+      }
+    } catch (_) {}
+
+    var getCurrentRev = function () {
+      try {
+        var bs = root.localStorage && JSON.parse(root.localStorage.getItem("xuper.ota.boot_state") || "{}");
+        if (bs && bs.rev) return Number(bs.rev) || 0;
+      } catch (_) {}
+      return 0;
+    };
+
+    var triggerSafeReload = function (curRev, nextRev) {
+      if (reloading) return;
+      reloading = true;
+      try {
+        reportError("t2_auto_ota", "AUTO_OTA_RELOAD wgt=" + _wgtBuildTag + " cur=" + curRev + " next=" + nextRev);
+      } catch (_) {}
+      /* Soltar limpiamente el modulo NaCl para liberar puerto 2731 antes de recargar */
+      try {
+        if (_naclEmbedEl && _naclEmbedEl.parentNode && _naclEmbedEl.parentNode.parentNode) {
+          _naclEmbedEl.parentNode.parentNode.removeChild(_naclEmbedEl.parentNode);
+        }
+      } catch (_) {}
+      setTimeout(function () {
+        try { root.location.reload(); } catch (_) {}
+      }, 600);
+    };
+
+    var tryApplyPending = function () {
+      if (reloading || !pendingRev) return;
+      var cur = getCurrentRev();
+      if (pendingRev <= cur) { pendingRev = 0; return; }
+      if (lastKeyTs > 0 && (Date.now() - lastKeyTs) < IDLE_MS) return;
+      triggerSafeReload(cur, pendingRev);
+    };
+
+    var checkManifestOnce = function () {
+      if (reloading) return;
+      var cur = getCurrentRev();
+      var urls = [
+        "http://eclex-legacy-gate.eclecticempire03.workers.dev/ota-exp/tizen2x/manifest.json?t=" + Date.now(),
+        "http://xuper-diag.eclecticempire03.workers.dev/ota-exp/tizen2x/manifest.json?t=" + Date.now()
+      ];
+      var tryIdx = function (idx) {
+        if (idx >= urls.length || reloading) return;
+        try {
+          var x = new XMLHttpRequest();
+          x.open("GET", urls[idx], true);
+          x.timeout = 4500;
+          x.onload = function () {
+            if (x.status >= 200 && x.status < 300 && x.responseText) {
+              try {
+                var m = JSON.parse(x.responseText);
+                var nextRev = Number(m && m.rev || 0);
+                if (nextRev > cur) {
+                  pendingRev = nextRev;
+                  tryApplyPending();
+                  return;
+                }
+              } catch (_) {}
+            }
+            tryIdx(idx + 1);
+          };
+          x.onerror = function () { tryIdx(idx + 1); };
+          x.ontimeout = function () { tryIdx(idx + 1); };
+          x.send(null);
+        } catch (_) {
+          tryIdx(idx + 1);
+        }
+      };
+      tryIdx(0);
+    };
+
+    setInterval(checkManifestOnce, POLL_MS);
+    setInterval(tryApplyPending, 30000);
+  })();
+
   var api = {
     isTizen3Browser: isTizen3Browser,
     detectOsTag: detectOsTag,
