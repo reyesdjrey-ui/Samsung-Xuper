@@ -2878,7 +2878,8 @@ function startServer() {
         global.__XE_PROXY_HOST__.markHealthy(PROXY_VER);
       }
     } catch (_) {}
-    setTimeout(function () { tryHandoffToRustHelper(); }, 3000);
+    // Desactivado en Tizen 4.0-7.0: Smack en Tizen 5.5+ real bloquea execve desde data/
+    // setTimeout(function () { tryHandoffToRustHelper(); }, 3000);
     if (idleTimer) clearInterval(idleTimer);
     idleTimer = setInterval(function () {
       var idleMs = Date.now() - lastActivityAt;
