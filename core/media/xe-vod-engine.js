@@ -530,7 +530,7 @@
     if (/Tizen\s*2\./i.test(ua)) return true;
     return !(w.MediaSource || w.WebKitMediaSource);
   }
-  function fallbackToAvplay(player, info, reason) {
+  function fallbackToAvplay(player, info, reason, suppressErr) {
     if (!w.CactusAVPlay || !w.CactusAVPlay.available || !w.CactusAVPlay.available()) {
       return Promise.reject(reason || Error('Sin reproductor AVPlay disponible.'));
     }
@@ -561,14 +561,78 @@
       subtitles: (info && info.subtitles) || (player && player.subtitles) || [],
       startTime: (info && (info.startTime || info.resume)) || 0,
       resume: (info && (info.startTime || info.resume)) || 0,
+      suppressStreamError: !!suppressErr,
       renewUrl: renewUrlFn
+    });
+  }
+  function loadSegmentsOnDemand(player) {
+    if (player && player.segments && player.segments.length) {
+      return Promise.resolve(player);
+    }
+    if (!player || !player.session || typeof player.session.idxgRequest !== 'function') {
+      return Promise.reject(Error('Sin índice IDXG para salvavidas web VOD.'));
+    }
+    return httpRequest(player.session.idxgRequest(), true, false).then(function (index) {
+      var total = null;
+      try {
+        var b = new Uint8Array(index), v = new DataView(index);
+        if (b.length >= 32 && String.fromCharCode(b[4], b[5], b[6], b[7]) === 'idxg') {
+          var base = 13 + b[12];
+          if (base + 8 <= b.length) {
+            var sz = v.getUint32(base, false) * 4294967296 + v.getUint32(base + 4, false);
+            if (isFinite(sz) && sz > 0) total = sz;
+          }
+        }
+      } catch (_) {}
+      player.segments = inspectIdxg(index, total);
+      return player;
+    });
+  }
+  function startWebVodFallback(player, info, myStart) {
+    if (myStart !== startSequence) return Promise.reject(Error('Reproducción cancelada'));
+    if (player && player.container === 'mp4' && w.CactusMP4) {
+      stop();
+      keepScreenOn();
+      return w.CactusMP4.start(player, info);
+    }
+    return loadSegmentsOnDemand(player).then(function (readyPlayer) {
+      if (myStart !== startSequence) return Promise.reject(Error('Reproducción cancelada'));
+      if (!w.CactusHEVC) return start(readyPlayer, info);
+      return w.CactusHEVC.start(readyPlayer, info, function (p, i) {
+        if (myStart !== startSequence) return Promise.reject(Error('Reproducción cancelada'));
+        return start(p, i);
+      });
     });
   }
   w.CactusVODBrowser={
     start:function(player,info){
       var myStart=++startSequence;
       if(shouldPreferAvplayVod() && w.CactusAVPlay && w.CactusAVPlay.available()){
-        return fallbackToAvplay(player,info);
+        var canWebRescue = !!(w.MediaSource || w.WebKitMediaSource) && (
+          (player && player.container === 'mp4' && w.CactusMP4) ||
+          (player && player.session && typeof player.session.idxgRequest === 'function' && w.Hls && w.Hls.isSupported())
+        );
+        return fallbackToAvplay(player, info, null, canWebRescue).catch(function(avErr){
+          var avMsg = String(avErr && (avErr.message || avErr.name) || avErr || '');
+          if (myStart !== startSequence || /cancelad/i.test(avMsg)) return Promise.reject(avErr);
+          if (canWebRescue) {
+            console.warn('[VOD Tizen2] AVPlay fallo, activando salvavidas web automatico:', avMsg);
+            try {
+              if (w.XuperRelay && typeof w.XuperRelay.reportError === 'function') {
+                w.XuperRelay.reportError('t2_vod_fallback', 'AVPlay->Web: ' + avMsg.slice(0, 120));
+              }
+            } catch (_) {}
+            return startWebVodFallback(player, info, myStart).catch(function(webErr){
+              var finalMsg = String(webErr && (webErr.message || webErr.name) || avMsg || 'No se pudo reproducir el video');
+              if (myStart === startSequence && !/cancelad/i.test(finalMsg) && w.__onStreamError) {
+                w.__onStreamError(finalMsg);
+              }
+              return Promise.reject(webErr);
+            });
+          }
+          if (w.__onStreamError) w.__onStreamError(avMsg);
+          return Promise.reject(avErr);
+        });
       }
       if(player && player.container==='mp4' && w.CactusMP4){
         stop();
@@ -585,7 +649,7 @@
         var msg = String(err && (err.message || err.name) || err || '');
         if(myStart!==startSequence || /cancelad/i.test(msg)) return Promise.reject(err);
         if(w.CactusAVPlay && w.CactusAVPlay.available()){
-          return fallbackToAvplay(player,info,err);
+          return fallbackToAvplay(player,info,err,false);
         }
         return Promise.reject(err);
       });

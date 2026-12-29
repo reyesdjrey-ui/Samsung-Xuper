@@ -1,10 +1,10 @@
 {
-  "rev": 67,
-  "version": "3.0.0-ota67",
+  "rev": 68,
+  "version": "3.0.0-ota68",
   "minBaseRev": 1,
-  "bundle": "bundle-67.json",
-  "sha256": "9ee6febea04de86e337016664969e2f508055dea51ec775886d40e8661fecd1b",
-  "sig": "778768a7f91009661074e1adcc922d2e",
-  "notes": "Actualizacion OTA rev 67",
-  "updatedAt": "2026-12-29T01:32:10.801Z"
+  "bundle": "bundle-68.json",
+  "sha256": "0d583bd12c8410a5b7c41fc6ab22a2650ec1ac81a950d3432846bbb5942dfbe7",
+  "sig": "1d532b529530e86e00a1defe6ea127dc",
+  "notes": "Fase 1+2+4A: 3DES por tandas (sin congelamiento), arranque escalonado, AVPlay primero con salvavidas web VOD y cliente Rust",
+  "updatedAt": "2026-12-29T03:45:28.318Z"
 }
