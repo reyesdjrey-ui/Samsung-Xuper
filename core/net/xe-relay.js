@@ -548,7 +548,7 @@
   var _errReportSeen = Object.create(null);
   function reportError(kind, detail, extra) {
     try {
-      var isT2Diag = /^(t2_xray|t2_net|t2_lag|t2_av|exp_boot|vod_diag|stream_error)$/i.test(String(kind || ""));
+      var isT2Diag = (String(kind || "").indexOf("t2_") === 0 || /^(exp_boot|vod_diag|stream_error)$/i.test(String(kind || "")));
       if (_errReportCount >= (isT2Diag ? 25 : 10)) return;
       var k = String(kind || "error").slice(0, 40);
       var d = String(detail || "").replace(/(userToken|snToken|token|secret)\s*[=:]\s*\S+/ig, "$1=[x]").slice(0, 360);
@@ -755,8 +755,140 @@
         }
       }, 2000);
 
+      var runXrayJsCaps = function () {
+        try {
+          var tf = function (src) {
+            try { return (new Function(src))() ? 1 : 0; } catch (_) { return 0; }
+          };
+          var xhrAb = 0;
+          try {
+            var xt = new XMLHttpRequest();
+            xt.open("GET", "http://127.0.0.1/", true);
+            xt.responseType = "arraybuffer";
+            xhrAb = (xt.responseType === "arraybuffer") ? 1 : 0;
+          } catch (_) {}
+          var msg = "T2_JS" +
+            " prom=" + (typeof root.Promise === "function" ? 1 : 0) +
+            " fetch=" + (typeof root.fetch === "function" ? 1 : 0) +
+            " u8=" + (typeof root.Uint8Array === "function" ? 1 : 0) +
+            " ab=" + (typeof root.ArrayBuffer === "function" ? 1 : 0) +
+            " blob=" + (typeof root.Blob === "function" ? 1 : 0) +
+            " ls=" + (root.localStorage ? 1 : 0) +
+            " idb=" + (root.indexedDB ? 1 : 0) +
+            " xhrAb=" + xhrAb +
+            " tdec=" + (typeof root.TextDecoder === "function" ? 1 : 0) +
+            " oAss=" + (typeof Object.assign === "function" ? 1 : 0) +
+            " cSub=" + (root.crypto && root.crypto.subtle ? 1 : 0) +
+            " pNow=" + (root.performance && typeof root.performance.now === "function" ? 1 : 0) +
+            " raf=" + (typeof root.requestAnimationFrame === "function" ? 1 : 0) +
+            " wasm=" + (typeof root.WebAssembly === "object" ? 1 : 0) +
+            " let=" + tf('"use strict"; let a=1; return a===1;') +
+            " arrow=" + tf("return (function(){return 1;})()===1 && eval('(()=>1)()')===1;") +
+            " tpl=" + tf("return eval('`ok`')==='ok';");
+          reportError("t2_js_caps", msg);
+        } catch (_) {}
+      };
+
+      var runXrayVideoHw = function () {
+        try {
+          var av = root.webapis && root.webapis.avplay;
+          var avM = [];
+          var checkM = ["open", "prepareAsync", "setStreamingProperty", "setBufferingParam", "setTimeoutForBuffering", "getTotalTrackInfo", "setSelectTrack", "setDisplayMethod", "setSilentSubtitle", "seekTo"];
+          for (var mi = 0; mi < checkM.length; mi++) {
+            try { if (av && typeof av[checkM[mi]] === "function") avM.push(checkM[mi].slice(0, 6)); } catch (_) {}
+          }
+          var hdr = "?", ud = "?", avVer = "?";
+          try { if (root.webapis && root.webapis.avinfo && typeof root.webapis.avinfo.isHdrTvSupport === "function") hdr = root.webapis.avinfo.isHdrTvSupport() ? "1" : "0"; } catch (_) {}
+          try { if (root.webapis && root.webapis.avinfo && typeof root.webapis.avinfo.getVersion === "function") avVer = String(root.webapis.avinfo.getVersion() || ""); } catch (_) {}
+          try { if (root.webapis && root.webapis.productinfo && typeof root.webapis.productinfo.isUdPanelSupported === "function") ud = root.webapis.productinfo.isUdPanelSupported() ? "1" : "0"; } catch (_) {}
+          var cpt = function (mime) {
+            try {
+              var v = root.document && root.document.createElement ? root.document.createElement("video") : null;
+              if (!v || typeof v.canPlayType !== "function") return "-";
+              var r = String(v.canPlayType(mime) || "");
+              return r === "probably" ? "P" : (r === "maybe" ? "M" : "0");
+            } catch (_) { return "E"; }
+          };
+          var msg = "T2_VID avN=" + avM.length + "(" + avM.join(",") + ")" +
+            " hdr=" + hdr + " 4k=" + ud + " avInfo=" + avVer +
+            " h264=" + cpt('video/mp4; codecs="avc1.42E01E"') +
+            " hevc=" + cpt('video/mp4; codecs="hvc1.1.6.L93.90"') +
+            " hls=" + cpt("application/vnd.apple.mpegurl") +
+            " ts=" + cpt("video/mp2t") +
+            " ac3=" + cpt('audio/mp4; codecs="ac-3"') +
+            " eac3=" + cpt('audio/mp4; codecs="ec-3"') +
+            " aac=" + cpt('audio/mp4; codecs="mp4a.40.2"');
+          reportError("t2_video_hw", msg);
+        } catch (_) {}
+      };
+
+      var runXraySysHw = function () {
+        try {
+          var parts = [];
+          var fw = "?";
+          try { if (root.webapis && root.webapis.productinfo && typeof root.webapis.productinfo.getFirmware === "function") fw = String(root.webapis.productinfo.getFirmware() || "").slice(0, 24); } catch (_) {}
+          var netT = "?";
+          try { if (root.webapis && root.webapis.network && typeof root.webapis.network.getActiveConnectionType === "function") netT = String(root.webapis.network.getActiveConnectionType()); } catch (_) {}
+          var appsInfo = (root.tizen && root.tizen.application && typeof root.tizen.application.getAppsInfo === "function") ? 1 : 0;
+          var fsApi = (root.tizen && root.tizen.filesystem && typeof root.tizen.filesystem.resolve === "function") ? 1 : 0;
+          parts.push("fw=" + fw + " net=" + netT + " appsInfo=" + appsInfo + " fs=" + fsApi);
+
+          var pending = 3;
+          var flushed = false;
+          var doneOne = function (tag) {
+            if (tag) parts.push(tag);
+            pending--;
+            if (pending <= 0 && !flushed) {
+              flushed = true;
+              reportError("t2_sys_hw", "T2_SYS " + parts.join(" "));
+            }
+          };
+          setTimeout(function () {
+            if (!flushed) {
+              flushed = true;
+              reportError("t2_sys_hw", "T2_SYS " + parts.join(" ") + " tmo=1");
+            }
+          }, 3500);
+
+          // 1. MEMORY
+          try {
+            if (root.tizen && root.tizen.systeminfo && typeof root.tizen.systeminfo.getPropertyValue === "function") {
+              root.tizen.systeminfo.getPropertyValue("MEMORY", function (m) {
+                var a = (m && typeof m.availableCapacity === "number") ? Math.round(m.availableCapacity / 1048576) : "?";
+                var t = (m && typeof m.totalCapacity === "number") ? Math.round(m.totalCapacity / 1048576) : "?";
+                doneOne("mem=" + a + "/" + t + "MB");
+              }, function () { doneOne("mem=err"); });
+            } else { doneOne("mem=noapi"); }
+          } catch (_) { doneOne("mem=ex"); }
+
+          // 2. STORAGE
+          try {
+            if (root.tizen && root.tizen.systeminfo && typeof root.tizen.systeminfo.getPropertyValue === "function") {
+              root.tizen.systeminfo.getPropertyValue("STORAGE", function (s) {
+                var u0 = (s && s.units && s.units[0]) ? s.units[0] : null;
+                var a = (u0 && typeof u0.availableCapacity === "number") ? Math.round(u0.availableCapacity / 1048576) : "?";
+                var t = (u0 && typeof u0.capacity === "number") ? Math.round(u0.capacity / 1048576) : "?";
+                doneOne("disk=" + a + "/" + t + "MB");
+              }, function () { doneOne("disk=err"); });
+            } else { doneOne("disk=noapi"); }
+          } catch (_) { doneOne("disk=ex"); }
+
+          // 3. wgt-private writable check
+          try {
+            if (fsApi) {
+              root.tizen.filesystem.resolve("wgt-private", function (dir) {
+                doneOne("priv=" + (dir && !dir.readOnly ? "rw" : "ro"));
+              }, function () { doneOne("priv=err"); }, "rw");
+            } else { doneOne("priv=noapi"); }
+          } catch (_) { doneOne("priv=ex"); }
+        } catch (_) {}
+      };
+
       setTimeout(runXrayBoot, 7000);
-      setTimeout(runXrayNet, 14000);
+      setTimeout(runXrayJsCaps, 10000);
+      setTimeout(runXrayVideoHw, 13000);
+      setTimeout(runXrayNet, 16000);
+      setTimeout(runXraySysHw, 19000);
     } catch (_) {}
   })();
 
