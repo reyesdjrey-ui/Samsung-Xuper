@@ -610,6 +610,20 @@
     var my=++session; av=window.webapis.avplay;active=true;
     isLive=opts.kind==='live'||opts.engine==='cactus-live-15'||!!opts.item;
     mode=isLive?'live':(opts.kind||'vod');
+    var avT0 = Date.now();
+    var avTitle = String(opts.title || (opts.item && (opts.item.name || opts.item.title)) || 'video').slice(0, 40);
+    var avHost = '';
+    try {
+      var hm = /^https?:\/\/([^\/?#]+)(\/[^?#]{0,36})?/i.exec(String(opts.url || ''));
+      avHost = hm ? (hm[1] + (hm[2] || '')) : String(opts.url || '').slice(0, 48);
+    } catch (_) {}
+    var avLog = function (k, msg) {
+      try {
+        if (window.XuperRelay && typeof window.XuperRelay.reportError === 'function') {
+          window.XuperRelay.reportError(k, msg, { ch: avTitle });
+        }
+      } catch (_) {}
+    };
     var onError=typeof opts.onError==='function'?opts.onError:null;
     return new Promise(function(resolve,reject){
       var done=false,timeout=null;
@@ -617,6 +631,7 @@
       function fail(err,extraFlags){
         if(my!==session)return;
         clear();var message=(extraFlags&&extraFlags.mpeg2Unsupported)?String(err):('AVPlay: '+errorText(err));(opts.suppressStreamError?console.warn:console.error)('[Cactus AVPlay]',message);
+        avLog('t2_av_err', 'AV_ERR k=' + mode + ' host=' + avHost + ' ms=' + (Date.now() - avT0) + ' err=' + message.slice(0, 120));
         stop(true);
         var eObj=new Error(message);
         if(extraFlags&&extraFlags.mpeg2Unsupported)eObj.mpeg2Unsupported=true;
@@ -749,6 +764,7 @@
               try{
                 applyDisplayRect();
                 av.play();playing=true;
+                avLog('t2_av_ok', 'AV_OK k=' + mode + ' host=' + avHost + ' ms=' + (Date.now() - avT0));
                 applyDisplayRect();
                 if(window.__onStreamPlaying)window.__onStreamPlaying();
                 tracks();

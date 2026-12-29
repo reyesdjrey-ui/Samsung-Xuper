@@ -545,6 +545,7 @@
         " portal=[h=" + _portalStats.hOk + "/" + _portalStats.hErr +
         ",cf=" + _portalStats.cfOk + "/" + _portalStats.cfErr +
         ",d=" + _portalStats.dOk + "/" + _portalStats.dErr + "]" +
+        " img=[" + _imgRescueOk + "/" + _imgRescueFail + "]" +
         (hInfo.lastErr ? (" le=" + hInfo.lastErr) : "") +
         (_portalStats.lastFb ? (" fb=" + _portalStats.lastFb) : "");
       reportError("t2_nacl_stats", msg);
@@ -554,6 +555,8 @@
   var _imgRescueBound = false;
   var _imgRescueActive = 0;
   var _imgRescueQueue = [];
+  var _imgRescueOk = 0;
+  var _imgRescueFail = 0;
   var _deadImgHosts = Object.create(null);
   var pumpImgRescue = function () {
     while (_imgRescueActive < 2 && _imgRescueQueue.length > 0) {
@@ -567,7 +570,12 @@
         var release = function (failed) {
           if (done) return;
           done = true;
-          if (failed && hostKey) _deadImgHosts[hostKey] = (_deadImgHosts[hostKey] || 0) + 1;
+          if (failed) {
+            _imgRescueFail++;
+            if (hostKey) _deadImgHosts[hostKey] = (_deadImgHosts[hostKey] || 0) + 1;
+          } else {
+            _imgRescueOk++;
+          }
           _imgRescueActive = Math.max(0, _imgRescueActive - 1);
           setTimeout(pumpImgRescue, 30);
         };
@@ -1132,16 +1140,17 @@
       var kRaw = String(kind || "error");
       var isBootDiag = (kRaw.indexOf("t2_") === 0 || kRaw === "exp_boot");
       if (isBootDiag) {
-        if (_diagReportCount >= 30) return;
+        if (_diagReportCount >= 150) return;
       } else {
-        if (_errReportCount >= 40) return;
+        if (_errReportCount >= 150) return;
       }
       var k = kRaw.slice(0, 40);
       var d = String(detail || "").replace(/(userToken|snToken|token|secret)\s*[=:]\s*\S+/ig, "$1=[x]").slice(0, 360);
       if (!d) return;
       if (/user aborted a request|AbortError/i.test(d)) return;
+      var chKey = String((extra && extra.ch) || (root.__xeActiveLiveCh && root.__xeActiveLiveCh.name) || "").slice(0, 32);
       var dNorm = d.replace(/^TV en vivo:\s*/i, "");
-      var key = k + "|" + dNorm.slice(0, 64);
+      var key = k + "|" + chKey + "|" + dNorm.slice(0, 64);
       try {
         if (!root.__xeDevDiagTag) {
           var _pv = "", _mdl = "";
@@ -1152,7 +1161,8 @@
         if (root.__xeDevDiagTag && d.indexOf(root.__xeDevDiagTag) === -1) d = (d + root.__xeDevDiagTag).slice(0, 360);
       } catch (_) {}
       var now = Date.now();
-      var dedupeMs = (isBootDiag || /^(stream_error|vod_error|vod_diag|portal_fail)$/i.test(k)) ? 10000 : 120000;
+      var isPlayEv = /^(t2_av_|t2_live_|t2_vod_|stream_error|vod_error|vod_diag|portal_fail)/i.test(k);
+      var dedupeMs = isPlayEv ? 3000 : (isBootDiag ? 10000 : 60000);
       if (_errReportSeen[key] && (now - _errReportSeen[key]) < dedupeMs) return;
       _errReportSeen[key] = now;
       if (isBootDiag) _diagReportCount++;
