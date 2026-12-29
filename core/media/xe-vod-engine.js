@@ -607,29 +607,42 @@
   w.CactusVODBrowser={
     start:function(player,info){
       var myStart=++startSequence;
+      var vodTitle = String((info && (info.title || info.name)) || (player && player.title) || 'VOD').slice(0, 44);
+      var vodCont = String((player && player.container) || '?');
+      var logVod = function (kind, msg) {
+        try {
+          if (w.XuperRelay && typeof w.XuperRelay.reportError === 'function') {
+            w.XuperRelay.reportError(kind, msg, { ch: vodTitle });
+          }
+        } catch (_) {}
+      };
       if(shouldPreferAvplayVod() && w.CactusAVPlay && w.CactusAVPlay.available()){
         var canWebRescue = !!(w.MediaSource || w.WebKitMediaSource) && (
           (player && player.container === 'mp4' && w.CactusMP4) ||
           (player && player.session && typeof player.session.idxgRequest === 'function' && w.Hls && w.Hls.isSupported())
         );
-        return fallbackToAvplay(player, info, null, canWebRescue).catch(function(avErr){
+        return fallbackToAvplay(player, info, null, canWebRescue).then(function (okRes) {
+          logVod('t2_vod_ok', 'VOD_OK eng=AVPlay cont=' + vodCont + ' title=' + vodTitle);
+          return okRes;
+        }).catch(function(avErr){
           var avMsg = String(avErr && (avErr.message || avErr.name) || avErr || '');
           if (myStart !== startSequence || /cancelad/i.test(avMsg)) return Promise.reject(avErr);
           if (canWebRescue) {
             console.warn('[VOD Tizen2] AVPlay fallo, activando salvavidas web automatico:', avMsg);
-            try {
-              if (w.XuperRelay && typeof w.XuperRelay.reportError === 'function') {
-                w.XuperRelay.reportError('t2_vod_fallback', 'AVPlay->Web: ' + avMsg.slice(0, 120));
-              }
-            } catch (_) {}
-            return startWebVodFallback(player, info, myStart).catch(function(webErr){
+            logVod('t2_vod_fallback', 'AVPlay->Web cont=' + vodCont + ': ' + avMsg.slice(0, 110));
+            return startWebVodFallback(player, info, myStart).then(function (webOk) {
+              logVod('t2_vod_ok', 'VOD_OK eng=WebRescue cont=' + vodCont + ' title=' + vodTitle);
+              return webOk;
+            }).catch(function(webErr){
               var finalMsg = String(webErr && (webErr.message || webErr.name) || avMsg || 'No se pudo reproducir el video');
+              logVod('t2_vod_err', 'VOD_FAIL eng=WebRescue cont=' + vodCont + ' err=' + finalMsg.slice(0, 120));
               if (myStart === startSequence && !/cancelad/i.test(finalMsg) && w.__onStreamError) {
                 w.__onStreamError(finalMsg);
               }
               return Promise.reject(webErr);
             });
           }
+          logVod('t2_vod_err', 'VOD_FAIL eng=AVPlay cont=' + vodCont + ' err=' + avMsg.slice(0, 120));
           if (w.__onStreamError) w.__onStreamError(avMsg);
           return Promise.reject(avErr);
         });

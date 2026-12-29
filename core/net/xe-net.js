@@ -365,16 +365,20 @@
       fetchOpts = { method: "POST", headers: hdrs, body: payloadStr };
     }
 
+    var usedMode = "direct";
+    var t0Req = Date.now();
     if (useRelay && relay && relay.relayBase && relay.relayBase()) {
       if (cacheKey) fetchOpts._cacheKey = cacheKey;
       var wrapped = relay.wrapPortalRequest(targetUrl, fetchOpts, self.device);
       fetchUrl = wrapped.url;
       fetchOpts = wrapped.options;
+      usedMode = "cf";
     } else if (!useRelay && relay && relay.isLocalHelperReady && relay.isLocalHelperReady() && relay.wrapLocalHelperRequest) {
       var localWrap = relay.wrapLocalHelperRequest(targetUrl, fetchOpts);
       if (localWrap) {
         fetchUrl = localWrap.url;
         fetchOpts = localWrap.options;
+        usedMode = "helper";
       }
     }
 
@@ -396,9 +400,13 @@
         if (timer) clearTimeout(timer);
         return self._sendOnce(endpoint, payloadStr, host, reqHeaders, true, timeoutMs, clockRetried, cacheKey);
       }
-      if (!res.ok) throw new Error("HTTP " + res.status);
+      if (!res.ok) {
+        if (relay && relay.recordPortalStat) relay.recordPortalStat(usedMode, false, endpoint, host, Date.now() - t0Req, "HTTP " + res.status);
+        throw new Error("HTTP " + res.status);
+      }
       return res.text();
     }, function (netErr) {
+      if (relay && relay.recordPortalStat) relay.recordPortalStat(usedMode, false, endpoint, host, Date.now() - t0Req, (netErr && netErr.message) || "net_err");
       if (useRelay && relay && relay.switchToFallbackRelay && relay.switchToFallbackRelay()) {
         if (timer) clearTimeout(timer);
         return self._sendOnce(endpoint, payloadStr, host, reqHeaders, true, timeoutMs, clockRetried, cacheKey).then(function (r) {
@@ -414,11 +422,14 @@
       }
       var parsed;
       try { parsed = JSON.parse(rawTxt); } catch (_) {
+        if (relay && relay.recordPortalStat) relay.recordPortalStat(usedMode, false, endpoint, host, Date.now() - t0Req, "bad_json");
         throw new Error("El portal devolvió una respuesta no válida");
       }
       if (!parsed || "object" != typeof parsed || Array.isArray(parsed)) {
+        if (relay && relay.recordPortalStat) relay.recordPortalStat(usedMode, false, endpoint, host, Date.now() - t0Req, "bad_obj");
         throw new Error("Respuesta de portal no válida");
       }
+      if (relay && relay.recordPortalStat) relay.recordPortalStat(usedMode, true, endpoint, host, Date.now() - t0Req, "");
       var code = a(parsed);
       if (null === code) throw new Error("Respuesta de portal sin estado");
       return extractPayloadAsync(parsed).then(function (bodyData) {

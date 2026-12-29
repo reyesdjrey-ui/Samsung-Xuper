@@ -496,6 +496,34 @@
     });
   };
 
+  var _portalStats = { hOk: 0, hErr: 0, cfOk: 0, cfErr: 0, dOk: 0, dErr: 0, firstOkSent: false, firstFbSent: false, lastFb: "" };
+  function recordPortalStat(mode, ok, ep, host, ms, errMsg) {
+    try {
+      if (mode === "helper") {
+        if (ok) {
+          _portalStats.hOk++;
+          if (!_portalStats.firstOkSent) {
+            _portalStats.firstOkSent = true;
+            reportError("t2_portal_ok", "SLIM_PORTAL_OK wgt=" + _wgtBuildTag + " ep=" + ep + " host=" + host + " ms=" + ms);
+          }
+        } else {
+          _portalStats.hErr++;
+          _portalStats.lastFb = String(ep || "?") + ":" + String(errMsg || "err").slice(0, 48);
+          if (!_portalStats.firstFbSent) {
+            _portalStats.firstFbSent = true;
+            reportError("t2_portal_fb", "SLIM_PORTAL_FB wgt=" + _wgtBuildTag + " ep=" + ep + " host=" + host + " err=" + String(errMsg || "err").slice(0, 80) + " ms=" + ms);
+          }
+        }
+      } else if (mode === "cf") {
+        if (ok) _portalStats.cfOk++;
+        else _portalStats.cfErr++;
+      } else {
+        if (ok) _portalStats.dOk++;
+        else _portalStats.dErr++;
+      }
+    } catch (_) {}
+  }
+
   var reportNaclRuntimeStats = function (tag) {
     if (!_rustHelperReady || !_activeHelperBase) return;
     pingHelperBase(NACL_T2_BASE, 1200, function (okH, hInfo) {
@@ -506,10 +534,11 @@
         " t12=" + (hInfo.tls12Ok || 0) +
         " err=" + (hInfo.errTotal || 0) +
         " pk=" + (hInfo.peak || 0) +
-        " rc=" + (hInfo.rulesCnt || 0) +
-        " cb=" + (hInfo.cacheBytes || 0) +
-        " ch=" + (hInfo.cacheHits || 0) +
-        (hInfo.lastErr ? (" le=" + hInfo.lastErr) : "");
+        " portal=[h=" + _portalStats.hOk + "/" + _portalStats.hErr +
+        ",cf=" + _portalStats.cfOk + "/" + _portalStats.cfErr +
+        ",d=" + _portalStats.dOk + "/" + _portalStats.dErr + "]" +
+        (hInfo.lastErr ? (" le=" + hInfo.lastErr) : "") +
+        (_portalStats.lastFb ? (" fb=" + _portalStats.lastFb) : "");
       reportError("t2_nacl_stats", msg);
     });
   };
@@ -743,9 +772,7 @@
   function buildEpicLegacyStreamUrl(rawUrl, device) {
     var s = String(rawUrl || "").trim();
     if (!s) return s;
-    if (_rustHelperReady && _activeHelperBase && /^https?:\/\//i.test(s) && s.indexOf(_activeHelperBase) !== 0) {
-      return _activeHelperBase + "/stream-proxy?url=" + encodeURIComponent(s) + "&unwrap=1";
-    }
+    /* Mantener Epic+ por epic-legacy (tiene pulsera/firma completa; no desviar playlatam sin pulsera) */
     var eBase = epicLegacyBase();
     if (!eBase) return s;
     var m = /\/perelman\/([a-zA-Z0-9_-]+?)(?:\.m3u8)?(?:[/?#]|$)/i.exec(s);
@@ -873,10 +900,7 @@
   }
 
   function imageUrl(rawUrl) {
-    var s = String(rawUrl || "").trim();
-    if (_rustHelperReady && _activeHelperBase && /^https?:\/\//i.test(s) && !isLocalOrRelay(s)) {
-      return _activeHelperBase + "/img?url=" + encodeURIComponent(s);
-    }
+    /* No saturar los 6 carriles del ayudante Slim con 20+ portadas a la vez (causaba HTTP 503 al catalogo) */
     return rawUrl;
   }
 
@@ -1412,6 +1436,7 @@
     wrapPortalRequest: wrapPortalRequest,
     isLocalHelperReady: isLocalHelperReady,
     wrapLocalHelperRequest: wrapLocalHelperRequest,
+    recordPortalStat: recordPortalStat,
     wrapEpicLegacyRequest: wrapEpicLegacyRequest,
     buildEpicLegacyStreamUrl: buildEpicLegacyStreamUrl,
     refreshEpicLegacyUrl: refreshEpicLegacyUrl,
