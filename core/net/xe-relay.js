@@ -410,12 +410,15 @@
   function imageUrl(rawUrl) {
     var s = String(rawUrl || "").trim();
     if (!s || /^http:\/\/127\.0\.0\.1:2729\//i.test(s)) return rawUrl;
+    if (/^https?:\/\/epictvparaiphone\.top\b/i.test(s)) {
+      s = s.replace(/^https?:\/\/epictvparaiphone\.top/i, "https://playlatam.site");
+    }
     try {
       if (isTizen3Browser() && root.XuperLocalProxy && root.XuperLocalProxy.ready && Number(root.XuperLocalProxy.ver || 0) >= 16 && /^https:\/\//i.test(s)) {
         return "http://127.0.0.1:2729/stream-proxy?url=" + encodeURIComponent(s);
       }
     } catch (_) {}
-    return rawUrl;
+    return s;
   }
 
   function donateSession(fetchFn, device, clockRetried) {

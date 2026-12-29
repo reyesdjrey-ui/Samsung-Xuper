@@ -1197,9 +1197,9 @@
           if (uSlug) seenSlug[uSlug] = true;
           var statMatch = statByCode[code] || (uSlug && statByCode['slug:' + uSlug]) || null;
           var rawLogo = String(item.logo || '').trim();
-          var logo = rawLogo
-            ? (rawLogo.indexOf('http') === 0 ? rawLogo : ('https://epictvparaiphone.top' + (rawLogo.charAt(0) === '/' ? '' : '/') + rawLogo))
-            : ((statMatch && statMatch.logo) || '');
+          var logo = wrapT3RustLogo(rawLogo
+            ? (rawLogo.indexOf('http') === 0 ? rawLogo : ('https://playlatam.site' + (rawLogo.charAt(0) === '/' ? '' : '/') + rawLogo))
+            : ((statMatch && statMatch.logo) || ''));
           var backupList = [];
           if (item.url && String(item.url).indexOf('http') === 0) {
             var altUrl = /\.m3u8($|\?)/i.test(String(item.url)) ? String(item.url) : (String(item.url) + '.m3u8');
@@ -1491,9 +1491,9 @@
             var folderName = normalizePaisFolder(rawFolder);
             var isSp = (!isHighlightVod && isEv) || /deporte|sport|futbol|f[uú]tbol|espn|fox\s*sport|directv|dsports|tnt\s*sport|tyc|win\s*sport|tudn|dazn|bein|gol\s*peru|liga\s*1|l1\s*max|ufc|nba|mlb|nfl|f1|formula\s*1|motogp|mls|liga\s*mx|premier|laliga/i.test(rawFolder + ' ' + (c.seccion || '') + ' ' + chNameRaw);
             var rawLogo = String(c.logo || c.img || '').trim();
-            var logoUrl = rawLogo
+            var logoUrl = wrapT3RustLogo(rawLogo
               ? (rawLogo.indexOf('http') === 0 ? rawLogo : ('https://playlatam.site' + (rawLogo.charAt(0) === '/' ? '' : '/') + rawLogo))
-              : '';
+              : '');
             var cleanDisplayName = chNameRaw.replace(/\s*·\s*[^·]+$/, '').trim() || chNameRaw;
             list.push({
               id: c.id || '',
@@ -2801,6 +2801,9 @@
       var s = String(u || '').trim();
       if (!s) return '';
       if (/^http:\/\/127\.0\.0\.1:2729\//i.test(s)) return s;
+      if (/^https?:\/\/epictvparaiphone\.top\b/i.test(s)) {
+        s = s.replace(/^https?:\/\/epictvparaiphone\.top/i, 'https://playlatam.site');
+      }
       if (isTizen3Device() && hasRustTls13() && /^https:\/\//i.test(s)) {
         return 'http://127.0.0.1:2729/stream-proxy?url=' + encodeURIComponent(s);
       }
@@ -2821,8 +2824,11 @@
       var fullUrl = s;
       if (/^https?:\/\//i.test(s)) fullUrl = s;
       else if (s.indexOf('//') === 0) fullUrl = 'https:' + s;
-      else if (s.charAt(0) === '/') fullUrl = 'https://epictvparaiphone.top' + s;
-      else fullUrl = 'https://epictvparaiphone.top/' + s;
+      else if (s.charAt(0) === '/') fullUrl = 'https://playlatam.site' + s;
+      else fullUrl = 'https://playlatam.site/' + s;
+      if (/^https?:\/\/epictvparaiphone\.top\b/i.test(fullUrl)) {
+        fullUrl = fullUrl.replace(/^https?:\/\/epictvparaiphone\.top/i, 'https://playlatam.site');
+      }
       if (isTizen3Device()) {
         if (hasRustTls13()) {
           return 'http://127.0.0.1:2729/stream-proxy?url=' + encodeURIComponent(fullUrl);
