@@ -569,12 +569,13 @@
       var portalAlreadyBlocked = !preferDirectIp && !!(hasRelay && relay.isPortalBlocked && relay.isPortalBlocked());
       var directGotPortalError = false;
       var chain;
+      var hasLocalHelper = !!(relay && relay.isLocalHelperReady && relay.isLocalHelperReady());
       if (!hasRelay) {
         chain = runMode(false);
-      } else if (portalAlreadyBlocked || r.SEC) {
+      } else if (portalAlreadyBlocked || (r.SEC && !hasLocalHelper)) {
         chain = runMode(true);
       } else {
-        // Direct-first: solo usar el Worker si la ruta directa esta bloqueada o geo-restringida
+        // Direct-first (o ayudante local Slim incluso en SEC): solo usar el Worker si la ruta directa/local esta bloqueada
         chain = runMode(false, isSlb ? 1 : 2, isSlb ? 2000 : 3500).catch(function (directErr) {
           if (directErr && directErr.portalError) directGotPortalError = true;
           self.debug && console.warn("[xe-net] Ruta directa bloqueada/fallida en " + endpoint + " (" + directErr.message + "), activando Worker...");

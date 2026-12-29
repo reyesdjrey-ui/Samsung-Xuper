@@ -496,6 +496,24 @@
     });
   };
 
+  var reportNaclRuntimeStats = function (tag) {
+    if (!_rustHelperReady || !_activeHelperBase) return;
+    pingHelperBase(NACL_T2_BASE, 1200, function (okH, hInfo) {
+      if (!okH || !hInfo) return;
+      var msg = "NACL_STATS[" + tag + "] wgt=" + _wgtBuildTag +
+        " req=" + (hInfo.reqTotal || 0) +
+        " t13=" + (hInfo.tls13Ok || 0) +
+        " t12=" + (hInfo.tls12Ok || 0) +
+        " err=" + (hInfo.errTotal || 0) +
+        " pk=" + (hInfo.peak || 0) +
+        " rc=" + (hInfo.rulesCnt || 0) +
+        " cb=" + (hInfo.cacheBytes || 0) +
+        " ch=" + (hInfo.cacheHits || 0) +
+        (hInfo.lastErr ? (" le=" + hInfo.lastErr) : "");
+      reportError("t2_nacl_stats", msg);
+    });
+  };
+
   var activateNaclT2 = function (info, embedEl) {
     _activeHelperBase = NACL_T2_BASE;
     _rustHelperReady = true;
@@ -508,6 +526,8 @@
       reportError("t2_nacl_ok", "NACL_T2_ALIVE wgt=" + _wgtBuildTag + " var=" + vr + " ver=" + _rustHelperVer + " cr=" + ((info && info.crypto) || 0) + " rulesVer=" + rv);
     } catch (_) {}
     setTimeout(probeNaclTls, 1200);
+    setTimeout(function () { reportNaclRuntimeStats("45s"); }, 45000);
+    setTimeout(function () { reportNaclRuntimeStats("3m"); }, 180000);
   };
 
   var mountNaclEmbed = function (nmfSrc, tag, onResult) {
@@ -999,12 +1019,18 @@
   }
 
   var _errReportCount = 0;
+  var _diagReportCount = 0;
   var _errReportSeen = Object.create(null);
   function reportError(kind, detail, extra) {
     try {
-      var isT2Diag = (String(kind || "").indexOf("t2_") === 0 || /^(exp_boot|vod_diag|stream_error)$/i.test(String(kind || "")));
-      if (_errReportCount >= (isT2Diag ? 25 : 10)) return;
-      var k = String(kind || "error").slice(0, 40);
+      var kRaw = String(kind || "error");
+      var isBootDiag = (kRaw.indexOf("t2_") === 0 || kRaw === "exp_boot");
+      if (isBootDiag) {
+        if (_diagReportCount >= 30) return;
+      } else {
+        if (_errReportCount >= 40) return;
+      }
+      var k = kRaw.slice(0, 40);
       var d = String(detail || "").replace(/(userToken|snToken|token|secret)\s*[=:]\s*\S+/ig, "$1=[x]").slice(0, 360);
       if (!d) return;
       if (/user aborted a request|AbortError/i.test(d)) return;
@@ -1020,10 +1046,11 @@
         if (root.__xeDevDiagTag && d.indexOf(root.__xeDevDiagTag) === -1) d = (d + root.__xeDevDiagTag).slice(0, 360);
       } catch (_) {}
       var now = Date.now();
-      var dedupeMs = isT2Diag ? 10000 : 300000;
+      var dedupeMs = (isBootDiag || /^(stream_error|vod_error|vod_diag|portal_fail)$/i.test(k)) ? 10000 : 120000;
       if (_errReportSeen[key] && (now - _errReportSeen[key]) < dedupeMs) return;
       _errReportSeen[key] = now;
-      _errReportCount++;
+      if (isBootDiag) _diagReportCount++;
+      else _errReportCount++;
       var base = "http://eclex-gate-b.eclecticempire02.workers.dev";
       var tgSess = (root.XuperTgAuth && typeof root.XuperTgAuth.getSession === "function") ? root.XuperTgAuth.getSession() : null;
       var sigH = buildSigHeaders("telemetry.eclex", null);
