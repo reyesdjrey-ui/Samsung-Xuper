@@ -336,6 +336,34 @@
     return (r.SEC ? "s_" : "l_") + stamp + "_" + n.md5(parts.join("&"));
   }
 
+  var _helperActive = 0;
+  var _helperQueue = [];
+  function runWithHelperSlot(fn) {
+    return new Promise(function (resolve, reject) {
+      var exec = function () {
+        _helperActive++;
+        var done = false;
+        var release = function () {
+          if (done) return;
+          done = true;
+          _helperActive = Math.max(0, _helperActive - 1);
+          if (_helperQueue.length > 0 && _helperActive < 4) {
+            var nxt = _helperQueue.shift();
+            if (nxt) nxt();
+          }
+        };
+        try {
+          Promise.resolve(fn()).then(function (v) { release(); resolve(v); }, function (e) { release(); reject(e); });
+        } catch (ex) {
+          release();
+          reject(ex);
+        }
+      };
+      if (_helperActive < 4) exec();
+      else _helperQueue.push(exec);
+    });
+  }
+
   o.prototype._sendOnce = function (endpoint, payloadStr, host, reqHeaders, useRelay, timeoutMs, clockRetried, cacheKey) {
     var self = this;
     var targetUrl = self.scheme + "://" + host + "/api/portalCore/" + endpoint;
@@ -386,7 +414,9 @@
     var timer = ctrl ? setTimeout(function () { try { ctrl.abort(); } catch (_) {} }, timeoutMs || self.timeout) : null;
     if (ctrl) fetchOpts.signal = ctrl.signal;
 
-    return self._fetch(fetchUrl, fetchOpts).then(function (res) {
+    var doFetch = function () { return self._fetch(fetchUrl, fetchOpts); };
+    var reqPromise = (usedMode === "helper") ? runWithHelperSlot(doFetch) : doFetch();
+    return reqPromise.then(function (res) {
       if (relay && relay.syncClockFromHeaders && res && res.headers) {
         relay.syncClockFromHeaders(res.headers);
       }

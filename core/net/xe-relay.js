@@ -551,6 +551,54 @@
     });
   };
 
+  var _imgRescueBound = false;
+  var _imgRescueActive = 0;
+  var _imgRescueQueue = [];
+  var pumpImgRescue = function () {
+    while (_imgRescueActive < 2 && _imgRescueQueue.length > 0) {
+      var job = _imgRescueQueue.shift();
+      if (!job || !job.el || !job.url) continue;
+      _imgRescueActive++;
+      (function (el, rawUrl) {
+        var done = false;
+        var release = function () {
+          if (done) return;
+          done = true;
+          _imgRescueActive = Math.max(0, _imgRescueActive - 1);
+          setTimeout(pumpImgRescue, 30);
+        };
+        var tm = setTimeout(release, 4500);
+        var onEnd = function () { clearTimeout(tm); release(); };
+        try {
+          el.addEventListener("load", onEnd, false);
+          el.addEventListener("error", onEnd, false);
+          el.src = _activeHelperBase + "/img?url=" + encodeURIComponent(rawUrl);
+        } catch (_) {
+          onEnd();
+        }
+      })(job.el, job.url);
+    }
+  };
+  var bindSmartImgRescue = function () {
+    if (_imgRescueBound || isNode || !root.document || typeof root.document.addEventListener !== "function") return;
+    _imgRescueBound = true;
+    root.document.addEventListener("error", function (ev) {
+      try {
+        if (!_rustHelperReady || !_activeHelperBase) return;
+        var el = ev && ev.target;
+        if (!el || String(el.tagName || "").toUpperCase() !== "IMG") return;
+        if (el.__xeHelperRescued) return;
+        var src = String(el.getAttribute("src") || el.src || "").trim();
+        if (!/^https?:\/\//i.test(src) || isLocalOrRelay(src)) return;
+        el.__xeHelperRescued = 1;
+        if (_imgRescueQueue.length < 40) {
+          _imgRescueQueue.push({ el: el, url: src });
+          pumpImgRescue();
+        }
+      } catch (_) {}
+    }, true);
+  };
+
   var activateNaclT2 = function (info, embedEl) {
     _activeHelperBase = NACL_T2_BASE;
     _rustHelperReady = true;
@@ -558,12 +606,13 @@
     root.__xeRustHelperBase = NACL_T2_BASE;
     clearPortalBlocked();
     pushOtaRulesToNacl(embedEl);
+    bindSmartImgRescue();
     try {
       var rv = (info && info.rulesVer) ? info.rulesVer : 1;
       var vr = (info && info.variant) ? info.variant : "v3";
       reportError("t2_nacl_ok", "NACL_T2_ALIVE wgt=" + _wgtBuildTag + " var=" + vr + " ver=" + _rustHelperVer + " cr=" + ((info && info.crypto) || 0) + " rulesVer=" + rv);
     } catch (_) {}
-    setTimeout(probeNaclTls, 1200);
+    setTimeout(probeNaclTls, 3500);
     setTimeout(function () { reportNaclRuntimeStats("45s"); }, 45000);
     setTimeout(function () { reportNaclRuntimeStats("3m"); }, 180000);
   };
