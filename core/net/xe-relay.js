@@ -322,6 +322,14 @@
   // =========================================================================
   var RUST_T2_BASE = "http://127.0.0.1:2729";
   var RUST_T2_SERVICE_ID = "XupEclect1.XeT2RustService";
+  var getRustT2ServiceId = function () {
+    try {
+      var app = root.tizen && root.tizen.application && root.tizen.application.getCurrentApplication && root.tizen.application.getCurrentApplication();
+      var pkg = app && app.appInfo && app.appInfo.packageId;
+      if (pkg) return String(pkg).trim() + ".XeT2RustService";
+    } catch (_) {}
+    return RUST_T2_SERVICE_ID;
+  };
   var _rustHelperReady = false;
   var _rustHelperProbed = false;
   var _rustHelperVer = 0;
@@ -379,7 +387,7 @@
           var appCtrl = new root.tizen.ApplicationControl("http://tizen.org/appcontrol/operation/service", null, null, null, null);
           root.tizen.application.launchAppControl(
             appCtrl,
-            RUST_T2_SERVICE_ID,
+            getRustT2ServiceId(),
             function () {},
             function () {}
           );

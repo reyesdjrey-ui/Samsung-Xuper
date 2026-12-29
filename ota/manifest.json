@@ -1,10 +1,10 @@
 {
-  "rev": 72,
-  "version": "3.0.0-ota72",
+  "rev": 73,
+  "version": "3.0.0-ota73",
   "minBaseRev": 1,
-  "bundle": "bundle-72.json",
-  "sha256": "241f074c313a2573180dc3cc73b51d1bc441c45ef58225a1f0f4f3f66c566f73",
-  "sig": "b1011167d3d4124a34c38e1d4a1c2b52",
-  "notes": "Radiografia NaCl/PNaCl en Tizen 2.x",
-  "updatedAt": "2026-12-29T04:27:04.672Z"
+  "bundle": "bundle-73.json",
+  "sha256": "5cbde68fbb593722e5a85b34c8528380f8037310e79e877272d969af5dc5f3a3",
+  "sig": "64e03f6fb2c793d1d900667cbdda2751",
+  "notes": "Auto-deteccion de packageId para XeT2RustService en paquetes paralelos",
+  "updatedAt": "2026-12-29T05:46:28.864Z"
 }
