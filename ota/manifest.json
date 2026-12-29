@@ -1,10 +1,10 @@
 {
-  "rev": 80,
-  "version": "3.0.0-ota80",
+  "rev": 81,
+  "version": "3.0.0-ota81",
   "minBaseRev": 1,
-  "bundle": "bundle-80.json",
-  "sha256": "a0478ede3b72358f92dbad8c15f6f41e90d35b3b47c697fe9da213db4e70c2d2",
-  "sig": "dba7708eace9b3346cedd841f17d23c5",
-  "notes": "Prueba en vivo t2_nacl_tls (Cloudflare + GitHub HTTPS a traves de NaCl 127.0.0.1:2731)",
-  "updatedAt": "2026-12-29T07:51:53.742Z"
+  "bundle": "bundle-81.json",
+  "sha256": "be364d2e4c7b05589c334d94444c7866cc88467e15ff394979cc729bdee24f00",
+  "sig": "f8ffff627453e12dcb73194fd5ce3391",
+  "notes": "Actualizacion OTA rev 81",
+  "updatedAt": "2026-12-29T09:55:08.444Z"
 }

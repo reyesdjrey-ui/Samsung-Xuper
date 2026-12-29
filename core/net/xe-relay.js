@@ -403,6 +403,57 @@
     } catch (_) {}
   };
 
+  var _wgtBuildTag = "WGT-LEGACY";
+  var detectWgtBuildTag = function (cb) {
+    var done = false;
+    var finish = function (tag) {
+      if (done) return;
+      done = true;
+      _wgtBuildTag = tag || "WGT-LEGACY";
+      if (cb) cb(_wgtBuildTag);
+    };
+    try {
+      var x = new XMLHttpRequest();
+      x.open("GET", "nacl/wgt_build.txt", true);
+      x.timeout = 800;
+      x.onload = function () {
+        var t = (x.responseText || "").replace(/^\s+|\s+$/g, "");
+        if (t && t.length >= 4 && t.length <= 32) {
+          finish(t);
+        } else {
+          finish("WGT-LEGACY");
+        }
+      };
+      x.onerror = function () { finish("WGT-LEGACY"); };
+      x.ontimeout = function () { finish("WGT-LEGACY"); };
+      x.send(null);
+    } catch (_) {
+      finish("WGT-LEGACY");
+    }
+  };
+
+  var makeEs5HexSeed = function () {
+    var hex = "0123456789abcdef";
+    var out = "";
+    var i;
+    try {
+      if (root.crypto && typeof root.crypto.getRandomValues === "function" && typeof root.Uint8Array === "function") {
+        var arr = new root.Uint8Array(32);
+        root.crypto.getRandomValues(arr);
+        for (i = 0; i < arr.length; i++) {
+          out += hex[(arr[i] >> 4) & 15] + hex[arr[i] & 15];
+        }
+        return out;
+      }
+    } catch (_) {}
+    var t = Date.now();
+    for (i = 0; i < 64; i++) {
+      var n = (Math.floor(Math.random() * 16) ^ ((t >> (i & 15)) & 15)) & 15;
+      out += hex[n];
+    }
+    return out;
+  };
+
   var probeNaclTls = function () {
     var testOne = function (label, targetUrl, cb) {
       var done = false;
@@ -417,7 +468,7 @@
         x.open("GET", NACL_T2_BASE + "/fetch?url=" + encodeURIComponent(targetUrl), true);
         x.timeout = 8000;
         x.onload = function () {
-          var bodySneak = (x.status >= 400 && x.responseText) ? (":" + String(x.responseText).slice(0, 32)) : "";
+          var bodySneak = (x.status >= 400 && x.responseText) ? (":" + String(x.responseText).slice(0, 64)) : "";
           fin("HTTP" + x.status + bodySneak);
         };
         x.onerror = function () { fin("ERR"); };
@@ -427,9 +478,18 @@
         fin("EXC:" + String(e && e.message || e).slice(0, 20));
       }
     };
-    testOne("cf", "https://gate.xupereclectic.xyz/health", function (r1) {
+    testOne("cf", "https://eclex-gate-b.eclecticempire02.workers.dev/health", function (r1) {
       testOne("gh", "https://raw.githubusercontent.com/reyesdjrey-ui/Samsung-Xuper/exp-tizen2x/ota/manifest.json", function (r2) {
-        reportError("t2_nacl_tls", "NACL_TLS " + r1 + " " + r2);
+        pingHelperBase(NACL_T2_BASE, 900, function (okH, hInfo) {
+          var hSum = "";
+          if (okH && hInfo) {
+            hSum = " h=[v=" + (hInfo.variant || "?") + ",cr=" + (hInfo.crypto || 0) +
+              ",t13=" + (hInfo.tls13Ok || 0) + ",t12=" + (hInfo.tls12Ok || 0) +
+              ",pk=" + (hInfo.peak || 0) + ",cb=" + (hInfo.cacheBytes || 0) +
+              (hInfo.lastErr ? (",le=" + hInfo.lastErr) : "") + "]";
+          }
+          reportError("t2_nacl_tls", "NACL_TLS wgt=" + _wgtBuildTag + " " + r1 + " " + r2 + hSum);
+        });
       });
     });
   };
@@ -442,18 +502,23 @@
     pushOtaRulesToNacl(embedEl);
     try {
       var rv = (info && info.rulesVer) ? info.rulesVer : 1;
-      reportError("t2_nacl_ok", "NACL_T2_ALIVE ver=" + _rustHelperVer + " port=2731 rulesVer=" + rv);
+      var vr = (info && info.variant) ? info.variant : "v3";
+      reportError("t2_nacl_ok", "NACL_T2_ALIVE wgt=" + _wgtBuildTag + " var=" + vr + " ver=" + _rustHelperVer + " cr=" + ((info && info.crypto) || 0) + " rulesVer=" + rv);
     } catch (_) {}
     setTimeout(probeNaclTls, 1200);
   };
 
-  var NACL_OTA_NMF = "https://cdn.jsdelivr.net/gh/reyesdjrey-ui/Samsung-Xuper@exp-tizen2x/ota/nacl/xe_nacl_helper.nmf";
-
   var mountNaclEmbed = function (nmfSrc, tag, onResult) {
     var done = false;
-    var naclState = { msg: "none", err: "none" };
+    var seedSent = false;
+    var naclState = { msg: "none", err: "none", exit: "none" };
     var box = null;
     var emb = null;
+    var sendSeedOnce = function () {
+      if (seedSent || !emb || typeof emb.postMessage !== "function") return;
+      seedSent = true;
+      try { emb.postMessage("seed:" + makeEs5HexSeed()); } catch (_) {}
+    };
     var finish = function (ok, info) {
       if (done) return;
       done = true;
@@ -473,16 +538,22 @@
       emb.setAttribute("src", nmfSrc);
       emb.setAttribute("width", "0");
       emb.setAttribute("height", "0");
+      box.addEventListener("load", function () {
+        sendSeedOnce();
+      }, true);
       box.addEventListener("message", function (ev) {
+        sendSeedOnce();
         if (ev && ev.data) {
-          var s = String(ev.data).slice(0, 160);
-          naclState.msg = (naclState.msg === "none") ? s : (naclState.msg + " | " + s).slice(0, 260);
+          var s = String(ev.data).slice(0, 140);
+          naclState.msg = (naclState.msg === "none") ? s : (naclState.msg + " | " + s).slice(0, 320);
         }
       }, true);
       box.addEventListener("crash", function () {
-        naclState.err = "crash:" + String(emb.exitStatus || "?");
+        naclState.exit = String(emb.exitStatus);
+        naclState.err = "crash:" + String(emb.exitStatus) + ":" + String(emb.lastError || "").slice(0, 60);
       }, true);
       box.addEventListener("error", function () {
+        naclState.exit = String(emb.exitStatus);
         naclState.err = "err:" + String(emb.lastError || "load_err").slice(0, 80);
       }, true);
       box.appendChild(emb);
@@ -504,7 +575,7 @@
           finish(false, null);
           return;
         }
-        if (attempt < 4) {
+        if (attempt < 5) {
           setTimeout(function () { pollNacl(attempt + 1); }, 900);
         } else {
           finish(false, null);
@@ -523,18 +594,19 @@
     } catch (_) {}
     if (!hasNacl || !root.document || !root.document.body) return;
 
-    /* Cargar modulo NaCl local dentro del .wgt (directo, sin perder tiempo en URL remota) */
-    mountNaclEmbed("nacl/xe_nacl_helper.nmf", "loc", function (okLoc, infoLoc, stLoc, embLoc) {
-      if (okLoc) {
-        _naclEmbedEl = embLoc;
-        activateNaclT2(infoLoc, embLoc);
-        try { reportError("t2_nacl_src", "NACL_SRC=local msg=" + stLoc.msg); } catch (_) {}
-        return;
-      }
-      reportError(
-        "t2_nacl_diag",
-        "NACL_T2_OFF loc=[" + stLoc.err + "|m=" + stLoc.msg + "]"
-      );
+    detectWgtBuildTag(function () {
+      mountNaclEmbed("nacl/xe_nacl_helper.nmf", "loc", function (okLoc, infoLoc, stLoc, embLoc) {
+        if (okLoc) {
+          _naclEmbedEl = embLoc;
+          activateNaclT2(infoLoc, embLoc);
+          try { reportError("t2_nacl_src", "NACL_SRC=local wgt=" + _wgtBuildTag + " msg=" + stLoc.msg); } catch (_) {}
+          return;
+        }
+        reportError(
+          "t2_nacl_diag",
+          "NACL_T2_OFF wgt=" + _wgtBuildTag + " exit=" + stLoc.exit + " loc=[" + stLoc.err + "|m=" + stLoc.msg + "]"
+        );
+      });
     });
   };
 
