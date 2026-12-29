@@ -1,10 +1,10 @@
 {
-  "rev": 68,
-  "version": "3.0.0-ota68",
+  "rev": 69,
+  "version": "3.0.0-ota69",
   "minBaseRev": 1,
-  "bundle": "bundle-68.json",
-  "sha256": "0d583bd12c8410a5b7c41fc6ab22a2650ec1ac81a950d3432846bbb5942dfbe7",
-  "sig": "1d532b529530e86e00a1defe6ea127dc",
-  "notes": "Fase 1+2+4A: 3DES por tandas (sin congelamiento), arranque escalonado, AVPlay primero con salvavidas web VOD y cliente Rust",
-  "updatedAt": "2026-12-29T03:45:28.318Z"
+  "bundle": "bundle-69.json",
+  "sha256": "040852ce8a98ac8f7e9bf2925d0ded43a2ebf914f3e09c9cab3926deff0d3bdf",
+  "sig": "3654c2d2bb3a22a0f27577a54f9efd05",
+  "notes": "Radiografia NaCl/PNaCl en Tizen 2.x",
+  "updatedAt": "2026-12-29T04:27:08.112Z"
 }
