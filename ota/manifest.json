@@ -1,10 +1,10 @@
 {
-  "rev": 87,
-  "version": "3.0.0-ota87",
+  "rev": 88,
+  "version": "3.0.0-ota88",
   "minBaseRev": 1,
-  "bundle": "bundle-87.json",
-  "sha256": "5b31c497872657cb1f68c4a5348a33ee429435e4e1984492f7a0fdbd917a5191",
-  "sig": "4e7e3db745cca4b79b4a6c127d79f58c",
-  "notes": "Actualizacion OTA rev 87",
-  "updatedAt": "2026-12-29T20:49:10.968Z"
+  "bundle": "bundle-88.json",
+  "sha256": "6c3eb37f494f5f6d2f6ce66a4c8ffd0186627e85b907b1cfdea78bba06cd5a5f",
+  "sig": "f227c33a44812b2b2ac938a4bddc1e14",
+  "notes": "Actualizacion OTA rev 88",
+  "updatedAt": "2026-12-29T21:39:26.139Z"
 }

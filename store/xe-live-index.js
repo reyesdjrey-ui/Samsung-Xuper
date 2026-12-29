@@ -13,7 +13,12 @@ window.__ESPN_CHANNELS = [
     "time": "EN VIVO",
     "url": "https://playlatam.site/perelman/espn.m3u8",
     "streamUrl": "https://playlatam.site/perelman/espn.m3u8",
-    "backupUrls": [],
+    "backupUrls": [
+      "https://104game.click/player/capo2/87",
+      "https://embed.ksdjugfssddeports.com/embed2/espn.php",
+      "https://la18hd.su/vivo/canales.php?stream=espn",
+      "https://la18hd.su/vivo/canal.php?stream=espn"
+    ],
     "liveAddressList": []
   },
   {
@@ -28,7 +33,13 @@ window.__ESPN_CHANNELS = [
     "time": "EN VIVO",
     "url": "https://playlatam.site/perelman/espn2.m3u8",
     "streamUrl": "https://playlatam.site/perelman/espn2.m3u8",
-    "backupUrls": [],
+    "backupUrls": [
+      "https://104game.click/player/capo2/88",
+      "https://pirlotv.la/eventos.php?r=aHR0cHM6Ly9wbGF5dmkub3JnL2VzcG4yaGQucGhw",
+      "https://embed.ksdjugfssddeports.com/embed2/espn2.php",
+      "https://la18hd.su/vivo/canales.php?stream=espn2",
+      "https://la18hd.su/vivo/canal.php?stream=espn2"
+    ],
     "liveAddressList": []
   },
   {
@@ -43,7 +54,13 @@ window.__ESPN_CHANNELS = [
     "time": "EN VIVO",
     "url": "https://playlatam.site/perelman/espn3.m3u8",
     "streamUrl": "https://playlatam.site/perelman/espn3.m3u8",
-    "backupUrls": [],
+    "backupUrls": [
+      "https://104game.click/player/capo2/89",
+      "https://pirlotv.la/eventos.php?r=aHR0cHM6Ly9wbGF5dmkub3JnL2VzcG4zaGQucGhw",
+      "https://embed.ksdjugfssddeports.com/embed2/espn3.php",
+      "https://la18hd.su/vivo/canales.php?stream=espn3",
+      "https://la18hd.su/vivo/canal.php?stream=espn3"
+    ],
     "liveAddressList": []
   },
   {
@@ -59,7 +76,12 @@ window.__ESPN_CHANNELS = [
     "url": "https://playlatam.site/perelman/espn4.m3u8",
     "streamUrl": "https://playlatam.site/perelman/espn4.m3u8",
     "backupUrls": [
-      "http://181.78.197.59:8000/play/a07n/index.m3u8"
+      "http://181.78.197.59:8000/play/a07n/index.m3u8",
+      "https://104game.click/player/capo2/90",
+      "https://pirlotv.la/eventos.php?r=aHR0cHM6Ly9wbGF5dmkub3JnL2VzcG40aGQucGhw",
+      "https://embed.ksdjugfssddeports.com/embed2/espn4.php",
+      "https://la18hd.su/vivo/canales.php?stream=espn4",
+      "https://la18hd.su/vivo/canal.php?stream=espn4"
     ],
     "liveAddressList": []
   },
@@ -75,7 +97,13 @@ window.__ESPN_CHANNELS = [
     "time": "EN VIVO",
     "url": "https://playlatam.site/perelman/espn5.m3u8",
     "streamUrl": "https://playlatam.site/perelman/espn5.m3u8",
-    "backupUrls": [],
+    "backupUrls": [
+      "https://104game.click/player/capo2/91",
+      "https://pirlotv.la/eventos.php?r=aHR0cHM6Ly9wbGF5dmkub3JnL2VzcG41aGQucGhw",
+      "https://embed.ksdjugfssddeports.com/embed2/espn5.php",
+      "https://la18hd.su/vivo/canales.php?stream=espn5",
+      "https://la18hd.su/vivo/canal.php?stream=espn5"
+    ],
     "liveAddressList": []
   },
   {
@@ -90,7 +118,12 @@ window.__ESPN_CHANNELS = [
     "time": "EN VIVO",
     "url": "https://playlatam.site/perelman/espn6.m3u8",
     "streamUrl": "https://playlatam.site/perelman/espn6.m3u8",
-    "backupUrls": [],
+    "backupUrls": [
+      "https://104game.click/player/capo2/92",
+      "https://embed.ksdjugfssddeports.com/embed2/espn6.php",
+      "https://la18hd.su/vivo/canales.php?stream=espn6",
+      "https://la18hd.su/vivo/canal.php?stream=espn6"
+    ],
     "liveAddressList": []
   },
   {
@@ -105,7 +138,12 @@ window.__ESPN_CHANNELS = [
     "time": "EN VIVO",
     "url": "https://playlatam.site/perelman/espn7.m3u8",
     "streamUrl": "https://playlatam.site/perelman/espn7.m3u8",
-    "backupUrls": [],
+    "backupUrls": [
+      "https://104game.click/player/capo2/93",
+      "https://embed.ksdjugfssddeports.com/embed2/espn7.php",
+      "https://la18hd.su/vivo/canales.php?stream=espn7",
+      "https://la18hd.su/vivo/canal.php?stream=espn7"
+    ],
     "liveAddressList": []
   },
   {
@@ -132,8 +170,15 @@ window.__ESPN_CHANNELS = [
     "now": "En vivo",
     "next": "",
     "time": "EN VIVO",
-    "url": "http://158.172.155.130:8000/play/a0ao/index.m3u8",
-    "streamUrl": "http://158.172.155.130:8000/play/a0ao/index.m3u8",
+    "url": "https://104game.click/player/capo2/76",
+    "streamUrl": "https://104game.click/player/capo2/76",
+    "backupUrls": [
+      "https://gtazero.click/hlsspanich.php?stream=E8",
+      "https://embed.ksdjugfssddeports.com/embed2/espnpremiumlat.php",
+      "https://embed.ksdjugfssddeports.com/embed2/espnpremiumar.php",
+      "https://pirlotv.la/eventos.php?r=aHR0cHM6Ly9wbGF5dmkub3JnL2VzcG5wcmVtaXVtaGQucGhw",
+      "http://158.172.155.130:8000/play/a0ao/index.m3u8"
+    ],
     "liveAddressList": []
   },
   {

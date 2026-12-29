@@ -673,27 +673,27 @@
             av.open(opts.url);
             try {
               if (typeof av.setStreamingProperty === 'function') {
-                var ua = 'Mozilla/5.0 (SMART-TV; LINUX; Tizen 6.0) AppleWebKit/537.36';
-                var hdrLines = [];
+                var ua = 'Mozilla/5.0 (SMART-TV; LINUX; Tizen 3.0) AppleWebKit/537.36';
+                var cookieVal = '';
                 if (opts.headers && typeof opts.headers === 'object') {
                   for (var hk in opts.headers) {
                     if (!Object.prototype.hasOwnProperty.call(opts.headers, hk) || !opts.headers[hk]) continue;
                     var lhk = String(hk).toLowerCase();
                     if (lhk === 'user-agent') { ua = String(opts.headers[hk]); continue; }
-                    if (lhk === 'range' || lhk === 'connection' || lhk === 'host' || lhk === 'content-length') continue;
-                    hdrLines.push(hk + ': ' + opts.headers[hk]);
+                    if (lhk === 'cookie') { cookieVal = String(opts.headers[hk]); continue; }
                   }
                 }
+                /* Solo propiedades oficiales Tizen 2.3+ (sin CUSTOM_HEADER que lanza internalException) */
                 av.setStreamingProperty('USER_AGENT', ua);
-                if (hdrLines.length) {
-                  av.setStreamingProperty('CUSTOM_HEADER', hdrLines.join('\r\n'));
+                if (cookieVal) {
+                  try { av.setStreamingProperty('COOKIE', cookieVal); } catch (_) {}
                 }
               }
             } catch (hdrErr) {
               console.warn('[AVPlay header config warn]', hdrErr);
             }
             try {
-              if (typeof av.setTimeoutForBuffering === 'function') av.setTimeoutForBuffering(20);
+              if (typeof av.setTimeoutForBuffering === 'function') av.setTimeoutForBuffering(isLive ? 15 : 20);
             } catch (bufErr1) {
               console.warn('[AVPlay timeout config warn]', bufErr1);
             }

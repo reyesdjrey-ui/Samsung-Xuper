@@ -554,29 +554,34 @@
   var _imgRescueBound = false;
   var _imgRescueActive = 0;
   var _imgRescueQueue = [];
+  var _deadImgHosts = Object.create(null);
   var pumpImgRescue = function () {
     while (_imgRescueActive < 2 && _imgRescueQueue.length > 0) {
       var job = _imgRescueQueue.shift();
       if (!job || !job.el || !job.url) continue;
+      var h0 = extractHost(job.url);
+      if (h0 && _deadImgHosts[h0] >= 2) continue;
       _imgRescueActive++;
-      (function (el, rawUrl) {
+      (function (el, rawUrl, hostKey) {
         var done = false;
-        var release = function () {
+        var release = function (failed) {
           if (done) return;
           done = true;
+          if (failed && hostKey) _deadImgHosts[hostKey] = (_deadImgHosts[hostKey] || 0) + 1;
           _imgRescueActive = Math.max(0, _imgRescueActive - 1);
           setTimeout(pumpImgRescue, 30);
         };
-        var tm = setTimeout(release, 4500);
-        var onEnd = function () { clearTimeout(tm); release(); };
+        var tm = setTimeout(function () { release(true); }, 4500);
+        var onLoad = function () { clearTimeout(tm); release(false); };
+        var onErr = function () { clearTimeout(tm); release(true); };
         try {
-          el.addEventListener("load", onEnd, false);
-          el.addEventListener("error", onEnd, false);
+          el.addEventListener("load", onLoad, false);
+          el.addEventListener("error", onErr, false);
           el.src = _activeHelperBase + "/img?url=" + encodeURIComponent(rawUrl);
         } catch (_) {
-          onEnd();
+          onErr();
         }
-      })(job.el, job.url);
+      })(job.el, job.url, h0);
     }
   };
   var bindSmartImgRescue = function () {
@@ -590,6 +595,8 @@
         if (el.__xeHelperRescued) return;
         var src = String(el.getAttribute("src") || el.src || "").trim();
         if (!/^https?:\/\//i.test(src) || isLocalOrRelay(src)) return;
+        var hk = extractHost(src);
+        if (hk && _deadImgHosts[hk] >= 2) return;
         el.__xeHelperRescued = 1;
         if (_imgRescueQueue.length < 40) {
           _imgRescueQueue.push({ el: el, url: src });
