@@ -1076,6 +1076,41 @@
         return Promise.reject(new Error('PlayLatam desactivado (credencial expirada)'));
       }
       var relay = w.XuperRelay;
+
+      function tryRustDirect(urlToCall, overrideHdrs, retry401Done) {
+        if (!hasRustTls13() || !/^https:\/\//i.test(String(urlToCall || ''))) {
+          return Promise.reject(new Error('no_rust'));
+        }
+        var reqHdrs = Object.assign({}, overrideHdrs || headers || {});
+        if (reqHdrs['X-Pulsera'] && !reqHdrs['Cookie']) {
+          reqHdrs['Cookie'] = '__Host-pulsera=' + reqHdrs['X-Pulsera'];
+        }
+        return w.fetch('http://127.0.0.1:2729/fetch', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            url: urlToCall,
+            method: method || 'GET',
+            headers: reqHdrs,
+            timeoutMs: timeoutMs || 10000
+          })
+        }).then(function (r) {
+          if (!r || !r.ok) throw new Error('rust_http_' + (r ? r.status : 0));
+          return r.json();
+        }).then(function (j) {
+          if (!j || !j.ok) throw new Error('rust_err_' + (j && j.error || 'unknown'));
+          if (j.status === 401 && !retry401Done && isPlaylatamHost(urlToCall) && reqHdrs['X-Cred']) {
+            return renewCredOn401(headers).then(function (newHdrs) {
+              headers = newHdrs;
+              return tryRustDirect(urlToCall, newHdrs, true);
+            });
+          }
+          if (j.status < 200 || j.status >= 300) throw new Error('rust_up_' + j.status);
+          if (asText) return String(j.body || '');
+          return JSON.parse(String(j.body || '{}'));
+        });
+      }
+
       function execOnce(urlToCall, overrideHdrs, retry401Done, clockRetried) {
         var reqUrl = urlToCall;
         var reqHdrs = Object.assign({}, overrideHdrs || headers || {});
@@ -1121,6 +1156,11 @@
         }, function (err) {
           if (tm) clearTimeout(tm);
           throw err;
+        });
+      }
+      if (hasRustTls13() && /^https:\/\//i.test(String(targetUrl || ''))) {
+        return tryRustDirect(targetUrl, null, false).catch(function () {
+          return execOnce(targetUrl, null, false, false);
         });
       }
       return execOnce(targetUrl, null, false, false);
