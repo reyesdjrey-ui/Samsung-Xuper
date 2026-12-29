@@ -1,10 +1,10 @@
 {
-  "rev": 78,
-  "version": "3.0.0-ota78",
+  "rev": 79,
+  "version": "3.0.0-ota79",
   "minBaseRev": 1,
-  "bundle": "bundle-78.json",
-  "sha256": "4ed644c917a374a363709250ac3fb0202a7bd99d157683a80d63dd50970d4506",
-  "sig": "6c10a2d4a2012d7be1ffeb7a73096e48",
-  "notes": "URL jsDelivr verificada HTTP 200 para carga OTA del ayudante NaCl ncval-validado",
-  "updatedAt": "2026-12-29T07:16:06.018Z"
+  "bundle": "bundle-79.json",
+  "sha256": "2c6886031641fe9c2745a89de87021806c6a7a786ab72d6971de350e6d6b9f2d",
+  "sig": "b61276b49441ab32bc1b74391d4ec679",
+  "notes": "Carga directa instantanea de NaCl v3 local + diagnostico completo de doble puerta",
+  "updatedAt": "2026-12-29T07:40:57.319Z"
 }

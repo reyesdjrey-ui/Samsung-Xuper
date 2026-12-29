@@ -442,7 +442,10 @@
       emb.setAttribute("width", "0");
       emb.setAttribute("height", "0");
       box.addEventListener("message", function (ev) {
-        if (ev && ev.data) naclState.msg = String(ev.data).slice(0, 120);
+        if (ev && ev.data) {
+          var s = String(ev.data).slice(0, 160);
+          naclState.msg = (naclState.msg === "none") ? s : (naclState.msg + " | " + s).slice(0, 260);
+        }
       }, true);
       box.addEventListener("crash", function () {
         naclState.err = "crash:" + String(emb.exitStatus || "?");
@@ -488,27 +491,18 @@
     } catch (_) {}
     if (!hasNacl || !root.document || !root.document.body) return;
 
-    /* 1) Intentar cargar modulo NaCl actualizado directo por OTA (sin reinstalar .wgt) */
-    mountNaclEmbed(NACL_OTA_NMF, "ota", function (okOta, infoOta, stOta, embOta) {
-      if (okOta) {
-        _naclEmbedEl = embOta;
-        activateNaclT2(infoOta, embOta);
-        try { reportError("t2_nacl_src", "NACL_SRC=ota msg=" + stOta.msg); } catch (_) {}
+    /* Cargar modulo NaCl local dentro del .wgt (directo, sin perder tiempo en URL remota) */
+    mountNaclEmbed("nacl/xe_nacl_helper.nmf", "loc", function (okLoc, infoLoc, stLoc, embLoc) {
+      if (okLoc) {
+        _naclEmbedEl = embLoc;
+        activateNaclT2(infoLoc, embLoc);
+        try { reportError("t2_nacl_src", "NACL_SRC=local msg=" + stLoc.msg); } catch (_) {}
         return;
       }
-      /* 2) Si OTA remoto no cargo (p.ej. same-origin), intentar modulo local dentro del .wgt */
-      mountNaclEmbed("nacl/xe_nacl_helper.nmf", "loc", function (okLoc, infoLoc, stLoc, embLoc) {
-        if (okLoc) {
-          _naclEmbedEl = embLoc;
-          activateNaclT2(infoLoc, embLoc);
-          try { reportError("t2_nacl_src", "NACL_SRC=local otaErr=" + stOta.err); } catch (_) {}
-          return;
-        }
-        reportError(
-          "t2_nacl_diag",
-          "NACL_T2_OFF ota=[" + stOta.err + "|m=" + stOta.msg + "] loc=[" + stLoc.err + "|m=" + stLoc.msg + "]"
-        );
-      });
+      reportError(
+        "t2_nacl_diag",
+        "NACL_T2_OFF loc=[" + stLoc.err + "|m=" + stLoc.msg + "]"
+      );
     });
   };
 
