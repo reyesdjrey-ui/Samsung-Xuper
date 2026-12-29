@@ -1,10 +1,10 @@
 {
-  "rev": 73,
-  "version": "3.0.0-ota73",
+  "rev": 74,
+  "version": "3.0.0-ota74",
   "minBaseRev": 1,
-  "bundle": "bundle-73.json",
-  "sha256": "5cbde68fbb593722e5a85b34c8528380f8037310e79e877272d969af5dc5f3a3",
-  "sig": "64e03f6fb2c793d1d900667cbdda2751",
-  "notes": "Auto-deteccion de packageId para XeT2RustService en paquetes paralelos",
-  "updatedAt": "2026-12-29T05:46:28.864Z"
+  "bundle": "bundle-74.json",
+  "sha256": "ace719f5012ec66d0dffe00dfc7d560cde7178f475b097f52192bca103992b44",
+  "sig": "3f607a91b901eaf63d6ee5b5d6ed0bec",
+  "notes": "Diagnostico detallado t2_rust_diag + fallback launch directo para XeT2RustService",
+  "updatedAt": "2026-12-29T06:11:00.050Z"
 }

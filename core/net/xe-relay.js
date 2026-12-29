@@ -376,6 +376,40 @@
     if (_rustHelperProbed || isNode) return;
     _rustHelperProbed = true;
     if (!isTizen3Browser()) return;
+    var svcId = getRustT2ServiceId();
+    var pkgPrefix = svcId.split(".")[0] || "XupEclect1";
+    var diag = { svc: svcId, reg: "?", ac: "none", ln: "none" };
+    try {
+      if (root.tizen && root.tizen.application && typeof root.tizen.application.getAppsInfo === "function") {
+        root.tizen.application.getAppsInfo(function (apps) {
+          var found = [];
+          try {
+            for (var i = 0; i < (apps ? apps.length : 0); i++) {
+              var aid = apps[i] && apps[i].id ? String(apps[i].id) : "";
+              if (aid && aid.indexOf(pkgPrefix) === 0) found.push(aid);
+            }
+          } catch (_) {}
+          diag.reg = found.length ? found.join(",") : "0";
+        }, function (ge) {
+          diag.reg = "err:" + String(ge && ge.message || ge).slice(0, 24);
+        });
+      }
+    } catch (_) {}
+
+    var tryDirectLaunch = function () {
+      try {
+        if (root.tizen && root.tizen.application && typeof root.tizen.application.launch === "function") {
+          root.tizen.application.launch(svcId, function () {
+            diag.ln = "OK";
+          }, function (le) {
+            diag.ln = "ERR:" + String(le && le.name || "") + ":" + String(le && le.message || le).slice(0, 40);
+          });
+        }
+      } catch (e2) {
+        diag.ln = "EXC:" + String(e2 && e2.message || e2).slice(0, 40);
+      }
+    };
+
     pingRustT2(700, function (ok, info) {
       if (ok) {
         activateRustT2(info);
@@ -387,24 +421,44 @@
           var appCtrl = new root.tizen.ApplicationControl("http://tizen.org/appcontrol/operation/service", null, null, null, null);
           root.tizen.application.launchAppControl(
             appCtrl,
-            getRustT2ServiceId(),
-            function () {},
-            function () {}
+            svcId,
+            function () { diag.ac = "OK"; },
+            function (ae) {
+              diag.ac = "ERR:" + String(ae && ae.name || "") + ":" + String(ae && ae.message || ae).slice(0, 40);
+              tryDirectLaunch();
+            }
           );
           launched = true;
+        } else {
+          diag.ac = "NOAPI";
+          tryDirectLaunch();
         }
-      } catch (_) {}
-      if (!launched) return;
+      } catch (e1) {
+        diag.ac = "EXC:" + String(e1 && e1.message || e1).slice(0, 40);
+        tryDirectLaunch();
+      }
+      if (!launched && diag.ln === "none") {
+        setTimeout(function () {
+          reportError("t2_rust_diag", "RUST_T2_OFF svc=" + diag.svc + " reg=" + diag.reg + " ac=" + diag.ac + " ln=" + diag.ln);
+        }, 3000);
+        return;
+      }
       setTimeout(function () {
-        pingRustT2(700, function (ok2, info2) {
+        pingRustT2(800, function (ok2, info2) {
           if (ok2) { activateRustT2(info2); return; }
           setTimeout(function () {
-            pingRustT2(700, function (ok3, info3) {
-              if (ok3) activateRustT2(info3);
+            pingRustT2(900, function (ok3, info3) {
+              if (ok3) { activateRustT2(info3); return; }
+              setTimeout(function () {
+                pingRustT2(900, function (ok4, info4) {
+                  if (ok4) { activateRustT2(info4); return; }
+                  reportError("t2_rust_diag", "RUST_T2_OFF svc=" + diag.svc + " reg=" + diag.reg + " ac=" + diag.ac + " ln=" + diag.ln);
+                });
+              }, 1100);
             });
-          }, 650);
+          }, 900);
         });
-      }, 650);
+      }, 700);
     });
   };
 
