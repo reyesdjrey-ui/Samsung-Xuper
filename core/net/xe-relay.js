@@ -600,6 +600,7 @@
     var u = String(rawUrl || "").trim();
     if (!u || !_rustHelperReady || !_activeHelperBase) return u;
     if (!/^https:\/\//i.test(u) || isLocalOrRelay(u)) return u;
+    if (_rustHelperVer < 7) return u; /* En v6 dejar que la cola de 2 carriles de JS rescate sin saturar pk=6 */
     var hk = extractHost(u);
     if (hk && _deadImgHosts[hk] >= 4) return u;
     return _activeHelperBase + "/img?url=" + encodeURIComponent(u);
@@ -1510,15 +1511,34 @@
             }
           }, 3500);
 
-          // 1. MEMORY
+          // 1. MEMORY (Tizen 2.3+ getAvailableMemory / getTotalMemory + MEMORY status)
           try {
-            if (root.tizen && root.tizen.systeminfo && typeof root.tizen.systeminfo.getPropertyValue === "function") {
-              root.tizen.systeminfo.getPropertyValue("MEMORY", function (m) {
-                var a = (m && typeof m.availableCapacity === "number") ? Math.round(m.availableCapacity / 1048576) : "?";
-                var t = (m && typeof m.totalCapacity === "number") ? Math.round(m.totalCapacity / 1048576) : "?";
-                doneOne("mem=" + a + "/" + t + "MB");
-              }, function () { doneOne("mem=err"); });
-            } else { doneOne("mem=noapi"); }
+            var si = root.tizen && root.tizen.systeminfo;
+            var aMb = "?", tMb = "?";
+            try {
+              if (si && typeof si.getAvailableMemory === "function") {
+                var avB = si.getAvailableMemory();
+                if (typeof avB === "number" && avB > 0) aMb = Math.round(avB / 1048576);
+              }
+            } catch (_) {}
+            try {
+              if (si && typeof si.getTotalMemory === "function") {
+                var totB = si.getTotalMemory();
+                if (typeof totB === "number" && totB > 0) tMb = Math.round(totB / 1048576);
+              }
+            } catch (_) {}
+            if (si && typeof si.getPropertyValue === "function") {
+              si.getPropertyValue("MEMORY", function (m) {
+                var st = (m && m.status) ? String(m.status) : "";
+                if (aMb === "?" && m && typeof m.availableCapacity === "number") aMb = Math.round(m.availableCapacity / 1048576);
+                if (tMb === "?" && m && typeof m.totalCapacity === "number") tMb = Math.round(m.totalCapacity / 1048576);
+                doneOne("mem=" + aMb + "/" + tMb + "MB" + (st ? ("(" + st + ")") : ""));
+              }, function () {
+                doneOne("mem=" + aMb + "/" + tMb + "MB");
+              });
+            } else {
+              doneOne("mem=" + aMb + "/" + tMb + "MB");
+            }
           } catch (_) { doneOne("mem=ex"); }
 
           // 2. STORAGE
