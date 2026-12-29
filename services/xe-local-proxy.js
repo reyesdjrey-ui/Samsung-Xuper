@@ -567,7 +567,7 @@ function isTlsHandshakeErr(err) { var m = String(err && (err.code || err.message
 
 
 var PORT = 2729;
-var PROXY_VER = 17;
+var PROXY_VER = 18;
 var RULES_SALT = 'EcLex_0TA_Sh13ld_#2026_S4msungTv_Xup3r';
 var rulesVer = 0;
 var rulesHostOverrides = Object.create(null);
@@ -2893,10 +2893,10 @@ function startServer() {
 }
 
 var _rustHandoffStarted = false;
-var RUST_OTA_VER = 17;
+var RUST_OTA_VER = 18;
 var RUST_OTA_FILES = {
-  arm: { file: 'xe-t3-rust-helper-arm', sha256: '7795c4d762a7ead58b80caf7921801a01fd7b9bc91326a280d211a5b2908bc2a' },
-  x86: { file: 'xe-t3-rust-helper-x86', sha256: '410cdb07a05ea6cedc9e87de9831f408761a99e62a64bca2585731fbec7d611e' }
+  arm: { file: 'xe-t3-rust-helper-arm', sha256: 'a2d77cca1ec220b4d4d5603b3474162e56fe3651eb2afbf8930b7f310e12cf28' },
+  x86: { file: 'xe-t3-rust-helper-x86', sha256: 'bce8a00cbccb2841cd08d6768fb9dd1a0b2239159007535449ef041e80d1ea4e' }
 };
 var RUST_OTA_BASES = [
   'http://eclex-legacy-gate.eclecticempire03.workers.dev/ota-exp/tizen3/',
