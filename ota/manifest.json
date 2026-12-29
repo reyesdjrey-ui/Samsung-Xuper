@@ -1,10 +1,10 @@
 {
-  "rev": 79,
-  "version": "3.0.0-ota79",
+  "rev": 80,
+  "version": "3.0.0-ota80",
   "minBaseRev": 1,
-  "bundle": "bundle-79.json",
-  "sha256": "2c6886031641fe9c2745a89de87021806c6a7a786ab72d6971de350e6d6b9f2d",
-  "sig": "b61276b49441ab32bc1b74391d4ec679",
-  "notes": "Carga directa instantanea de NaCl v3 local + diagnostico completo de doble puerta",
-  "updatedAt": "2026-12-29T07:40:57.319Z"
+  "bundle": "bundle-80.json",
+  "sha256": "a0478ede3b72358f92dbad8c15f6f41e90d35b3b47c697fe9da213db4e70c2d2",
+  "sig": "dba7708eace9b3346cedd841f17d23c5",
+  "notes": "Prueba en vivo t2_nacl_tls (Cloudflare + GitHub HTTPS a traves de NaCl 127.0.0.1:2731)",
+  "updatedAt": "2026-12-29T07:51:53.742Z"
 }

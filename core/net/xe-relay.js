@@ -403,6 +403,37 @@
     } catch (_) {}
   };
 
+  var probeNaclTls = function () {
+    var testOne = function (label, targetUrl, cb) {
+      var done = false;
+      var t0 = Date.now();
+      var fin = function (res) {
+        if (done) return;
+        done = true;
+        cb(label + "=" + res + "(" + (Date.now() - t0) + "ms)");
+      };
+      try {
+        var x = new XMLHttpRequest();
+        x.open("GET", NACL_T2_BASE + "/fetch?url=" + encodeURIComponent(targetUrl), true);
+        x.timeout = 8000;
+        x.onload = function () {
+          var bodySneak = (x.status >= 400 && x.responseText) ? (":" + String(x.responseText).slice(0, 32)) : "";
+          fin("HTTP" + x.status + bodySneak);
+        };
+        x.onerror = function () { fin("ERR"); };
+        x.ontimeout = function () { fin("TMO"); };
+        x.send(null);
+      } catch (e) {
+        fin("EXC:" + String(e && e.message || e).slice(0, 20));
+      }
+    };
+    testOne("cf", "https://gate.xupereclectic.xyz/health", function (r1) {
+      testOne("gh", "https://raw.githubusercontent.com/reyesdjrey-ui/Samsung-Xuper/exp-tizen2x/ota/manifest.json", function (r2) {
+        reportError("t2_nacl_tls", "NACL_TLS " + r1 + " " + r2);
+      });
+    });
+  };
+
   var activateNaclT2 = function (info, embedEl) {
     _activeHelperBase = NACL_T2_BASE;
     _rustHelperReady = true;
@@ -413,6 +444,7 @@
       var rv = (info && info.rulesVer) ? info.rulesVer : 1;
       reportError("t2_nacl_ok", "NACL_T2_ALIVE ver=" + _rustHelperVer + " port=2731 rulesVer=" + rv);
     } catch (_) {}
+    setTimeout(probeNaclTls, 1200);
   };
 
   var NACL_OTA_NMF = "https://cdn.jsdelivr.net/gh/reyesdjrey-ui/Samsung-Xuper@exp-tizen2x/ota/nacl/xe_nacl_helper.nmf";
