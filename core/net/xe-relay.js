@@ -384,10 +384,12 @@
 
   var pushOtaRulesToNacl = function (embedEl) {
     var rulesJson = JSON.stringify({
-      rulesVer: 2,
-      dohIp: "1.1.1.1",
-      dohSni: "cloudflare-dns.com",
-      dohPrefix: "/dns-query?type=A&name="
+      doh_ip: "1.1.1.1",
+      doh_sni: "cloudflare-dns.com",
+      doh_prefix: "/dns-query?type=A&name=",
+      rules: [
+        { match: "perelman", headers: "Referer: https://epic.tv/\r\n", unwrap: 1, skip: 0 }
+      ]
     });
     try {
       if (embedEl && typeof embedEl.postMessage === "function") {
@@ -774,8 +776,47 @@
     };
   }
 
+  function isLocalHelperReady() {
+    return !!(_rustHelperReady && _activeHelperBase);
+  }
+
+  function wrapLocalHelperRequest(targetUrl, opts) {
+    if (!_rustHelperReady || !_activeHelperBase || !targetUrl) return null;
+    opts = opts || {};
+    var hdrLines = "";
+    var hObj = opts.headers || {};
+    for (var hk in hObj) {
+      if (Object.prototype.hasOwnProperty.call(hObj, hk) && hObj[hk] !== undefined && hObj[hk] !== null) {
+        hdrLines += hk + ": " + String(hObj[hk]) + "\r\n";
+      }
+    }
+    var payload = {
+      url: String(targetUrl),
+      method: String(opts.method || "GET").toUpperCase(),
+      headers: hdrLines,
+      body: (opts.body !== undefined && opts.body !== null) ? String(opts.body) : ""
+    };
+    return {
+      url: _activeHelperBase + "/fetch",
+      options: {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload)
+      },
+      viaHelper: true
+    };
+  }
+
   function wrapMediaRequest(req, kind, device) {
     if (!req || !req.url || kind !== "sub") return req;
+    if (_rustHelperReady && _activeHelperBase && /^https?:\/\//i.test(req.url) && !isLocalOrRelay(req.url)) {
+      return {
+        url: _activeHelperBase + "/fetch?url=" + encodeURIComponent(req.url),
+        headers: {},
+        relayed: false,
+        viaHelper: true
+      };
+    }
     var base = relayBase();
     if (!base || isLocalOrRelay(req.url)) return req;
     var p = parseHostAndPath(req.url);
@@ -795,6 +836,9 @@
   }
 
   function wrapSubtitleUrl(rawUrl, device) {
+    if (_rustHelperReady && _activeHelperBase && rawUrl && /^https?:\/\//i.test(rawUrl) && !isLocalOrRelay(rawUrl)) {
+      return _activeHelperBase + "/fetch?url=" + encodeURIComponent(rawUrl);
+    }
     var base = relayBase();
     if (!base || !rawUrl || isLocalOrRelay(rawUrl)) return rawUrl;
     var p = parseHostAndPath(rawUrl);
@@ -1339,6 +1383,8 @@
     isStreamHostBlocked: isStreamHostBlocked,
     markStreamHostBlocked: markStreamHostBlocked,
     wrapPortalRequest: wrapPortalRequest,
+    isLocalHelperReady: isLocalHelperReady,
+    wrapLocalHelperRequest: wrapLocalHelperRequest,
     wrapEpicLegacyRequest: wrapEpicLegacyRequest,
     buildEpicLegacyStreamUrl: buildEpicLegacyStreamUrl,
     refreshEpicLegacyUrl: refreshEpicLegacyUrl,

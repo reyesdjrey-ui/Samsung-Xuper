@@ -370,6 +370,12 @@
       var wrapped = relay.wrapPortalRequest(targetUrl, fetchOpts, self.device);
       fetchUrl = wrapped.url;
       fetchOpts = wrapped.options;
+    } else if (!useRelay && relay && relay.isLocalHelperReady && relay.isLocalHelperReady() && relay.wrapLocalHelperRequest) {
+      var localWrap = relay.wrapLocalHelperRequest(targetUrl, fetchOpts);
+      if (localWrap) {
+        fetchUrl = localWrap.url;
+        fetchOpts = localWrap.options;
+      }
     }
 
     var ctrl = "function" == typeof AbortController ? new AbortController() : null;
