@@ -1336,7 +1336,7 @@
       ]).then(function (resArr) {
         var pereList = Array.isArray(resArr[0]) ? resArr[0] : [];
         var portalList = Array.isArray(resArr[1]) ? resArr[1] : [];
-        var t3LogoSkip = isTizen3Device();
+        var t3LogoSkip = false; /* Slim local ya carga logos HTTPS en Tizen 2.3/2.4 */
         var buckets = {};
         var order = [];
         var seenNames = {};
@@ -1619,7 +1619,7 @@
       var byKey = {};
       var byFamilyWorking = {};
       var keys = [];
-      var t3LogoSkip = isTizen3Device();
+      var t3LogoSkip = false; /* Slim local ya carga logos HTTPS en Tizen 2.3/2.4 */
 
       function addCandidate(chObj, evTitle, liga, isLiveEv, fuente) {
         if (!chObj) return;
@@ -2215,7 +2215,7 @@
         fetchPortalCanales().catch(function () { return []; }),
         masterLiveFetch
       ]).then(function (resArr) {
-        var t3LogoSkip = isTizen3Device();
+        var t3LogoSkip = false; /* Slim local ya carga logos HTTPS en Tizen 2.3/2.4 */
         var buckets = {};
         var order = [];
         var seenNames = {};
@@ -2431,7 +2431,7 @@
       ]).then(function (resArr) {
         var portalAll = Array.isArray(resArr[0]) ? resArr[0] : [];
         var m3uList = Array.isArray(resArr[1]) ? resArr[1] : [];
-        var t3LogoSkip = isTizen3Device();
+        var t3LogoSkip = false; /* Slim local ya carga logos HTTPS en Tizen 2.3/2.4 */
         var buckets = {};
         var order = [];
         var seenNames = {};
@@ -2473,7 +2473,7 @@
       return fetchRawEpicPerelmanChannels().catch(function () {
         return mergeEpicChannels(null);
       }).then(function (pereList) {
-        var t3LogoSkip = isTizen3Device();
+        var t3LogoSkip = false; /* Slim local ya carga logos HTTPS en Tizen 2.3/2.4 */
         var orderMap = {
           dsportsperu: 1, dsports: 1,
           dsports2: 2,
@@ -2563,7 +2563,7 @@
         fetchStreamTpChannels().catch(function () { return []; }),
         fetchKsdChannels().catch(function () { return []; })
       ]).then(function (resArr) {
-        var t3LogoSkip = isTizen3Device();
+        var t3LogoSkip = false; /* Slim local ya carga logos HTTPS en Tizen 2.3/2.4 */
         var buckets = {};
         var order = [];
         var seenNames = {};
@@ -2587,7 +2587,7 @@
 
     function fetchPortalCategoryChannels() {
       return fetchPortalCanales().then(function (rows) {
-        var t3LogoSkip = isTizen3Device();
+        var t3LogoSkip = false; /* Slim local ya carga logos HTTPS en Tizen 2.3/2.4 */
         var buckets = {};
         var order = [];
         var seenNames = {};
