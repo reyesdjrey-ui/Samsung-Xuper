@@ -1599,12 +1599,19 @@
     if(!info||!info.session||typeof info.session.manifestRequest!=='function')return Promise.reject(Error('Sin manifiesto live'));
     var mr=info.session.manifestRequest();
     if(!mr||!/^https?:\/\//i.test(mr.url||''))return Promise.reject(Error('URL live inválida'));
-    return oldStart.call(av,{
-      url:mr.url,
-      headers:mr.headers||null,
-      title:(opts&&opts.title)||info.title||'TV en vivo',
-      kind:'live',
-      suppressStreamError:true
+    var relay=w.XuperRelay;
+    var hasSlim=!!(relay&&typeof relay.isLocalHelperReady==='function'&&relay.isLocalHelperReady()&&typeof relay.openSlimLiveStream==='function');
+    var openP=hasSlim?relay.openSlimLiveStream(mr.url,mr.headers||null):Promise.resolve(mr.url);
+    return Promise.resolve(openP).then(function(playUrl){
+      return Promise.resolve(oldStart.call(av,{
+        url:playUrl,
+        headers:hasSlim?null:(mr.headers||null),
+        title:(opts&&opts.title)||info.title||'TV en vivo',
+        kind:'live',
+        fastLive:true,
+        skipMpeg2Probe:true,
+        suppressStreamError:true
+      }));
     });
   }
   av.start=function(opts){
@@ -1624,11 +1631,38 @@
         } catch (_) {}
       };
       if(oldStop){try{oldStop.call(av,true);}catch(_){}}
-      /* cactus-live-15 requiere headers Content-Auth/Content-License: usar motor live primero, con rescate AVPlay seguro */
-      return Promise.resolve(start(info, Object.assign({}, opts, {suppressStreamError:true}))).then(function (okRes) {
-        logLive('t2_live_ok', 'LIVE_OK eng=Live ch=' + chTitle);
-        return okRes;
-      }).catch(function(liveErr){
+      var relay=w.XuperRelay;
+      var canAvSlim=!!(relay&&typeof relay.isLocalHelperReady==='function'&&relay.isLocalHelperReady()&&typeof relay.openSlimLiveStream==='function'&&w.CactusAVPlay&&w.CactusAVPlay.available&&w.CactusAVPlay.available());
+      var runWebLive=function(){
+        return Promise.resolve(start(info, Object.assign({}, opts, {suppressStreamError:true}))).then(function (okRes) {
+          logLive('t2_live_ok', 'LIVE_OK eng=Live ch=' + chTitle);
+          return okRes;
+        });
+      };
+      if(canAvSlim){
+        /* Usar AVPlay nativo via Slim local (127.0.0.1:2731/stream-proxy): evita vErr 3 y desfase de audio */
+        return Promise.resolve(startNativeAvLive(info,opts)).then(function(okRes){
+          if(myAvTicket!==avWrapTicket)return okRes;
+          logLive('t2_live_ok', 'LIVE_OK eng=AVPlay-Slim ch=' + chTitle);
+          return okRes;
+        }).catch(function(avErr){
+          if(myAvTicket!==avWrapTicket||isCancelledLiveErr(avErr)){
+            return Promise.reject(new Error('Cambio de canal cancelado.'));
+          }
+          var aMsg=errorMessage(avErr);
+          console.warn('[LiveTV AVPlay-Slim -> Web Live fallback]',aMsg);
+          logLive('t2_live_fb', 'AVPlay-Slim->Live: ' + aMsg.slice(0, 110));
+          return runWebLive().catch(function(liveErr){
+            if(myAvTicket!==avWrapTicket||isCancelledLiveErr(liveErr)){
+              return Promise.reject(new Error('Cambio de canal cancelado.'));
+            }
+            var msg=errorMessage(liveErr);
+            if(!/cancelad/i.test(msg)&&w.__onStreamError)w.__onStreamError(msg);
+            return Promise.reject(liveErr);
+          });
+        });
+      }
+      return runWebLive().catch(function(liveErr){
         if(myAvTicket!==avWrapTicket||isCancelledLiveErr(liveErr)){
           return Promise.reject(new Error('Cambio de canal cancelado.'));
         }

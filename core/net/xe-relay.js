@@ -563,25 +563,29 @@
       var job = _imgRescueQueue.shift();
       if (!job || !job.el || !job.url) continue;
       var h0 = extractHost(job.url);
-      if (h0 && _deadImgHosts[h0] >= 2) continue;
+      if (h0 && _deadImgHosts[h0] >= 4) continue;
       _imgRescueActive++;
       (function (el, rawUrl, hostKey) {
         var done = false;
-        var release = function (failed) {
+        var release = function (failed, isTimeout) {
           if (done) return;
           done = true;
           if (failed) {
             _imgRescueFail++;
-            if (hostKey) _deadImgHosts[hostKey] = (_deadImgHosts[hostKey] || 0) + 1;
+            if (hostKey && !isTimeout) _deadImgHosts[hostKey] = (_deadImgHosts[hostKey] || 0) + 1;
           } else {
             _imgRescueOk++;
+            try {
+              el.style.display = "";
+              if (el.parentNode && el.parentNode.classList) el.parentNode.classList.remove("is-empty");
+            } catch (_) {}
           }
           _imgRescueActive = Math.max(0, _imgRescueActive - 1);
           setTimeout(pumpImgRescue, 30);
         };
-        var tm = setTimeout(function () { release(true); }, 4500);
-        var onLoad = function () { clearTimeout(tm); release(false); };
-        var onErr = function () { clearTimeout(tm); release(true); };
+        var tm = setTimeout(function () { release(true, true); }, 8000);
+        var onLoad = function () { clearTimeout(tm); release(false, false); };
+        var onErr = function () { clearTimeout(tm); release(true, false); };
         try {
           el.addEventListener("load", onLoad, false);
           el.addEventListener("error", onErr, false);
@@ -592,6 +596,52 @@
       })(job.el, job.url, h0);
     }
   };
+  var buildLocalImgUrl = function (rawUrl) {
+    var u = String(rawUrl || "").trim();
+    if (!u || !_rustHelperReady || !_activeHelperBase) return u;
+    if (!/^https:\/\//i.test(u) || isLocalOrRelay(u)) return u;
+    var hk = extractHost(u);
+    if (hk && _deadImgHosts[hk] >= 4) return u;
+    return _activeHelperBase + "/img?url=" + encodeURIComponent(u);
+  };
+  var openSlimLiveStream = function (targetUrl, headers) {
+    var u = String(targetUrl || "").trim();
+    if (!u || !_rustHelperReady || !_activeHelperBase || !/^https?:\/\//i.test(u)) {
+      return Promise.reject(new Error("slim_unavailable"));
+    }
+    var host = extractHost(u);
+    var hdrLines = "";
+    if (headers && typeof headers === "object") {
+      for (var k in headers) {
+        if (!Object.prototype.hasOwnProperty.call(headers, k) || headers[k] == null) continue;
+        var lk = String(k).toLowerCase();
+        if (lk === "host" || lk === "user-agent" || lk === "connection" || lk === "content-length") continue;
+        var v = String(headers[k]).replace(/[\r\n]+/g, " ").trim();
+        if (v) hdrLines += k + ": " + v + "\r\n";
+      }
+    }
+    var streamUrl = _activeHelperBase + "/stream-proxy?url=" + encodeURIComponent(u);
+    if (!host || !hdrLines) {
+      return Promise.resolve(streamUrl);
+    }
+    return new Promise(function (resolve, reject) {
+      try {
+        var xhr = new XMLHttpRequest();
+        xhr.open("POST", _activeHelperBase + "/rules", true);
+        xhr.timeout = 3000;
+        xhr.setRequestHeader("Content-Type", "application/json");
+        xhr.onload = function () {
+          if (xhr.status >= 200 && xhr.status < 300) resolve(streamUrl);
+          else reject(new Error("slim_rules_http_" + xhr.status));
+        };
+        xhr.onerror = function () { reject(new Error("slim_rules_net")); };
+        xhr.ontimeout = function () { reject(new Error("slim_rules_tmo")); };
+        xhr.send(JSON.stringify({ rules: [{ match: host, headers: hdrLines }] }));
+      } catch (e) {
+        reject(e);
+      }
+    });
+  };
   var rescueOneImgEl = function (el) {
     try {
       if (!_rustHelperReady || !_activeHelperBase || !el) return;
@@ -600,7 +650,7 @@
       var src = String(el.getAttribute("src") || el.src || "").trim();
       if (!/^https?:\/\//i.test(src) || isLocalOrRelay(src)) return;
       var hk = extractHost(src);
-      if (hk && _deadImgHosts[hk] >= 2) return;
+      if (hk && _deadImgHosts[hk] >= 4) return;
       el.__xeHelperRescued = 1;
       if (_imgRescueQueue.length < 60) {
         _imgRescueQueue.push({ el: el, url: src });
@@ -1625,6 +1675,8 @@
     wrapPortalRequest: wrapPortalRequest,
     isLocalHelperReady: isLocalHelperReady,
     wrapLocalHelperRequest: wrapLocalHelperRequest,
+    buildLocalImgUrl: buildLocalImgUrl,
+    openSlimLiveStream: openSlimLiveStream,
     recordPortalStat: recordPortalStat,
     wrapEpicLegacyRequest: wrapEpicLegacyRequest,
     buildEpicLegacyStreamUrl: buildEpicLegacyStreamUrl,
