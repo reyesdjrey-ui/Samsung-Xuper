@@ -875,6 +875,16 @@
             xt.responseType = "arraybuffer";
             xhrAb = (xt.responseType === "arraybuffer") ? 1 : 0;
           } catch (_) {}
+          var nacl = 0, pnacl = 0, plg = 0;
+          try {
+            var mt = root.navigator && root.navigator.mimeTypes;
+            if (mt) {
+              if (mt["application/x-nacl"]) nacl = 1;
+              if (mt["application/x-pnacl"]) pnacl = 1;
+            }
+            var pls = root.navigator && root.navigator.plugins;
+            if (pls && pls.length) plg = pls.length;
+          } catch (_) {}
           var msg = "T2_JS" +
             " prom=" + (typeof root.Promise === "function" ? 1 : 0) +
             " fetch=" + (typeof root.fetch === "function" ? 1 : 0) +
@@ -890,6 +900,9 @@
             " pNow=" + (root.performance && typeof root.performance.now === "function" ? 1 : 0) +
             " raf=" + (typeof root.requestAnimationFrame === "function" ? 1 : 0) +
             " wasm=" + (typeof root.WebAssembly === "object" ? 1 : 0) +
+            " nacl=" + nacl +
+            " pnacl=" + pnacl +
+            " plg=" + plg +
             " let=" + tf('"use strict"; let a=1; return a===1;') +
             " arrow=" + tf("return (function(){return 1;})()===1 && eval('(()=>1)()')===1;") +
             " tpl=" + tf("return eval('`ok`')==='ok';");
