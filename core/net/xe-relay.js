@@ -644,7 +644,7 @@
       var vr = (info && info.variant) ? info.variant : "v3";
       reportError("t2_nacl_ok", "NACL_T2_ALIVE wgt=" + _wgtBuildTag + " var=" + vr + " ver=" + _rustHelperVer + " cr=" + ((info && info.crypto) || 0) + " rulesVer=" + rv);
     } catch (_) {}
-    setTimeout(probeNaclTls, 3500);
+    setTimeout(probeNaclTls, 18000);
     setTimeout(function () { reportNaclRuntimeStats("45s"); }, 45000);
     setTimeout(function () { reportNaclRuntimeStats("3m"); }, 180000);
   };
