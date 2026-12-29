@@ -1,0 +1,7 @@
+{
+  "program": {
+    "arm": {
+      "url": "xe_nacl_helper_arm.nexe"
+    }
+  }
+}

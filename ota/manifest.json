@@ -1,10 +1,10 @@
 {
-  "rev": 76,
-  "version": "3.0.0-ota76",
+  "rev": 77,
+  "version": "3.0.0-ota77",
   "minBaseRev": 1,
-  "bundle": "bundle-76.json",
-  "sha256": "607ca78d09240ac3625cba42a138dc14a0bf787cbc4a426337571bbd51334f1f",
-  "sig": "b1fdbb089042030a638b8b9e151cec16",
-  "notes": "Desviar telemetria exp-tizen2x a caja negra respaldo (eclex-gate-b) al agotarse cuota diaria KV primaria",
-  "updatedAt": "2026-12-29T07:06:46.096Z"
+  "bundle": "bundle-77.json",
+  "sha256": "b841c9658a7b33fb869ae428340d46b15bff42fc655defcbeef157bcaa05d753",
+  "sig": "0d6c0003448dbaa9d1ffa025c3f8be2c",
+  "notes": "Ayudante NaCl ncval-100% cargado directo por OTA (ota/nacl/) + fallback local",
+  "updatedAt": "2026-12-29T07:15:34.809Z"
 }

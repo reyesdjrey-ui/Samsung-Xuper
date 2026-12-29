@@ -415,6 +415,70 @@
     } catch (_) {}
   };
 
+  var NACL_OTA_NMF = "http://eclex-legacy-gate.eclecticempire03.workers.dev/ota-exp/tizen2x/nacl/xe_nacl_helper.nmf";
+
+  var mountNaclEmbed = function (nmfSrc, tag, onResult) {
+    var done = false;
+    var naclState = { msg: "none", err: "none" };
+    var box = null;
+    var emb = null;
+    var finish = function (ok, info) {
+      if (done) return;
+      done = true;
+      onResult(ok, info || null, naclState, emb);
+    };
+    try {
+      box = root.document.createElement("div");
+      box.style.position = "fixed";
+      box.style.left = "-10px";
+      box.style.top = "-10px";
+      box.style.width = "1px";
+      box.style.height = "1px";
+      box.style.opacity = "0";
+      emb = root.document.createElement("embed");
+      emb.setAttribute("id", "xe-nacl-helper-" + tag);
+      emb.setAttribute("type", "application/x-nacl");
+      emb.setAttribute("src", nmfSrc);
+      emb.setAttribute("width", "0");
+      emb.setAttribute("height", "0");
+      box.addEventListener("message", function (ev) {
+        if (ev && ev.data) naclState.msg = String(ev.data).slice(0, 120);
+      }, true);
+      box.addEventListener("crash", function () {
+        naclState.err = "crash:" + String(emb.exitStatus || "?");
+      }, true);
+      box.addEventListener("error", function () {
+        naclState.err = "err:" + String(emb.lastError || "load_err").slice(0, 80);
+      }, true);
+      box.appendChild(emb);
+      root.document.body.appendChild(box);
+    } catch (eN) {
+      naclState.err = "exc:" + String(eN && eN.message || eN).slice(0, 60);
+      finish(false, null);
+      return;
+    }
+
+    var pollNacl = function (attempt) {
+      if (done) return;
+      pingHelperBase(NACL_T2_BASE, 900, function (ok, info) {
+        if (ok) {
+          finish(true, info);
+          return;
+        }
+        if (naclState.err !== "none" && attempt >= 2) {
+          finish(false, null);
+          return;
+        }
+        if (attempt < 4) {
+          setTimeout(function () { pollNacl(attempt + 1); }, 900);
+        } else {
+          finish(false, null);
+        }
+      });
+    };
+    setTimeout(function () { pollNacl(1); }, 950);
+  };
+
   var startNaclT2Helper = function () {
     if (_rustHelperReady || isNode) return;
     var hasNacl = false;
@@ -424,66 +488,28 @@
     } catch (_) {}
     if (!hasNacl || !root.document || !root.document.body) return;
 
-    /* Verificar si este .wgt incluye nacl/xe_nacl_helper.nmf antes de crear el embed */
-    try {
-      var chk = new XMLHttpRequest();
-      chk.open("GET", "nacl/xe_nacl_helper.nmf", true);
-      chk.timeout = 1500;
-      chk.onload = function () {
-        if (chk.status !== 200 && !(chk.status === 0 && chk.responseText && chk.responseText.indexOf("xe_nacl_helper") !== -1)) {
+    /* 1) Intentar cargar modulo NaCl actualizado directo por OTA (sin reinstalar .wgt) */
+    mountNaclEmbed(NACL_OTA_NMF, "ota", function (okOta, infoOta, stOta, embOta) {
+      if (okOta) {
+        _naclEmbedEl = embOta;
+        activateNaclT2(infoOta, embOta);
+        try { reportError("t2_nacl_src", "NACL_SRC=ota msg=" + stOta.msg); } catch (_) {}
+        return;
+      }
+      /* 2) Si OTA remoto no cargo (p.ej. same-origin), intentar modulo local dentro del .wgt */
+      mountNaclEmbed("nacl/xe_nacl_helper.nmf", "loc", function (okLoc, infoLoc, stLoc, embLoc) {
+        if (okLoc) {
+          _naclEmbedEl = embLoc;
+          activateNaclT2(infoLoc, embLoc);
+          try { reportError("t2_nacl_src", "NACL_SRC=local otaErr=" + stOta.err); } catch (_) {}
           return;
         }
-        var naclState = { msg: "none", err: "none" };
-        try {
-          var box = root.document.createElement("div");
-          box.style.position = "fixed";
-          box.style.left = "-10px";
-          box.style.top = "-10px";
-          box.style.width = "1px";
-          box.style.height = "1px";
-          box.style.opacity = "0";
-          var emb = root.document.createElement("embed");
-          emb.setAttribute("id", "xe-nacl-helper");
-          emb.setAttribute("type", "application/x-nacl");
-          emb.setAttribute("src", "nacl/xe_nacl_helper.nmf");
-          emb.setAttribute("width", "0");
-          emb.setAttribute("height", "0");
-          box.addEventListener("message", function (ev) {
-            if (ev && ev.data) naclState.msg = String(ev.data).slice(0, 120);
-          }, true);
-          box.addEventListener("crash", function () {
-            naclState.err = "crash:" + String(emb.exitStatus || "?");
-          }, true);
-          box.addEventListener("error", function () {
-            naclState.err = "err:" + String(emb.lastError || "load_err").slice(0, 60);
-          }, true);
-          box.appendChild(emb);
-          root.document.body.appendChild(box);
-          _naclEmbedEl = emb;
-        } catch (eN) {
-          reportError("t2_nacl_diag", "NACL_EMBED_EXC " + String(eN && eN.message || eN).slice(0, 60));
-          return;
-        }
-
-        var pollNacl = function (attempt) {
-          pingHelperBase(NACL_T2_BASE, 900, function (ok, info) {
-            if (ok) {
-              activateNaclT2(info, _naclEmbedEl);
-              return;
-            }
-            if (attempt < 4) {
-              setTimeout(function () { pollNacl(attempt + 1); }, 850);
-            } else {
-              reportError("t2_nacl_diag", "NACL_T2_OFF msg=" + naclState.msg + " err=" + naclState.err);
-            }
-          });
-        };
-        setTimeout(function () { pollNacl(1); }, 900);
-      };
-      chk.onerror = function () {};
-      chk.ontimeout = function () {};
-      chk.send(null);
-    } catch (_) {}
+        reportError(
+          "t2_nacl_diag",
+          "NACL_T2_OFF ota=[" + stOta.err + "|m=" + stOta.msg + "] loc=[" + stLoc.err + "|m=" + stLoc.msg + "]"
+        );
+      });
+    });
   };
 
   var ensureRustT2Helper = function () {
