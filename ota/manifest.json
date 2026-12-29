@@ -1,10 +1,10 @@
 {
-  "rev": 97,
-  "version": "3.0.0-ota97",
+  "rev": 98,
+  "version": "3.0.0-ota98",
   "minBaseRev": 1,
-  "bundle": "bundle-97.json",
-  "sha256": "4e3ed4c559d20992acb2a2e0d90977dd539e9212c0796d44b2b7fad80ea4c764",
-  "sig": "34507fcf5d1be24227d8e5b8dea2baa7",
-  "notes": "Actualizacion OTA rev 97",
-  "updatedAt": "2026-12-29T00:50:06.401Z"
+  "bundle": "bundle-98.json",
+  "sha256": "56333bcff6a7721e1903d5379d8b97c2d8fc7cbd360f7d4b26b7eaa21ae4719c",
+  "sig": "afc87fb9f6884ee405a4e50f87852424",
+  "notes": "Radiografia NaCl/PNaCl en Tizen 3.0",
+  "updatedAt": "2026-12-29T04:27:23.887Z"
 }

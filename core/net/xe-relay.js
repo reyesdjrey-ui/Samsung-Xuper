@@ -916,6 +916,16 @@
         var uaM = (typeof navigator !== "undefined" && navigator.userAgent) ? navigator.userAgent.match(/Chrome\/([0-9.]+)/i) : null;
         var cr = uaM ? uaM[1] : "?";
         var wasm = (typeof WebAssembly === "object") ? 1 : 0;
+        var nacl = 0, pnacl = 0, plg = 0;
+        try {
+          var mt = root.navigator && root.navigator.mimeTypes;
+          if (mt) {
+            if (mt["application/x-nacl"]) nacl = 1;
+            if (mt["application/x-pnacl"]) pnacl = 1;
+          }
+          var pls = root.navigator && root.navigator.plugins;
+          if (pls && pls.length) plg = pls.length;
+        } catch (_) {}
         var heap = "";
         try {
           if (root.performance && root.performance.memory) {
@@ -927,7 +937,8 @@
         var lp = (root.XuperLocalProxy && root.XuperLocalProxy.ready) ? ("OK_v" + (root.XuperLocalProxy.ver || 0)) : "OFF";
         var msg = "XRAY pv=" + (pv || "?") + " mdl=" + (mdl || "?") + " fw=" + (fw || "?") +
           " cr=" + cr + " webSvc=" + (webSvc === true ? 1 : (webSvc === false ? 0 : "?")) +
-          " wasm=" + wasm + " net=" + (netType || "?") + " lp=" + lp +
+          " wasm=" + wasm + " nacl=" + nacl + " pnacl=" + pnacl + " plg=" + plg +
+          " net=" + (netType || "?") + " lp=" + lp +
           (heap ? (" heap=" + heap) : "") + (memExtra ? (" " + memExtra) : "");
         reportError("t3_xray", msg);
       }
