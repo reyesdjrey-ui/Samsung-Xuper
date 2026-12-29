@@ -608,7 +608,7 @@
       if (root.__xeT2XrayStarted || typeof XMLHttpRequest === "undefined") return;
       root.__xeT2XrayStarted = true;
 
-      function testBlobWorker(cb) {
+      var testBlobWorker = function (cb) {
         try {
           var Wk = root.Worker;
           var Bl = root.Blob;
@@ -651,7 +651,7 @@
         }
       }
 
-      function runXrayBoot() {
+      var runXrayBoot = function () {
         try {
           var pv = "", mdl = "", wsCap = "?";
           try {
@@ -697,7 +697,7 @@
         } catch (_) {}
       }
 
-      function probeSimple(url, timeoutMs, measureBytes, cb) {
+      var probeSimple = function (url, timeoutMs, measureBytes, cb) {
         var t0 = Date.now();
         try {
           var x = new XMLHttpRequest();
@@ -718,11 +718,11 @@
         } catch (_) { cb("EX"); }
       }
 
-      function runXrayNet() {
+      var runXrayNet = function () {
         try {
           var results = {};
           var pending = 4;
-          function fin(key, val) {
+          var fin = function (key, val) {
             results[key] = val;
             pending--;
             if (pending <= 0) {
