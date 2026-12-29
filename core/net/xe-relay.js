@@ -37,6 +37,14 @@
       }
     } catch (_) {}
   }
+  function clearPortalBlocked() {
+    _portalBlocked = false;
+    try {
+      if (typeof localStorage !== "undefined") {
+        localStorage.removeItem("xuper.portal_blocked_ts");
+      }
+    } catch (_) {}
+  }
 
   function isImgHostBlocked(rawUrl) {
     var h = extractHost(rawUrl);
@@ -548,6 +556,7 @@
     _rustHelperReady = true;
     _rustHelperVer = (info && info.ver) ? Number(info.ver) : 2;
     root.__xeRustHelperBase = NACL_T2_BASE;
+    clearPortalBlocked();
     pushOtaRulesToNacl(embedEl);
     try {
       var rv = (info && info.rulesVer) ? info.rulesVer : 1;
