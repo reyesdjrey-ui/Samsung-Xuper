@@ -316,9 +316,112 @@
     };
   }
 
+  // =========================================================================
+  // Cliente automatico del Ayudante Rust Tizen 2.x (127.0.0.1:2729)
+  // Despierta el servicio nativo via AppControl; si no responde, usa el puente HTTP normal.
+  // =========================================================================
+  var RUST_T2_BASE = "http://127.0.0.1:2729";
+  var RUST_T2_SERVICE_ID = "XupEclect1.XeT2RustService";
+  var _rustHelperReady = false;
+  var _rustHelperProbed = false;
+  var _rustHelperVer = 0;
+
+  var pingRustT2 = function (timeoutMs, cb) {
+    var done = false;
+    var finish = function (ok, data) {
+      if (done) return;
+      done = true;
+      cb(ok, data || null);
+    };
+    try {
+      var x = new XMLHttpRequest();
+      x.open("GET", RUST_T2_BASE + "/health", true);
+      x.timeout = timeoutMs || 700;
+      x.onload = function () {
+        if (x.status === 200 && x.responseText) {
+          try {
+            var j = JSON.parse(x.responseText);
+            if (j && j.ok) return finish(true, j);
+          } catch (_) {}
+        }
+        finish(false, null);
+      };
+      x.onerror = function () { finish(false, null); };
+      x.ontimeout = function () { finish(false, null); };
+      x.send(null);
+    } catch (_) {
+      finish(false, null);
+    }
+  };
+
+  var activateRustT2 = function (info) {
+    _rustHelperReady = true;
+    _rustHelperVer = (info && info.ver) ? Number(info.ver) : 19;
+    root.__xeRustHelperBase = RUST_T2_BASE;
+    try {
+      var rss = (info && info.rssKB) ? info.rssKB : "?";
+      reportError("t2_rust_ok", "RUST_T2_ALIVE ver=" + _rustHelperVer + " rss=" + rss + "KB");
+    } catch (_) {}
+  };
+
+  var ensureRustT2Helper = function () {
+    if (_rustHelperProbed || isNode) return;
+    _rustHelperProbed = true;
+    if (!isTizen3Browser()) return;
+    pingRustT2(700, function (ok, info) {
+      if (ok) {
+        activateRustT2(info);
+        return;
+      }
+      var launched = false;
+      try {
+        if (root.tizen && root.tizen.application && typeof root.tizen.application.launchAppControl === "function" && typeof root.tizen.ApplicationControl === "function") {
+          var appCtrl = new root.tizen.ApplicationControl("http://tizen.org/appcontrol/operation/service", null, null, null, null);
+          root.tizen.application.launchAppControl(
+            appCtrl,
+            RUST_T2_SERVICE_ID,
+            function () {},
+            function () {}
+          );
+          launched = true;
+        }
+      } catch (_) {}
+      if (!launched) return;
+      setTimeout(function () {
+        pingRustT2(700, function (ok2, info2) {
+          if (ok2) { activateRustT2(info2); return; }
+          setTimeout(function () {
+            pingRustT2(700, function (ok3, info3) {
+              if (ok3) activateRustT2(info3);
+            });
+          }, 650);
+        });
+      }, 650);
+    });
+  };
+
+  try {
+    if (!isNode && typeof root.setTimeout === "function") {
+      root.setTimeout(ensureRustT2Helper, 150);
+    }
+    if (!isNode && typeof root.addEventListener === "function") {
+      root.addEventListener("beforeunload", function () {
+        if (!_rustHelperReady) return;
+        try {
+          var xs = new XMLHttpRequest();
+          xs.open("GET", RUST_T2_BASE + "/shutdown", false);
+          xs.send(null);
+        } catch (_) {}
+      });
+    }
+  } catch (_) {}
+
   function buildEpicLegacyStreamUrl(rawUrl, device) {
     var s = String(rawUrl || "").trim();
     if (!s) return s;
+    if (_rustHelperReady && /^https?:\/\//i.test(s) && s.indexOf(RUST_T2_BASE) !== 0) {
+      return RUST_T2_BASE + "/stream-proxy?url=" + encodeURIComponent(s) + "&unwrap=1";
+    }
     var eBase = epicLegacyBase();
     if (!eBase) return s;
     var m = /\/perelman\/([a-zA-Z0-9_-]+?)(?:\.m3u8)?(?:[/?#]|$)/i.exec(s);
@@ -331,6 +434,7 @@
   function refreshEpicLegacyUrl(rawUrl, device) {
     var s = String(rawUrl || "").trim();
     if (!s) return s;
+    if (s.indexOf(RUST_T2_BASE) === 0) return s;
     var m = /\/epic(\/perelman\/[a-zA-Z0-9._-]+)/i.exec(s);
     if (m && m[1]) {
       return signQueryUrl(s, "epic:" + m[1].toLowerCase(), device);
@@ -403,6 +507,10 @@
   }
 
   function imageUrl(rawUrl) {
+    var s = String(rawUrl || "").trim();
+    if (_rustHelperReady && /^https?:\/\//i.test(s) && !isLocalOrRelay(s)) {
+      return RUST_T2_BASE + "/img?url=" + encodeURIComponent(s);
+    }
     return rawUrl;
   }
 

@@ -1,10 +1,10 @@
 {
-  "rev": 70,
-  "version": "3.0.0-ota70",
+  "rev": 71,
+  "version": "3.0.0-ota71",
   "minBaseRev": 1,
-  "bundle": "bundle-70.json",
-  "sha256": "c85658e55e5167d47bf4235b3176b85691962c342eb7d971c050ced808c0d31e",
-  "sig": "01e907f52f259a36212e48e25bf50a35",
-  "notes": "Fase 2: AVPlay primero en VOD con salvavidas web automatico silencioso y puerta lista para ayudante Rust",
-  "updatedAt": "2026-12-29T02:30:25.030Z"
+  "bundle": "bundle-71.json",
+  "sha256": "6b98d514dea3711ed89c972c71ceff2cbb26e84487b814ea3d958adbe05db9ef",
+  "sig": "6b3ef66e4323b11ae4f26eca65f0db0f",
+  "notes": "Fase 4A: despertador AppControl + cliente automatico del Ayudante Rust 127.0.0.1:2729 con salvavidas HTTP",
+  "updatedAt": "2026-12-29T02:46:20.350Z"
 }
