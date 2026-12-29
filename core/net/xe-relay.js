@@ -317,10 +317,13 @@
   }
 
   // =========================================================================
-  // Cliente automatico del Ayudante Rust Tizen 2.x (127.0.0.1:2729)
-  // Despierta el servicio nativo via AppControl; si no responde, usa el puente HTTP normal.
+  // Escalera automatica de Ayudantes Tizen 2.x / 3.0:
+  // 1) Ayudante Rust nativo (127.0.0.1:2729) via AppControl / launch
+  // 2) Ayudante NaCl oficial (127.0.0.1:2731) via <embed type="application/x-nacl"> + reglas OTA
+  // 3) Puente HTTP normal (salvavidas silencioso)
   // =========================================================================
   var RUST_T2_BASE = "http://127.0.0.1:2729";
+  var NACL_T2_BASE = "http://127.0.0.1:2731";
   var RUST_T2_SERVICE_ID = "XupEclect1.XeT2RustService";
   var getRustT2ServiceId = function () {
     try {
@@ -330,11 +333,13 @@
     } catch (_) {}
     return RUST_T2_SERVICE_ID;
   };
+  var _activeHelperBase = "";
   var _rustHelperReady = false;
   var _rustHelperProbed = false;
   var _rustHelperVer = 0;
+  var _naclEmbedEl = null;
 
-  var pingRustT2 = function (timeoutMs, cb) {
+  var pingHelperBase = function (baseUrl, timeoutMs, cb) {
     var done = false;
     var finish = function (ok, data) {
       if (done) return;
@@ -343,7 +348,7 @@
     };
     try {
       var x = new XMLHttpRequest();
-      x.open("GET", RUST_T2_BASE + "/health", true);
+      x.open("GET", baseUrl + "/health", true);
       x.timeout = timeoutMs || 700;
       x.onload = function () {
         if (x.status === 200 && x.responseText) {
@@ -362,13 +367,122 @@
     }
   };
 
+  var pingRustT2 = function (timeoutMs, cb) {
+    pingHelperBase(RUST_T2_BASE, timeoutMs, cb);
+  };
+
   var activateRustT2 = function (info) {
+    _activeHelperBase = RUST_T2_BASE;
     _rustHelperReady = true;
     _rustHelperVer = (info && info.ver) ? Number(info.ver) : 19;
     root.__xeRustHelperBase = RUST_T2_BASE;
     try {
       var rss = (info && info.rssKB) ? info.rssKB : "?";
       reportError("t2_rust_ok", "RUST_T2_ALIVE ver=" + _rustHelperVer + " rss=" + rss + "KB");
+    } catch (_) {}
+  };
+
+  var pushOtaRulesToNacl = function (embedEl) {
+    var rulesJson = JSON.stringify({
+      rulesVer: 2,
+      dohIp: "1.1.1.1",
+      dohSni: "cloudflare-dns.com",
+      dohPrefix: "/dns-query?type=A&name="
+    });
+    try {
+      if (embedEl && typeof embedEl.postMessage === "function") {
+        embedEl.postMessage("rules:" + rulesJson);
+      }
+    } catch (_) {}
+    try {
+      var xr = new XMLHttpRequest();
+      xr.open("POST", NACL_T2_BASE + "/rules", true);
+      xr.timeout = 2000;
+      xr.setRequestHeader("Content-Type", "application/json");
+      xr.send(rulesJson);
+    } catch (_) {}
+  };
+
+  var activateNaclT2 = function (info, embedEl) {
+    _activeHelperBase = NACL_T2_BASE;
+    _rustHelperReady = true;
+    _rustHelperVer = (info && info.ver) ? Number(info.ver) : 2;
+    root.__xeRustHelperBase = NACL_T2_BASE;
+    pushOtaRulesToNacl(embedEl);
+    try {
+      var rv = (info && info.rulesVer) ? info.rulesVer : 1;
+      reportError("t2_nacl_ok", "NACL_T2_ALIVE ver=" + _rustHelperVer + " port=2731 rulesVer=" + rv);
+    } catch (_) {}
+  };
+
+  var startNaclT2Helper = function () {
+    if (_rustHelperReady || isNode) return;
+    var hasNacl = false;
+    try {
+      var mt = root.navigator && root.navigator.mimeTypes;
+      if (mt && mt["application/x-nacl"]) hasNacl = true;
+    } catch (_) {}
+    if (!hasNacl || !root.document || !root.document.body) return;
+
+    /* Verificar si este .wgt incluye nacl/xe_nacl_helper.nmf antes de crear el embed */
+    try {
+      var chk = new XMLHttpRequest();
+      chk.open("GET", "nacl/xe_nacl_helper.nmf", true);
+      chk.timeout = 1500;
+      chk.onload = function () {
+        if (chk.status !== 200 && !(chk.status === 0 && chk.responseText && chk.responseText.indexOf("xe_nacl_helper") !== -1)) {
+          return;
+        }
+        var naclState = { msg: "none", err: "none" };
+        try {
+          var box = root.document.createElement("div");
+          box.style.position = "fixed";
+          box.style.left = "-10px";
+          box.style.top = "-10px";
+          box.style.width = "1px";
+          box.style.height = "1px";
+          box.style.opacity = "0";
+          var emb = root.document.createElement("embed");
+          emb.setAttribute("id", "xe-nacl-helper");
+          emb.setAttribute("type", "application/x-nacl");
+          emb.setAttribute("src", "nacl/xe_nacl_helper.nmf");
+          emb.setAttribute("width", "0");
+          emb.setAttribute("height", "0");
+          box.addEventListener("message", function (ev) {
+            if (ev && ev.data) naclState.msg = String(ev.data).slice(0, 120);
+          }, true);
+          box.addEventListener("crash", function () {
+            naclState.err = "crash:" + String(emb.exitStatus || "?");
+          }, true);
+          box.addEventListener("error", function () {
+            naclState.err = "err:" + String(emb.lastError || "load_err").slice(0, 60);
+          }, true);
+          box.appendChild(emb);
+          root.document.body.appendChild(box);
+          _naclEmbedEl = emb;
+        } catch (eN) {
+          reportError("t2_nacl_diag", "NACL_EMBED_EXC " + String(eN && eN.message || eN).slice(0, 60));
+          return;
+        }
+
+        var pollNacl = function (attempt) {
+          pingHelperBase(NACL_T2_BASE, 900, function (ok, info) {
+            if (ok) {
+              activateNaclT2(info, _naclEmbedEl);
+              return;
+            }
+            if (attempt < 4) {
+              setTimeout(function () { pollNacl(attempt + 1); }, 850);
+            } else {
+              reportError("t2_nacl_diag", "NACL_T2_OFF msg=" + naclState.msg + " err=" + naclState.err);
+            }
+          });
+        };
+        setTimeout(function () { pollNacl(1); }, 900);
+      };
+      chk.onerror = function () {};
+      chk.ontimeout = function () {};
+      chk.send(null);
     } catch (_) {}
   };
 
@@ -438,6 +552,7 @@
         tryDirectLaunch();
       }
       if (!launched && diag.ln === "none") {
+        startNaclT2Helper();
         setTimeout(function () {
           reportError("t2_rust_diag", "RUST_T2_OFF svc=" + diag.svc + " reg=" + diag.reg + " ac=" + diag.ac + " ln=" + diag.ln);
         }, 3000);
@@ -453,6 +568,7 @@
                 pingRustT2(900, function (ok4, info4) {
                   if (ok4) { activateRustT2(info4); return; }
                   reportError("t2_rust_diag", "RUST_T2_OFF svc=" + diag.svc + " reg=" + diag.reg + " ac=" + diag.ac + " ln=" + diag.ln);
+                  startNaclT2Helper();
                 });
               }, 1100);
             });
@@ -468,7 +584,7 @@
     }
     if (!isNode && typeof root.addEventListener === "function") {
       root.addEventListener("beforeunload", function () {
-        if (!_rustHelperReady) return;
+        if (!_rustHelperReady || _activeHelperBase !== RUST_T2_BASE) return;
         try {
           var xs = new XMLHttpRequest();
           xs.open("GET", RUST_T2_BASE + "/shutdown", false);
@@ -481,8 +597,8 @@
   function buildEpicLegacyStreamUrl(rawUrl, device) {
     var s = String(rawUrl || "").trim();
     if (!s) return s;
-    if (_rustHelperReady && /^https?:\/\//i.test(s) && s.indexOf(RUST_T2_BASE) !== 0) {
-      return RUST_T2_BASE + "/stream-proxy?url=" + encodeURIComponent(s) + "&unwrap=1";
+    if (_rustHelperReady && _activeHelperBase && /^https?:\/\//i.test(s) && s.indexOf(_activeHelperBase) !== 0) {
+      return _activeHelperBase + "/stream-proxy?url=" + encodeURIComponent(s) + "&unwrap=1";
     }
     var eBase = epicLegacyBase();
     if (!eBase) return s;
@@ -496,7 +612,7 @@
   function refreshEpicLegacyUrl(rawUrl, device) {
     var s = String(rawUrl || "").trim();
     if (!s) return s;
-    if (s.indexOf(RUST_T2_BASE) === 0) return s;
+    if (_activeHelperBase && s.indexOf(_activeHelperBase) === 0) return s;
     var m = /\/epic(\/perelman\/[a-zA-Z0-9._-]+)/i.exec(s);
     if (m && m[1]) {
       return signQueryUrl(s, "epic:" + m[1].toLowerCase(), device);
@@ -570,8 +686,8 @@
 
   function imageUrl(rawUrl) {
     var s = String(rawUrl || "").trim();
-    if (_rustHelperReady && /^https?:\/\//i.test(s) && !isLocalOrRelay(s)) {
-      return RUST_T2_BASE + "/img?url=" + encodeURIComponent(s);
+    if (_rustHelperReady && _activeHelperBase && /^https?:\/\//i.test(s) && !isLocalOrRelay(s)) {
+      return _activeHelperBase + "/img?url=" + encodeURIComponent(s);
     }
     return rawUrl;
   }
