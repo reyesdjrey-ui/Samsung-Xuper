@@ -2813,6 +2813,15 @@
         if (/epictvparaiphone\.top|playlatam\.site/i.test(cleanDirect) || isEpicStreamProxyUrl(cleanDirect)) {
           var legacyUrl = buildEpicStreamProxyUrl(cleanDirect);
           return ensureEpicAccessHeaders(baseHdrs, { ap: getEpicApId() || rotateEpicApId() }).then(function (h) {
+            if (hasRustTls13() && Number(w.XuperLocalProxy.ver || 0) >= 17 && !isEpicStreamProxyUrl(cleanDirect)) {
+              var directPerelman = cleanDirect.replace(/^https?:\/\/epictvparaiphone\.top/i, 'https://playlatam.site');
+              var rustEpicUrl = 'http://127.0.0.1:2729/stream-proxy?url=' + encodeURIComponent(directPerelman) +
+                '&unwrap=1&referer=' + encodeURIComponent('https://playlatam.site/');
+              if (h && h['X-Pulsera']) {
+                rustEpicUrl += '&pulsera=' + encodeURIComponent(String(h['X-Pulsera']));
+              }
+              return { url: rustEpicUrl, backupUrl: legacyUrl, headers: null, isPulsera: true };
+            }
             return { url: legacyUrl, headers: h, isPulsera: true };
           });
         }
