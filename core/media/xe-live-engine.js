@@ -1624,36 +1624,21 @@
         } catch (_) {}
       };
       if(oldStop){try{oldStop.call(av,true);}catch(_){}}
-      /* Tizen 2.x/3.0: AVPlay nativo primero (evita desfase de audio y congelamientos MSE), con salvavidas web automatico */
-      if(w.CactusAVPlay && typeof w.CactusAVPlay.available === 'function' && w.CactusAVPlay.available()){
-        return startNativeAvLive(info, opts).then(function (okRes) {
-          logLive('t2_live_ok', 'LIVE_OK eng=AVPlay ch=' + chTitle);
-          return okRes;
-        }).catch(function (avErr) {
-          if(myAvTicket!==avWrapTicket||isCancelledLiveErr(avErr)){
-            return Promise.reject(new Error('Cambio de canal cancelado.'));
-          }
-          var avMsg = errorMessage(avErr);
-          console.warn('[LiveTV AVPlay -> Web rescue]', chTitle, avMsg);
-          logLive('t2_live_fb', 'AVPlay->Web: ' + avMsg.slice(0, 120));
-          return start(info, Object.assign({}, opts, {suppressStreamError:true})).then(function (webOk) {
-            logLive('t2_live_ok', 'LIVE_OK eng=WebRescue ch=' + chTitle);
-            return webOk;
-          }).catch(function (webErr) {
-            if(myAvTicket!==avWrapTicket||isCancelledLiveErr(webErr)){
-              return Promise.reject(new Error('Cambio de canal cancelado.'));
-            }
-            var finalMsg = errorMessage(webErr) || avMsg;
-            if(!/cancelad/i.test(finalMsg)&&w.__onStreamError)w.__onStreamError(finalMsg);
-            return Promise.reject(webErr);
-          });
-        });
-      }
-      return start(info,Object.assign({},opts,{suppressStreamError:true})).catch(function(liveErr){
+      /* cactus-live-15 requiere headers Content-Auth/Content-License: usar motor live primero, con rescate AVPlay seguro */
+      return Promise.resolve(start(info, Object.assign({}, opts, {suppressStreamError:true}))).then(function (okRes) {
+        logLive('t2_live_ok', 'LIVE_OK eng=Live ch=' + chTitle);
+        return okRes;
+      }).catch(function(liveErr){
         if(myAvTicket!==avWrapTicket||isCancelledLiveErr(liveErr)){
           return Promise.reject(new Error('Cambio de canal cancelado.'));
         }
         var msg=errorMessage(liveErr);
+        var isCodecMse=!!(liveErr&&liveErr.codecUnsupportedInMse)||/no admite el c[oó]dec.*MSE|\b(hvc1|hev1|hevc)\b/i.test(msg);
+        if(isCodecMse&&w.CactusAVPlay&&w.CactusAVPlay.available&&w.CactusAVPlay.available()){
+          console.warn('[LiveTV HEVC/MSE -> AVPlay directo]',msg);
+          logLive('t2_live_fb', 'MSE->AVPlay: ' + msg.slice(0, 110));
+          return Promise.resolve(startNativeAvLive(info,opts));
+        }
         if(!/cancelad/i.test(msg)&&w.__onStreamError)w.__onStreamError(msg);
         return Promise.reject(liveErr);
       });
