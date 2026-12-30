@@ -3943,10 +3943,33 @@
     }
 
     if (method === 'liveChannels' && params && params.columnId === 'live_cu' && params.m3uUrl) {
-      fetchM3uPlaylist(params.m3uUrl, 'live_cu').then(function (channels) {
-        callback(null, { returnValue: true, channels: channels || [] });
+      var cuRx = /cuba|cubavisi|multivisi|tele\s*rebelde|canal\s*caribe|prensa\s*latina|marti/i;
+      var cuExcl = /bet\s*caribe|bet\s*country|telecaribe/i;
+      var xuperCu = [];
+      var poolSrc = Array.isArray(w.__masterChannelPool) ? w.__masterChannelPool : [];
+      for (var ci = 0; ci < poolSrc.length; ci++) {
+        var pch = poolSrc[ci];
+        if (!pch || !pch.name) continue;
+        var pnm = String(pch.name || '');
+        if (cuRx.test(pnm) && !cuExcl.test(pnm)) {
+          xuperCu.push(Object.assign({}, pch));
+        }
+      }
+      var cuMem = M3U_MEM_CACHE[params.m3uUrl];
+      if (cuMem && (Date.now() - cuMem.ts) > 10 * 60 * 1000) {
+        delete M3U_MEM_CACHE[params.m3uUrl];
+      }
+      fetchM3uPlaylist(params.m3uUrl, 'live_cu').then(function (m3uList) {
+        var merged = xuperCu.concat(Array.isArray(m3uList) ? m3uList : []);
+        for (var mi = 0; mi < merged.length; mi++) merged[mi].index = mi + 1;
+        callback(null, { returnValue: true, channels: merged });
       }).catch(function (err) {
-        callback(err, { returnValue: false, channels: [], errorText: String((err && err.message) || err) });
+        if (xuperCu.length) {
+          for (var mi2 = 0; mi2 < xuperCu.length; mi2++) xuperCu[mi2].index = mi2 + 1;
+          callback(null, { returnValue: true, channels: xuperCu });
+        } else {
+          callback(err, { returnValue: false, channels: [], errorText: String((err && err.message) || err) });
+        }
       });
       return true;
     }

@@ -1,10 +1,10 @@
 {
-  "rev": 152,
-  "version": "v3.2.13",
+  "rev": 153,
+  "version": "v3.2.14",
   "minBaseRev": 1,
-  "bundle": "bundle-152.json",
-  "sha256": "129536d66e41c34c07024f700be1826f94df3834b4a55632baa2b48630a5496d",
-  "sig": "1772f65aa484cdb09127366dc33017b3",
-  "notes": "Corrección de lista exclusiva de canales en Cuba",
-  "updatedAt": "2026-12-30T06:11:07.375Z"
+  "bundle": "bundle-153.json",
+  "sha256": "66385ed9593164029d06f7411fe4e68b31b397b9a08b1b0d9dbe38a141a5f540",
+  "sig": "6198fb2a9d70c0cf6d2f65c4460f5637",
+  "notes": "Más canales cubanos agregados en la región Cuba",
+  "updatedAt": "2026-12-30T06:31:10.491Z"
 }
