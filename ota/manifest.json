@@ -1,12 +1,12 @@
 {
-  "rev": 393,
+  "rev": 394,
   "version": "v3.1.3",
   "minBaseRev": 1,
-  "bundle": "bundle-393.json",
-  "sha256": "78975a59bb74e2cfa4d96ccd986f94684cd41d420a199d47907ee3b049e1c100",
-  "sig": "8d8460e972955fb5210e0c7dac68d6a6",
+  "bundle": "bundle-394.json",
+  "sha256": "c5d8380c8604decad874814a4b83f4fbb30ead60589ec254e50e310574c07035",
+  "sig": "cc2dec27e185e8cb8b38b8ce1c3bcbca",
   "proxyVer": 18,
   "proxySha256": "a9c7e43a43ae0e4fdfdaecd4b43c6a92c831c0616f4dabe30682d65c49591cba",
-  "notes": "Radiografia NaCl/PNaCl en Tizen 4+",
-  "updatedAt": "2026-12-29T04:27:28.850Z"
+  "notes": "Actualizacion OTA rev 394",
+  "updatedAt": "2026-12-30T04:13:47.780Z"
 }

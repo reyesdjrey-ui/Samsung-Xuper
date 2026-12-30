@@ -1276,6 +1276,108 @@
         return Promise.reject(new Error('PlayLatam desactivado (credencial expirada)'));
       }
       var relay = w.XuperRelay;
+      var isRegisterCall = /\/registrar(\?|$)/i.test(String(targetUrl || ''));
+      var hasCredHeader = !!(headers && headers['X-Cred']);
+
+      function execViaEpicProxy(urlToCall, overrideHdrs, retry401Done, clockRetried) {
+        var rBase = (relay && typeof relay.relayBase === 'function') ? relay.relayBase() : '';
+        if (!rBase || typeof relay.buildSigHeaders !== 'function') return Promise.reject(new Error('no_epic_proxy'));
+        var mUrl = /^https?:\/\/([^\/]+)(\/[^?]*)(.*)$/i.exec(String(urlToCall || ''));
+        if (!mUrl) return Promise.reject(new Error('bad_epic_url'));
+        var tHost = mUrl[1];
+        var tPath = mUrl[2] || '/';
+        var tQuery = mUrl[3] || '';
+        var sigH = relay.buildSigHeaders('ping.eclex', null);
+        var reqHdrs = Object.assign({}, overrideHdrs || headers || {});
+        reqHdrs['X-Target-Host'] = tHost;
+        reqHdrs['X-Eclex-Time'] = sigH['X-Eclex-Time'];
+        reqHdrs['X-Eclex-Duid'] = sigH['X-Eclex-Duid'];
+        reqHdrs['X-Eclex-Sig'] = sigH['X-Eclex-Sig'];
+        if (typeof relay.detectOsTag === 'function') reqHdrs['X-Eclex-Os'] = relay.detectOsTag();
+        var ctrl = typeof AbortController === 'function' ? new AbortController() : null;
+        var tm = ctrl ? setTimeout(function () { try { ctrl.abort(); } catch (_) {} }, timeoutMs || 5500) : null;
+        return w.fetch(rBase + '/epic-proxy' + tPath + tQuery, {
+          method: method || 'GET',
+          credentials: 'omit',
+          headers: reqHdrs,
+          signal: ctrl ? ctrl.signal : undefined
+        }).then(function (r) {
+          if (tm) clearTimeout(tm);
+          if (relay.syncClockFromHeaders && r && r.headers) relay.syncClockFromHeaders(r.headers);
+          if (r && r.status === 403 && !clockRetried && typeof relay.syncClock === 'function') {
+            return relay.syncClock(w.fetch.bind(w)).then(function () {
+              return execViaEpicProxy(urlToCall, overrideHdrs, retry401Done, true);
+            });
+          }
+          registerDynamicPortalMirrorsFromResponse(r);
+          if (r && r.status === 401 && !retry401Done && isPlaylatamHost(urlToCall) && reqHdrs['X-Cred']) {
+            return renewCredOn401(headers).then(function (newHdrs) {
+              headers = newHdrs;
+              return execViaEpicProxy(urlToCall, newHdrs, true, clockRetried);
+            });
+          }
+          if (!r || !r.ok) throw new Error('HTTP ' + (r ? r.status : 0));
+          return asText ? r.text() : r.json();
+        }, function (err) {
+          if (tm) clearTimeout(tm);
+          throw err;
+        });
+      }
+
+      function tryLocalProxyOnce(urlToCall, mirrorBase, overrideHdrs, retry401Done) {
+        if (!(w.XuperLocalProxy && w.XuperLocalProxy.ready) || !/^https:\/\//i.test(String(urlToCall || ''))) {
+          return Promise.reject(new Error('no_lp'));
+        }
+        var reqHdrs = Object.assign({}, overrideHdrs || headers || {});
+        if (reqHdrs['X-Epic-UA']) {
+          if (!reqHdrs['User-Agent']) reqHdrs['User-Agent'] = reqHdrs['X-Epic-UA'];
+          delete reqHdrs['X-Epic-UA'];
+        }
+        if (reqHdrs['X-Cred'] && reqHdrs['X-Llave']) {
+          delete reqHdrs['X-Llave'];
+        }
+        if (reqHdrs['X-Pulsera'] && !reqHdrs['Cookie']) {
+          reqHdrs['Cookie'] = '__Host-pulsera=' + reqHdrs['X-Pulsera'];
+        }
+        var t0 = Date.now();
+        return w.fetch('http://127.0.0.1:2729/fetch', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            url: urlToCall,
+            method: method || 'GET',
+            headers: reqHdrs,
+            timeoutMs: timeoutMs || 5500
+          })
+        }).then(function (r) {
+          if (!r || !r.ok) throw new Error('lp_http_' + (r ? r.status : 0));
+          return r.json();
+        }).then(function (j) {
+          if (!j || !j.ok) throw new Error('lp_err_' + (j && j.error || 'unknown'));
+          if (j.headers && typeof j.headers === 'object') {
+            var rawF = j.headers['x-faros'] || j.headers['X-Faros'] || j.headers['x-faro'] || j.headers['X-Faro'] || '';
+            if (rawF) {
+              registerDynamicPortalMirrorsFromResponse({ headers: { get: function () { return rawF; } } });
+            }
+          }
+          if (j.status === 401 && !retry401Done && isPlaylatamHost(urlToCall) && reqHdrs['X-Cred']) {
+            return renewCredOn401(headers).then(function (newHdrs) {
+              headers = newHdrs;
+              return tryLocalProxyOnce(urlToCall, mirrorBase, newHdrs, true);
+            });
+          }
+          if (j.status < 200 || j.status >= 300) throw new Error('lp_up_' + j.status);
+          if (mirrorBase) {
+            var dt = Date.now() - t0;
+            if (!w.__xeBestPortalHost || mirrorBase === w.__xeBestPortalHost || dt < (w.__xeBestPortalHostMs || 999999)) {
+              saveBestPortalHost(mirrorBase, dt);
+            }
+          }
+          if (asText) return String(j.body || '');
+          return JSON.parse(String(j.body || '{}'));
+        });
+      }
+
       function execOnce(urlToCall, useRelay, mirrorBase, overrideHdrs, retry401Done) {
         var reqUrl = urlToCall;
         var reqHdrs = Object.assign({}, overrideHdrs || headers || {});
@@ -1316,8 +1418,15 @@
           throw err;
         });
       }
+      if (isRegisterCall && isPlaylatamHost(targetUrl)) {
+        return execViaEpicProxy(targetUrl, null, false, false).catch(function () {
+          return execOnce(targetUrl, false, '');
+        });
+      }
       if (isTizen3Device() && relay && typeof relay.wrapPortalRequest === 'function') {
-        return execOnce(targetUrl, true, '');
+        return execViaEpicProxy(targetUrl, null, false, false).catch(function () {
+          return execOnce(targetUrl, true, '');
+        });
       }
       var uaReady = isEpicBlockedHost(targetUrl) ? ensureEpicUserAgent() : Promise.resolve(true);
       return uaReady.then(function () {
@@ -1328,15 +1437,20 @@
               return Promise.reject(new Error('PlayLatam requiere autenticacion'));
             }
             if (mIdx >= mirrors.length) {
-              if (relay && typeof relay.wrapPortalRequest === 'function') return execOnce(targetUrl, true, '');
-              return Promise.reject(new Error('Todos los espejos de playlatam fallaron'));
+              return execViaEpicProxy(targetUrl, null, false, false).catch(function () {
+                if (relay && typeof relay.wrapPortalRequest === 'function') return execOnce(targetUrl, true, '');
+                return Promise.reject(new Error('Todos los espejos de playlatam fallaron'));
+              });
             }
             var mHost = mirrors[mIdx];
             var mUrl = String(targetUrl).replace(/^https:\/\/playlatam\.site/i, mHost);
             var mTmo = mIdx === 0 ? (timeoutMs || 4500) : Math.min(timeoutMs || 4500, 3500);
             var prevTmo = timeoutMs;
             timeoutMs = mTmo;
-            return execOnce(mUrl, false, mHost).then(function (res) {
+            var attemptP = (hasCredHeader && w.XuperLocalProxy && w.XuperLocalProxy.ready)
+              ? tryLocalProxyOnce(mUrl, mHost, null, false).catch(function () { return execOnce(mUrl, false, mHost); })
+              : execOnce(mUrl, false, mHost);
+            return attemptP.then(function (res) {
               timeoutMs = prevTmo;
               return res;
             }, function () {
@@ -1348,6 +1462,12 @@
           return tryMirrorIdx(0);
         }
         return execOnce(targetUrl, false, '').catch(function (err) {
+          if (isPlaylatamHost(targetUrl)) {
+            return execViaEpicProxy(targetUrl, null, false, false).catch(function () {
+              if (relay && typeof relay.wrapPortalRequest === 'function') return execOnce(targetUrl, true, '');
+              throw err;
+            });
+          }
           if (relay && typeof relay.wrapPortalRequest === 'function') return execOnce(targetUrl, true, '');
           throw err;
         });

@@ -9,6 +9,7 @@
 const MAX_CLOCK_SKEW_MS = 15 * 60 * 1000;
 const EXP_BLACKBOX_KV_KEY = "exp:blackbox:v1";
 const T2_BLACKBOX_KV_KEY = "t2:blackbox:v1";
+const T3_BLACKBOX_KV_KEY = "t3:blackbox:v1";
 const EXP_BLACKBOX_MAX_EVENTS = 120;
 
 function isT2TelemetryPayload(payload, osTag) {
@@ -20,6 +21,17 @@ function isT2TelemetryPayload(payload, osTag) {
   if (/^t2_/i.test(k)) return true;
   const d = String(payload.detail || "");
   return /\[T2\.[0-9]/i.test(d);
+}
+
+function isT3TelemetryPayload(payload, osTag) {
+  if (String(osTag || "").trim().toLowerCase() === "tizen3") return true;
+  if (!payload || typeof payload !== "object") return false;
+  const ch = String(payload.channel || "").trim().toLowerCase();
+  if (ch === "tizen3" || ch === "t3") return true;
+  const k = String(payload.kind || "");
+  if (/^t3_/i.test(k)) return true;
+  const d = String(payload.detail || "");
+  return /\[T3\.[0-9]/i.test(d);
 }
 
 function isExpTelemetryPayload(payload) {
@@ -1032,23 +1044,26 @@ async function handleTelegramWebhook(request, env, ctx, signSalt) {
       };
       qrMemStore.set(code, grant);
       await edgeCachePutJson("qr_" + code, grant, QR_TTL_SEC);
-      if (env && env.SESSION_POOL) {
-        try {
-          await env.SESSION_POOL.put("tg:qr:" + code, JSON.stringify(grant), { expirationTtl: QR_TTL_SEC });
-        } catch (_) {}
-      }
-      // [OPE1] Almacén global del QR en Oracle (RAM, sin cuota KV) para que la TV lo vea desde cualquier isolate
+      // [OPE2] Almacén global del QR en Oracle PRIMERO y con await (0 escrituras KV; fallback a KV solo si Oracle falla)
+      let qrSavedOracle = false;
       {
         const oBase = String((env && env.ORACLE_ORIGIN) || "").replace(/\/+$/, "");
         const oKey = String((env && env.ORIGIN_KEY) || "").trim();
         if (oBase && oKey) {
-          const pushQr = fetch(oBase + "/session/qr", {
-            method: "POST",
-            headers: { "Content-Type": "application/json", "X-Eclex-Origin-Key": oKey },
-            body: JSON.stringify({ code: code, grant: grant }),
-          }).catch(() => {});
-          if (ctx && typeof ctx.waitUntil === "function") ctx.waitUntil(pushQr);
+          try {
+            const qRes = await fetch(oBase + "/session/qr", {
+              method: "POST",
+              headers: { "Content-Type": "application/json", "X-Eclex-Origin-Key": oKey },
+              body: JSON.stringify({ code: code, grant: grant }),
+            });
+            if (qRes && qRes.ok) qrSavedOracle = true;
+          } catch (_) {}
         }
+      }
+      if (!qrSavedOracle && env && env.SESSION_POOL) {
+        try {
+          await env.SESSION_POOL.put("tg:qr:" + code, JSON.stringify(grant), { expirationTtl: QR_TTL_SEC });
+        } catch (_) {}
       }
 
       await tgApiCall(env, "answerCallbackQuery", { callback_query_id: cq.id, text: "✅ ¡Televisor vinculado!" });
@@ -1777,19 +1792,7 @@ export default {
         const edgeEntry = await edgeCacheGetJson("qr_" + code);
         if (edgeEntry && edgeEntry.status === "linked") entry = edgeEntry;
       }
-      if ((!entry || entry.status !== "linked") && env && env.SESSION_POOL) {
-        try {
-          const kvRaw = await env.SESSION_POOL.get("tg:qr:" + code);
-          if (kvRaw) {
-            const kvEntry = JSON.parse(kvRaw);
-            if (kvEntry && kvEntry.status === "linked") {
-              entry = kvEntry;
-              qrMemStore.set(code, kvEntry);
-            }
-          }
-        } catch (_) {}
-      }
-      // [OPE1] Buscar el QR vinculado en Oracle cuando KV está en cuota o el isolate es distinto
+      // [OPE2] Buscar el QR vinculado en Oracle PRIMERO (almacén global sin cuota KV)
       if ((!entry || entry.status !== "linked") && oracleBase && originKey) {
         try {
           const oRes = await fetch(oracleBase + "/session/qr?code=" + encodeURIComponent(code), {
@@ -1801,6 +1804,18 @@ export default {
             if (oGrant && oGrant.status === "linked" && oGrant.token) {
               entry = oGrant;
               qrMemStore.set(code, oGrant);
+            }
+          }
+        } catch (_) {}
+      }
+      if ((!entry || entry.status !== "linked") && env && env.SESSION_POOL) {
+        try {
+          const kvRaw = await env.SESSION_POOL.get("tg:qr:" + code);
+          if (kvRaw) {
+            const kvEntry = JSON.parse(kvRaw);
+            if (kvEntry && kvEntry.status === "linked") {
+              entry = kvEntry;
+              qrMemStore.set(code, kvEntry);
             }
           }
         } catch (_) {}
@@ -2196,10 +2211,59 @@ export default {
       }
     }
 
+    if ((url.pathname === "/admin/t3-errors" || (url.pathname === "/admin/errors" && /^(tizen3|t3)$/i.test(String(url.searchParams.get("channel") || "")))) && request.method === "GET") {
+      const providedKey = String(request.headers.get("X-Eclex-Origin-Key") || url.searchParams.get("key") || "").trim();
+      if (!originKey || !providedKey || providedKey !== originKey) {
+        return jsonResp({ ok: false }, 403);
+      }
+      if (oracleBase) {
+        try {
+          const erRes = await fetch(oracleBase + "/admin/t3-errors" + (url.search || ""), {
+            method: "GET",
+            headers: { "X-Eclex-Origin-Key": originKey },
+          });
+          if (erRes.ok) {
+            const body = await erRes.text();
+            return new Response(body, {
+              status: erRes.status,
+              headers: corsHeaders({ "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" }),
+            });
+          }
+        } catch (_) {}
+      }
+      const rep = await buildExpBlackboxReport(env, {
+        kvKey: T3_BLACKBOX_KV_KEY,
+        channelName: "tizen3",
+        user: url.searchParams.get("user") || "",
+        duid: url.searchParams.get("duid") || "",
+        kind: url.searchParams.get("kind") || "",
+        limit: url.searchParams.get("limit") || EXP_BLACKBOX_MAX_EVENTS,
+      });
+      return new Response(JSON.stringify(rep), {
+        status: 200,
+        headers: corsHeaders({ "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" }),
+      });
+    }
+
     if ((url.pathname === "/admin/t2-errors" || (url.pathname === "/admin/errors" && /^(tizen2x|tizen2|t2)$/i.test(String(url.searchParams.get("channel") || "")))) && request.method === "GET") {
       const providedKey = String(request.headers.get("X-Eclex-Origin-Key") || url.searchParams.get("key") || "").trim();
       if (!originKey || !providedKey || providedKey !== originKey) {
         return jsonResp({ ok: false }, 403);
+      }
+      if (oracleBase) {
+        try {
+          const erRes = await fetch(oracleBase + "/admin/t2-errors" + (url.search || ""), {
+            method: "GET",
+            headers: { "X-Eclex-Origin-Key": originKey },
+          });
+          if (erRes.ok) {
+            const body = await erRes.text();
+            return new Response(body, {
+              status: erRes.status,
+              headers: corsHeaders({ "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" }),
+            });
+          }
+        } catch (_) {}
       }
       const rep = await buildExpBlackboxReport(env, {
         kvKey: T2_BLACKBOX_KV_KEY,
@@ -2219,6 +2283,21 @@ export default {
       const providedKey = String(request.headers.get("X-Eclex-Origin-Key") || url.searchParams.get("key") || "").trim();
       if (!originKey || !providedKey || providedKey !== originKey) {
         return jsonResp({ ok: false }, 403);
+      }
+      if (oracleBase) {
+        try {
+          const erRes = await fetch(oracleBase + "/admin/exp-errors" + (url.search || ""), {
+            method: "GET",
+            headers: { "X-Eclex-Origin-Key": originKey },
+          });
+          if (erRes.ok) {
+            const body = await erRes.text();
+            return new Response(body, {
+              status: erRes.status,
+              headers: corsHeaders({ "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" }),
+            });
+          }
+        } catch (_) {}
       }
       const rep = await buildExpBlackboxReport(env, {
         user: url.searchParams.get("user") || "",
@@ -2259,12 +2338,13 @@ export default {
       let payload = {};
       try { payload = await request.json(); } catch (_) { payload = {}; }
       const isT2 = isT2TelemetryPayload(payload, osTag);
-      const isExp = !isT2 && isExpTelemetryPayload(payload);
-      const isRich = isT2 || isExp;
+      const isT3 = !isT2 && isT3TelemetryPayload(payload, osTag);
+      const isExp = !isT2 && !isT3 && isExpTelemetryPayload(payload);
+      const isRich = isT2 || isT3 || isExp;
       if (isRich) {
-        const rlPrefix = isT2 ? "tel_t2:" : "tel_exp:";
+        const rlPrefix = isT2 ? "tel_t2:" : (isT3 ? "tel_t3:" : "tel_exp:");
         if (!checkAuthRateLimit(rlPrefix + auth.duid, 60, 300000)) {
-          return jsonResp({ ok: true, throttled: true, channel: isT2 ? "tizen2x" : "exp" }, 200);
+          return jsonResp({ ok: true, throttled: true, channel: isT2 ? "tizen2x" : (isT3 ? "tizen3" : "exp") }, 200);
         }
       } else {
         if (!checkAuthRateLimit("tel:" + auth.duid, 6, 300000)) {
@@ -2275,7 +2355,7 @@ export default {
       const nowSec = Math.floor(Date.now() / 1000);
       const ev = {
         ts: nowSec,
-        channel: isT2 ? "tizen2x" : (isExp ? "exp" : "main"),
+        channel: isT2 ? "tizen2x" : (isT3 ? "tizen3" : (isExp ? "exp" : "main")),
         kind: String(payload.kind || "error").slice(0, 40),
         detail: String(payload.detail || "").slice(0, isRich ? 420 : 180),
         ch: String(payload.ch || "").slice(0, isRich ? 64 : 48),
@@ -2286,17 +2366,27 @@ export default {
         duid: String(auth.duid || "").slice(0, 24),
         country: cCc || "??",
       };
-      if (isT2) {
-        const saveT2 = appendBlackboxEvent(env, T2_BLACKBOX_KV_KEY, ev);
-        if (ctx && typeof ctx.waitUntil === "function") ctx.waitUntil(saveT2);
-        else await saveT2;
-        return jsonResp({ ok: true, channel: "tizen2x" }, 200);
-      }
-      if (isExp) {
-        const saveExp = appendExpBlackboxEvent(env, ev);
-        if (ctx && typeof ctx.waitUntil === "function") ctx.waitUntil(saveExp);
-        else await saveExp;
-        return jsonResp({ ok: true, channel: "exp" }, 200);
+      if (isT2 || isT3 || isExp) {
+        const chName = isT2 ? "tizen2x" : (isT3 ? "tizen3" : "exp");
+        if (oracleBase && originKey) {
+          const fwdCh = fetch(oracleBase + "/telemetry/channel-error", {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json",
+              "X-Eclex-Origin-Key": originKey,
+            },
+            body: JSON.stringify(ev),
+          }).catch(() => {});
+          if (ctx && typeof ctx.waitUntil === "function") ctx.waitUntil(fwdCh);
+          else await fwdCh;
+          return jsonResp({ ok: true, channel: chName, storage: "oracle" }, 200);
+        }
+        const saveKv = isT2
+          ? appendBlackboxEvent(env, T2_BLACKBOX_KV_KEY, ev)
+          : (isT3 ? appendBlackboxEvent(env, T3_BLACKBOX_KV_KEY, ev) : appendExpBlackboxEvent(env, ev));
+        if (ctx && typeof ctx.waitUntil === "function") ctx.waitUntil(saveKv);
+        else await saveKv;
+        return jsonResp({ ok: true, channel: chName }, 200);
       }
       if (oracleBase && originKey) {
         const fwd = fetch(oracleBase + "/telemetry/error", {
