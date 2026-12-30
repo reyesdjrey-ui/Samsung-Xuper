@@ -1356,7 +1356,7 @@
           if (!r || !r.ok) throw new Error('lp_http_' + (r ? r.status : 0));
           return r.json();
         }).then(function (j) {
-          if (!j || !j.ok) throw new Error('lp_err_' + (j && j.error || 'unknown'));
+          if (!j || (!j.ok && !j.status)) throw new Error('lp_err_' + (j && j.error || 'unknown'));
           if (j.headers && typeof j.headers === 'object') {
             var rawF = j.headers['x-faros'] || j.headers['X-Faros'] || j.headers['x-faro'] || j.headers['X-Faro'] || '';
             if (rawF) {
@@ -1369,7 +1369,7 @@
               return tryLocalProxyOnce(urlToCall, mirrorBase, newHdrs, true);
             });
           }
-          if (j.status < 200 || j.status >= 300) throw new Error('lp_up_' + j.status);
+          if (j.status < 200 || j.status >= 300) throw new Error('lp_HTTP_' + (j.status || 0));
           if (mirrorBase) {
             var dt = Date.now() - t0;
             if (!w.__xeBestPortalHost || mirrorBase === w.__xeBestPortalHost || dt < (w.__xeBestPortalHostMs || 999999)) {
