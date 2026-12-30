@@ -1,10 +1,10 @@
 {
-  "rev": 154,
-  "version": "v3.2.14",
+  "rev": 155,
+  "version": "v3.2.15",
   "minBaseRev": 1,
-  "bundle": "bundle-154.json",
-  "sha256": "3116a1305746f69a80bf4ad41ef011e4c267cd8328043c69aeffb481d8b49b83",
-  "sig": "9c85c1bea954511befbe9dc03bd5738e",
-  "notes": "Actualización de logos y canales en la región Cuba",
-  "updatedAt": "2026-12-30T06:36:07.402Z"
+  "bundle": "bundle-155.json",
+  "sha256": "313168fffea36e7602f1ba203cb9f1a624ebc8c4c6429004346cfac020c8bdd0",
+  "sig": "cfcc7081d1fa116eed5f9f4c842b1b28",
+  "notes": "Ahora puedes ver la versión de Tizen y modelo de tu TV en Sobre nosotros.",
+  "updatedAt": "2026-12-30T23:32:43.842Z"
 }
