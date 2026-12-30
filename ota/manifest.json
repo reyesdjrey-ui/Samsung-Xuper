@@ -1,10 +1,10 @@
 {
-  "rev": 151,
+  "rev": 152,
   "version": "v3.2.13",
   "minBaseRev": 1,
-  "bundle": "bundle-151.json",
-  "sha256": "9b7ace94b6de1df3575615a1205838161c102b9fbcbb5fbda5014bf693660d7c",
-  "sig": "f5b36064af3ddb46eb181bde212bef84",
-  "notes": "Nueva región Cuba en TV en vivo con actualización automática de canales",
-  "updatedAt": "2026-12-30T06:05:11.310Z"
+  "bundle": "bundle-152.json",
+  "sha256": "129536d66e41c34c07024f700be1826f94df3834b4a55632baa2b48630a5496d",
+  "sig": "1772f65aa484cdb09127366dc33017b3",
+  "notes": "Corrección de lista exclusiva de canales en Cuba",
+  "updatedAt": "2026-12-30T06:11:07.375Z"
 }

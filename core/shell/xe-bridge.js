@@ -390,7 +390,7 @@
       { id: 'epic_events', name: 'Deportes En Vivo', isEpicEvents: true },
       { id: 'espn', name: 'ESPN', isEspn: true },
       { id: 76206, name: 'Deportes', code: deportesCode },
-      { id: 'live_cu', name: 'Cuba', m3uUrl: 'https://gate.xupereclectic.xyz/m3u/cu.m3u', isM3u: true }
+      { id: 'live_cu', name: 'Cuba', m3uUrl: 'https://gate.xupereclectic.xyz/m3u/cu.m3u' }
     ];
     var addedColIds = {};
     if (Array.isArray(mainCats)) {
@@ -3938,6 +3938,15 @@
         callback(null, { returnValue: true, channels: channels });
       }).catch(function () {
         callback(null, { returnValue: true, channels: w.__xeEpic247Cache || [] });
+      });
+      return true;
+    }
+
+    if (method === 'liveChannels' && params && params.columnId === 'live_cu' && params.m3uUrl) {
+      fetchM3uPlaylist(params.m3uUrl, 'live_cu').then(function (channels) {
+        callback(null, { returnValue: true, channels: channels || [] });
+      }).catch(function (err) {
+        callback(err, { returnValue: false, channels: [], errorText: String((err && err.message) || err) });
       });
       return true;
     }
