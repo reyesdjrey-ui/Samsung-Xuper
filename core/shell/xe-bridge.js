@@ -389,7 +389,8 @@
       { id: 'favorites', name: '⭐ Favoritos', isFavorite: true },
       { id: 'epic_events', name: 'Deportes En Vivo', isEpicEvents: true },
       { id: 'espn', name: 'ESPN', isEspn: true },
-      { id: 76206, name: 'Deportes', code: deportesCode }
+      { id: 76206, name: 'Deportes', code: deportesCode },
+      { id: 'live_cu', name: 'Cuba', m3uUrl: 'https://gate.xupereclectic.xyz/m3u/cu.m3u', isM3u: true }
     ];
     var addedColIds = {};
     if (Array.isArray(mainCats)) {
@@ -3742,6 +3743,9 @@
           u,
           'https://iptv-org.github.io/iptv/' + jsdMatch[1]
         ];
+      }
+      if (/^https:\/\/gate\.xupereclectic\.xyz\/m3u\/cu\.m3u$/i.test(u)) {
+        return [u, 'https://eclex-gate-b.eclecticempire02.workers.dev/m3u/cu.m3u'];
       }
       return [u];
     }

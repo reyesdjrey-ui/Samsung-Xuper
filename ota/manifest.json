@@ -1,10 +1,10 @@
 {
-  "rev": 150,
-  "version": "v3.2.12",
+  "rev": 151,
+  "version": "v3.2.13",
   "minBaseRev": 1,
-  "bundle": "bundle-150.json",
-  "sha256": "a8357479a97593c7a2372be52367039fa2b0e09e9e37cd3a4ad2c2e5c4999066",
-  "sig": "47d89aeccc3903021be044899611c273",
-  "notes": "Corrección en la carga de Eventos en Vivo",
-  "updatedAt": "2026-12-26T20:16:20.054Z"
+  "bundle": "bundle-151.json",
+  "sha256": "9b7ace94b6de1df3575615a1205838161c102b9fbcbb5fbda5014bf693660d7c",
+  "sig": "f5b36064af3ddb46eb181bde212bef84",
+  "notes": "Nueva región Cuba en TV en vivo con actualización automática de canales",
+  "updatedAt": "2026-12-30T06:05:11.310Z"
 }
