@@ -1509,9 +1509,9 @@
               flushed = true;
               reportError("t2_sys_hw", "T2_SYS " + parts.join(" ") + " tmo=1");
             }
-          }, 3500);
+          }, 7000);
 
-          // 1. MEMORY (Tizen 2.3+ getAvailableMemory / getTotalMemory + MEMORY status)
+          // 1. MEMORY (Tizen 2.3+ getAvailableMemory / getTotalMemory son sincronas: guardar al instante)
           try {
             var si = root.tizen && root.tizen.systeminfo;
             var aMb = "?", tMb = "?";
@@ -1527,17 +1527,20 @@
                 if (typeof totB === "number" && totB > 0) tMb = Math.round(totB / 1048576);
               }
             } catch (_) {}
+            var memIdx = parts.length;
+            parts.push("mem=" + aMb + "/" + tMb + "MB");
             if (si && typeof si.getPropertyValue === "function") {
               si.getPropertyValue("MEMORY", function (m) {
                 var st = (m && m.status) ? String(m.status) : "";
                 if (aMb === "?" && m && typeof m.availableCapacity === "number") aMb = Math.round(m.availableCapacity / 1048576);
                 if (tMb === "?" && m && typeof m.totalCapacity === "number") tMb = Math.round(m.totalCapacity / 1048576);
-                doneOne("mem=" + aMb + "/" + tMb + "MB" + (st ? ("(" + st + ")") : ""));
+                parts[memIdx] = "mem=" + aMb + "/" + tMb + "MB" + (st ? ("(" + st + ")") : "");
+                doneOne("");
               }, function () {
-                doneOne("mem=" + aMb + "/" + tMb + "MB");
+                doneOne("");
               });
             } else {
-              doneOne("mem=" + aMb + "/" + tMb + "MB");
+              doneOne("");
             }
           } catch (_) { doneOne("mem=ex"); }
 
