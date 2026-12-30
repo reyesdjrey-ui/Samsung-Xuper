@@ -555,13 +555,34 @@
       }
     }
 
-    var EPIC_LLAVE = '7hA4oMy1vmGSFJjbrAWx-xneFQEY_PAq';
+    var EPIC_VAULT_WASM_B64 = 'AGFzbQEAAAABDQNgAAF/YAF/AX9gAAADBAMAAQIFAwEAEQYJAX8BQYCAwAALBzAEBm1lbW9yeQIAC2dldF9idWZfcHRyAAAKdW5zZWFsX2tleQABCHdpcGVfYnVmAAIK9QEDCABBoIDAgAALvgEBA38jgICAgABBEGshAUEAIQICQCAAQbjilMIFRw0AIAFBmIDAgAA2AgwgAUGQgMCAADYCCCABQYiAwIAANgIEIAFBgIDAgAA2AgBBACECA0ACQCACQSBHDQBBICECDAILIAJBoIDAgABqIAJByQBsQdoAaiABIAJBAXZB/P///wdxaigCACACQQdxai0AACIAIAJBA3EiA0EBanYgACADQX9zQQdxdHJzQacBczoAACACQQFqIQIMAAsLIAILKgEBf0FAIQADQAJAIAANAA8LIABB4IDAgABqQQA6AAAgAEEBaiEADAALCwspAQBBgIDAAAsgm51xStkYlqlspC2brDtmVlzbV0U/F4lnSaMonCFtYWo=';
+    var __epicVaultKey = '';
+    function getEpicLlave() {
+      if (__epicVaultKey) return __epicVaultKey;
+      try {
+        var binStr = (typeof w.atob === 'function') ? w.atob(EPIC_VAULT_WASM_B64) : '';
+        if (!binStr) return '';
+        var off = binStr.length - 32;
+        var fb = '';
+        for (var fi = 0; fi < 32; fi++) {
+          var raw = binStr.charCodeAt(off + fi) & 0xFF;
+          var rot = (fi & 3) + 1;
+          var mask = (((fi * 73) + 0x5A) ^ 0xA7) & 0xFF;
+          var dec = (((raw >>> rot) | (raw << (8 - rot))) & 0xFF) ^ mask;
+          fb += String.fromCharCode(dec);
+        }
+        __epicVaultKey = fb;
+        return __epicVaultKey;
+      } catch (_) {
+        return '';
+      }
+    }
     var EPIC_APK_CERT_SHA256 = '272641302ba4c69e6518b9a620de018f850b5a2553b8d16d5fe7b113a79ba3b9';
     var EPIC_CRED_MAX_AGE_SEC = 150 * 24 * 3600;
     var EPIC_CRED_TTL_SEC = 180 * 24 * 3600;
     var EPIC_RENEW_AFTER_SEC = 136 * 24 * 3600;
     var EPIC_REG_BACKOFF_MS = [60000, 300000, 1800000, 21600000];
-    var EPIC_BLACKLISTED_IDS = { '1fe6d1c6': true, 'a1b2c3d4': true };
+    var EPIC_BLACKLISTED_IDS = { '1fe6d1c6': true, 'a1b2c3d4': true, '4e594e92': true };
     var EPIC_DEVICE_PROFILES = [
       { m: 'SM-A546E', android: '14', build: 'UP1A.231005.007', dpi: 450, fab: 450, sw: 384, sim: 1, letra: '1.00' },
       { m: 'SM-S918B', android: '14', build: 'UP1A.231005.007', dpi: 480, fab: 480, sw: 360, sim: 1, letra: '1.00' },
@@ -787,10 +808,10 @@
       var id = String(aparatoId || getPortalAparatoId()).toLowerCase();
       var msg = id + '|' + EPIC_APK_CERT_SHA256;
       if (w.CryptoJS && typeof w.CryptoJS.HmacSHA256 === 'function') {
-        return w.CryptoJS.HmacSHA256(msg, EPIC_LLAVE).toString().toLowerCase().slice(0, 10);
+        return w.CryptoJS.HmacSHA256(msg, getEpicLlave()).toString().toLowerCase().slice(0, 10);
       }
       if (w.CryptoJS && typeof w.CryptoJS.SHA256 === 'function') {
-        return w.CryptoJS.SHA256(EPIC_LLAVE + ':' + msg).toString().toLowerCase().slice(0, 10);
+        return w.CryptoJS.SHA256(getEpicLlave() + ':' + msg).toString().toLowerCase().slice(0, 10);
       }
       return '0000000000';
     }
@@ -912,7 +933,7 @@
       if (cred) {
         h['X-Cred'] = cred;
       } else {
-        h['X-Llave'] = EPIC_LLAVE;
+        h['X-Llave'] = getEpicLlave();
       }
       h['X-Aparato'] = id;
       h['X-Epic-UA'] = getEpicDeviceProfile().ua;
@@ -921,6 +942,24 @@
         h['X-Ap'] = String(apVal);
       }
       return h;
+    }
+
+    function rotatePortalAparatoId() {
+      var prev = w.__xePortalAparatoId || '';
+      if (prev) EPIC_BLACKLISTED_IDS[prev] = true;
+      var fresh = randomHexStr(8);
+      while (EPIC_BLACKLISTED_IDS[fresh]) fresh = randomHexStr(8);
+      w.__xePortalAparatoId = fresh;
+      w.__xeEpicDevProfile = null;
+      w.__xeEpicCredObj = null;
+      try {
+        if (w.localStorage) {
+          w.localStorage.setItem(PORTAL_APARATO_KEY, fresh);
+          w.localStorage.removeItem(PORTAL_LEGACY_APARATO_KEY);
+          w.localStorage.removeItem(EPIC_CRED_STORAGE_KEY);
+        }
+      } catch (_) {}
+      return fresh;
     }
 
     function ensureEpicCred(forceRefresh) {
@@ -941,20 +980,35 @@
       }
       if (typeof w.fetch !== 'function') return Promise.resolve('');
 
-      var regHdrs = getEpicAccessHeaders({
-        'Accept': 'application/json'
-      }, { forRegister: true });
-      w.__xeEpicRegPromise = epicFetch(EPIC_REGISTRAR_URL, 'GET', regHdrs, 10000)
-        .then(function (j) {
+      var runReg = function (rotatedOn401) {
+        var regHdrs = getEpicAccessHeaders({
+          'Accept': 'application/json'
+        }, { forRegister: true });
+        return epicFetch(EPIC_REGISTRAR_URL, 'GET', regHdrs, 10000)
+          .then(function (j) {
+            var rawCred = (j && (j.credencial || j.cred || j.token)) || '';
+            var saved = saveCachedEpicCred(rawCred);
+            if (saved) {
+              w.__xeEpicRegFailCount = 0;
+              w.__xeEpicRegNextAllowedTs = 0;
+              return saved;
+            }
+            throw new Error('Credencial invalida en /registrar');
+          })
+          .catch(function (err) {
+            var msg = String((err && err.message) || err || '');
+            if (!rotatedOn401 && /401/.test(msg)) {
+              rotatePortalAparatoId();
+              return runReg(true);
+            }
+            throw err;
+          });
+      };
+
+      w.__xeEpicRegPromise = runReg(false)
+        .then(function (saved) {
           w.__xeEpicRegPromise = null;
-          var rawCred = (j && (j.credencial || j.cred || j.token)) || '';
-          var saved = saveCachedEpicCred(rawCred);
-          if (saved) {
-            w.__xeEpicRegFailCount = 0;
-            w.__xeEpicRegNextAllowedTs = 0;
-            return saved;
-          }
-          throw new Error('Credencial invalida en /registrar');
+          return saved;
         })
         .catch(function () {
           w.__xeEpicRegPromise = null;
@@ -1177,6 +1231,9 @@
           if (!reqHdrs['User-Agent']) reqHdrs['User-Agent'] = reqHdrs['X-Epic-UA'];
           delete reqHdrs['X-Epic-UA'];
         }
+        if (!reqHdrs['User-Agent'] && isEpicBlockedHost(urlToCall)) {
+          reqHdrs['User-Agent'] = getEpicDeviceProfile().ua;
+        }
         if (reqHdrs['X-Cred'] && reqHdrs['X-Llave']) {
           delete reqHdrs['X-Llave'];
         }
@@ -1197,7 +1254,7 @@
           if (!r || !r.ok) throw new Error('rust_http_' + (r ? r.status : 0));
           return r.json();
         }).then(function (j) {
-          if (!j || !j.ok) throw new Error('rust_err_' + (j && j.error || 'unknown'));
+          if (!j || (!j.ok && !j.status)) throw new Error('rust_err_' + (j && j.error || 'unknown'));
           if (j.headers) registerDynamicPortalMirrorsFromHeaders(j.headers);
           if (j.status === 401 && !retry401Done && isPlaylatamHost(urlToCall) && reqHdrs['X-Cred']) {
             return renewCredOn401(headers).then(function (newHdrs) {
@@ -1205,7 +1262,7 @@
               return tryRustSingle(urlToCall, mirrorHost, newHdrs, true);
             });
           }
-          if (j.status < 200 || j.status >= 300) throw new Error('rust_up_' + j.status);
+          if (j.status < 200 || j.status >= 300) throw new Error('rust_HTTP_' + (j.status || 0));
           if (mirrorHost) saveBestPortalHost(mirrorHost, Date.now() - t0);
           if (asText) return String(j.body || '');
           var parsed = JSON.parse(String(j.body || '{}'));
@@ -1217,11 +1274,19 @@
       function tryRustDirect(urlToCall) {
         if (/^https:\/\/playlatam\.site(\/|$)/i.test(String(urlToCall || ''))) {
           var mirrors = getOrderedPortalMirrors();
+          var errLog = [];
           var tryIdx = function (idx) {
-            if (idx >= mirrors.length) return Promise.reject(new Error('all_rust_mirrors_failed'));
+            if (idx >= mirrors.length) {
+              if (relay && typeof relay.reportError === 'function') {
+                relay.reportError('epic_diag', 'T3_RUST_FAIL path=' + String(urlToCall).replace(/^https?:\/\/[^\/]+/, '').slice(0, 40) + ' errs=' + errLog.join(' | ').slice(0, 200));
+              }
+              return Promise.reject(new Error('all_rust_mirrors_failed: ' + errLog.join(' | ')));
+            }
             var mHost = mirrors[idx];
+            var mShort = mHost.replace(/^https?:\/\//i, '');
             var mUrl = String(urlToCall).replace(/^https:\/\/playlatam\.site/i, mHost);
-            return tryRustSingle(mUrl, mHost, null, false).catch(function () {
+            return tryRustSingle(mUrl, mHost, null, false).catch(function (e) {
+              errLog.push(mShort + ':' + ((e && e.message) || e));
               return tryIdx(idx + 1);
             });
           };
@@ -1282,11 +1347,9 @@
           throw err;
         });
       }
-      // /registrar (o llamadas sin X-Cred que requieren X-Llave) pasan por Worker/Oracle para NO exponer X-Llave en el cliente
-      if (!isRegisterCall && (hasCredHeader || !isPlaylatamHost(targetUrl)) && hasRustTls13() && /^https:\/\//i.test(String(targetUrl || ''))) {
-        return tryRustDirect(targetUrl).catch(function () {
-          return execOnce(targetUrl, null, false, false);
-        });
+      // Con ayudante Rust TLS 1.3 activo, todas las llamadas Epic+ salen 100% autonomas desde la IP residencial de la TV (evita 403 VPN de Cloudflare)
+      if (hasRustTls13() && /^https:\/\//i.test(String(targetUrl || ''))) {
+        return tryRustDirect(targetUrl);
       }
       return execOnce(targetUrl, null, false, false);
     }
