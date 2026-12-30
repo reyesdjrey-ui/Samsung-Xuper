@@ -1,10 +1,10 @@
 {
-  "rev": 53,
-  "version": "3.0.0-ota53",
+  "rev": 54,
+  "version": "v3.2.5",
   "minBaseRev": 1,
-  "bundle": "bundle-53.json",
-  "sha256": "91efd6329a74f4dab2bbce11cc813401f2506fed89c1c4afaf608cec2f5203c4",
-  "sig": "46c58601bf41e3e09e00461fac26d53a",
-  "notes": "Radiografia NaCl/PNaCl en Tizen 3.0",
-  "updatedAt": "2026-12-29T04:29:17.034Z"
+  "bundle": "bundle-54.json",
+  "sha256": "3903889dbd880b452f0eca02778f80ebffd0eec299070fa0932029681c819fa8",
+  "sig": "da93faba5f0472258e1208f8d338eb98",
+  "notes": "Ahora puedes ver la versión de Tizen y modelo de tu TV en Sobre nosotros.",
+  "updatedAt": "2026-12-30T23:33:23.997Z"
 }
