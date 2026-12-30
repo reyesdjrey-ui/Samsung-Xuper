@@ -1,10 +1,10 @@
 {
-  "rev": 153,
+  "rev": 154,
   "version": "v3.2.14",
   "minBaseRev": 1,
-  "bundle": "bundle-153.json",
-  "sha256": "66385ed9593164029d06f7411fe4e68b31b397b9a08b1b0d9dbe38a141a5f540",
-  "sig": "6198fb2a9d70c0cf6d2f65c4460f5637",
-  "notes": "Más canales cubanos agregados en la región Cuba",
-  "updatedAt": "2026-12-30T06:31:10.491Z"
+  "bundle": "bundle-154.json",
+  "sha256": "3116a1305746f69a80bf4ad41ef011e4c267cd8328043c69aeffb481d8b49b83",
+  "sig": "9c85c1bea954511befbe9dc03bd5738e",
+  "notes": "Actualización de logos y canales en la región Cuba",
+  "updatedAt": "2026-12-30T06:36:07.402Z"
 }

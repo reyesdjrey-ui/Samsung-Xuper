@@ -3959,6 +3959,18 @@
       if (cuMem && (Date.now() - cuMem.ts) > 10 * 60 * 1000) {
         delete M3U_MEM_CACHE[params.m3uUrl];
       }
+      try {
+        var cuLsKey = 'xuper.m3u.v3::' + params.m3uUrl;
+        var cuRawLs = w.localStorage && w.localStorage.getItem(cuLsKey);
+        if (cuRawLs) {
+          var cuParsed = JSON.parse(cuRawLs);
+          var cuHasLogos = cuParsed && Array.isArray(cuParsed.channels) && cuParsed.channels.some(function (x) { return x && x.logo; });
+          if (!cuParsed || !cuHasLogos || (Date.now() - (cuParsed.ts || 0)) > 10 * 60 * 1000) {
+            w.localStorage.removeItem(cuLsKey);
+            delete M3U_MEM_CACHE[params.m3uUrl];
+          }
+        }
+      } catch (_) {}
       fetchM3uPlaylist(params.m3uUrl, 'live_cu').then(function (m3uList) {
         var merged = xuperCu.concat(Array.isArray(m3uList) ? m3uList : []);
         for (var mi = 0; mi < merged.length; mi++) merged[mi].index = mi + 1;
