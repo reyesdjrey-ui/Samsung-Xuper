@@ -1,12 +1,12 @@
 {
-  "rev": 398,
-  "version": "v3.1.3",
+  "rev": 399,
+  "version": "v3.2.15-exp",
   "minBaseRev": 1,
-  "bundle": "bundle-398.json",
-  "sha256": "2f9ef1b3bc2337833a26e541a1e8d30a388452c288277e0440bcc5540d135b7a",
-  "sig": "8509116539a3b7946a7f72cd24dd5309",
+  "bundle": "bundle-399.json",
+  "sha256": "a03a6682ce3889c8c5bedae499dccb164d7120cf72504c6a7a6d71e5a9f0ba63",
+  "sig": "f05b90ac820bf0059c07847bc135b7f9",
   "proxyVer": 18,
   "proxySha256": "a9c7e43a43ae0e4fdfdaecd4b43c6a92c831c0616f4dabe30682d65c49591cba",
-  "notes": "Actualizacion OTA rev 398",
-  "updatedAt": "2026-12-30T04:53:06.098Z"
+  "notes": "Ahora puedes ver la versión de Tizen y modelo de tu TV en Sobre nosotros.",
+  "updatedAt": "2026-12-30T23:32:48.880Z"
 }
