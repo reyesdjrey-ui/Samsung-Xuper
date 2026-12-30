@@ -1418,11 +1418,8 @@
           throw err;
         });
       }
-      if (isRegisterCall && isPlaylatamHost(targetUrl)) {
-        return execViaEpicProxy(targetUrl, null, false, false).catch(function () {
-          return execOnce(targetUrl, false, '');
-        });
-      }
+      // [EXP-EPIC] Todas las llamadas Epic+ (/registrar, /menu, /canales) intentan primero DIRECTO desde la IP residencial de la TV
+      // usando el ayudante local (127.0.0.1:2729/fetch con DoH), porque Epic+ bloquea las IPs de Cloudflare Worker como VPN (403).
       if (isTizen3Device() && relay && typeof relay.wrapPortalRequest === 'function') {
         return execViaEpicProxy(targetUrl, null, false, false).catch(function () {
           return execOnce(targetUrl, true, '');
@@ -1432,29 +1429,40 @@
       return uaReady.then(function () {
         if (/^https:\/\/playlatam\.site(\/|$)/i.test(String(targetUrl || ''))) {
           var mirrors = getOrderedPortalMirrors();
+          var lastErrMsg = '';
           var tryMirrorIdx = function (mIdx) {
             if (isPortalCredExpired()) {
               return Promise.reject(new Error('PlayLatam requiere autenticacion'));
             }
             if (mIdx >= mirrors.length) {
-              return execViaEpicProxy(targetUrl, null, false, false).catch(function () {
+              if (relay && typeof relay.reportError === 'function') {
+                relay.reportError('epic_diag', 'ALL_MIRRORS_FAIL path=' + String(targetUrl).replace(/^https?:\/\/[^\/]+/, '').slice(0, 48) + ' lp=' + ((w.XuperLocalProxy && w.XuperLocalProxy.ready) ? 1 : 0) + ' err=' + String(lastErrMsg || 'unknown').slice(0, 90));
+              }
+              return execViaEpicProxy(targetUrl, null, false, false).catch(function (pxErr) {
+                if (relay && typeof relay.reportError === 'function') {
+                  relay.reportError('epic_diag', 'PROXY_FB_FAIL path=' + String(targetUrl).replace(/^https?:\/\/[^\/]+/, '').slice(0, 48) + ' err=' + String((pxErr && pxErr.message) || pxErr || 'err').slice(0, 90));
+                }
                 if (relay && typeof relay.wrapPortalRequest === 'function') return execOnce(targetUrl, true, '');
-                return Promise.reject(new Error('Todos los espejos de playlatam fallaron'));
+                return Promise.reject(new Error('Todos los espejos de playlatam fallaron: ' + lastErrMsg));
               });
             }
             var mHost = mirrors[mIdx];
             var mUrl = String(targetUrl).replace(/^https:\/\/playlatam\.site/i, mHost);
-            var mTmo = mIdx === 0 ? (timeoutMs || 4500) : Math.min(timeoutMs || 4500, 3500);
+            var mTmo = mIdx === 0 ? (timeoutMs || 5500) : Math.min(timeoutMs || 5500, 4000);
             var prevTmo = timeoutMs;
             timeoutMs = mTmo;
-            var attemptP = (hasCredHeader && w.XuperLocalProxy && w.XuperLocalProxy.ready)
-              ? tryLocalProxyOnce(mUrl, mHost, null, false).catch(function () { return execOnce(mUrl, false, mHost); })
+            var attemptP = (w.XuperLocalProxy && w.XuperLocalProxy.ready)
+              ? tryLocalProxyOnce(mUrl, mHost, null, false).catch(function (lpErr) {
+                  lastErrMsg = 'lp:' + mHost + ':' + ((lpErr && lpErr.message) || lpErr);
+                  return execOnce(mUrl, false, mHost);
+                })
               : execOnce(mUrl, false, mHost);
             return attemptP.then(function (res) {
               timeoutMs = prevTmo;
               return res;
-            }, function () {
+            }, function (err) {
               timeoutMs = prevTmo;
+              lastErrMsg = mHost + ':' + ((err && err.message) || err);
               if (isPortalCredExpired()) return Promise.reject(new Error('PlayLatam requiere autenticacion'));
               return tryMirrorIdx(mIdx + 1);
             });
