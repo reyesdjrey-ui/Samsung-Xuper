@@ -600,7 +600,7 @@
     var EPIC_CRED_TTL_SEC = 180 * 24 * 3600;     // 15552000 s (180 dias dura_dias servidor)
     var EPIC_RENEW_AFTER_SEC = 136 * 24 * 3600;  // Renovar proactivamente 14 dias antes del limite de 150 dias
     var EPIC_REG_BACKOFF_MS = [60000, 300000, 1800000, 21600000]; // 1m, 5m, 30m, 6h (z6/f8.java)
-    var EPIC_BLACKLISTED_IDS = { '1fe6d1c6': true, 'a1b2c3d4': true };
+    var EPIC_BLACKLISTED_IDS = { '1fe6d1c6': true, 'a1b2c3d4': true, '4e594e92': true };
     var EPIC_DEVICE_PROFILES = [
       { m: 'SM-A546E', android: '14', build: 'UP1A.231005.007', dpi: 450, fab: 450, sw: 384, sim: 1, letra: '1.00' },
       { m: 'SM-S918B', android: '14', build: 'UP1A.231005.007', dpi: 480, fab: 480, sw: 360, sim: 1, letra: '1.00' },
@@ -993,6 +993,24 @@
       return h;
     }
 
+    function rotatePortalAparatoId() {
+      var prev = w.__xePortalAparatoId || '';
+      if (prev) EPIC_BLACKLISTED_IDS[prev] = true;
+      var fresh = randomHexStr(8);
+      while (EPIC_BLACKLISTED_IDS[fresh]) fresh = randomHexStr(8);
+      w.__xePortalAparatoId = fresh;
+      w.__xeEpicDevProfile = null;
+      w.__xeEpicCredObj = null;
+      try {
+        if (w.localStorage) {
+          w.localStorage.setItem(PORTAL_APARATO_KEY, fresh);
+          w.localStorage.removeItem(PORTAL_LEGACY_APARATO_KEY);
+          w.localStorage.removeItem(EPIC_CRED_STORAGE_KEY);
+        }
+      } catch (_) {}
+      return fresh;
+    }
+
     // Auto-registro por TV en /registrar con backoff exponencial 1m -> 5m -> 30m -> 6h (z6/f8.java)
     function ensureEpicCred(forceRefresh) {
       var curObj = forceRefresh ? null : getCachedEpicCredObj();
@@ -1013,20 +1031,35 @@
       }
       if (typeof w.fetch !== 'function') return Promise.resolve('');
 
-      var regHdrs = getEpicAccessHeaders({
-        'Accept': 'application/json'
-      }, { forRegister: true });
-      w.__xeEpicRegPromise = epicFetch(EPIC_REGISTRAR_URL, 'GET', regHdrs, 5000)
-        .then(function (j) {
+      var runReg = function (rotatedOn401) {
+        var regHdrs = getEpicAccessHeaders({
+          'Accept': 'application/json'
+        }, { forRegister: true });
+        return epicFetch(EPIC_REGISTRAR_URL, 'GET', regHdrs, 5000)
+          .then(function (j) {
+            var rawCred = (j && (j.credencial || j.cred || j.token)) || '';
+            var saved = saveCachedEpicCred(rawCred);
+            if (saved) {
+              w.__xeEpicRegFailCount = 0;
+              w.__xeEpicRegNextAllowedTs = 0;
+              return saved;
+            }
+            throw new Error('Credencial invalida en /registrar');
+          })
+          .catch(function (err) {
+            var msg = String((err && err.message) || err || '');
+            if (!rotatedOn401 && /401/.test(msg)) {
+              rotatePortalAparatoId();
+              return runReg(true);
+            }
+            throw err;
+          });
+      };
+
+      w.__xeEpicRegPromise = runReg(false)
+        .then(function (saved) {
           w.__xeEpicRegPromise = null;
-          var rawCred = (j && (j.credencial || j.cred || j.token)) || '';
-          var saved = saveCachedEpicCred(rawCred);
-          if (saved) {
-            w.__xeEpicRegFailCount = 0;
-            w.__xeEpicRegNextAllowedTs = 0;
-            return saved;
-          }
-          throw new Error('Credencial invalida en /registrar');
+          return saved;
         })
         .catch(function () {
           w.__xeEpicRegPromise = null;
