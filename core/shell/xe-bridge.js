@@ -1070,21 +1070,120 @@
         '&tz=' + encodeURIComponent(tz);
     }
 
+    var PORTAL_MIRRORS = w.__xePortalMirrors || (w.__xePortalMirrors = [
+      'https://playlatam.site',
+      'https://api.entrada-sur.workers.dev'
+    ]);
+    var PORTAL_BEST_HOST_KEY = 'xuper.portal_best_host';
+    var PORTAL_BEST_HOST_TTL = 30 * 60 * 1000;
+
+    function registerDynamicPortalMirrorsFromHeaders(hdrs) {
+      if (!hdrs) return;
+      try {
+        var rawFaros = '';
+        if (typeof hdrs.get === 'function') {
+          rawFaros = hdrs.get('X-Faros') || hdrs.get('X-Faro') || '';
+        } else if (typeof hdrs === 'object') {
+          rawFaros = hdrs['x-faros'] || hdrs['X-Faros'] || hdrs['x-faro'] || hdrs['X-Faro'] || '';
+        }
+        if (!rawFaros) return;
+        var matches = String(rawFaros).match(/https:\/\/[a-zA-Z0-9._-]+/g) || [];
+        for (var i = 0; i < matches.length; i++) {
+          var host = matches[i].replace(/\/+$/, '');
+          if (host && !/^https:\/\/\d+\.\d+\.\d+\.\d+$/i.test(host) && PORTAL_MIRRORS.indexOf(host) === -1 && PORTAL_MIRRORS.length < 10) {
+            PORTAL_MIRRORS.push(host);
+          }
+        }
+      } catch (_) {}
+    }
+
+    function registerDynamicMirrorsFromPayload(payload) {
+      if (!payload || typeof payload !== 'object' || typeof atob !== 'function') return;
+      try {
+        var aviso = payload.aviso || payload;
+        var sello = String((aviso && aviso.sello) || payload.sello || '').trim();
+        if (sello.indexOf('MS1.') !== 0) return;
+        var parts = sello.split('.');
+        if (parts.length !== 3) return;
+        var b64 = parts[1].replace(/-/g, '+').replace(/_/g, '/');
+        while (b64.length % 4) b64 += '=';
+        var decoded = JSON.parse(atob(b64));
+        var faros = decoded && Array.isArray(decoded.faros) ? decoded.faros : [];
+        for (var i = 0; i < faros.length; i++) {
+          var fUrl = String((faros[i] && faros[i].url) || faros[i] || '').trim().replace(/\/+$/, '');
+          if (/^https:\/\/[a-zA-Z0-9._-]+$/i.test(fUrl) && !/^https:\/\/\d+\.\d+\.\d+\.\d+$/i.test(fUrl)) {
+            if (PORTAL_MIRRORS.indexOf(fUrl) === -1 && PORTAL_MIRRORS.length < 10) {
+              PORTAL_MIRRORS.push(fUrl);
+            }
+          }
+        }
+      } catch (_) {}
+    }
+
+    function getOrderedPortalMirrors() {
+      var best = '';
+      var now = Date.now();
+      if (w.__xeBestPortalHost && w.__xeBestPortalHostTs && (now - w.__xeBestPortalHostTs) < PORTAL_BEST_HOST_TTL) {
+        best = w.__xeBestPortalHost;
+      } else {
+        try {
+          var raw = w.localStorage && w.localStorage.getItem(PORTAL_BEST_HOST_KEY);
+          if (raw) {
+            var parsed = JSON.parse(raw);
+            if (parsed && parsed.host && PORTAL_MIRRORS.indexOf(parsed.host) !== -1 && (now - (parsed.ts || 0)) < PORTAL_BEST_HOST_TTL) {
+              best = parsed.host;
+              w.__xeBestPortalHost = best;
+              w.__xeBestPortalHostTs = parsed.ts;
+            }
+          }
+        } catch (_) {}
+      }
+      var list = [];
+      if (best) list.push(best);
+      for (var i = 0; i < PORTAL_MIRRORS.length; i++) {
+        if (list.indexOf(PORTAL_MIRRORS[i]) === -1) list.push(PORTAL_MIRRORS[i]);
+      }
+      return list;
+    }
+
+    function saveBestPortalHost(host, latencyMs) {
+      if (!host || PORTAL_MIRRORS.indexOf(host) === -1) return;
+      var now = Date.now();
+      w.__xeBestPortalHost = host;
+      w.__xeBestPortalHostTs = now;
+      w.__xeBestPortalHostMs = latencyMs || 0;
+      try {
+        if (w.localStorage) {
+          w.localStorage.setItem(PORTAL_BEST_HOST_KEY, JSON.stringify({ host: host, ms: latencyMs || 0, ts: now }));
+        }
+      } catch (_) {}
+    }
+
     function epicRawFetch(targetUrl, method, headers, timeoutMs, asText) {
       if (typeof w.fetch !== 'function') return Promise.reject(new Error('fetch no disponible'));
       if (isPlaylatamHost(targetUrl) && isPortalCredExpired()) {
         return Promise.reject(new Error('PlayLatam desactivado (credencial expirada)'));
       }
       var relay = w.XuperRelay;
+      var isRegisterCall = /\/registrar(\?|$)/i.test(String(targetUrl || ''));
+      var hasCredHeader = !!(headers && headers['X-Cred']);
 
-      function tryRustDirect(urlToCall, overrideHdrs, retry401Done) {
+      function tryRustSingle(urlToCall, mirrorHost, overrideHdrs, retry401Done) {
         if (!hasRustTls13() || !/^https:\/\//i.test(String(urlToCall || ''))) {
           return Promise.reject(new Error('no_rust'));
         }
         var reqHdrs = Object.assign({}, overrideHdrs || headers || {});
+        if (reqHdrs['X-Epic-UA']) {
+          if (!reqHdrs['User-Agent']) reqHdrs['User-Agent'] = reqHdrs['X-Epic-UA'];
+          delete reqHdrs['X-Epic-UA'];
+        }
+        if (reqHdrs['X-Cred'] && reqHdrs['X-Llave']) {
+          delete reqHdrs['X-Llave'];
+        }
         if (reqHdrs['X-Pulsera'] && !reqHdrs['Cookie']) {
           reqHdrs['Cookie'] = '__Host-pulsera=' + reqHdrs['X-Pulsera'];
         }
+        var t0 = Date.now();
         return w.fetch('http://127.0.0.1:2729/fetch', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
@@ -1099,16 +1198,36 @@
           return r.json();
         }).then(function (j) {
           if (!j || !j.ok) throw new Error('rust_err_' + (j && j.error || 'unknown'));
+          if (j.headers) registerDynamicPortalMirrorsFromHeaders(j.headers);
           if (j.status === 401 && !retry401Done && isPlaylatamHost(urlToCall) && reqHdrs['X-Cred']) {
             return renewCredOn401(headers).then(function (newHdrs) {
               headers = newHdrs;
-              return tryRustDirect(urlToCall, newHdrs, true);
+              return tryRustSingle(urlToCall, mirrorHost, newHdrs, true);
             });
           }
           if (j.status < 200 || j.status >= 300) throw new Error('rust_up_' + j.status);
+          if (mirrorHost) saveBestPortalHost(mirrorHost, Date.now() - t0);
           if (asText) return String(j.body || '');
-          return JSON.parse(String(j.body || '{}'));
+          var parsed = JSON.parse(String(j.body || '{}'));
+          registerDynamicMirrorsFromPayload(parsed);
+          return parsed;
         });
+      }
+
+      function tryRustDirect(urlToCall) {
+        if (/^https:\/\/playlatam\.site(\/|$)/i.test(String(urlToCall || ''))) {
+          var mirrors = getOrderedPortalMirrors();
+          var tryIdx = function (idx) {
+            if (idx >= mirrors.length) return Promise.reject(new Error('all_rust_mirrors_failed'));
+            var mHost = mirrors[idx];
+            var mUrl = String(urlToCall).replace(/^https:\/\/playlatam\.site/i, mHost);
+            return tryRustSingle(mUrl, mHost, null, false).catch(function () {
+              return tryIdx(idx + 1);
+            });
+          };
+          return tryIdx(0);
+        }
+        return tryRustSingle(urlToCall, '', null, false);
       }
 
       function execOnce(urlToCall, overrideHdrs, retry401Done, clockRetried) {
@@ -1140,6 +1259,7 @@
           if (relay && relay.syncClockFromHeaders && r && r.headers) {
             relay.syncClockFromHeaders(r.headers);
           }
+          if (r && r.headers) registerDynamicPortalMirrorsFromHeaders(r.headers);
           if (r && r.status === 403 && !clockRetried && relay && typeof relay.syncClock === 'function') {
             return relay.syncClock(w.fetch).then(function () {
               return execOnce(urlToCall, overrideHdrs, retry401Done, true);
@@ -1152,14 +1272,19 @@
             });
           }
           if (!r || !r.ok) throw new Error('HTTP ' + (r ? r.status : 0));
-          return asText ? r.text() : r.json();
+          if (asText) return r.text();
+          return r.json().then(function (parsed) {
+            registerDynamicMirrorsFromPayload(parsed);
+            return parsed;
+          });
         }, function (err) {
           if (tm) clearTimeout(tm);
           throw err;
         });
       }
-      if (hasRustTls13() && /^https:\/\//i.test(String(targetUrl || ''))) {
-        return tryRustDirect(targetUrl, null, false).catch(function () {
+      // /registrar (o llamadas sin X-Cred que requieren X-Llave) pasan por Worker/Oracle para NO exponer X-Llave en el cliente
+      if (!isRegisterCall && (hasCredHeader || !isPlaylatamHost(targetUrl)) && hasRustTls13() && /^https:\/\//i.test(String(targetUrl || ''))) {
+        return tryRustDirect(targetUrl).catch(function () {
           return execOnce(targetUrl, null, false, false);
         });
       }
@@ -2935,7 +3060,9 @@
       var qPart = qPos >= 0 ? u.slice(qPos) : '';
       if (!/\.m3u8$/i.test(basePart)) basePart += '.m3u8';
       var primary = basePart + qPart;
-      return { primary: primary, mirror: '' };
+      var slugM = /\/perelman\/([^/?#]+)$/i.exec(basePart);
+      var mirror = (slugM && slugM[1]) ? ('https://api.entrada-sur.workers.dev/perelman/' + slugM[1] + qPart) : '';
+      return { primary: primary, mirror: mirror };
     }
 
     function eventSignalPriority(u, isPropia, label) {
@@ -2993,6 +3120,8 @@
         for (var ci = 0; ci < cocinas.length; ci++) {
           var coc = cocinas[ci];
           if (!coc) continue;
+          var cocRecId = (coc && typeof coc === 'object' && coc.receta_id) ? String(coc.receta_id).trim() : '';
+          var cocRecObj = (coc && typeof coc === 'object' && coc.receta && typeof coc.receta === 'object') ? coc.receta : null;
           if (Array.isArray(coc.canales)) {
             for (var xi = 0; xi < coc.canales.length; xi++) {
               var chIt = coc.canales[xi];
@@ -3001,7 +3130,9 @@
                 url: typeof chIt === 'string' ? chIt : (chIt.url || chIt.link || chIt.stream || ''),
                 propia: !!(coc.propia === true || chIt.propia === true || /perelman/i.test(String(coc.fuente || ''))),
                 label: String((chIt && (chIt.publico || chIt.name || chIt.canal || chIt.label)) || coc.fuente || '').trim(),
-                fuente: String(coc.fuente || (chIt && chIt.marca) || '').trim()
+                fuente: String(coc.fuente || (chIt && chIt.marca) || '').trim(),
+                recetaId: String((chIt && typeof chIt === 'object' && chIt.receta_id) || cocRecId || '').trim(),
+                receta: (chIt && typeof chIt === 'object' && chIt.receta && typeof chIt.receta === 'object') ? chIt.receta : cocRecObj
               });
             }
           } else {
@@ -3009,7 +3140,9 @@
               url: typeof coc === 'string' ? coc : (coc.url || coc.link || coc.stream || ''),
               propia: !!(coc && coc.propia === true),
               label: String((coc && (coc.publico || coc.name || coc.canal || coc.fuente || coc.label)) || '').trim(),
-              fuente: String((coc && coc.fuente) || '').trim()
+              fuente: String((coc && coc.fuente) || '').trim(),
+              recetaId: cocRecId,
+              receta: cocRecObj
             });
           }
         }
@@ -3038,7 +3171,7 @@
         var matchedChannelHint = '';
         var masterFallbackCode = '';
 
-        function pushCleanOpt(rawUrl, isPropia, lbl) {
+        function pushCleanOpt(rawUrl, isPropia, lbl, recId, recObj) {
           var u = String(rawUrl || '').trim();
           if (!u) return;
           if (u.charAt(0) === '/' && /\/perelman\//i.test(u)) {
@@ -3052,9 +3185,16 @@
           if (isBlockedEventUrl(u)) return;
           var norm = normalizePerelmanWithMirror(u);
           var finalUrl = norm.primary;
-          if (!isPlayableDirectEventUrl(finalUrl)) return;
+          if (isBlockedEventUrl(finalUrl)) return;
+          if (!isPlayableDirectEventUrl(finalUrl) && !recId && !recObj) return;
           if (seenUrls[finalUrl]) return;
           seenUrls[finalUrl] = true;
+          if (recId || recObj) {
+            w.__xeRecetaRefByUrl = w.__xeRecetaRefByUrl || {};
+            var refEntry = { recetaId: String(recId || '').trim(), receta: recObj || null };
+            w.__xeRecetaRefByUrl[finalUrl] = refEntry;
+            if (u !== finalUrl) w.__xeRecetaRefByUrl[u] = refEntry;
+          }
           var isPer = isPropia || /\/perelman\//i.test(finalUrl);
           if (isPer) hasPerelman = true;
           var prio = eventSignalPriority(finalUrl, isPer, lbl);
@@ -3085,7 +3225,7 @@
             if (!matchedChannelHint) matchedChannelHint = urlHint;
             addChHint(urlHint);
           }
-          pushCleanOpt(sig.url, sig.propia, sig.label);
+          pushCleanOpt(sig.url, sig.propia, sig.label, sig.recetaId, sig.receta);
         }
 
         for (var hi2 = 0; hi2 < channelHints.length; hi2++) {
