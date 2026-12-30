@@ -621,7 +621,7 @@
         if (v) hdrLines += k + ": " + v + "\r\n";
       }
     }
-    var streamUrl = _activeHelperBase + "/stream-proxy?url=" + encodeURIComponent(u);
+    var streamUrl = _activeHelperBase + "/stream-proxy?url=" + encodeURIComponent(u) + (_rustHelperVer >= 7 ? "&prefetch=1" : "");
     if (!host || !hdrLines) {
       return Promise.resolve(streamUrl);
     }

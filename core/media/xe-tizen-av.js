@@ -714,8 +714,10 @@
             }
             try {
               if (typeof av.setBufferingParam === 'function') {
-                av.setBufferingParam('PLAYER_BUFFER_FOR_PLAY', 'PLAYER_BUFFER_SIZE_IN_SECOND', isLive ? 4 : 6);
-                av.setBufferingParam('PLAYER_BUFFER_FOR_RESUME', 'PLAYER_BUFFER_SIZE_IN_SECOND', isLive ? 4 : 5);
+                var playSec = isLive ? (opts.fastLive ? 2 : 3) : 4;
+                var resSec = isLive ? 3 : 4;
+                av.setBufferingParam('PLAYER_BUFFER_FOR_PLAY', 'PLAYER_BUFFER_SIZE_IN_SECOND', playSec);
+                av.setBufferingParam('PLAYER_BUFFER_FOR_RESUME', 'PLAYER_BUFFER_SIZE_IN_SECOND', resSec);
               }
             } catch (bufErr2) {
               console.warn('[AVPlay buffer config warn]', bufErr2);
