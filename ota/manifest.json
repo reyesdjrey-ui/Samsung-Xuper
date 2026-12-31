@@ -1,12 +1,12 @@
 {
-  "rev": 403,
+  "rev": 404,
   "version": "v3.2.16-exp",
   "minBaseRev": 1,
-  "bundle": "bundle-403.json",
-  "sha256": "e2b487c7fc1ad8a7f2d6942dcfebeeda3ae5ca9015a8c6e9d5add13e636c0c9c",
-  "sig": "dc17f0e24ea168456d776cf29134fb7e",
-  "proxyVer": 19,
-  "proxySha256": "b604224093d15aa8bf4f4571496b6ebe017a7ecfa4335f60c0a235f4a43b620a",
-  "notes": "Cabeceras completas de navegador para evitar HTTP 403 en CINE VIP.",
-  "updatedAt": "2026-12-31T21:33:29.431Z"
+  "bundle": "bundle-404.json",
+  "sha256": "e0b60a353e8fd0e3f26b7caf1461c4bcaaf8553e7a8eec65b41b8ba624f7931f",
+  "sig": "81ab40e442146c154d869f1458429e24",
+  "proxyVer": 20,
+  "proxySha256": "ef46337c0657c9c75ceaedd8d7456c2136363e58348e1600ee4d04dad5fb1fe0",
+  "notes": "OTA 404",
+  "updatedAt": "2026-12-31T21:44:26.833Z"
 }

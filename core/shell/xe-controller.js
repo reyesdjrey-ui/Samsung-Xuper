@@ -1141,6 +1141,23 @@ var _cvReqSeq = 0;
 var _cvBaseCache = { origin: "https://ww6.pelisplushd.to", ts: 0 };
 var _cvListMem = {};
 
+function cvGetUa() {
+  var u = "";
+  try { u = String(window.__xeOrigUserAgent || (typeof navigator !== "undefined" ? navigator.userAgent : "") || "").trim(); } catch (_) {}
+  if (u && /Tizen/i.test(u)) return u;
+  return "Mozilla/5.0 (SMART-TV; LINUX; Tizen 6.0) AppleWebKit/537.36 (KHTML, like Gecko) 76.0.3809.146.1/6.0 TV Safari/537.36";
+}
+
+function cvReportDiag(stage, msg) {
+  try {
+    if (window.XuperRelay && typeof window.XuperRelay.reportError === "function") {
+      var lp = window.XuperLocalProxy;
+      var lv = lp ? ("v" + (lp.ver || 0) + (lp.otaMode === "ota" ? "o" : "b")) : "none";
+      window.XuperRelay.reportError("cinevip_diag", stage + " lp=" + lv + " " + String(msg || "").slice(0, 180));
+    }
+  } catch (_) {}
+}
+
 function cvProxyPostFetch(url, opts, cb) {
   opts = opts || {};
   var xhr = new XMLHttpRequest();
@@ -1164,14 +1181,12 @@ function cvProxyPostFetch(url, opts, cb) {
   };
   xhr.onerror = function () { cb(new Error("Error de conexión al ayudante")); };
   xhr.ontimeout = function () { cb(new Error("Tiempo de espera agotado")); };
+  // Usar el User-Agent real de Samsung Smart TV (Tizen) y sin cabeceras Sec-Fetch falsas
+  // para evitar el bloqueo de inconsistencia UA vs firma TLS (HTTP 403 challenge).
   var hdrs = Object.assign({
-    "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36",
-    "Accept": opts.accept || "text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,*/*;q=0.8",
-    "Accept-Language": "es-ES,es;q=0.9",
-    "Sec-Fetch-Mode": "navigate",
-    "Sec-Fetch-Dest": "document",
-    "Sec-Fetch-Site": "same-origin",
-    "Upgrade-Insecure-Requests": "1"
+    "User-Agent": cvGetUa(),
+    "Accept": opts.accept || "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
+    "Accept-Language": "es-ES,es;q=0.9"
   }, opts.headers || {});
   var payload = { url: url, method: opts.method || "GET", headers: hdrs };
   if (opts.body) payload.body = opts.body;
@@ -1257,9 +1272,15 @@ function cvFallbackViaFetch(pathAndQuery, cb) {
     var map = { estrenos: "/peliculas/estrenos", peliculas: "/peliculas", series: "/series", animes: "/animes" };
     return cvGetBase(function (_, base) {
       cvProxyPostFetch(base + (map[cat] || "/peliculas/estrenos"), { headers: { Referer: base + "/" } }, function (err, r) {
-        if (err || !r || r.status !== 200) return cb(new Error("Catálogo HTTP " + (r ? r.status : 0)));
+        if (err || !r || r.status !== 200) {
+          var stC = r ? r.status : 0;
+          var tiM = (r && r.body) ? (/<title>([^<]*)<\/title>/i.exec(r.body) || [])[1] || "" : "";
+          cvReportDiag("LIST_FAIL", "cat=" + cat + " st=" + stC + " err=" + (err ? err.message : "") + " t=" + tiM);
+          return cb(new Error("Catálogo HTTP " + stC));
+        }
         var items = cvParseCards(r.body, base);
         if (items.length) _cvListMem[cat] = { ts: Date.now(), items: items };
+        else cvReportDiag("LIST_EMPTY", "cat=" + cat + " len=" + (r.body || "").length);
         cb(null, { ok: true, items: items });
       });
     });
@@ -1270,7 +1291,10 @@ function cvFallbackViaFetch(pathAndQuery, cb) {
     if (!query) return cb(null, { ok: true, items: [] });
     return cvGetBase(function (_, base) {
       cvProxyPostFetch(base + "/search?s=" + encodeURIComponent(query), { headers: { Referer: base + "/" } }, function (err, r) {
-        if (err || !r || r.status !== 200) return cb(new Error("Búsqueda HTTP " + (r ? r.status : 0)));
+        if (err || !r || r.status !== 200) {
+          cvReportDiag("SEARCH_FAIL", "q=" + query.slice(0, 20) + " st=" + (r ? r.status : 0) + " err=" + (err ? err.message : ""));
+          return cb(new Error("Búsqueda HTTP " + (r ? r.status : 0)));
+        }
         cb(null, { ok: true, items: cvParseCards(r.body, base) });
       });
     });
@@ -1285,7 +1309,11 @@ function cvFallbackViaFetch(pathAndQuery, cb) {
         var tm = /<h1[^>]*>([\s\S]*?)<\/h1>/i.exec(html);
         var title = tm ? cvDecodeHtml(tm[1].replace(/<[^>]+>/g, "")) : "";
         var embeds = [], seenE = {}, em, embRe = /https?:\/\/[a-z0-9.-]+\/(?:e|embed|v)\/[a-zA-Z0-9_-]+/gi;
-        while ((em = embRe.exec(html)) !== null) { if (!seenE[em[0]]) { seenE[em[0]] = true; embeds.push(em[0]); } }
+        var junkEmb = /youtube\.com|youtu\.be|googletagmanager\.com|facebook\.com|twitter\.com|instagram\.com|imdb\.com/i;
+        while ((em = embRe.exec(html)) !== null) {
+          if (junkEmb.test(em[0])) continue;
+          if (!seenE[em[0]]) { seenE[em[0]] = true; embeds.push(em[0]); }
+        }
         embeds.sort(function (a, b) {
           var va = /vidara\./i.test(a) ? 0 : (/streamwish\.|playerwish\.|cdnwish\.|swdyu\./i.test(a) ? 1 : (/voe\.|filemoon\./i.test(a) ? 2 : 3));
           var vb = /vidara\./i.test(b) ? 0 : (/streamwish\.|playerwish\.|cdnwish\.|swdyu\./i.test(b) ? 1 : (/voe\.|filemoon\./i.test(b) ? 2 : 3));
@@ -1308,7 +1336,7 @@ function cvFallbackViaFetch(pathAndQuery, cb) {
       return {
         ok: true,
         streamUrl: streamUrl,
-        proxyUrl: "http://127.0.0.1:2729/stream-proxy?url=" + encodeURIComponent(streamUrl) + "&referer=" + encodeURIComponent(refOrigin) + "&seg=1",
+        proxyUrl: "http://127.0.0.1:2729/stream-proxy?url=" + encodeURIComponent(streamUrl) + "&referer=" + encodeURIComponent(refOrigin) + "&ua=" + encodeURIComponent(cvGetUa()) + "&seg=1",
         referer: refOrigin
       };
     };
@@ -1382,7 +1410,7 @@ function cvLocalFetchJson(pathAndQuery, cb) {
   if (!lp || !lp.ready) {
     return cb(new Error("CINE VIP requiere la app con ayudante local activo (127.0.0.1:2729)."));
   }
-  if (Number(lp.ver || 0) < 19) {
+  if (Number(lp.ver || 0) < 20) {
     return cvFallbackViaFetch(pathAndQuery, cb);
   }
   var xhr = new XMLHttpRequest();
@@ -1706,6 +1734,9 @@ function playCineVipEmbedList(item, title, embeds, idx, returnFocusEl) {
     }
     setCineVipStatus("", false);
     var playUrl = res.proxyUrl || res.streamUrl;
+    var rawSt = String(res.streamUrl || playUrl || "");
+    var isHlsSt = !/\.mp4(\?|$)/i.test(rawSt);
+    cvReportDiag("PLAY_START", "hls=" + (isHlsSt ? 1 : 0) + " host=" + ((rawSt.match(/^https?:\/\/([^\/]+)/i) || [])[1] || ""));
     var vodObj = {
       id: item.id || ("cv_" + Date.now()),
       title: title || item.title || "CINE VIP",
@@ -1716,6 +1747,8 @@ function playCineVipEmbedList(item, title, embeds, idx, returnFocusEl) {
       _portal: false,
       streamUrl: playUrl,
       url: playUrl,
+      isHls: isHlsSt,
+      streamMime: isHlsSt ? "application/vnd.apple.mpegurl" : "video/mp4",
       isCineVip: true
     };
     hn("vod", vodObj);

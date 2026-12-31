@@ -567,7 +567,7 @@ function isTlsHandshakeErr(err) { var m = String(err && (err.code || err.message
 
 
 var PORT = 2729;
-var PROXY_VER = 19;
+var PROXY_VER = 20;
 var RULES_SALT = 'EcLex_0TA_Sh13ld_#2026_S4msungTv_Xup3r';
 var rulesVer = 0;
 var rulesHostOverrides = Object.create(null);
@@ -1558,8 +1558,12 @@ function handleStreamProxy(req, res, parsedReq) {
         });
         return;
       }
+      var outCt = ct || 'application/octet-stream';
+      if (q.seg === '1' && /javascript|text\/plain|image\/|octet-stream/i.test(outCt) && /\.(js|txt|image|woff2?|jpg|png)(\?|$)/i.test(curUrl)) {
+        outCt = 'video/MP2T';
+      }
       var ph = {
-        'Content-Type': ct || 'application/octet-stream',
+        'Content-Type': outCt,
         'Cache-Control': 'no-store',
         'Access-Control-Allow-Origin': '*',
         'Access-Control-Expose-Headers': 'Content-Length, Content-Range, Accept-Ranges'
@@ -2676,7 +2680,7 @@ function handleSeamlessRequest(req, res, parsedReq, parts) {
 /* ==================== END SEAMLESS LIVE PROTOTYPE ==================== */
 
 /* ==================== CINE VIP (PelisPlusHD + Vidara/HLS Extractor) ==================== */
-var CINEVIP_UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36';
+var CINEVIP_UA = 'Mozilla/5.0 (SMART-TV; LINUX; Tizen 6.0) AppleWebKit/537.36 (KHTML, like Gecko) 76.0.3809.146.1/6.0 TV Safari/537.36';
 var cineVipBaseCache = { origin: 'https://ww6.pelisplushd.to', ts: 0 };
 var cineVipListCache = Object.create(null);
 
@@ -3009,19 +3013,21 @@ function handleCineVipRequest(req, res, parsedReq, pathname) {
         var synopsis = synM ? cineVipDecodeEntities(synM[1].replace(/<[^>]+>/g, '')) : '';
         var embeds = [];
         var seenEmb = Object.create(null);
+        var junkEmb = /youtube\.com|youtu\.be|googletagmanager\.com|facebook\.com|twitter\.com|instagram\.com|imdb\.com/i;
         var embRe = /https?:\/\/[a-z0-9.-]+\/(?:e|embed|v)\/[a-zA-Z0-9_-]+/gi;
         var em;
         while ((em = embRe.exec(html)) !== null) {
           var eu = em[0];
+          if (junkEmb.test(eu)) continue;
           if (!seenEmb[eu]) {
             seenEmb[eu] = true;
             embeds.push(eu);
           }
         }
-        // Priorizar Vidara primero (1080p HLS directo y rapido)
+        // Priorizar Vidara primero (1080p HLS directo y rapido), luego StreamWish espejos
         embeds.sort(function (a, b) {
-          var va = /vidara\./i.test(a) ? 0 : (/voe\.|filemoon\./i.test(a) ? 1 : 2);
-          var vb = /vidara\./i.test(b) ? 0 : (/voe\.|filemoon\./i.test(b) ? 1 : 2);
+          var va = /vidara\./i.test(a) ? 0 : (/streamwish\.|playerwish\.|cdnwish\.|swdyu\./i.test(a) ? 1 : (/voe\.|filemoon\./i.test(a) ? 2 : 3));
+          var vb = /vidara\./i.test(b) ? 0 : (/streamwish\.|playerwish\.|cdnwish\.|swdyu\./i.test(b) ? 1 : (/voe\.|filemoon\./i.test(b) ? 2 : 3));
           return va - vb;
         });
         var episodes = [];
