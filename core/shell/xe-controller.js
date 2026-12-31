@@ -1185,7 +1185,7 @@ function cvDirectBrowserFetch(url, opts, cb) {
       if (done) return;
       done = true;
       clearTimeout(tm);
-      cb(null, { status: r.status, body: txt || "", headers: {}, direct: true });
+      cb(null, { status: r.status, body: txt || "", headers: {}, finalUrl: r.url || url, direct: true });
     });
   }).catch(function (err) {
     if (done) return;
@@ -1212,7 +1212,7 @@ function cvProxyPostFetch(url, opts, cb) {
         try {
           var j = JSON.parse(xhr.responseText || "{}");
           if (j && (j.ok || j.status)) {
-            return cb(null, { status: Number(j.status || 200), body: String(j.body || ""), headers: j.headers || {} });
+            return cb(null, { status: Number(j.status || 200), body: String(j.body || ""), headers: j.headers || {}, finalUrl: j.finalUrl || j.url || url });
           }
           return cb(new Error((j && j.error) || "fetch_failed"));
         } catch (e) {
@@ -1319,7 +1319,7 @@ function cvFallbackViaFetch(pathAndQuery, cb) {
     var cat = (cvParseQueryParam(qs, "cat") || "estrenos").toLowerCase();
     var hit = _cvListMem[cat];
     if (hit && (Date.now() - hit.ts) < 600000 && hit.items.length) return cb(null, { ok: true, items: hit.items });
-    var map = { estrenos: "/peliculas/estrenos", peliculas: "/peliculas", series: "/series", animes: "/animes" };
+    var map = { estrenos: "/peliculas/estrenos", peliculas: "/peliculas/populares", series: "/series/populares", animes: "/animes" };
     return cvGetBase(function (_, base) {
       cvProxyPostFetch(base + (map[cat] || "/peliculas/estrenos"), { headers: { Referer: base + "/" } }, function (err, r) {
         if (err || !r || r.status !== 200) {
@@ -1365,9 +1365,14 @@ function cvFallbackViaFetch(pathAndQuery, cb) {
           if (!seenE[em[0]]) { seenE[em[0]] = true; embeds.push(em[0]); }
         }
         embeds.sort(function (a, b) {
-          var va = /vidara\./i.test(a) ? 0 : (/streamwish\.|playerwish\.|cdnwish\.|swdyu\./i.test(a) ? 1 : (/voe\.|filemoon\./i.test(a) ? 2 : 3));
-          var vb = /vidara\./i.test(b) ? 0 : (/streamwish\.|playerwish\.|cdnwish\.|swdyu\./i.test(b) ? 1 : (/voe\.|filemoon\./i.test(b) ? 2 : 3));
-          return va - vb;
+          var rank = function (u) {
+            if (/vidara\./i.test(u)) return 0;
+            if (/streamwish\.|playerwish\.|cdnwish\.|swdyu\./i.test(u)) return 1;
+            if (/dood\.|doodstream\.|ds2play\.|d000d\.|d0000d\.|playmogo\./i.test(u)) return 2;
+            if (/voe\.|filemoon\.|streamtape\./i.test(u)) return 3;
+            return 4;
+          };
+          return rank(a) - rank(b);
         });
         var episodes = [], seenEp = {}, epm, epRe = /<a[^>]+href="(\/ver\/[^"]+)"[^>]*>([\s\S]*?)<\/a>/gi;
         while ((epm = epRe.exec(html)) !== null) {
@@ -1382,21 +1387,59 @@ function cvFallbackViaFetch(pathAndQuery, cb) {
 
   if (p === "/cinevip/resolve") {
     var embedUrl = cvParseQueryParam(qs, "url").trim();
-    var buildOut = function (streamUrl, refOrigin, directOk) {
+    var buildOut = function (streamUrl, refOrigin, directOk, isMp4) {
       var lp = window.XuperLocalProxy;
       var hasLp = !!(lp && lp.ready);
       var pUrl = hasLp
-        ? ("http://127.0.0.1:2729/stream-proxy?url=" + encodeURIComponent(streamUrl) + "&referer=" + encodeURIComponent(refOrigin) + "&ua=" + encodeURIComponent(_cvChromeUa) + "&seg=1")
+        ? ("http://127.0.0.1:2729/stream-proxy?url=" + encodeURIComponent(streamUrl) + "&referer=" + encodeURIComponent(refOrigin) + "&ua=" + encodeURIComponent(_cvChromeUa) + (isMp4 ? "" : "&seg=1"))
         : streamUrl;
       return {
         ok: true,
         streamUrl: streamUrl,
         proxyUrl: pUrl,
         directOk: !!directOk,
+        isMp4: !!isMp4,
         referer: refOrigin
       };
     };
     return cvGetBase(function (_, base) {
+      // Fase 1: Doodstream (dood.to / dood.pm / doodstream.com / ds2play / d000d / playmogo)
+      if (/^https?:\/\/(?:www\.)?(?:dood(?:stream)?\.[a-z]+|ds2play\.com|d0000?d\.com|playmogo\.com|my3cloud\.com)\/(?:e|d)\/[a-zA-Z0-9_-]+/i.test(embedUrl)) {
+        return cvProxyPostFetch(embedUrl, { headers: { Referer: base + "/" }, timeout: 10000 }, function (err, r) {
+          if (err || !r || !r.body) {
+            cvReportDiag("DOOD_FAIL", "embed_err=" + (err ? err.message : "empty"));
+            return cb(err || new Error("dood_embed_error"));
+          }
+          var pm = /\/pass_md5\/[^'"\s<>]+/.exec(r.body);
+          if (!pm) {
+            cvReportDiag("DOOD_FAIL", "not_found_or_no_md5 len=" + r.body.length);
+            return cb(new Error("Video no disponible en Doodstream"));
+          }
+          var finalU = r.finalUrl || embedUrl;
+          var omD = /^(https?:\/\/[^\/]+)/i.exec(finalU);
+          var doodOrig = omD ? omD[1] : "https://dood.to";
+          var tkM = /token=([a-zA-Z0-9_-]+)/.exec(r.body);
+          var tk = (tkM && tkM[1]) ? tkM[1] : pm[0].split("/").pop();
+          cvProxyPostFetch(doodOrig + pm[0], {
+            proxyOnly: true,
+            accept: "*/*",
+            headers: { Referer: finalU },
+            timeout: 10000
+          }, function (e2, r2) {
+            var baseMp4 = (!e2 && r2 && r2.body) ? String(r2.body).trim() : "";
+            if (!/^https?:\/\//i.test(baseMp4)) {
+              cvReportDiag("DOOD_FAIL", "md5_err=" + (e2 ? e2.message : ("st=" + (r2 ? r2.status : 0))));
+              return cb(new Error("Sin enlace MP4 en Doodstream"));
+            }
+            var chars = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789";
+            var rand10 = "";
+            for (var ri = 0; ri < 10; ri++) rand10 += chars.charAt(Math.floor(Math.random() * chars.length));
+            var mp4Url = baseMp4 + rand10 + "?token=" + encodeURIComponent(tk) + "&expiry=" + Date.now();
+            cvReportDiag("DOOD_OK", "orig=" + doodOrig.replace(/^https?:\/\//, ""));
+            return cb(null, buildOut(mp4Url, doodOrig + "/", false, true));
+          });
+        });
+      }
       // StreamWish: streamwish.to usa loader JS ofuscado; sus espejos directos (playerwish/cdnwish/swdyu) entregan el .m3u8 limpio
       var swCodeM = /^https?:\/\/(?:www\.)?streamwish\.[a-z]+\/(?:e|f)\/([a-zA-Z0-9_-]+)/i.exec(embedUrl);
       if (swCodeM && swCodeM[1]) {
@@ -1765,7 +1808,7 @@ function playCineVipEmbedList(item, title, embeds, idx, returnFocusEl) {
     setCineVipStatus("", false);
     var rawSt = String(res.streamUrl || res.proxyUrl || "");
     var playUrl = (res.directOk && res.streamUrl) ? res.streamUrl : (res.proxyUrl || res.streamUrl);
-    var isHlsSt = !/\.mp4(\?|$)/i.test(rawSt);
+    var isHlsSt = !res.isMp4 && !/\.mp4(\?|$)/i.test(rawSt);
     cvReportDiag("PLAY_START", "dir=" + (res.directOk ? 1 : 0) + " hls=" + (isHlsSt ? 1 : 0) + " host=" + ((rawSt.match(/^https?:\/\/([^\/]+)/i) || [])[1] || ""));
     var vodObj = {
       id: item.id || ("cv_" + Date.now()),
