@@ -1383,8 +1383,8 @@ function cvFallbackViaFetch(pathAndQuery, cb) {
             if (/vidara\./i.test(u)) return 0;
             if (/streamwish\.|playerwish\.|cdnwish\.|swdyu\./i.test(u)) return 1;
             if (/dood\.|doodstream\.|ds2play\.|d000d\.|d0000d\.|playmogo\./i.test(u)) return 2;
-            if (/streamtape\.|strcloud\.|shavetape\.|uqload\./i.test(u)) return 3;
-            if (/voe\.|filemoon\.|byse/i.test(u)) return 4;
+            if (/voe\.|streamtape\.|strcloud\.|shavetape\.|uqload\./i.test(u)) return 3;
+            if (/filemoon\.|byse/i.test(u)) return 4;
             return 5;
           };
           return rank(a) - rank(b);
@@ -1602,6 +1602,190 @@ function cvFallbackViaFetch(pathAndQuery, cb) {
           }
           cvReportDiag("UQLOAD_FAIL", "deleted_or_no_mp4");
           return cb(new Error("Video no disponible en Uqload"));
+        });
+      }
+      // Fase 4: VOE (voe.sx + espejos dinámicos con ALTCHA v2 PBKDF2/SHA-256 + decodificador JSON 5 pasos)
+      if (/^https?:\/\/(?:www\.)?(?:voe\.sx|voe-network\.net)\/(?:e|d)\/[a-zA-Z0-9_-]+/i.test(embedUrl)) {
+        var voeDecodePayload = function (htmlBody) {
+          var jm = /<script[^>]+type="application\/json"[^>]*>\s*\[\s*"([^"]+)"\s*\]\s*<\/script>/i.exec(htmlBody || "");
+          if (jm && jm[1]) {
+            try {
+              var a = jm[1].replace(/[A-Za-z]/g, function (ch) {
+                var cc = ch.charCodeAt(0);
+                var b0 = cc >= 97 ? 97 : 65;
+                return String.fromCharCode(((cc - b0 + 13) % 26) + b0);
+              });
+              a = a.replace(/@\$|\^\^|~@|%\?|\*~|!!|#&/g, "");
+              var b = window.atob(a);
+              var c = "";
+              for (var ci = 0; ci < b.length; ci++) c += String.fromCharCode(b.charCodeAt(ci) - 3);
+              var d = c.split("").reverse().join("");
+              var obj = JSON.parse(window.atob(d));
+              var h = (obj && (obj.source || obj.hls || obj.direct_access_url)) || "";
+              if (/^https?:\/\//i.test(h)) return h;
+            } catch (_) {}
+          }
+          var b64m = /['"]hls['"]\s*:\s*['"]([A-Za-z0-9+/=]{20,})['"]/i.exec(htmlBody || "");
+          if (b64m && b64m[1]) {
+            try {
+              var decH = window.atob(b64m[1]);
+              if (/^https?:\/\//i.test(decH)) return decH;
+            } catch (_) {}
+          }
+          var m3 = /https?:\/\/[^"'\\\s<>]+\.m3u8[^"'\\\s<>]*/i.exec(htmlBody || "");
+          return m3 ? m3[0] : "";
+        };
+        var voeSolveAltcha = function (chJson, doneCb) {
+          var p = (chJson && chJson.parameters) || {};
+          var hexToU8 = function (hex) {
+            var out = new Uint8Array((hex || "").length / 2);
+            for (var hi = 0; hi < out.length; hi++) out[hi] = parseInt(hex.substr(hi * 2, 2), 16);
+            return out;
+          };
+          var u8ToHex = function (arr) {
+            var out = "";
+            for (var hi = 0; hi < arr.length; hi++) {
+              var hx = arr[hi].toString(16);
+              out += hx.length < 2 ? "0" + hx : hx;
+            }
+            return out;
+          };
+          var nonceBuf = hexToU8(p.nonce);
+          var saltBuf = hexToU8(p.salt);
+          var prefixHex = String(p.keyPrefix || "").toLowerCase();
+          var cost = parseInt(p.cost, 10) || 10000;
+          var keyLen = parseInt(p.keyLength, 10) || 32;
+          var hashAlg = p.algorithm === "PBKDF2/SHA-512" ? "SHA-512" : (p.algorithm === "PBKDF2/SHA-384" ? "SHA-384" : "SHA-256");
+          var pw = new Uint8Array(nonceBuf.length + 4);
+          pw.set(nonceBuf, 0);
+          var dv = new DataView(pw.buffer);
+          var t0 = Date.now();
+          var counter = 0;
+          var subtle = window.crypto && window.crypto.subtle;
+          if (subtle && subtle.importKey && subtle.deriveBits) {
+            var stepWeb = function () {
+              if (counter > 2500 || (Date.now() - t0) > 12000) return doneCb(new Error("voe_altcha_timeout"));
+              dv.setUint32(nonceBuf.length, counter, false);
+              subtle.importKey("raw", pw, { name: "PBKDF2" }, false, ["deriveBits"]).then(function (k) {
+                return subtle.deriveBits({ name: "PBKDF2", salt: saltBuf, iterations: cost, hash: hashAlg }, k, keyLen * 8);
+              }).then(function (bits) {
+                var hex = u8ToHex(new Uint8Array(bits));
+                if (hex.indexOf(prefixHex) === 0) {
+                  return doneCb(null, { counter: counter, derivedKey: hex, time: Date.now() - t0 });
+                }
+                counter++;
+                stepWeb();
+              }).catch(function (e) { doneCb(e); });
+            };
+            return stepWeb();
+          }
+          var CJ = window.CryptoJS;
+          if (CJ && CJ.PBKDF2 && CJ.algo && CJ.algo.SHA256) {
+            var saltWA = CJ.enc.Hex.parse(p.salt);
+            var hAlgo = p.algorithm === "PBKDF2/SHA-512" && CJ.algo.SHA512 ? CJ.algo.SHA512 : CJ.algo.SHA256;
+            var stepCJ = function () {
+              if (counter > 1200 || (Date.now() - t0) > 12000) return doneCb(new Error("voe_altcha_timeout_cj"));
+              for (var batch = 0; batch < 2; batch++) {
+                dv.setUint32(nonceBuf.length, counter, false);
+                var pwHex = u8ToHex(pw);
+                var dkHex = CJ.PBKDF2(CJ.enc.Hex.parse(pwHex), saltWA, { keySize: keyLen / 4, iterations: cost, hasher: hAlgo }).toString(CJ.enc.Hex);
+                if (dkHex.indexOf(prefixHex) === 0) {
+                  return doneCb(null, { counter: counter, derivedKey: dkHex, time: Date.now() - t0 });
+                }
+                counter++;
+              }
+              setTimeout(stepCJ, 0);
+            };
+            return stepCJ();
+          }
+          doneCb(new Error("voe_no_pbkdf2"));
+        };
+        var voeOpenMirror = function (mirrorUrl, refUrl) {
+          var omV = /^(https?:\/\/[^\/]+)/i.exec(mirrorUrl);
+          var vOrig = omV ? omV[1] : "https://voe.sx";
+          cvProxyPostFetch(mirrorUrl, { headers: { Referer: refUrl }, timeout: 10000 }, function (e2, r2) {
+            if (e2 || !r2 || !r2.body || r2.status === 404) {
+              cvReportDiag("VOE_FAIL", "mirror_st=" + (r2 ? r2.status : 0));
+              return cb(new Error("Video no disponible en VOE"));
+            }
+            var directHls = voeDecodePayload(r2.body);
+            if (directHls) {
+              cvReportDiag("VOE_OK", "mode=direct host=" + vOrig.replace(/^https?:\/\//, ""));
+              return cb(null, buildOut(directHls, vOrig + "/", true));
+            }
+            var tokM = /name="_token"\s+value="([^"]+)"/i.exec(r2.body);
+            var chM = /challenge="([^"]+)"/i.exec(r2.body);
+            if (!tokM || !chM) {
+              cvReportDiag("VOE_FAIL", "no_payload_no_altcha len=" + r2.body.length);
+              return cb(new Error("Sin video en VOE"));
+            }
+            var setCookieRaw = (r2.headers && (r2.headers["set-cookie"] || r2.headers["Set-Cookie"])) || "";
+            var ckParts = [];
+            if (setCookieRaw) {
+              var ckArr = Array.isArray(setCookieRaw) ? setCookieRaw : String(setCookieRaw).split(/,(?=[^;]+=)/);
+              for (var cki = 0; cki < ckArr.length; cki++) {
+                var ckv = String(ckArr[cki]).split(";")[0].trim();
+                if (ckv) ckParts.push(ckv);
+              }
+            }
+            var ckHeader = ckParts.join("; ");
+            var chHdrs = { Referer: mirrorUrl };
+            if (ckHeader) chHdrs.Cookie = ckHeader;
+            cvProxyPostFetch(chM[1], { headers: chHdrs, accept: "application/json, */*", timeout: 10000 }, function (e3, r3) {
+              if (e3 || !r3 || !r3.body) {
+                cvReportDiag("VOE_FAIL", "ch_err=" + (e3 ? e3.message : "empty"));
+                return cb(new Error("Error reto VOE"));
+              }
+              var chJson = null;
+              try { chJson = JSON.parse(r3.body); } catch (_) {}
+              if (!chJson || !chJson.parameters) {
+                cvReportDiag("VOE_FAIL", "bad_ch_json");
+                return cb(new Error("Reto VOE inválido"));
+              }
+              voeSolveAltcha(chJson, function (e4, sol) {
+                if (e4 || !sol) {
+                  cvReportDiag("VOE_FAIL", "solve_err=" + (e4 ? e4.message : "null"));
+                  return cb(new Error("No se pudo validar VOE"));
+                }
+                var altchaB64 = "";
+                try { altchaB64 = window.btoa(JSON.stringify({ challenge: chJson, solution: sol })); } catch (_) {}
+                var postHdrs = {
+                  "Content-Type": "application/x-www-form-urlencoded",
+                  Referer: mirrorUrl,
+                  Origin: vOrig
+                };
+                if (ckHeader) postHdrs.Cookie = ckHeader;
+                var formBody = "_token=" + encodeURIComponent(tokM[1]) + "&access=0&altcha=" + encodeURIComponent(altchaB64);
+                cvProxyPostFetch(mirrorUrl, { method: "POST", headers: postHdrs, body: formBody, timeout: 12000 }, function (e5, r5) {
+                  if (e5 || !r5 || !r5.body) {
+                    cvReportDiag("VOE_FAIL", "post_err=" + (e5 ? e5.message : "empty"));
+                    return cb(new Error("Error al desbloquear VOE"));
+                  }
+                  var unlockedHls = voeDecodePayload(r5.body);
+                  if (unlockedHls) {
+                    cvReportDiag("VOE_OK", "mode=altcha c=" + sol.counter + " ms=" + sol.time + " host=" + vOrig.replace(/^https?:\/\//, ""));
+                    return cb(null, buildOut(unlockedHls, vOrig + "/", true));
+                  }
+                  cvReportDiag("VOE_FAIL", "post_no_hls len=" + r5.body.length + " st=" + r5.status);
+                  cb(new Error("Sin stream en VOE"));
+                });
+              });
+            });
+          });
+        };
+        return cvProxyPostFetch(embedUrl, { headers: { Referer: base + "/" }, timeout: 10000 }, function (err, r) {
+          if (err || !r || !r.body || r.status === 404) {
+            cvReportDiag("VOE_FAIL", "init_st=" + (r ? r.status : 0));
+            return cb(new Error("Video no disponible en VOE"));
+          }
+          var redirM = /window\.location\.href\s*=\s*['"](https?:\/\/[^'"]+)['"]/i.exec(r.body);
+          if (redirM && redirM[1]) return voeOpenMirror(redirM[1], embedUrl);
+          var directH = voeDecodePayload(r.body);
+          if (directH) {
+            cvReportDiag("VOE_OK", "mode=init");
+            return cb(null, buildOut(directH, "https://voe.sx/", true));
+          }
+          voeOpenMirror(r.finalUrl || embedUrl, base + "/");
         });
       }
       cvProxyPostFetch(embedUrl, { headers: { Referer: base + "/" } }, function (err, r) {
