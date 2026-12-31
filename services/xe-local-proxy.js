@@ -567,7 +567,7 @@ function isTlsHandshakeErr(err) { var m = String(err && (err.code || err.message
 
 
 var PORT = 2729;
-var PROXY_VER = 18;
+var PROXY_VER = 19;
 var RULES_SALT = 'EcLex_0TA_Sh13ld_#2026_S4msungTv_Xup3r';
 var rulesVer = 0;
 var rulesHostOverrides = Object.create(null);
@@ -2675,6 +2675,373 @@ function handleSeamlessRequest(req, res, parsedReq, parts) {
 }
 /* ==================== END SEAMLESS LIVE PROTOTYPE ==================== */
 
+/* ==================== CINE VIP (PelisPlusHD + Vidara/HLS Extractor) ==================== */
+var CINEVIP_UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36';
+var cineVipBaseCache = { origin: 'https://ww6.pelisplushd.to', ts: 0 };
+var cineVipListCache = Object.create(null);
+
+function cineVipHttp(targetUrl, opts, cb) {
+  opts = opts || {};
+  var maxRedir = typeof opts.redirects === 'number' ? opts.redirects : 5;
+  var timeoutMs = opts.timeout || 10000;
+  function step(curUrl, hops) {
+    var parsed;
+    try { parsed = urlMod.parse(curUrl); } catch (e) { return cb(e); }
+    if (!parsed || !parsed.hostname) return cb(new Error('bad_url'));
+    var isHttps = parsed.protocol === 'https:';
+    var tr = isHttps ? https : http;
+    var hdrs = {
+      'User-Agent': opts.ua || CINEVIP_UA,
+      'Accept': opts.accept || 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
+      'Accept-Language': 'es-ES,es;q=0.9',
+      'Accept-Encoding': 'identity'
+    };
+    if (opts.headers) {
+      for (var k in opts.headers) {
+        if (Object.prototype.hasOwnProperty.call(opts.headers, k)) hdrs[k] = opts.headers[k];
+      }
+    }
+    var bodyBuf = opts.body ? makeBuf(opts.body, 'utf8') : null;
+    if (bodyBuf) hdrs['Content-Length'] = String(bodyBuf.length);
+    if (isHttps && (opts.method || 'GET') === 'GET' && typeof tls13HttpRequest === 'function') {
+      return tls13HttpRequest({
+        host: parsed.hostname,
+        port: parsed.port || 443,
+        method: opts.method || 'GET',
+        path: parsed.path || '/',
+        headers: hdrs,
+        body: bodyBuf || undefined,
+        timeout: timeoutMs
+      }, function (tErr, tRes) {
+        if (!tErr && tRes) {
+          var tCode = tRes.status || 0;
+          var tLoc = tRes.headers && (tRes.headers.location || tRes.headers.Location);
+          if ((tCode === 301 || tCode === 302 || tCode === 303 || tCode === 307 || tCode === 308) && tLoc && hops > 0) {
+            return step(urlMod.resolve(curUrl, tLoc), hops - 1);
+          }
+          var tBody = Buffer.isBuffer(tRes.body) ? tRes.body.toString('utf8') : String(tRes.body || '');
+          return cb(null, { status: tCode, url: curUrl, headers: tRes.headers || {}, body: tBody });
+        }
+        // Fallback a https nativo si TLS 1.3 falla (p.ej. servidor solo TLS 1.2)
+        runNative();
+      });
+    }
+    runNative();
+    function runNative() {
+    var reqOpts = {
+      protocol: parsed.protocol,
+      hostname: parsed.hostname,
+      port: parsed.port || (isHttps ? 443 : 80),
+      path: parsed.path || '/',
+      method: opts.method || 'GET',
+      headers: hdrs,
+      rejectUnauthorized: false
+    };
+    if (isHttps) reqOpts.servername = parsed.hostname;
+    var done = false;
+    var finish = function (err, out) {
+      if (done) return;
+      done = true;
+      cb(err, out);
+    };
+    var r = tr.request(reqOpts, function (up) {
+      var code = up.statusCode || 0;
+      if ((code === 301 || code === 302 || code === 303 || code === 307 || code === 308) && up.headers && up.headers.location && hops > 0) {
+        up.resume();
+        var nextUrl = urlMod.resolve(curUrl, up.headers.location);
+        return step(nextUrl, hops - 1);
+      }
+      var chunks = [];
+      var total = 0;
+      up.on('data', function (c) {
+        total += c.length;
+        if (total <= 1048576) chunks.push(c);
+      });
+      up.on('end', function () {
+        finish(null, { status: code, url: curUrl, headers: up.headers || {}, body: Buffer.concat(chunks).toString('utf8') });
+      });
+      up.on('error', function (e) { finish(e); });
+    });
+    r.on('error', function (e) { finish(e); });
+    r.setTimeout(timeoutMs, function () {
+      try { r.destroy(); } catch (_) {}
+      finish(new Error('timeout'));
+    });
+    if (bodyBuf) r.write(bodyBuf);
+    r.end();
+    }
+  }
+  step(targetUrl, maxRedir);
+}
+
+function getCineVipBase(cb) {
+  var now = Date.now();
+  if (cineVipBaseCache.origin && (now - cineVipBaseCache.ts) < 3600000 && cineVipBaseCache.ts > 0) {
+    return cb(null, cineVipBaseCache.origin);
+  }
+  cineVipHttp('https://pelisplushd.mx/', { timeout: 7000 }, function (err, r) {
+    if (!err && r && r.body) {
+      var m = /https:\/\/[a-z0-9.-]*pelisplushd\.[a-z]+/i.exec(r.body);
+      if (m && m[0] && !/pelisplushd\.mx$/i.test(m[0])) {
+        cineVipBaseCache = { origin: m[0].replace(/\/+$/, ''), ts: Date.now() };
+        return cb(null, cineVipBaseCache.origin);
+      }
+    }
+    cineVipBaseCache.ts = Date.now();
+    cb(null, cineVipBaseCache.origin);
+  });
+}
+
+function cineVipDecodeEntities(str) {
+  return String(str || '')
+    .replace(/&amp;/g, '&')
+    .replace(/&quot;/g, '"')
+    .replace(/&#039;/g, "'")
+    .replace(/&apos;/g, "'")
+    .replace(/&lt;/g, '<')
+    .replace(/&gt;/g, '>')
+    .replace(/&nbsp;/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+function parseCineVipCards(html, baseOrigin) {
+  var items = [];
+  var seen = Object.create(null);
+  var re = /<a\s+[^>]*href="(\/(?:pelicula|serie|anime)\/[^"]+)"[^>]*class="[^"]*Posters-link[^"]*"[^>]*>([\s\S]*?)<\/a>/gi;
+  var m;
+  while ((m = re.exec(html)) !== null) {
+    var rel = m[1];
+    var inner = m[2];
+    if (!rel || seen[rel]) continue;
+    seen[rel] = true;
+    var titleM = /<p>([\s\S]*?)<\/p>/i.exec(inner);
+    var title = titleM ? cineVipDecodeEntities(titleM[1].replace(/<[^>]+>/g, '')) : '';
+    if (!title) continue;
+    var imgM = /<img[^>]+src="([^"]+)"/i.exec(inner);
+    var poster = imgM ? imgM[1] : '';
+    if (poster && poster.charAt(0) === '/') poster = baseOrigin + poster;
+    var scoreM = /<span>([0-9.]+)\/10<\/span>/i.exec(inner);
+    var isSeries = /^\/(?:serie|anime)\//i.test(rel);
+    items.push({
+      id: 'cv_' + rel.replace(/[^a-z0-9]/gi, '_'),
+      path: rel,
+      title: title,
+      poster: poster,
+      score: scoreM ? scoreM[1] : '',
+      kind: isSeries ? 'serie' : 'película',
+      isSeries: isSeries
+    });
+    if (items.length >= 48) break;
+  }
+  return items;
+}
+
+function unpackDeanEdwards(code) {
+  var m = /eval\(function\(p,a,c,k,e,[dr]\)\{[\s\S]*?\}\('([\s\S]*?)',(\d+),(\d+),'([^']*)'\.split\('\|'\)/.exec(code || '');
+  if (!m) return '';
+  var p = m[1].replace(/\\'/g, "'").replace(/\\\\/g, '\\');
+  var a = parseInt(m[2], 10);
+  var c = parseInt(m[3], 10);
+  var k = m[4].split('|');
+  function base(n) {
+    return (n < a ? '' : base(Math.floor(n / a))) + ((n = n % a) > 35 ? String.fromCharCode(n + 29) : n.toString(36));
+  }
+  while (c--) {
+    if (k[c]) p = p.replace(new RegExp('\\b' + base(c) + '\\b', 'g'), k[c]);
+  }
+  return p;
+}
+
+function resolveCineVipEmbed(embedUrl, pageReferer, cb) {
+  var u = String(embedUrl || '').trim();
+  if (!/^https?:\/\//i.test(u)) return cb(new Error('bad_embed_url'));
+  var buildOut = function (streamUrl, refOrigin, subs) {
+    var proxyUrl = 'http://127.0.0.1:' + PORT + '/stream-proxy?url=' + encodeURIComponent(streamUrl) +
+      '&referer=' + encodeURIComponent(refOrigin) + '&seg=1';
+    return {
+      ok: true,
+      streamUrl: streamUrl,
+      proxyUrl: proxyUrl,
+      referer: refOrigin,
+      subtitles: subs || null
+    };
+  };
+
+  // 1. Vidara (vidara.to/e/<filecode> -> MIRROR -> POST /api/stream)
+  if (/vidara\./i.test(u) || /\/e\/[a-zA-Z0-9_-]{8,24}$/.test(u)) {
+    return cineVipHttp(u, { headers: { 'Referer': pageReferer || 'https://ww6.pelisplushd.to/' }, timeout: 9000 }, function (err, r) {
+      if (err || !r || !r.body) return cb(err || new Error('embed_fetch_failed'));
+      var mirrorM = /var\s+MIRROR\s*=\s*['"](https?:\/\/[^'"]+)['"]/i.exec(r.body);
+      var targetEmbed = mirrorM ? mirrorM[1] : r.url;
+      var ep = urlMod.parse(targetEmbed);
+      var origin = ep && ep.protocol && ep.host ? (ep.protocol + '//' + ep.host) : '';
+      var fcM = /\/e\/([a-zA-Z0-9_-]+)/i.exec(targetEmbed);
+      if (origin && fcM && fcM[1] && (/vidara\./i.test(u) || mirrorM)) {
+        var filecode = fcM[1];
+        return cineVipHttp(origin + '/api/stream', {
+          method: 'POST',
+          accept: 'application/json, */*',
+          headers: {
+            'Content-Type': 'application/json',
+            'Referer': targetEmbed,
+            'Origin': origin
+          },
+          body: JSON.stringify({ filecode: filecode, device: 'desktop' }),
+          timeout: 9000
+        }, function (e2, r2) {
+          if (!e2 && r2 && r2.status === 200 && r2.body) {
+            try {
+              var j = JSON.parse(r2.body);
+              if (j && j.streaming_url && /^https?:\/\//i.test(j.streaming_url)) {
+                return cb(null, buildOut(j.streaming_url, origin + '/', j.subtitles || null));
+              }
+            } catch (_) {}
+          }
+          // Fallback: buscar .m3u8 directo en el HTML
+          var unp = unpackDeanEdwards(r.body);
+          var m3u = /https?:\/\/[^"'\\\s<>]+\.m3u8[^"'\\\s<>]*/i.exec(unp + '\n' + r.body);
+          if (m3u) return cb(null, buildOut(m3u[0], (origin || 'https://vidara.to') + '/', null));
+          return cb(new Error('vidara_no_stream'));
+        });
+      }
+      var unp0 = unpackDeanEdwards(r.body);
+      var m3u0 = /https?:\/\/[^"'\\\s<>]+\.m3u8[^"'\\\s<>]*/i.exec(unp0 + '\n' + r.body);
+      if (m3u0) return cb(null, buildOut(m3u0[0], (origin || u) + '/', null));
+      var mp40 = /https?:\/\/[^"'\\\s<>]+\.mp4[^"'\\\s<>]*/i.exec(unp0 + '\n' + r.body);
+      if (mp40) return cb(null, buildOut(mp40[0], (origin || u) + '/', null));
+      return cb(new Error('no_stream_in_embed'));
+    });
+  }
+
+  // 2. Generico (VOE / Filemoon / directo .m3u8/.mp4)
+  cineVipHttp(u, { headers: { 'Referer': pageReferer || 'https://ww6.pelisplushd.to/' }, timeout: 9000 }, function (err, r) {
+    if (err || !r || !r.body) return cb(err || new Error('embed_fetch_failed'));
+    var ep = urlMod.parse(r.url || u);
+    var origin = ep && ep.protocol && ep.host ? (ep.protocol + '//' + ep.host + '/') : u;
+    var unp = unpackDeanEdwards(r.body);
+    var combined = unp + '\n' + r.body;
+    var m3u = /https?:\/\/[^"'\\\s<>]+\.m3u8[^"'\\\s<>]*/i.exec(combined);
+    if (m3u) return cb(null, buildOut(m3u[0], origin, null));
+    var mp4 = /https?:\/\/[^"'\\\s<>]+\.mp4[^"'\\\s<>]*/i.exec(combined);
+    if (mp4) return cb(null, buildOut(mp4[0], origin, null));
+    return cb(new Error('no_stream_found'));
+  });
+}
+
+function handleCineVipRequest(req, res, parsedReq, pathname) {
+  var q = parseQueryStr(parsedReq.query || '');
+  if (pathname === '/cinevip/list') {
+    var cat = String(q.cat || 'estrenos').toLowerCase();
+    var page = Math.max(1, parseInt(q.page || '1', 10) || 1);
+    var cacheKey = cat + ':' + page;
+    var hit = cineVipListCache[cacheKey];
+    if (hit && (Date.now() - hit.ts) < 600000 && hit.items && hit.items.length) {
+      return sendJson(res, 200, { ok: true, cat: cat, page: page, base: hit.base, items: hit.items, cached: true });
+    }
+    var pathMap = {
+      estrenos: '/peliculas/estrenos',
+      peliculas: '/peliculas',
+      series: '/series',
+      animes: '/animes'
+    };
+    var relPath = (pathMap[cat] || '/peliculas/estrenos') + (page > 1 ? ('?page=' + page) : '');
+    return getCineVipBase(function (_, baseOrigin) {
+      cineVipHttp(baseOrigin + relPath, { headers: { 'Referer': baseOrigin + '/' }, timeout: 10000 }, function (err, r) {
+        if (err || !r || r.status !== 200) {
+          return sendJson(res, 502, { ok: false, error: err ? err.message : ('HTTP ' + (r ? r.status : 0)) });
+        }
+        var items = parseCineVipCards(r.body, baseOrigin);
+        if (items.length) cineVipListCache[cacheKey] = { ts: Date.now(), base: baseOrigin, items: items };
+        return sendJson(res, 200, { ok: true, cat: cat, page: page, base: baseOrigin, items: items });
+      });
+    });
+  }
+
+  if (pathname === '/cinevip/search') {
+    var query = String(q.q || '').trim();
+    if (!query) return sendJson(res, 200, { ok: true, items: [] });
+    return getCineVipBase(function (_, baseOrigin) {
+      cineVipHttp(baseOrigin + '/search?s=' + encodeURIComponent(query), { headers: { 'Referer': baseOrigin + '/' }, timeout: 10000 }, function (err, r) {
+        if (err || !r || r.status !== 200) {
+          return sendJson(res, 502, { ok: false, error: err ? err.message : ('HTTP ' + (r ? r.status : 0)) });
+        }
+        var items = parseCineVipCards(r.body, baseOrigin);
+        return sendJson(res, 200, { ok: true, query: query, base: baseOrigin, items: items });
+      });
+    });
+  }
+
+  if (pathname === '/cinevip/detail') {
+    var rel = String(q.path || '').trim();
+    if (!rel || rel.charAt(0) !== '/') return sendJson(res, 400, { ok: false, error: 'invalid_path' });
+    return getCineVipBase(function (_, baseOrigin) {
+      cineVipHttp(baseOrigin + rel, { headers: { 'Referer': baseOrigin + '/' }, timeout: 10000 }, function (err, r) {
+        if (err || !r || r.status !== 200) {
+          return sendJson(res, 502, { ok: false, error: err ? err.message : ('HTTP ' + (r ? r.status : 0)) });
+        }
+        var html = r.body;
+        var titleM = /<h1[^>]*>([\s\S]*?)<\/h1>/i.exec(html);
+        var title = titleM ? cineVipDecodeEntities(titleM[1].replace(/<[^>]+>/g, '')) : '';
+        var synM = /<div[^>]*class="[^"]*text-large[^"]*"[^>]*>([\s\S]*?)<\/div>/i.exec(html) ||
+                   /<meta[^>]+name="description"[^>]+content="([^"]+)"/i.exec(html);
+        var synopsis = synM ? cineVipDecodeEntities(synM[1].replace(/<[^>]+>/g, '')) : '';
+        var embeds = [];
+        var seenEmb = Object.create(null);
+        var embRe = /https?:\/\/[a-z0-9.-]+\/(?:e|embed|v)\/[a-zA-Z0-9_-]+/gi;
+        var em;
+        while ((em = embRe.exec(html)) !== null) {
+          var eu = em[0];
+          if (!seenEmb[eu]) {
+            seenEmb[eu] = true;
+            embeds.push(eu);
+          }
+        }
+        // Priorizar Vidara primero (1080p HLS directo y rapido)
+        embeds.sort(function (a, b) {
+          var va = /vidara\./i.test(a) ? 0 : (/voe\.|filemoon\./i.test(a) ? 1 : 2);
+          var vb = /vidara\./i.test(b) ? 0 : (/voe\.|filemoon\./i.test(b) ? 1 : 2);
+          return va - vb;
+        });
+        var episodes = [];
+        var seenEp = Object.create(null);
+        var epRe = /<a[^>]+href="(\/ver\/[^"]+)"[^>]*>([\s\S]*?)<\/a>/gi;
+        var epm;
+        while ((epm = epRe.exec(html)) !== null) {
+          var ePath = epm[1];
+          if (seenEp[ePath]) continue;
+          seenEp[ePath] = true;
+          var eLabel = cineVipDecodeEntities(epm[2].replace(/<[^>]+>/g, '')) || ePath.split('/').pop();
+          episodes.push({ path: ePath, label: eLabel });
+        }
+        return sendJson(res, 200, {
+          ok: true,
+          path: rel,
+          base: baseOrigin,
+          title: title,
+          synopsis: synopsis,
+          embeds: embeds,
+          episodes: episodes
+        });
+      });
+    });
+  }
+
+  if (pathname === '/cinevip/resolve') {
+    var embedUrl = String(q.url || '').trim();
+    if (!embedUrl) return sendJson(res, 400, { ok: false, error: 'missing_url' });
+    return getCineVipBase(function (_, baseOrigin) {
+      resolveCineVipEmbed(embedUrl, baseOrigin + '/', function (err, out) {
+        if (err || !out) return sendJson(res, 502, { ok: false, error: err ? err.message : 'resolve_failed' });
+        return sendJson(res, 200, out);
+      });
+    });
+  }
+
+  return sendJson(res, 404, { ok: false, error: 'unknown_cinevip_route' });
+}
+/* ==================== END CINE VIP ==================== */
+
 function startServer() {
   if (server) return;
   server = http.createServer(function (req, res) {
@@ -2700,7 +3067,7 @@ function startServer() {
           port: PORT,
           ver: PROXY_VER,
           rulesVer: rulesVer,
-          caps: ['hls', 'fetch', 'lowram', 'seq1', 'stream-proxy', 'sysinfo', 'seamless', 'doh', 'ota', 'tls13', 'rules']
+          caps: ['hls', 'fetch', 'lowram', 'seq1', 'stream-proxy', 'sysinfo', 'seamless', 'doh', 'ota', 'tls13', 'rules', 'cinevip']
         };
         if (hostInfo) {
           healthObj.otaCapable = !!hostInfo.otaCapable;
@@ -2797,6 +3164,9 @@ function startServer() {
       }
       if (p === '/fetch' && req.method === 'POST') {
         return handleFetch(req, res);
+      }
+      if (p.indexOf('/cinevip/') === 0 && req.method === 'GET') {
+        return handleCineVipRequest(req, res, parsedReq, p);
       }
       var parts = p.split('/');
       if (parts.length >= 3 && parts[1] === 'seamless') {
