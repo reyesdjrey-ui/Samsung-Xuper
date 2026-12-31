@@ -1138,16 +1138,234 @@ var _cvItems = [];
 var _cvLoading = false;
 var _cvReqSeq = 0;
 
+var _cvBaseCache = { origin: "https://ww6.pelisplushd.to", ts: 0 };
+var _cvListMem = {};
+
+function cvProxyPostFetch(url, opts, cb) {
+  opts = opts || {};
+  var xhr = new XMLHttpRequest();
+  xhr.open("POST", "http://127.0.0.1:2729/fetch", true);
+  xhr.timeout = opts.timeout || 14000;
+  xhr.setRequestHeader("Content-Type", "application/json");
+  xhr.onreadystatechange = function () {
+    if (xhr.readyState !== 4) return;
+    if (xhr.status >= 200 && xhr.status < 300) {
+      try {
+        var j = JSON.parse(xhr.responseText || "{}");
+        if (j && (j.ok || j.status)) {
+          return cb(null, { status: Number(j.status || 200), body: String(j.body || ""), headers: j.headers || {} });
+        }
+        return cb(new Error((j && j.error) || "fetch_failed"));
+      } catch (e) {
+        return cb(new Error("bad_proxy_json"));
+      }
+    }
+    cb(new Error("Proxy HTTP " + xhr.status));
+  };
+  xhr.onerror = function () { cb(new Error("Error de conexión al ayudante")); };
+  xhr.ontimeout = function () { cb(new Error("Tiempo de espera agotado")); };
+  var hdrs = Object.assign({
+    "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36",
+    "Accept": opts.accept || "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
+    "Accept-Language": "es-ES,es;q=0.9"
+  }, opts.headers || {});
+  var payload = { url: url, method: opts.method || "GET", headers: hdrs };
+  if (opts.body) payload.body = opts.body;
+  xhr.send(JSON.stringify(payload));
+}
+
+function cvGetBase(cb) {
+  if (_cvBaseCache.ts > 0 && (Date.now() - _cvBaseCache.ts) < 3600000) return cb(null, _cvBaseCache.origin);
+  cvProxyPostFetch("https://pelisplushd.mx/", { timeout: 8000 }, function (err, r) {
+    if (!err && r && r.body) {
+      var m = /https:\/\/[a-z0-9.-]*pelisplushd\.[a-z]+/i.exec(r.body);
+      if (m && m[0] && !/pelisplushd\.mx$/i.test(m[0])) {
+        _cvBaseCache = { origin: m[0].replace(/\/+$/, ""), ts: Date.now() };
+        return cb(null, _cvBaseCache.origin);
+      }
+    }
+    _cvBaseCache.ts = Date.now();
+    cb(null, _cvBaseCache.origin);
+  });
+}
+
+function cvDecodeHtml(s) {
+  return String(s || "")
+    .replace(/&amp;/g, "&").replace(/&quot;/g, '"').replace(/&#039;/g, "'")
+    .replace(/&apos;/g, "'").replace(/&lt;/g, "<").replace(/&gt;/g, ">")
+    .replace(/&nbsp;/g, " ").replace(/\s+/g, " ").trim();
+}
+
+function cvParseCards(html, baseOrigin) {
+  var items = [], seen = {};
+  var re = /<a\s+[^>]*href="(\/(?:pelicula|serie|anime)\/[^"]+)"[^>]*class="[^"]*Posters-link[^"]*"[^>]*>([\s\S]*?)<\/a>/gi;
+  var m;
+  while ((m = re.exec(html || "")) !== null) {
+    var rel = m[1], inner = m[2];
+    if (!rel || seen[rel]) continue;
+    seen[rel] = true;
+    var tm = /<p>([\s\S]*?)<\/p>/i.exec(inner);
+    var title = tm ? cvDecodeHtml(tm[1].replace(/<[^>]+>/g, "")) : "";
+    if (!title) continue;
+    var im = /<img[^>]+src="([^"]+)"/i.exec(inner);
+    var poster = im ? im[1] : "";
+    if (poster && poster.charAt(0) === "/") poster = baseOrigin + poster;
+    var sm = /<span>([0-9.]+)\/10<\/span>/i.exec(inner);
+    var isSer = /^\/(?:serie|anime)\//i.test(rel);
+    items.push({
+      id: "cv_" + rel.replace(/[^a-z0-9]/gi, "_"),
+      path: rel, title: title, poster: poster,
+      score: sm ? sm[1] : "", kind: isSer ? "serie" : "película", isSeries: isSer
+    });
+    if (items.length >= 48) break;
+  }
+  return items;
+}
+
+function cvUnpackPacker(code) {
+  var m = /eval\(function\(p,a,c,k,e,[dr]\)\{[\s\S]*?\}\('([\s\S]*?)',(\d+),(\d+),'([^']*)'\.split\('\|'\)/.exec(code || "");
+  if (!m) return "";
+  var p = m[1].replace(/\\'/g, "'").replace(/\\\\/g, "\\");
+  var a = parseInt(m[2], 10), c = parseInt(m[3], 10), k = m[4].split("|");
+  function base(n) { return (n < a ? "" : base(Math.floor(n / a))) + ((n = n % a) > 35 ? String.fromCharCode(n + 29) : n.toString(36)); }
+  while (c--) if (k[c]) p = p.replace(new RegExp("\\b" + base(c) + "\\b", "g"), k[c]);
+  return p;
+}
+
+function cvParseQueryParam(qs, key) {
+  var parts = String(qs || "").split("&");
+  for (var i = 0; i < parts.length; i++) {
+    var eq = parts[i].indexOf("=");
+    if (eq > 0 && parts[i].slice(0, eq) === key) return decodeURIComponent(parts[i].slice(eq + 1));
+  }
+  return "";
+}
+
+function cvFallbackViaFetch(pathAndQuery, cb) {
+  var qIdx = pathAndQuery.indexOf("?");
+  var p = qIdx >= 0 ? pathAndQuery.slice(0, qIdx) : pathAndQuery;
+  var qs = qIdx >= 0 ? pathAndQuery.slice(qIdx + 1) : "";
+
+  if (p === "/cinevip/list") {
+    var cat = (cvParseQueryParam(qs, "cat") || "estrenos").toLowerCase();
+    var hit = _cvListMem[cat];
+    if (hit && (Date.now() - hit.ts) < 600000 && hit.items.length) return cb(null, { ok: true, items: hit.items });
+    var map = { estrenos: "/peliculas/estrenos", peliculas: "/peliculas", series: "/series", animes: "/animes" };
+    return cvGetBase(function (_, base) {
+      cvProxyPostFetch(base + (map[cat] || "/peliculas/estrenos"), { headers: { Referer: base + "/" } }, function (err, r) {
+        if (err || !r || r.status !== 200) return cb(new Error("Catálogo HTTP " + (r ? r.status : 0)));
+        var items = cvParseCards(r.body, base);
+        if (items.length) _cvListMem[cat] = { ts: Date.now(), items: items };
+        cb(null, { ok: true, items: items });
+      });
+    });
+  }
+
+  if (p === "/cinevip/search") {
+    var query = cvParseQueryParam(qs, "q").trim();
+    if (!query) return cb(null, { ok: true, items: [] });
+    return cvGetBase(function (_, base) {
+      cvProxyPostFetch(base + "/search?s=" + encodeURIComponent(query), { headers: { Referer: base + "/" } }, function (err, r) {
+        if (err || !r || r.status !== 200) return cb(new Error("Búsqueda HTTP " + (r ? r.status : 0)));
+        cb(null, { ok: true, items: cvParseCards(r.body, base) });
+      });
+    });
+  }
+
+  if (p === "/cinevip/detail") {
+    var rel = cvParseQueryParam(qs, "path").trim();
+    return cvGetBase(function (_, base) {
+      cvProxyPostFetch(base + rel, { headers: { Referer: base + "/" } }, function (err, r) {
+        if (err || !r || r.status !== 200) return cb(new Error("Detalle HTTP " + (r ? r.status : 0)));
+        var html = r.body;
+        var tm = /<h1[^>]*>([\s\S]*?)<\/h1>/i.exec(html);
+        var title = tm ? cvDecodeHtml(tm[1].replace(/<[^>]+>/g, "")) : "";
+        var embeds = [], seenE = {}, em, embRe = /https?:\/\/[a-z0-9.-]+\/(?:e|embed|v)\/[a-zA-Z0-9_-]+/gi;
+        while ((em = embRe.exec(html)) !== null) { if (!seenE[em[0]]) { seenE[em[0]] = true; embeds.push(em[0]); } }
+        embeds.sort(function (a, b) {
+          var va = /vidara\./i.test(a) ? 0 : (/voe\.|filemoon\./i.test(a) ? 1 : 2);
+          var vb = /vidara\./i.test(b) ? 0 : (/voe\.|filemoon\./i.test(b) ? 1 : 2);
+          return va - vb;
+        });
+        var episodes = [], seenEp = {}, epm, epRe = /<a[^>]+href="(\/ver\/[^"]+)"[^>]*>([\s\S]*?)<\/a>/gi;
+        while ((epm = epRe.exec(html)) !== null) {
+          if (seenEp[epm[1]]) continue;
+          seenEp[epm[1]] = true;
+          episodes.push({ path: epm[1], label: cvDecodeHtml(epm[2].replace(/<[^>]+>/g, "")) || epm[1].split("/").pop() });
+        }
+        cb(null, { ok: true, title: title, embeds: embeds, episodes: episodes });
+      });
+    });
+  }
+
+  if (p === "/cinevip/resolve") {
+    var embedUrl = cvParseQueryParam(qs, "url").trim();
+    var buildOut = function (streamUrl, refOrigin) {
+      return {
+        ok: true,
+        streamUrl: streamUrl,
+        proxyUrl: "http://127.0.0.1:2729/stream-proxy?url=" + encodeURIComponent(streamUrl) + "&referer=" + encodeURIComponent(refOrigin) + "&seg=1",
+        referer: refOrigin
+      };
+    };
+    return cvGetBase(function (_, base) {
+      cvProxyPostFetch(embedUrl, { headers: { Referer: base + "/" } }, function (err, r) {
+        if (err || !r || !r.body) return cb(err || new Error("embed_error"));
+        var mirrorM = /var\s+MIRROR\s*=\s*['"](https?:\/\/[^'"]+)['"]/i.exec(r.body);
+        var target = mirrorM ? mirrorM[1] : embedUrl;
+        var om = /^(https?:\/\/[^\/]+)/i.exec(target);
+        var origin = om ? om[1] : "";
+        var fcm = /\/e\/([a-zA-Z0-9_-]+)/i.exec(target);
+        if (origin && fcm && fcm[1] && (/vidara\./i.test(embedUrl) || mirrorM)) {
+          return cvProxyPostFetch(origin + "/api/stream", {
+            method: "POST",
+            accept: "application/json, */*",
+            headers: { "Content-Type": "application/json", Referer: target, Origin: origin },
+            body: JSON.stringify({ filecode: fcm[1], device: "desktop" })
+          }, function (e2, r2) {
+            if (!e2 && r2 && r2.status === 200 && r2.body) {
+              try {
+                var j = JSON.parse(r2.body);
+                if (j && j.streaming_url && /^https?:\/\//i.test(j.streaming_url)) {
+                  return cb(null, buildOut(j.streaming_url, origin + "/"));
+                }
+              } catch (_) {}
+            }
+            var unp = cvUnpackPacker(r.body);
+            var m3u = /https?:\/\/[^"'\\\s<>]+\.m3u8[^"'\\\s<>]*/i.exec(unp + "\n" + r.body);
+            if (m3u) return cb(null, buildOut(m3u[0], (origin || embedUrl) + "/"));
+            cb(new Error("Sin stream en Vidara"));
+          });
+        }
+        var unp0 = cvUnpackPacker(r.body);
+        var m3u0 = /https?:\/\/[^"'\\\s<>]+\.m3u8[^"'\\\s<>]*/i.exec(unp0 + "\n" + r.body);
+        if (m3u0) return cb(null, buildOut(m3u0[0], (origin || embedUrl) + "/"));
+        var mp40 = /https?:\/\/[^"'\\\s<>]+\.mp4[^"'\\\s<>]*/i.exec(unp0 + "\n" + r.body);
+        if (mp40) return cb(null, buildOut(mp40[0], (origin || embedUrl) + "/"));
+        cb(new Error("No se encontró video en el servidor"));
+      });
+    });
+  }
+
+  cb(new Error("Ruta CINE VIP desconocida"));
+}
+
 function cvLocalFetchJson(pathAndQuery, cb) {
   var lp = window.XuperLocalProxy;
   if (!lp || !lp.ready) {
     return cb(new Error("CINE VIP requiere la app con ayudante local activo (127.0.0.1:2729)."));
+  }
+  if (Number(lp.ver || 0) < 19) {
+    return cvFallbackViaFetch(pathAndQuery, cb);
   }
   var xhr = new XMLHttpRequest();
   xhr.open("GET", "http://127.0.0.1:2729" + pathAndQuery, true);
   xhr.timeout = 14000;
   xhr.onreadystatechange = function () {
     if (xhr.readyState !== 4) return;
+    if (xhr.status === 404) {
+      return cvFallbackViaFetch(pathAndQuery, cb);
+    }
     if (xhr.status >= 200 && xhr.status < 300) {
       try {
         var j = JSON.parse(xhr.responseText || "{}");

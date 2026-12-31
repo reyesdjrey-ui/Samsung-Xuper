@@ -1,12 +1,12 @@
 {
-  "rev": 400,
+  "rev": 401,
   "version": "v3.2.16-exp",
   "minBaseRev": 1,
-  "bundle": "bundle-400.json",
-  "sha256": "326a4599e428fcc670e5f4b800f2779c5e6340af81608232e1cd684e9f436a22",
-  "sig": "8b8106a3ca99db74aa114dd422c8b51e",
+  "bundle": "bundle-401.json",
+  "sha256": "da7b94bdd9b155c4f249004a143ec5a34e88d07eb59187433a312cd81ef7ee10",
+  "sig": "28b22240c9aa0704c3745a3daa5b5649",
   "proxyVer": 19,
   "proxySha256": "9247b87cf9abb0e2aa30e0e5f571f4625a15e53cb2a0ca357b2a8d847689b76e",
-  "notes": "Nueva sección CINE VIP con catálogo, buscador y reproducción directa en 1080p.",
-  "updatedAt": "2026-12-31T20:56:12.531Z"
+  "notes": "CINE VIP ahora es compatible con el ayudante .NET (Tizen 8-10) y Node (Tizen 4-7).",
+  "updatedAt": "2026-12-31T21:21:09.917Z"
 }
