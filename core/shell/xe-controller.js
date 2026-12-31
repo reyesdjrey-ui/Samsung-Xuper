@@ -1177,15 +1177,20 @@ function cvDirectBrowserFetch(url, opts, cb) {
     try { if (ctrl) ctrl.abort(); } catch (_) {}
     cb(new Error("direct_timeout"));
   }, opts.timeout || 12000);
-  var fetchOpts = { method: method, credentials: "omit", headers: reqHdrs };
+  var fetchOpts = { method: method, credentials: "include", headers: reqHdrs };
   if (opts.body) fetchOpts.body = opts.body;
   if (ctrl) fetchOpts.signal = ctrl.signal;
   window.fetch(url, fetchOpts).then(function (r) {
+    var outHdrs = {};
+    try {
+      var xtr = r.headers && r.headers.get && r.headers.get("x-tracking");
+      if (xtr) outHdrs["x-tracking"] = xtr;
+    } catch (_) {}
     return r.text().then(function (txt) {
       if (done) return;
       done = true;
       clearTimeout(tm);
-      cb(null, { status: r.status, body: txt || "", headers: {}, finalUrl: r.url || url, direct: true });
+      cb(null, { status: r.status, body: txt || "", headers: outHdrs, finalUrl: r.url || url, direct: true });
     });
   }).catch(function (err) {
     if (done) return;
@@ -1236,7 +1241,8 @@ function cvProxyPostFetch(url, opts, cb) {
   if (opts.proxyOnly) return runViaHelper(null);
   // Primero directo con el navegador real de la TV (huella TLS Chromium autentica -> evita 403 Cloudflare)
   cvDirectBrowserFetch(url, opts, function (dErr, dRes) {
-    if (!dErr && dRes && dRes.status >= 200 && dRes.status < 300 && dRes.body && !/Just a moment\.\.\.|cf-browser-verification/i.test(dRes.body.slice(0, 600))) {
+    var hasTracking = !!(dRes && dRes.headers && (dRes.headers["x-tracking"] || dRes.headers["X-Tracking"]));
+    if (!dErr && dRes && dRes.status >= 200 && dRes.status < 300 && (hasTracking || (dRes.body && !/Just a moment\.\.\.|cf-browser-verification/i.test(dRes.body.slice(0, 600))))) {
       return cb(null, dRes);
     }
     runViaHelper(dErr || new Error("direct_http_" + (dRes ? dRes.status : 0)));
@@ -1440,14 +1446,69 @@ function cvFallbackViaFetch(pathAndQuery, cb) {
           });
         });
       }
-      // StreamWish: streamwish.to usa loader JS ofuscado; sus espejos directos (playerwish/cdnwish/swdyu) entregan el .m3u8 limpio
+      // StreamWish: soporta tanto el formato clásico (packer) como el nuevo reproductor SPA (/api/stream/tracking AES-128-CBC)
       var swCodeM = /^https?:\/\/(?:www\.)?streamwish\.[a-z]+\/(?:e|f)\/([a-zA-Z0-9_-]+)/i.exec(embedUrl);
       if (swCodeM && swCodeM[1]) {
         var swCode = swCodeM[1];
+        var swAesKeyHex = "1d54a1d53c1d56e1d6811d53c1d6831d";
+        var swAesSaltHex = "1f5101f5dd1f5111f6aa1f6e126a1";
+        var swIvForHost = function (host) {
+          var hx = "";
+          for (var hi = 0; hi < host.length; hi++) hx += ("0" + (host.charCodeAt(hi) & 255).toString(16)).slice(-2);
+          var full = (swAesSaltHex + hx).slice(0, 32);
+          while (full.length < 32) full += "0";
+          return full;
+        };
+        var swTrySpaApi = function (finalUrl, onFail) {
+          if (!window.CryptoJS || !window.CryptoJS.AES) return onFail();
+          var um = /^(https?:\/\/([^\/]+))\/([^?#]+)/i.exec(String(finalUrl || ""));
+          if (!um || !um[2] || !um[3]) return onFail();
+          var spaOrig = um[1], spaHost = um[2].toLowerCase(), spaSlug = um[3].replace(/^\/+|\/+$/g, "");
+          if (!spaSlug || spaSlug.indexOf("/") !== -1) return onFail();
+          try {
+            var keyWA = window.CryptoJS.enc.Hex.parse(swAesKeyHex);
+            var ivWA = window.CryptoJS.enc.Hex.parse(swIvForHost(spaHost));
+            var encHex = window.CryptoJS.AES.encrypt(spaSlug, keyWA, {
+              iv: ivWA,
+              mode: window.CryptoJS.mode.CBC,
+              padding: window.CryptoJS.pad.Pkcs7
+            }).ciphertext.toString(window.CryptoJS.enc.Hex);
+            var trackUrl = spaOrig + "/api/stream/tracking?c=" + encHex;
+            cvProxyPostFetch(trackUrl, {
+              accept: "application/json, text/plain, */*",
+              headers: { Referer: finalUrl },
+              timeout: 10000
+            }, function (te, tr) {
+              if (te || !tr) return onFail();
+              var encTr = (tr.headers && (tr.headers["x-tracking"] || tr.headers["X-Tracking"])) || "";
+              if (!encTr && tr.body) {
+                try { encTr = JSON.parse(tr.body).tracking || ""; } catch (_) {}
+              }
+              if (!encTr) return onFail();
+              try {
+                var decStr = window.CryptoJS.AES.decrypt(
+                  { ciphertext: window.CryptoJS.enc.Hex.parse(encTr) },
+                  keyWA,
+                  { iv: ivWA, mode: window.CryptoJS.mode.CBC, padding: window.CryptoJS.pad.Pkcs7 }
+                ).toString(window.CryptoJS.enc.Utf8);
+                var decObj = JSON.parse(decStr || "{}");
+                var stObj = (decObj && decObj.stream) ? decObj.stream : decObj;
+                var hlsU = (stObj && (stObj.hls || stObj.tiktok || stObj.direct)) || "";
+                if (/^https?:\/\//i.test(hlsU)) {
+                  cvReportDiag("SW_NEW_OK", "host=" + spaHost);
+                  return cb(null, buildOut(hlsU, spaOrig + "/", true, false));
+                }
+              } catch (_) {}
+              onFail();
+            });
+          } catch (_) {
+            onFail();
+          }
+        };
         var swMirrors = ["https://playerwish.com/e/" + swCode, "https://cdnwish.com/e/" + swCode, "https://swdyu.com/e/" + swCode];
         var trySw = function (mi) {
           if (mi >= swMirrors.length) {
-            try { if (window.XuperRelay && window.XuperRelay.reportError) window.XuperRelay.reportError("cinevip_diag", "SW_FAIL code=" + swCode); } catch (_) {}
+            cvReportDiag("SW_FAIL", "code=" + swCode);
             return cb(new Error("Sin stream en StreamWish"));
           }
           var mUrl = swMirrors[mi];
@@ -1457,6 +1518,9 @@ function cvFallbackViaFetch(pathAndQuery, cb) {
               var unp = cvUnpackPacker(r.body);
               var m3u = /https?:\/\/[^"'\\\s<>]+\.m3u8[^"'\\\s<>]*/i.exec(unp + "\n" + r.body);
               if (m3u) return cb(null, buildOut(m3u[0], mOrig));
+              if (r.finalUrl && r.finalUrl !== mUrl && /\/assets\/index-/i.test(r.body)) {
+                return swTrySpaApi(r.finalUrl, function () { trySw(mi + 1); });
+              }
             }
             trySw(mi + 1);
           });
@@ -1727,6 +1791,10 @@ function loadCineVipList(cat, focusGrid) {
 function loadCineVipSearch(q) {
   var seq = ++_cvReqSeq;
   _cvLoading = true;
+  if (_cvContainer) {
+    var gClear = _cvContainer.querySelector("#cv-grid");
+    if (gClear) o(gClear);
+  }
   setCineVipStatus("Buscando \"" + q + "\" en CINE VIP…", false);
   cvLocalFetchJson("/cinevip/search?q=" + encodeURIComponent(q), function (err, data) {
     if (seq !== _cvReqSeq) return;
