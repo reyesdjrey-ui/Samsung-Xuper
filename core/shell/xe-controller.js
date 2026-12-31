@@ -1283,8 +1283,8 @@ function cvFallbackViaFetch(pathAndQuery, cb) {
         var embeds = [], seenE = {}, em, embRe = /https?:\/\/[a-z0-9.-]+\/(?:e|embed|v)\/[a-zA-Z0-9_-]+/gi;
         while ((em = embRe.exec(html)) !== null) { if (!seenE[em[0]]) { seenE[em[0]] = true; embeds.push(em[0]); } }
         embeds.sort(function (a, b) {
-          var va = /vidara\./i.test(a) ? 0 : (/voe\.|filemoon\./i.test(a) ? 1 : 2);
-          var vb = /vidara\./i.test(b) ? 0 : (/voe\.|filemoon\./i.test(b) ? 1 : 2);
+          var va = /vidara\./i.test(a) ? 0 : (/streamwish\.|playerwish\.|cdnwish\.|swdyu\./i.test(a) ? 1 : (/voe\.|filemoon\./i.test(a) ? 2 : 3));
+          var vb = /vidara\./i.test(b) ? 0 : (/streamwish\.|playerwish\.|cdnwish\.|swdyu\./i.test(b) ? 1 : (/voe\.|filemoon\./i.test(b) ? 2 : 3));
           return va - vb;
         });
         var episodes = [], seenEp = {}, epm, epRe = /<a[^>]+href="(\/ver\/[^"]+)"[^>]*>([\s\S]*?)<\/a>/gi;
@@ -1309,6 +1309,29 @@ function cvFallbackViaFetch(pathAndQuery, cb) {
       };
     };
     return cvGetBase(function (_, base) {
+      // StreamWish: streamwish.to usa loader JS ofuscado; sus espejos directos (playerwish/cdnwish/swdyu) entregan el .m3u8 limpio
+      var swCodeM = /^https?:\/\/(?:www\.)?streamwish\.[a-z]+\/(?:e|f)\/([a-zA-Z0-9_-]+)/i.exec(embedUrl);
+      if (swCodeM && swCodeM[1]) {
+        var swCode = swCodeM[1];
+        var swMirrors = ["https://playerwish.com/e/" + swCode, "https://cdnwish.com/e/" + swCode, "https://swdyu.com/e/" + swCode];
+        var trySw = function (mi) {
+          if (mi >= swMirrors.length) {
+            try { if (window.XuperRelay && window.XuperRelay.reportError) window.XuperRelay.reportError("cinevip_diag", "SW_FAIL code=" + swCode); } catch (_) {}
+            return cb(new Error("Sin stream en StreamWish"));
+          }
+          var mUrl = swMirrors[mi];
+          var mOrig = mUrl.split("/e/")[0] + "/";
+          cvProxyPostFetch(mUrl, { headers: { Referer: base + "/" } }, function (err, r) {
+            if (!err && r && r.body) {
+              var unp = cvUnpackPacker(r.body);
+              var m3u = /https?:\/\/[^"'\\\s<>]+\.m3u8[^"'\\\s<>]*/i.exec(unp + "\n" + r.body);
+              if (m3u) return cb(null, buildOut(m3u[0], mOrig));
+            }
+            trySw(mi + 1);
+          });
+        };
+        return trySw(0);
+      }
       cvProxyPostFetch(embedUrl, { headers: { Referer: base + "/" } }, function (err, r) {
         if (err || !r || !r.body) return cb(err || new Error("embed_error"));
         var mirrorM = /var\s+MIRROR\s*=\s*['"](https?:\/\/[^'"]+)['"]/i.exec(r.body);
@@ -1668,6 +1691,7 @@ function showCineVipEpisodes(item, episodes, returnFocusEl) {
 
 function playCineVipEmbedList(item, title, embeds, idx, returnFocusEl) {
   if (idx >= embeds.length) {
+    try { if (window.XuperRelay && window.XuperRelay.reportError) window.XuperRelay.reportError("cinevip_diag", "ALL_EMBEDS_FAIL title=" + String(title || "").slice(0, 40) + " embeds=" + embeds.slice(0, 3).join(",")); } catch (_) {}
     setCineVipStatus("No se pudo extraer el video en ninguno de los servidores.", true);
     return;
   }

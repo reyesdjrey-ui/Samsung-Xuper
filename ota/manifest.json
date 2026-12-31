@@ -1,12 +1,12 @@
 {
-  "rev": 401,
+  "rev": 402,
   "version": "v3.2.16-exp",
   "minBaseRev": 1,
-  "bundle": "bundle-401.json",
-  "sha256": "da7b94bdd9b155c4f249004a143ec5a34e88d07eb59187433a312cd81ef7ee10",
-  "sig": "28b22240c9aa0704c3745a3daa5b5649",
+  "bundle": "bundle-402.json",
+  "sha256": "afdf0e41db48bcc3d9ac9aa6b97e97e589fd264aba1014415539dfd0aad55df3",
+  "sig": "e61f65c2286ef0e50782af0d33243291",
   "proxyVer": 19,
-  "proxySha256": "9247b87cf9abb0e2aa30e0e5f571f4625a15e53cb2a0ca357b2a8d847689b76e",
-  "notes": "CINE VIP ahora es compatible con el ayudante .NET (Tizen 8-10) y Node (Tizen 4-7).",
-  "updatedAt": "2026-12-31T21:21:09.917Z"
+  "proxySha256": "b604224093d15aa8bf4f4571496b6ebe017a7ecfa4335f60c0a235f4a43b620a",
+  "notes": "Soporte StreamWish (espejos directos) + Vidara en CINE VIP.",
+  "updatedAt": "2026-12-31T21:28:06.378Z"
 }

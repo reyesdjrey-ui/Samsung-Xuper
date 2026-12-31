@@ -2868,6 +2868,27 @@ function resolveCineVipEmbed(embedUrl, pageReferer, cb) {
     };
   };
 
+  // 0. StreamWish espejos directos (playerwish / cdnwish / swdyu)
+  var swCodeM = /^https?:\/\/(?:www\.)?streamwish\.[a-z]+\/(?:e|f)\/([a-zA-Z0-9_-]+)/i.exec(u);
+  if (swCodeM && swCodeM[1]) {
+    var swCode = swCodeM[1];
+    var swMirrors = ['https://playerwish.com/e/' + swCode, 'https://cdnwish.com/e/' + swCode, 'https://swdyu.com/e/' + swCode];
+    var trySwM = function (mi) {
+      if (mi >= swMirrors.length) return cb(new Error('streamwish_no_stream'));
+      var mUrl = swMirrors[mi];
+      var mOrig = mUrl.split('/e/')[0] + '/';
+      cineVipHttp(mUrl, { headers: { 'Referer': pageReferer || 'https://ww6.pelisplushd.to/' }, timeout: 9000 }, function (err, r) {
+        if (!err && r && r.body) {
+          var unp = unpackDeanEdwards(r.body);
+          var m3u = /https?:\/\/[^"'\\\s<>]+\.m3u8[^"'\\\s<>]*/i.exec(unp + '\n' + r.body);
+          if (m3u) return cb(null, buildOut(m3u[0], mOrig, null));
+        }
+        trySwM(mi + 1);
+      });
+    };
+    return trySwM(0);
+  }
+
   // 1. Vidara (vidara.to/e/<filecode> -> MIRROR -> POST /api/stream)
   if (/vidara\./i.test(u) || /\/e\/[a-zA-Z0-9_-]{8,24}$/.test(u)) {
     return cineVipHttp(u, { headers: { 'Referer': pageReferer || 'https://ww6.pelisplushd.to/' }, timeout: 9000 }, function (err, r) {
