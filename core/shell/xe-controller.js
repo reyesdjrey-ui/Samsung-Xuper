@@ -1325,7 +1325,7 @@ function cvFallbackViaFetch(pathAndQuery, cb) {
     var cat = (cvParseQueryParam(qs, "cat") || "estrenos").toLowerCase();
     var hit = _cvListMem[cat];
     if (hit && (Date.now() - hit.ts) < 600000 && hit.items.length) return cb(null, { ok: true, items: hit.items });
-    var map = { estrenos: "/peliculas/estrenos", peliculas: "/peliculas/populares", series: "/series/populares", animes: "/animes" };
+    var map = { estrenos: "/peliculas/estrenos", peliculas: "/peliculas/populares", series: "/series", animes: "/animes" };
     return cvGetBase(function (_, base) {
       cvProxyPostFetch(base + (map[cat] || "/peliculas/estrenos"), { headers: { Referer: base + "/" } }, function (err, r) {
         if (err || !r || r.status !== 200) {
@@ -1362,29 +1362,59 @@ function cvFallbackViaFetch(pathAndQuery, cb) {
       cvProxyPostFetch(base + rel, { headers: { Referer: base + "/" } }, function (err, r) {
         if (err || !r || r.status !== 200) return cb(new Error("Detalle HTTP " + (r ? r.status : 0)));
         var html = r.body;
+        if (/<title>\s*404\b/i.test(html)) {
+          return cb(new Error("Este título no está disponible en la página fuente."));
+        }
         var tm = /<h1[^>]*>([\s\S]*?)<\/h1>/i.exec(html);
         var title = tm ? cvDecodeHtml(tm[1].replace(/<[^>]+>/g, "")) : "";
-        var embeds = [], seenE = {}, em, embRe = /https?:\/\/[a-z0-9.-]+\/(?:e|embed|v)\/[a-zA-Z0-9_-]+/gi;
-        var junkEmb = /youtube\.com|youtu\.be|googletagmanager\.com|facebook\.com|twitter\.com|instagram\.com|imdb\.com/i;
-        while ((em = embRe.exec(html)) !== null) {
-          if (junkEmb.test(em[0])) continue;
-          if (!seenE[em[0]]) { seenE[em[0]] = true; embeds.push(em[0]); }
-        }
+        var embeds = [], seenE = {}, em;
+        var junkEmb = /youtube\.com|youtu\.be|googletagmanager\.com|facebook\.com|twitter\.com|instagram\.com|imdb\.com|pelisplushd\.|watchsb\.com|streamlare\.com|pelistop\.co|upstream\.to|fastplay\.to|okru\.link|goodstream\.uno|pelisplus\.lat|jawcloud\.co|player\.moovies\.in|vidhidepro\.com|filelions\.to/i;
+        var addEmb = function (u) {
+          if (!u || junkEmb.test(u) || seenE[u]) return;
+          seenE[u] = true;
+          embeds.push(u);
+        };
+        var lidRe = /<span[^>]+lid="\d+"[^>]+url="(https?:\/\/[^"]+)"/gi;
+        while ((em = lidRe.exec(html)) !== null) addEmb(em[1]);
+        var embRe = /https?:\/\/[a-z0-9.-]+\/(?:e|embed|v|f|d|video\/embed)\/[a-zA-Z0-9_-]+|https?:\/\/[a-z0-9.-]+\/embed-[a-zA-Z0-9_-]+\.html/gi;
+        while ((em = embRe.exec(html)) !== null) addEmb(em[0]);
         embeds.sort(function (a, b) {
           var rank = function (u) {
             if (/vidara\./i.test(u)) return 0;
             if (/streamwish\.|playerwish\.|cdnwish\.|swdyu\./i.test(u)) return 1;
             if (/dood\.|doodstream\.|ds2play\.|d000d\.|d0000d\.|playmogo\./i.test(u)) return 2;
-            if (/voe\.|filemoon\.|streamtape\./i.test(u)) return 3;
-            return 4;
+            if (/streamtape\.|strcloud\.|shavetape\.|uqload\./i.test(u)) return 3;
+            if (/voe\.|filemoon\.|byse/i.test(u)) return 4;
+            return 5;
           };
           return rank(a) - rank(b);
         });
-        var episodes = [], seenEp = {}, epm, epRe = /<a[^>]+href="(\/ver\/[^"]+)"[^>]*>([\s\S]*?)<\/a>/gi;
-        while ((epm = epRe.exec(html)) !== null) {
+        var episodes = [], seenEp = {}, epm;
+        var tcRe = /href="(\/(?:serie|anime)\/[^"]+\/temporada\/(\d+)\/capitulo\/(\d+))"/gi;
+        while ((epm = tcRe.exec(html)) !== null) {
           if (seenEp[epm[1]]) continue;
           seenEp[epm[1]] = true;
-          episodes.push({ path: epm[1], label: cvDecodeHtml(epm[2].replace(/<[^>]+>/g, "")) || epm[1].split("/").pop() });
+          var sn = parseInt(epm[2], 10) || 0;
+          var en = parseInt(epm[3], 10) || 0;
+          episodes.push({
+            path: epm[1],
+            season: sn,
+            epNum: en,
+            label: "T" + sn + " · Cap " + en
+          });
+        }
+        if (episodes.length) {
+          episodes.sort(function (a, b) {
+            if (a.season !== b.season) return a.season - b.season;
+            return a.epNum - b.epNum;
+          });
+        } else {
+          var epRe = /<a[^>]+href="(\/ver\/[^"]+)"[^>]*>([\s\S]*?)<\/a>/gi;
+          while ((epm = epRe.exec(html)) !== null) {
+            if (seenEp[epm[1]]) continue;
+            seenEp[epm[1]] = true;
+            episodes.push({ path: epm[1], label: cvDecodeHtml(epm[2].replace(/<[^>]+>/g, "")) || epm[1].split("/").pop() });
+          }
         }
         cb(null, { ok: true, title: title, embeds: embeds, episodes: episodes });
       });
@@ -1526,6 +1556,53 @@ function cvFallbackViaFetch(pathAndQuery, cb) {
           });
         };
         return trySw(0);
+      }
+      // Fase 3: Streamtape (streamtape.com / streamtape.to / strcloud.link / shavetape.cash)
+      if (/^https?:\/\/(?:www\.)?(?:streamtape\.[a-z]+|strcloud\.link|shavetape\.cash)\/(?:e|v)\/[a-zA-Z0-9_-]+/i.test(embedUrl)) {
+        return cvProxyPostFetch(embedUrl, { headers: { Referer: base + "/" }, timeout: 10000 }, function (err, r) {
+          if (err || !r || !r.body || r.status === 404) {
+            cvReportDiag("ST_FAIL", "st=" + (r ? r.status : 0));
+            return cb(new Error("Video no disponible en Streamtape"));
+          }
+          var body = r.body;
+          var parts = [];
+          var stRe = /getElementById\(['"](?:robot|norobot|ideoooolink)[^'"]*['"]\)\.innerHTML\s*=\s*['"]([^'"]+)['"]\s*\+\s*\(?['"]([^'"]+)['"]\)?(?:\.substring\((\d+)\))?(?:\.substring\((\d+)\))?/gi;
+          var sm;
+          while ((sm = stRe.exec(body)) !== null) {
+            var p1 = sm[1] || "";
+            var p2 = sm[2] || "";
+            if (sm[3]) p2 = p2.substring(parseInt(sm[3], 10) || 0);
+            if (sm[4]) p2 = p2.substring(parseInt(sm[4], 10) || 0);
+            if (p1.indexOf("get_video") >= 0 || p2.indexOf("get_video") >= 0 || p1.indexOf("streamtape") >= 0) {
+              parts.push(p1 + p2);
+            }
+          }
+          var rawLink = parts.length ? parts[parts.length - 1] : "";
+          if (rawLink) {
+            var stUrl = rawLink.indexOf("http") === 0 ? rawLink : ("https:" + (rawLink.indexOf("//") === 0 ? rawLink : "//" + rawLink.replace(/^\/+/, "")));
+            if (stUrl.indexOf("stream=1") < 0) stUrl += (stUrl.indexOf("?") >= 0 ? "&" : "?") + "stream=1";
+            cvReportDiag("ST_OK", "url=" + stUrl.slice(0, 60));
+            return cb(null, buildOut(stUrl, "https://streamtape.com/", false, true));
+          }
+          cvReportDiag("ST_FAIL", "no_robotlink");
+          return cb(new Error("Sin enlace en Streamtape"));
+        });
+      }
+      // Fase 3: Uqload (uqload.com / uqload.vc / uqload.cx / uqload.net / uqload.to / uqload.ws)
+      if (/^https?:\/\/(?:www\.)?uqload\.[a-z]+\/embed-[a-zA-Z0-9_-]+\.html/i.test(embedUrl)) {
+        return cvProxyPostFetch(embedUrl, { headers: { Referer: base + "/" }, timeout: 10000 }, function (err, r) {
+          if (err || !r || !r.body) return cb(new Error("Video no disponible en Uqload"));
+          var finalU = r.finalUrl || embedUrl;
+          var omU = /^(https?:\/\/[^\/]+)/i.exec(finalU);
+          var uqOrig = (omU ? omU[1] : "https://uqload.vc") + "/";
+          var srcM = /sources\s*:\s*\[\s*["'](https?:\/\/[^"']+\.mp4[^"']*)["']/i.exec(r.body);
+          if (srcM && srcM[1]) {
+            cvReportDiag("UQLOAD_OK", "orig=" + uqOrig);
+            return cb(null, buildOut(srcM[1], uqOrig, false, true));
+          }
+          cvReportDiag("UQLOAD_FAIL", "deleted_or_no_mp4");
+          return cb(new Error("Video no disponible en Uqload"));
+        });
       }
       cvProxyPostFetch(embedUrl, { headers: { Referer: base + "/" } }, function (err, r) {
         if (err || !r || !r.body) return cb(err || new Error("embed_error"));
@@ -1859,6 +1936,10 @@ function showCineVipEpisodes(item, episodes, returnFocusEl) {
     })(episodes[i]);
   }
   epBox.appendChild(list);
+  try {
+    if (_cvContainer && typeof _cvContainer.scrollTop === "number") _cvContainer.scrollTop = 0;
+    if (epBox.scrollIntoView) epBox.scrollIntoView({ block: "nearest" });
+  } catch (_) {}
   if (list.firstChild) Fe(list.firstChild);
 }
 
