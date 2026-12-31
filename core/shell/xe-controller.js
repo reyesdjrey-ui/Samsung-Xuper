@@ -1166,8 +1166,12 @@ function cvProxyPostFetch(url, opts, cb) {
   xhr.ontimeout = function () { cb(new Error("Tiempo de espera agotado")); };
   var hdrs = Object.assign({
     "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36",
-    "Accept": opts.accept || "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
-    "Accept-Language": "es-ES,es;q=0.9"
+    "Accept": opts.accept || "text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,*/*;q=0.8",
+    "Accept-Language": "es-ES,es;q=0.9",
+    "Sec-Fetch-Mode": "navigate",
+    "Sec-Fetch-Dest": "document",
+    "Sec-Fetch-Site": "same-origin",
+    "Upgrade-Insecure-Requests": "1"
   }, opts.headers || {});
   var payload = { url: url, method: opts.method || "GET", headers: hdrs };
   if (opts.body) payload.body = opts.body;

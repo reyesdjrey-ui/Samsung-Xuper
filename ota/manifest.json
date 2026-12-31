@@ -1,12 +1,12 @@
 {
-  "rev": 402,
+  "rev": 403,
   "version": "v3.2.16-exp",
   "minBaseRev": 1,
-  "bundle": "bundle-402.json",
-  "sha256": "afdf0e41db48bcc3d9ac9aa6b97e97e589fd264aba1014415539dfd0aad55df3",
-  "sig": "e61f65c2286ef0e50782af0d33243291",
+  "bundle": "bundle-403.json",
+  "sha256": "e2b487c7fc1ad8a7f2d6942dcfebeeda3ae5ca9015a8c6e9d5add13e636c0c9c",
+  "sig": "dc17f0e24ea168456d776cf29134fb7e",
   "proxyVer": 19,
   "proxySha256": "b604224093d15aa8bf4f4571496b6ebe017a7ecfa4335f60c0a235f4a43b620a",
-  "notes": "Soporte StreamWish (espejos directos) + Vidara en CINE VIP.",
-  "updatedAt": "2026-12-31T21:28:06.378Z"
+  "notes": "Cabeceras completas de navegador para evitar HTTP 403 en CINE VIP.",
+  "updatedAt": "2026-12-31T21:33:29.431Z"
 }
