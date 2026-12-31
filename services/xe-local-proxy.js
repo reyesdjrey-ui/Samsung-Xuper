@@ -2680,7 +2680,7 @@ function handleSeamlessRequest(req, res, parsedReq, parts) {
 /* ==================== END SEAMLESS LIVE PROTOTYPE ==================== */
 
 /* ==================== CINE VIP (PelisPlusHD + Vidara/HLS Extractor) ==================== */
-var CINEVIP_UA = 'Mozilla/5.0 (SMART-TV; LINUX; Tizen 6.0) AppleWebKit/537.36 (KHTML, like Gecko) 76.0.3809.146.1/6.0 TV Safari/537.36';
+var CINEVIP_UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36';
 var cineVipBaseCache = { origin: 'https://ww6.pelisplushd.to', ts: 0 };
 var cineVipListCache = Object.create(null);
 

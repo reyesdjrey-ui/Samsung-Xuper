@@ -1140,12 +1140,10 @@ var _cvReqSeq = 0;
 
 var _cvBaseCache = { origin: "https://ww6.pelisplushd.to", ts: 0 };
 var _cvListMem = {};
+var _cvChromeUa = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36";
 
 function cvGetUa() {
-  var u = "";
-  try { u = String(window.__xeOrigUserAgent || (typeof navigator !== "undefined" ? navigator.userAgent : "") || "").trim(); } catch (_) {}
-  if (u && /Tizen/i.test(u)) return u;
-  return "Mozilla/5.0 (SMART-TV; LINUX; Tizen 6.0) AppleWebKit/537.36 (KHTML, like Gecko) 76.0.3809.146.1/6.0 TV Safari/537.36";
+  return _cvChromeUa;
 }
 
 function cvReportDiag(stage, msg) {
@@ -1158,39 +1156,91 @@ function cvReportDiag(stage, msg) {
   } catch (_) {}
 }
 
+function cvDirectBrowserFetch(url, opts, cb) {
+  opts = opts || {};
+  if (typeof window.fetch !== "function") return cb(new Error("no_fetch"));
+  var method = opts.method || "GET";
+  var reqHdrs = {};
+  if (opts.headers) {
+    for (var k in opts.headers) {
+      if (!Object.prototype.hasOwnProperty.call(opts.headers, k)) continue;
+      if (/^(referer|origin|user-agent|host|cookie)$/i.test(k)) continue;
+      reqHdrs[k] = opts.headers[k];
+    }
+  }
+  if (opts.accept && !reqHdrs["Accept"]) reqHdrs["Accept"] = opts.accept;
+  var done = false;
+  var ctrl = typeof AbortController === "function" ? new AbortController() : null;
+  var tm = setTimeout(function () {
+    if (done) return;
+    done = true;
+    try { if (ctrl) ctrl.abort(); } catch (_) {}
+    cb(new Error("direct_timeout"));
+  }, opts.timeout || 12000);
+  var fetchOpts = { method: method, credentials: "omit", headers: reqHdrs };
+  if (opts.body) fetchOpts.body = opts.body;
+  if (ctrl) fetchOpts.signal = ctrl.signal;
+  window.fetch(url, fetchOpts).then(function (r) {
+    return r.text().then(function (txt) {
+      if (done) return;
+      done = true;
+      clearTimeout(tm);
+      cb(null, { status: r.status, body: txt || "", headers: {}, direct: true });
+    });
+  }).catch(function (err) {
+    if (done) return;
+    done = true;
+    clearTimeout(tm);
+    cb(err || new Error("direct_fetch_err"));
+  });
+}
+
 function cvProxyPostFetch(url, opts, cb) {
   opts = opts || {};
-  var xhr = new XMLHttpRequest();
-  xhr.open("POST", "http://127.0.0.1:2729/fetch", true);
-  xhr.timeout = opts.timeout || 14000;
-  xhr.setRequestHeader("Content-Type", "application/json");
-  xhr.onreadystatechange = function () {
-    if (xhr.readyState !== 4) return;
-    if (xhr.status >= 200 && xhr.status < 300) {
-      try {
-        var j = JSON.parse(xhr.responseText || "{}");
-        if (j && (j.ok || j.status)) {
-          return cb(null, { status: Number(j.status || 200), body: String(j.body || ""), headers: j.headers || {} });
-        }
-        return cb(new Error((j && j.error) || "fetch_failed"));
-      } catch (e) {
-        return cb(new Error("bad_proxy_json"));
-      }
+  var runViaHelper = function (directErr) {
+    var lp = window.XuperLocalProxy;
+    if (!lp || !lp.ready) {
+      return cb(directErr || new Error("Sin conexión directa ni ayudante local"));
     }
-    cb(new Error("Proxy HTTP " + xhr.status));
+    var xhr = new XMLHttpRequest();
+    xhr.open("POST", "http://127.0.0.1:2729/fetch", true);
+    xhr.timeout = opts.timeout || 14000;
+    xhr.setRequestHeader("Content-Type", "application/json");
+    xhr.onreadystatechange = function () {
+      if (xhr.readyState !== 4) return;
+      if (xhr.status >= 200 && xhr.status < 300) {
+        try {
+          var j = JSON.parse(xhr.responseText || "{}");
+          if (j && (j.ok || j.status)) {
+            return cb(null, { status: Number(j.status || 200), body: String(j.body || ""), headers: j.headers || {} });
+          }
+          return cb(new Error((j && j.error) || "fetch_failed"));
+        } catch (e) {
+          return cb(new Error("bad_proxy_json"));
+        }
+      }
+      cb(new Error("Proxy HTTP " + xhr.status));
+    };
+    xhr.onerror = function () { cb(new Error("Error de conexión al ayudante")); };
+    xhr.ontimeout = function () { cb(new Error("Tiempo de espera agotado")); };
+    var hdrs = Object.assign({
+      "User-Agent": _cvChromeUa,
+      "Accept": opts.accept || "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
+      "Accept-Language": "es-ES,es;q=0.9"
+    }, opts.headers || {});
+    var payload = { url: url, method: opts.method || "GET", headers: hdrs };
+    if (opts.body) payload.body = opts.body;
+    xhr.send(JSON.stringify(payload));
   };
-  xhr.onerror = function () { cb(new Error("Error de conexión al ayudante")); };
-  xhr.ontimeout = function () { cb(new Error("Tiempo de espera agotado")); };
-  // Usar el User-Agent real de Samsung Smart TV (Tizen) y sin cabeceras Sec-Fetch falsas
-  // para evitar el bloqueo de inconsistencia UA vs firma TLS (HTTP 403 challenge).
-  var hdrs = Object.assign({
-    "User-Agent": cvGetUa(),
-    "Accept": opts.accept || "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
-    "Accept-Language": "es-ES,es;q=0.9"
-  }, opts.headers || {});
-  var payload = { url: url, method: opts.method || "GET", headers: hdrs };
-  if (opts.body) payload.body = opts.body;
-  xhr.send(JSON.stringify(payload));
+
+  if (opts.proxyOnly) return runViaHelper(null);
+  // Primero directo con el navegador real de la TV (huella TLS Chromium autentica -> evita 403 Cloudflare)
+  cvDirectBrowserFetch(url, opts, function (dErr, dRes) {
+    if (!dErr && dRes && dRes.status >= 200 && dRes.status < 300 && dRes.body && !/Just a moment\.\.\.|cf-browser-verification/i.test(dRes.body.slice(0, 600))) {
+      return cb(null, dRes);
+    }
+    runViaHelper(dErr || new Error("direct_http_" + (dRes ? dRes.status : 0)));
+  });
 }
 
 function cvGetBase(cb) {
@@ -1332,11 +1382,17 @@ function cvFallbackViaFetch(pathAndQuery, cb) {
 
   if (p === "/cinevip/resolve") {
     var embedUrl = cvParseQueryParam(qs, "url").trim();
-    var buildOut = function (streamUrl, refOrigin) {
+    var buildOut = function (streamUrl, refOrigin, directOk) {
+      var lp = window.XuperLocalProxy;
+      var hasLp = !!(lp && lp.ready);
+      var pUrl = hasLp
+        ? ("http://127.0.0.1:2729/stream-proxy?url=" + encodeURIComponent(streamUrl) + "&referer=" + encodeURIComponent(refOrigin) + "&ua=" + encodeURIComponent(_cvChromeUa) + "&seg=1")
+        : streamUrl;
       return {
         ok: true,
         streamUrl: streamUrl,
-        proxyUrl: "http://127.0.0.1:2729/stream-proxy?url=" + encodeURIComponent(streamUrl) + "&referer=" + encodeURIComponent(refOrigin) + "&ua=" + encodeURIComponent(cvGetUa()) + "&seg=1",
+        proxyUrl: pUrl,
+        directOk: !!directOk,
         referer: refOrigin
       };
     };
@@ -1382,7 +1438,7 @@ function cvFallbackViaFetch(pathAndQuery, cb) {
               try {
                 var j = JSON.parse(r2.body);
                 if (j && j.streaming_url && /^https?:\/\//i.test(j.streaming_url)) {
-                  return cb(null, buildOut(j.streaming_url, origin + "/"));
+                  return cb(null, buildOut(j.streaming_url, origin + "/", true));
                 }
               } catch (_) {}
             }
@@ -1406,35 +1462,9 @@ function cvFallbackViaFetch(pathAndQuery, cb) {
 }
 
 function cvLocalFetchJson(pathAndQuery, cb) {
-  var lp = window.XuperLocalProxy;
-  if (!lp || !lp.ready) {
-    return cb(new Error("CINE VIP requiere la app con ayudante local activo (127.0.0.1:2729)."));
-  }
-  if (Number(lp.ver || 0) < 20) {
-    return cvFallbackViaFetch(pathAndQuery, cb);
-  }
-  var xhr = new XMLHttpRequest();
-  xhr.open("GET", "http://127.0.0.1:2729" + pathAndQuery, true);
-  xhr.timeout = 14000;
-  xhr.onreadystatechange = function () {
-    if (xhr.readyState !== 4) return;
-    if (xhr.status === 404) {
-      return cvFallbackViaFetch(pathAndQuery, cb);
-    }
-    if (xhr.status >= 200 && xhr.status < 300) {
-      try {
-        var j = JSON.parse(xhr.responseText || "{}");
-        if (j && j.ok) return cb(null, j);
-        return cb(new Error((j && j.error) || "Respuesta vacía"));
-      } catch (e) {
-        return cb(new Error("JSON inválido"));
-      }
-    }
-    cb(new Error("Error local HTTP " + xhr.status));
-  };
-  xhr.onerror = function () { cb(new Error("No se pudo conectar al ayudante local")); };
-  xhr.ontimeout = function () { cb(new Error("Tiempo de espera agotado")); };
-  xhr.send();
+  // Usar primero el flujo universal (navegador Chromium directo -> respaldo ayudante local)
+  // para evitar los 403 de Cloudflare por huella TLS de .NET/Node.
+  return cvFallbackViaFetch(pathAndQuery, cb);
 }
 
 function renderCineVipShell(container) {
@@ -1733,10 +1763,10 @@ function playCineVipEmbedList(item, title, embeds, idx, returnFocusEl) {
       return playCineVipEmbedList(item, title, embeds, idx + 1, returnFocusEl);
     }
     setCineVipStatus("", false);
-    var playUrl = res.proxyUrl || res.streamUrl;
-    var rawSt = String(res.streamUrl || playUrl || "");
+    var rawSt = String(res.streamUrl || res.proxyUrl || "");
+    var playUrl = (res.directOk && res.streamUrl) ? res.streamUrl : (res.proxyUrl || res.streamUrl);
     var isHlsSt = !/\.mp4(\?|$)/i.test(rawSt);
-    cvReportDiag("PLAY_START", "hls=" + (isHlsSt ? 1 : 0) + " host=" + ((rawSt.match(/^https?:\/\/([^\/]+)/i) || [])[1] || ""));
+    cvReportDiag("PLAY_START", "dir=" + (res.directOk ? 1 : 0) + " hls=" + (isHlsSt ? 1 : 0) + " host=" + ((rawSt.match(/^https?:\/\/([^\/]+)/i) || [])[1] || ""));
     var vodObj = {
       id: item.id || ("cv_" + Date.now()),
       title: title || item.title || "CINE VIP",
@@ -1758,11 +1788,6 @@ function playCineVipEmbedList(item, title, embeds, idx, returnFocusEl) {
 
 function onEnterCineVipTab(focusContent) {
   if (!_cvContainer && Te[8]) renderCineVipShell(Te[8]);
-  var lp = window.XuperLocalProxy;
-  if (!lp || !lp.ready) {
-    setCineVipStatus("CINE VIP requiere el ayudante local activo (versión con servicio local).", true);
-    return;
-  }
   if (!_cvItems.length && !_cvLoading) {
     loadCineVipList(_cvActiveCat, !!focusContent);
   }
