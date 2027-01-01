@@ -1445,36 +1445,44 @@ function cvFallbackViaFetch(pathAndQuery, cb) {
       };
     };
     return cvGetBase(function (_, base) {
-      // CINE VIP 2 (PelisForte): wrapper https://mp4.nu/?h=<TOKEN> -> r.php?h=<TOKEN> -> okhd.nu / vidara / streamwish / dood / voe
+      // CINE VIP 2 (PelisForte): wrapper https://mp4.nu/?h=<TOKEN> -> r.php?h=<TOKEN> -> okhd.nu / vidara / byse / streamwish / dood / voe
       if (/^https?:\/\/(?:www\.)?mp4\.nu\/(?:\?h=|r\.php\?h=)([A-Za-z0-9+/=_%-]+)/i.test(embedUrl)) {
         var mp4TokM = /[?&]h=([A-Za-z0-9+/=_%-]+)/i.exec(embedUrl);
         var mp4Tok = mp4TokM ? mp4TokM[1] : "";
         var mp4RUrl = "https://mp4.nu/r.php?h=" + mp4Tok;
-        return cvProxyPostFetch(mp4RUrl, { proxyOnly: true, headers: { Referer: "https://mp4.nu/?h=" + mp4Tok }, timeout: 12000 }, function (err, r) {
-          if (err || !r || !r.body) {
-            cvReportDiag("MP4NU_FAIL", "err=" + (err ? err.message : "empty"));
-            return cb(err || new Error("mp4nu_error"));
-          }
-          var destUrl = r.finalUrl || mp4RUrl;
-          var omD = /^(https?:\/\/[^\/]+)/i.exec(destUrl);
+        var handleMp4Dest = function (destUrl, destBody) {
+          var omD = /^(https?:\/\/[^\/]+)/i.exec(destUrl || "");
           var destOrig = omD ? omD[1] : "https://mp4.nu";
-          // okhd.nu -> packer -> direct 1080p HLS (ACAO: *)
-          if (/okhd\.nu/i.test(destUrl) || /okhd\.nu/i.test(r.body.slice(0, 4000))) {
-            var unpOk = cvUnpackPacker(r.body);
-            var m3Ok = /https?:\/\/[^"'\\\s<>]+\.m3u8[^"'\\\s<>]*/i.exec(unpOk + "\n" + r.body);
-            if (m3Ok && m3Ok[0]) {
-              cvReportDiag("OKHD_OK", "host=" + destOrig.replace(/^https?:\/\//, ""));
-              return cb(null, buildOut(m3Ok[0], destOrig + "/", true));
+          // 1) Si ya tenemos un m3u8 (directo o packer como okhd.nu) en el cuerpo, ¡listo!
+          if (destBody) {
+            var unp0 = cvUnpackPacker(destBody);
+            var m3Direct = /https?:\/\/[^"'\\\s<>]+\.m3u8[^"'\\\s<>]*/i.exec(unp0 + "\n" + destBody);
+            if (m3Direct && m3Direct[0]) {
+              cvReportDiag("OKHD_OK", "mode=body host=" + destOrig.replace(/^https?:\/\//, ""));
+              return cb(null, buildOut(m3Direct[0], destOrig + "/", true));
             }
-            cvReportDiag("OKHD_FAIL", "no_m3u8 len=" + r.body.length);
-            return cb(new Error("Sin stream en okhd.nu"));
           }
-          // vidara.* -> POST /api/stream (1080p direct HLS), incluso si finalUrl no se actualizó en 302
-          var vidUrlM = /https?:\/\/[a-z0-9.-]*vidara\.[a-z]+\/e\/([a-zA-Z0-9_-]+)/i.exec(destUrl + "\n" + r.body.slice(0, 5000));
-          var vidFcM = vidUrlM ? vidUrlM[1] : ((/["']filecode["']\s*:\s*["']([a-zA-Z0-9_-]+)["']/i.exec(r.body) || [])[1] || "");
-          if (/vidara\./i.test(destUrl) || vidUrlM || (/vidara/i.test(r.body.slice(0, 5000)) && vidFcM)) {
+          // 2) okhd.nu necesita Referer: https://mp4.nu/ vía ayudante local
+          if (/okhd\.nu/i.test(destUrl)) {
+            return cvProxyPostFetch(destUrl, { proxyOnly: true, headers: { Referer: "https://mp4.nu/" }, timeout: 12000 }, function (eo, ro) {
+              if (!eo && ro && ro.body) {
+                var unpOk = cvUnpackPacker(ro.body);
+                var m3Ok = /https?:\/\/[^"'\\\s<>]+\.m3u8[^"'\\\s<>]*/i.exec(unpOk + "\n" + ro.body);
+                if (m3Ok && m3Ok[0]) {
+                  cvReportDiag("OKHD_OK", "mode=ref host=" + destOrig.replace(/^https?:\/\//, ""));
+                  return cb(null, buildOut(m3Ok[0], destOrig + "/", true));
+                }
+              }
+              cvReportDiag("OKHD_FAIL", "len=" + (ro && ro.body ? ro.body.length : 0));
+              cb(new Error("Sin stream en okhd.nu"));
+            });
+          }
+          // 3) vidara.* -> POST /api/stream (1080p direct HLS)
+          var vidUrlM = /https?:\/\/[a-z0-9.-]*vidara\.[a-z]+\/e\/([a-zA-Z0-9_-]+)/i.exec((destUrl || "") + "\n" + String(destBody || "").slice(0, 5000));
+          var vidFcM = vidUrlM ? vidUrlM[1] : ((/["']filecode["']\s*:\s*["']([a-zA-Z0-9_-]+)["']/i.exec(destBody || "") || [])[1] || "");
+          if (/vidara\./i.test(destUrl) || vidUrlM || (/vidara/i.test(String(destBody || "").slice(0, 5000)) && vidFcM)) {
             var vidOrig = vidUrlM ? vidUrlM[0].split("/e/")[0] : (/vidara\./i.test(destUrl) ? destOrig : "https://vidara.to");
-            var fcmV = vidFcM || ((/\/e\/([a-zA-Z0-9_-]+)/i.exec(destUrl) || [])[1] || "");
+            var fcmV = vidFcM || ((/\/e\/([a-zA-Z0-9_-]+)/i.exec(destUrl || "") || [])[1] || "");
             if (fcmV) {
               return cvProxyPostFetch(vidOrig + "/api/stream", {
                 method: "POST",
@@ -1495,18 +1503,29 @@ function cvFallbackViaFetch(pathAndQuery, cb) {
               });
             }
           }
-          // If it redirected to another supported host (Byse / Filemoon / StreamWish / Doodstream / VOE / Streamtape / Uqload), delegate cleanly
+          // 4) Byse / Filemoon / StreamWish / Doodstream / VOE / Streamtape / Uqload -> delegar al extractor correspondiente
           if (destUrl && !/mp4\.nu/i.test(destUrl)) {
-            if (/byse[a-z0-9-]*\.|filemoon\./i.test(destUrl)) {
-              return cvFallbackViaFetch("/cinevip/resolve?url=" + encodeURIComponent(destUrl), cb);
-            }
-            var unpAny = cvUnpackPacker(r.body);
-            var m3Any = /https?:\/\/[^"'\\\s<>]+\.m3u8[^"'\\\s<>]*/i.exec(unpAny + "\n" + r.body);
-            if (m3Any && m3Any[0]) return cb(null, buildOut(m3Any[0], destOrig + "/", true));
             return cvFallbackViaFetch("/cinevip/resolve?url=" + encodeURIComponent(destUrl), cb);
           }
-          cvReportDiag("MP4NU_SKIP", "dest=" + destUrl.slice(0, 60));
+          cvReportDiag("MP4NU_SKIP", "dest=" + String(destUrl || "").slice(0, 60) + " len=" + String(destBody || "").length);
           return cb(new Error("Servidor no compatible: " + destOrig));
+        };
+        // Primero con el navegador real (Chromium devuelve el finalUrl exacto tras el 302 de mp4.nu/r.php!)
+        return cvDirectBrowserFetch(mp4RUrl, { timeout: 10000 }, function (dErr, dRes) {
+          var dLoc = dRes && dRes.headers && (dRes.headers.location || dRes.headers.Location);
+          var dFinal = dLoc || (dRes && dRes.finalUrl) || "";
+          if (!dErr && dRes && dFinal && !/mp4\.nu/i.test(dFinal)) {
+            return handleMp4Dest(dFinal, dRes.body || "");
+          }
+          // Respaldo vía ayudante local (envía Referer: https://mp4.nu/ para okhd.nu)
+          cvProxyPostFetch(mp4RUrl, { proxyOnly: true, headers: { Referer: "https://mp4.nu/?h=" + mp4Tok }, timeout: 12000 }, function (pErr, pRes) {
+            if (pErr || !pRes) {
+              cvReportDiag("MP4NU_FAIL", "err=" + (pErr ? pErr.message : "empty"));
+              return cb(pErr || new Error("mp4nu_error"));
+            }
+            var pLoc = pRes.headers && (pRes.headers.location || pRes.headers.Location);
+            handleMp4Dest(pLoc || pRes.finalUrl || mp4RUrl, pRes.body || "");
+          });
         });
       }
       // Fase 1: Doodstream (dood.to / dood.pm / doodstream.com / ds2play / d000d / playmogo)
