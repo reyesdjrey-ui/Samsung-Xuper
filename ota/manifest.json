@@ -1,12 +1,12 @@
 {
-  "rev": 410,
+  "rev": 411,
   "version": "v3.1.3",
   "minBaseRev": 1,
-  "bundle": "bundle-410.json",
-  "sha256": "110557c1b94b6a8eed05a852885dede893ff5e79988b1efdfc39a3aabad9f849",
-  "sig": "adbc968261344140dd50e457fa0b718a",
+  "bundle": "bundle-411.json",
+  "sha256": "356569213c1a4ff804dd25d0327940d5db7430b7dbd99e165aa7615ca2de9d2c",
+  "sig": "68dd28f3fb2d018e5143c791d8836047",
   "proxyVer": 20,
   "proxySha256": "b9847ab25a742c8e8cff223120c435964c4c7ea6c5bc89450995554487ebcb70",
-  "notes": "Ayudante .NET OTA v13 sin corte de 20s en MP4 (Doodstream), prioridad VOE 1080p directo y mayor búfer VOD",
-  "updatedAt": "2027-01-01T20:18:53.525Z"
+  "notes": "Nueva sección CINE VIP 2 (PelisForte HD) debajo de CINE VIP con Estrenos, Latino, Películas, Series, Buscador y reproducción 1080p directa (okhd.nu + Vidara)",
+  "updatedAt": "2027-01-01T20:48:23.159Z"
 }
