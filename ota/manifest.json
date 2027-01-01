@@ -1,12 +1,12 @@
 {
-  "rev": 409,
+  "rev": 410,
   "version": "v3.1.3",
   "minBaseRev": 1,
-  "bundle": "bundle-409.json",
-  "sha256": "a28a87c2f2e66c10e9c560531f25bbdbfe72fd766927e20e6d2ba1c9876f2f8a",
-  "sig": "3f713f545df6f8c28c1941b8663a0099",
+  "bundle": "bundle-410.json",
+  "sha256": "110557c1b94b6a8eed05a852885dede893ff5e79988b1efdfc39a3aabad9f849",
+  "sig": "adbc968261344140dd50e457fa0b718a",
   "proxyVer": 20,
   "proxySha256": "b9847ab25a742c8e8cff223120c435964c4c7ea6c5bc89450995554487ebcb70",
-  "notes": "CINE VIP Fase 4: soporte VOE (voe.sx) con resolución automática de reto y reproducción 1080p directa",
-  "updatedAt": "2026-12-31T23:17:44.658Z"
+  "notes": "Ayudante .NET OTA v13 sin corte de 20s en MP4 (Doodstream), prioridad VOE 1080p directo y mayor búfer VOD",
+  "updatedAt": "2027-01-01T20:18:53.525Z"
 }
