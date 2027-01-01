@@ -1495,8 +1495,11 @@ function cvFallbackViaFetch(pathAndQuery, cb) {
               });
             }
           }
-          // If it redirected to another supported host (StreamWish / Doodstream / VOE / Streamtape / Uqload), delegate cleanly
-          if (destUrl && !/mp4\.nu|byse|filemoon\./i.test(destUrl)) {
+          // If it redirected to another supported host (Byse / Filemoon / StreamWish / Doodstream / VOE / Streamtape / Uqload), delegate cleanly
+          if (destUrl && !/mp4\.nu/i.test(destUrl)) {
+            if (/byse[a-z0-9-]*\.|filemoon\./i.test(destUrl)) {
+              return cvFallbackViaFetch("/cinevip/resolve?url=" + encodeURIComponent(destUrl), cb);
+            }
             var unpAny = cvUnpackPacker(r.body);
             var m3Any = /https?:\/\/[^"'\\\s<>]+\.m3u8[^"'\\\s<>]*/i.exec(unpAny + "\n" + r.body);
             if (m3Any && m3Any[0]) return cb(null, buildOut(m3Any[0], destOrig + "/", true));
@@ -1853,6 +1856,205 @@ function cvFallbackViaFetch(pathAndQuery, cb) {
             return cb(null, buildOut(directH, "https://voe.sx/", true));
           }
           voeOpenMirror(r.finalUrl || embedUrl, base + "/");
+        });
+      }
+      // Fase 5: Byse / Filemoon (byse*.com / filemoon.*) — atestación ECDSA P-256 + AES-GCM directa desde Chromium de la TV
+      if (/^https?:\/\/(?:www\.)?(?:byse[a-z0-9-]*\.[a-z]+|filemoon\.[a-z]+)\/(?:e|d)\/([a-zA-Z0-9_-]+)/i.test(embedUrl)) {
+        var bm = /^https?:\/\/([^\/]+)\/(?:e|d)\/([a-zA-Z0-9_-]+)/i.exec(embedUrl);
+        var bHost = bm ? bm[1] : "";
+        var bCode = bm ? bm[2] : "";
+        var subtleB = window.crypto && window.crypto.subtle;
+        if (!bHost || !bCode || !subtleB || !subtleB.generateKey || !subtleB.decrypt) {
+          cvReportDiag("BYSE_FAIL", "no_subtle_or_code");
+          return cb(new Error("Byse requiere WebCrypto"));
+        }
+        var b64uToU8 = function (str) {
+          var s = String(str || "").replace(/-/g, "+").replace(/_/g, "/");
+          while (s.length % 4) s += "=";
+          var bin = window.atob(s);
+          var out = new Uint8Array(bin.length);
+          for (var bi = 0; bi < bin.length; bi++) out[bi] = bin.charCodeAt(bi);
+          return out;
+        };
+        var u8ToB64u = function (buf) {
+          var arr = new Uint8Array(buf);
+          var s = "";
+          for (var bi = 0; bi < arr.length; bi++) s += String.fromCharCode(arr[bi]);
+          return window.btoa(s).replace(/=+$/g, "").replace(/\+/g, "-").replace(/\//g, "_");
+        };
+        var utf8Bytes = function (str) {
+          if (typeof TextEncoder !== "undefined") return new TextEncoder().encode(str);
+          var out = new Uint8Array(str.length);
+          for (var ui = 0; ui < str.length; ui++) out[ui] = str.charCodeAt(ui) & 255;
+          return out;
+        };
+        var byseDecrypt = function (pb, decCb) {
+          var parts = Array.isArray(pb && pb.key_parts) ? pb.key_parts : [];
+          var chosen = parts;
+          var vn = parseInt(String((pb && pb.version) || "").trim(), 10);
+          if (vn >= 1 && vn <= 20) {
+            var idxA = vn, idxB = 31 - vn;
+            if (idxA >= 1 && idxA <= parts.length && idxB >= 1 && idxB <= parts.length) {
+              chosen = [parts[idxA - 1], parts[idxB - 1]];
+            }
+          }
+          var bufs = [];
+          var totalLen = 0;
+          for (var ki = 0; ki < chosen.length; ki++) {
+            var kb = b64uToU8(chosen[ki]);
+            bufs.push(kb);
+            totalLen += kb.length;
+          }
+          var keyU8 = new Uint8Array(totalLen);
+          var off = 0;
+          for (var kj = 0; kj < bufs.length; kj++) { keyU8.set(bufs[kj], off); off += bufs[kj].length; }
+          var ivU8 = b64uToU8(pb.iv);
+          var payU8 = b64uToU8(pb.payload);
+          subtleB.importKey("raw", keyU8.buffer, { name: "AES-GCM" }, false, ["decrypt"]).then(function (aesKey) {
+            return subtleB.decrypt({ name: "AES-GCM", iv: ivU8.buffer }, aesKey, payU8.buffer);
+          }).then(function (plainBuf) {
+            var txt = "";
+            if (typeof TextDecoder !== "undefined") txt = new TextDecoder().decode(plainBuf);
+            else {
+              var pa = new Uint8Array(plainBuf);
+              for (var pi = 0; pi < pa.length; pi++) txt += String.fromCharCode(pa[pi]);
+            }
+            decCb(null, JSON.parse(txt));
+          }).catch(function (err) { decCb(err); });
+        };
+        var bDetUrl = "https://" + bHost + "/api/videos/" + encodeURIComponent(bCode) + "/embed/details";
+        return cvDirectBrowserFetch(bDetUrl, { accept: "application/json, */*", timeout: 10000 }, function (e1, r1) {
+          if (e1 || !r1 || r1.status !== 200 || !r1.body) {
+            cvReportDiag("BYSE_FAIL", "det_st=" + (r1 ? r1.status : 0));
+            return cb(new Error("Video no disponible en Byse"));
+          }
+          var det = null;
+          try { det = JSON.parse(r1.body); } catch (_) {}
+          if (!det || det.error || !det.direct_base_url) {
+            cvReportDiag("BYSE_FAIL", "det_err=" + ((det && det.error) || "no_base"));
+            return cb(new Error("Video no disponible en Byse"));
+          }
+          var apiBase = String(det.direct_base_url).replace(/\/+$/, "");
+          cvDirectBrowserFetch(apiBase + "/api/videos/access/challenge", { method: "POST", timeout: 10000 }, function (e2, r2) {
+            if (e2 || !r2 || r2.status !== 200 || !r2.body) {
+              cvReportDiag("BYSE_FAIL", "ch_st=" + (r2 ? r2.status : 0));
+              return cb(new Error("Error reto Byse"));
+            }
+            var ch = null;
+            try { ch = JSON.parse(r2.body); } catch (_) {}
+            if (!ch || !ch.nonce || !ch.challenge_id) {
+              cvReportDiag("BYSE_FAIL", "bad_ch");
+              return cb(new Error("Reto Byse inválido"));
+            }
+            subtleB.generateKey({ name: "ECDSA", namedCurve: "P-256" }, true, ["sign", "verify"]).then(function (kp) {
+              return subtleB.exportKey("jwk", kp.publicKey).then(function (pubJwk) {
+                return subtleB.sign({ name: "ECDSA", hash: { name: "SHA-256" } }, kp.privateKey, utf8Bytes(ch.nonce)).then(function (sigBuf) {
+                  var uaStr = (navigator && navigator.userAgent) || _cvChromeUa;
+                  var platStr = (navigator && navigator.platform) || "Linux armv7l";
+                  var attPayload = {
+                    headers: {},
+                    body: {
+                      purpose: "watch",
+                      viewer_id: "",
+                      device_id: "",
+                      challenge_id: ch.challenge_id,
+                      nonce: ch.nonce,
+                      signature: u8ToB64u(sigBuf),
+                      public_key: pubJwk,
+                      client: {
+                        user_agent: uaStr,
+                        pixel_ratio: window.devicePixelRatio || 1,
+                        screen_width: (window.screen && window.screen.width) || 1920,
+                        screen_height: (window.screen && window.screen.height) || 1080,
+                        color_depth: (window.screen && window.screen.colorDepth) || 24,
+                        languages: (navigator && Array.isArray(navigator.languages) && navigator.languages.length) ? navigator.languages : ["es-ES", "es"],
+                        timezone: (typeof Intl !== "undefined" && Intl.DateTimeFormat) ? (Intl.DateTimeFormat().resolvedOptions().timeZone || "America/Mexico_City") : "America/Mexico_City",
+                        hardware_concurrency: (navigator && navigator.hardwareConcurrency) || 4,
+                        device_memory: (navigator && navigator.deviceMemory) || 4,
+                        touch_points: (navigator && navigator.maxTouchPoints) || 0,
+                        pointer_type: "fine,hover",
+                        environment: {
+                          wd: navigator.webdriver === undefined ? "missing" : String(navigator.webdriver),
+                          gl: 0,
+                          pt: 0,
+                          pf: platStr,
+                          ow: Math.round(window.outerWidth) || 1920,
+                          oh: Math.round(window.outerHeight) || 1080,
+                          av: true,
+                          sc: window.isSecureContext === true,
+                          wk: { ua: uaStr, pf: platStr }
+                        }
+                      },
+                      storage: {},
+                      attributes: { entropy: "medium" }
+                    }
+                  };
+                  cvDirectBrowserFetch(apiBase + "/api/videos/access/attest?waited=120", {
+                    method: "POST",
+                    headers: { "Content-Type": "text/plain" },
+                    body: JSON.stringify(attPayload),
+                    timeout: 10000
+                  }, function (e3, r3) {
+                    if (e3 || !r3 || r3.status !== 200 || !r3.body) {
+                      cvReportDiag("BYSE_FAIL", "att_st=" + (r3 ? r3.status : 0));
+                      return cb(new Error("Atestación Byse rechazada"));
+                    }
+                    var att = null;
+                    try { att = JSON.parse(r3.body); } catch (_) {}
+                    if (!att || !att.token) {
+                      cvReportDiag("BYSE_FAIL", "att_no_tok");
+                      return cb(new Error("Sin token Byse"));
+                    }
+                    var pbPayload = {
+                      headers: {
+                        "X-Embed-Origin": bHost,
+                        "X-Embed-Referer": "https://" + bHost + "/",
+                        "X-Embed-Parent": embedUrl
+                      },
+                      body: {
+                        fingerprint: {
+                          token: att.token,
+                          viewer_id: att.viewer_id || "",
+                          device_id: att.device_id || "",
+                          confidence: att.confidence
+                        }
+                      }
+                    };
+                    cvDirectBrowserFetch(apiBase + "/api/videos/" + encodeURIComponent(bCode) + "/embed/playback?pass=native", {
+                      method: "POST",
+                      headers: { "Content-Type": "text/plain" },
+                      body: JSON.stringify(pbPayload),
+                      timeout: 12000
+                    }, function (e4, r4) {
+                      if (e4 || !r4 || r4.status !== 200 || !r4.body) {
+                        cvReportDiag("BYSE_FAIL", "pb_st=" + (r4 ? r4.status : 0) + " conf=" + (att.confidence || 0));
+                        return cb(new Error("Playback Byse HTTP " + (r4 ? r4.status : 0)));
+                      }
+                      var pbWrap = null;
+                      try { pbWrap = JSON.parse(r4.body); } catch (_) {}
+                      var pb = (pbWrap && pbWrap.playback) || pbWrap;
+                      if (!pb || !pb.payload) {
+                        cvReportDiag("BYSE_FAIL", "no_payload");
+                        return cb(new Error("Sin payload en Byse"));
+                      }
+                      byseDecrypt(pb, function (e5, dec) {
+                        if (e5 || !dec || !Array.isArray(dec.sources) || !dec.sources.length || !dec.sources[0].url) {
+                          cvReportDiag("BYSE_FAIL", "dec_err=" + (e5 ? e5.message : "no_src"));
+                          return cb(new Error("No se pudo descifrar Byse"));
+                        }
+                        var srcUrl = dec.sources[0].url;
+                        cvReportDiag("BYSE_OK", "conf=" + (att.confidence || 0) + " host=" + bHost);
+                        cb(null, buildOut(srcUrl, "https://" + bHost + "/", true));
+                      });
+                    });
+                  });
+                });
+              });
+            }).catch(function (kErr) {
+              cvReportDiag("BYSE_FAIL", "ecdsa_err=" + (kErr && kErr.message || "err"));
+              cb(new Error("Error firma Byse"));
+            });
+          });
         });
       }
       cvProxyPostFetch(embedUrl, { headers: { Referer: base + "/" } }, function (err, r) {
