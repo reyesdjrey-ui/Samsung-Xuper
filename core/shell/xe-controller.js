@@ -1450,7 +1450,7 @@ function cvFallbackViaFetch(pathAndQuery, cb) {
         var mp4TokM = /[?&]h=([A-Za-z0-9+/=_%-]+)/i.exec(embedUrl);
         var mp4Tok = mp4TokM ? mp4TokM[1] : "";
         var mp4RUrl = "https://mp4.nu/r.php?h=" + mp4Tok;
-        return cvProxyPostFetch(mp4RUrl, { headers: { Referer: "https://mp4.nu/?h=" + mp4Tok }, timeout: 12000 }, function (err, r) {
+        return cvProxyPostFetch(mp4RUrl, { proxyOnly: true, headers: { Referer: "https://mp4.nu/?h=" + mp4Tok }, timeout: 12000 }, function (err, r) {
           if (err || !r || !r.body) {
             cvReportDiag("MP4NU_FAIL", "err=" + (err ? err.message : "empty"));
             return cb(err || new Error("mp4nu_error"));
@@ -1459,7 +1459,7 @@ function cvFallbackViaFetch(pathAndQuery, cb) {
           var omD = /^(https?:\/\/[^\/]+)/i.exec(destUrl);
           var destOrig = omD ? omD[1] : "https://mp4.nu";
           // okhd.nu -> packer -> direct 1080p HLS (ACAO: *)
-          if (/okhd\.nu/i.test(destUrl)) {
+          if (/okhd\.nu/i.test(destUrl) || /okhd\.nu/i.test(r.body.slice(0, 4000))) {
             var unpOk = cvUnpackPacker(r.body);
             var m3Ok = /https?:\/\/[^"'\\\s<>]+\.m3u8[^"'\\\s<>]*/i.exec(unpOk + "\n" + r.body);
             if (m3Ok && m3Ok[0]) {
@@ -1469,22 +1469,25 @@ function cvFallbackViaFetch(pathAndQuery, cb) {
             cvReportDiag("OKHD_FAIL", "no_m3u8 len=" + r.body.length);
             return cb(new Error("Sin stream en okhd.nu"));
           }
-          // vidara.* -> POST /api/stream (1080p direct HLS)
-          if (/vidara\./i.test(destUrl)) {
-            var fcmV = /\/e\/([a-zA-Z0-9_-]+)/i.exec(destUrl);
-            if (fcmV && fcmV[1]) {
-              return cvProxyPostFetch(destOrig + "/api/stream", {
+          // vidara.* -> POST /api/stream (1080p direct HLS), incluso si finalUrl no se actualizó en 302
+          var vidUrlM = /https?:\/\/[a-z0-9.-]*vidara\.[a-z]+\/e\/([a-zA-Z0-9_-]+)/i.exec(destUrl + "\n" + r.body.slice(0, 5000));
+          var vidFcM = vidUrlM ? vidUrlM[1] : ((/["']filecode["']\s*:\s*["']([a-zA-Z0-9_-]+)["']/i.exec(r.body) || [])[1] || "");
+          if (/vidara\./i.test(destUrl) || vidUrlM || (/vidara/i.test(r.body.slice(0, 5000)) && vidFcM)) {
+            var vidOrig = vidUrlM ? vidUrlM[0].split("/e/")[0] : (/vidara\./i.test(destUrl) ? destOrig : "https://vidara.to");
+            var fcmV = vidFcM || ((/\/e\/([a-zA-Z0-9_-]+)/i.exec(destUrl) || [])[1] || "");
+            if (fcmV) {
+              return cvProxyPostFetch(vidOrig + "/api/stream", {
                 method: "POST",
                 accept: "application/json, */*",
-                headers: { "Content-Type": "application/json", Referer: destUrl, Origin: destOrig },
-                body: JSON.stringify({ filecode: fcmV[1], device: "desktop" })
+                headers: { "Content-Type": "application/json", Referer: vidOrig + "/e/" + fcmV, Origin: vidOrig },
+                body: JSON.stringify({ filecode: fcmV, device: "desktop" })
               }, function (e2, r2) {
                 if (!e2 && r2 && r2.status === 200 && r2.body) {
                   try {
                     var jv = JSON.parse(r2.body);
                     if (jv && jv.streaming_url && /^https?:\/\//i.test(jv.streaming_url)) {
-                      cvReportDiag("CV2_VIDARA_OK", "host=" + destOrig.replace(/^https?:\/\//, ""));
-                      return cb(null, buildOut(jv.streaming_url, destOrig + "/", true));
+                      cvReportDiag("CV2_VIDARA_OK", "host=" + vidOrig.replace(/^https?:\/\//, ""));
+                      return cb(null, buildOut(jv.streaming_url, vidOrig + "/", true));
                     }
                   } catch (_) {}
                 }
