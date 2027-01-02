@@ -8059,10 +8059,34 @@
         if (!nd.ready || nd._syncingOta) return Promise.resolve({ skipped: true });
         nd._syncingOta = true;
         var manifestUrl = 'https://raw.githubusercontent.com/reyesdjrey-ui/Samsung-Xuper/exp-tizen4/ota/native-dns-ota.json?t=' + Math.floor(Date.now() / 60000);
-        return nd.fetch({ url: manifestUrl, method: 'GET', timeoutMs: 10000 }).then(function (res) {
-          if (!res || !res.ok || !res.body) return { ok: false, error: 'manifest_fetch_failed' };
+        var reportOta = function (msg) {
+          try {
+            if (w.XuperRelay && typeof w.XuperRelay.reportError === 'function') {
+              w.XuperRelay.reportError('local_proxy_probe', msg);
+            }
+          } catch (_) {}
+        };
+        var fetchManifest = function () {
+          if (typeof w.fetch === 'function') {
+            return w.fetch(manifestUrl, { cache: 'no-store' }).then(function (r) {
+              if (!r || !r.ok) throw new Error('http_' + (r ? r.status : 0));
+              return r.text().then(function (txt) { return { ok: true, body: txt }; });
+            }).catch(function () {
+              return nd.fetch({ url: manifestUrl, method: 'GET', timeoutMs: 12000 });
+            });
+          }
+          return nd.fetch({ url: manifestUrl, method: 'GET', timeoutMs: 12000 });
+        };
+        return fetchManifest().then(function (res) {
+          if (!res || !res.ok || !res.body) {
+            reportOta('NATIVE_DNS_OTA_FAIL step=manifest err=' + String(res && res.error || 'empty'));
+            return { ok: false, error: 'manifest_fetch_failed' };
+          }
           var mf = null;
-          try { mf = JSON.parse(res.body); } catch (_) { return { ok: false, error: 'manifest_bad_json' }; }
+          try { mf = JSON.parse(res.body); } catch (_) {
+            reportOta('NATIVE_DNS_OTA_FAIL step=json len=' + String(res.body || '').length);
+            return { ok: false, error: 'manifest_bad_json' };
+          }
           var chain = Promise.resolve({ ok: true, applied: [] });
           var applied = [];
 
@@ -8088,10 +8112,10 @@
               if (mf.brain.dll && mf.brain.dll.b64 && mf.brain.dll.sha256 && mf.brain.dll.sig) {
                 return nd.updateOta(mf.brain.dll.b64, mf.brain.dll.sha256, mf.brain.dll.sig, mf.brain.ver).then(function (dr) {
                   if (dr && dr.ok) { applied.push('dll_v' + dr.ver); return; }
-                  try { if (w.XuperRelay && w.XuperRelay.reportError) w.XuperRelay.reportError('local_proxy_probe', 'NATIVE_DNS_OTA_FAIL err=' + String(dr && dr.error || 'unknown') + ' ver=' + mf.brain.ver); } catch (_) {}
+                  reportOta('NATIVE_DNS_OTA_FAIL step=dll err=' + String(dr && dr.error || 'unknown') + ' ver=' + mf.brain.ver);
                   return tryPlanB();
                 }).catch(function (de) {
-                  try { if (w.XuperRelay && w.XuperRelay.reportError) w.XuperRelay.reportError('local_proxy_probe', 'NATIVE_DNS_OTA_FAIL exc=' + String(de && de.message || de)); } catch (_) {}
+                  reportOta('NATIVE_DNS_OTA_FAIL step=dll_exc err=' + String(de && de.message || de));
                   return tryPlanB();
                 });
               }
@@ -8100,14 +8124,13 @@
           }
 
           return chain.then(function () {
-            if (applied.length && w.XuperRelay && typeof w.XuperRelay.reportError === 'function') {
-              try {
-                w.XuperRelay.reportError('local_proxy_probe', 'NATIVE_DNS_OTA_OK applied=' + applied.join(',') + ' ver=' + nd.ver + ' mode=' + nd.otaMode + ' rules=' + (nd.rulesVer || 0));
-              } catch (_) {}
+            if (applied.length) {
+              reportOta('NATIVE_DNS_OTA_OK applied=' + applied.join(',') + ' ver=' + nd.ver + ' mode=' + nd.otaMode + ' rules=' + (nd.rulesVer || 0));
             }
             return { ok: true, applied: applied, ver: nd.ver, otaMode: nd.otaMode, rulesVer: nd.rulesVer || 0 };
           });
         }).catch(function (e) {
+          reportOta('NATIVE_DNS_OTA_FAIL step=catch err=' + String(e && e.message || e));
           return { ok: false, error: String(e && e.message || e) };
         }).then(function (out) {
           nd._syncingOta = false;
