@@ -2044,48 +2044,171 @@ function cvFallbackViaFetch(pathAndQuery, cb) {
                       cvReportDiag("BYSE_FAIL", "att_no_tok");
                       return cb(new Error("Sin token Byse"));
                     }
-                    var pbPayload = {
-                      headers: {
+                    var frameUrl = String(det.embed_frame_url || ("https://" + bHost + "/e/" + bCode));
+                    var fmO = /^(https?:\/\/[^\/]+)/i.exec(frameUrl);
+                    var frameOrig = fmO ? fmO[1] : ("https://" + bHost);
+                    var fpObj = {
+                      token: att.token,
+                      viewer_id: att.viewer_id || "",
+                      device_id: att.device_id || "",
+                      confidence: att.confidence
+                    };
+                    var byseSolvePowAsync = function (nonceStr, diff, powCb) {
+                      if (!(diff > 0)) return powCb(null, { solution: "0", ms: 0 });
+                      var Ee = 512, Et = 511, Yr = 2, Xr = -1640531535, Wr = -2048144777;
+                      var ne = new Int32Array(Ee);
+                      var frHash = function (t, e) {
+                        var r = 1779033703, n = -1150833019, o = 1013904242, i = -1521486534, c, u, h, l, m;
+                        for (c = 0; c < e + 8; c++) {
+                          if (c < e) { r = (r + t[c]) | 0; r = (r << 7) | (r >>> 25); }
+                          r = (r + n) | 0; i ^= r; i = (i << 16) | (i >>> 16); o = (o + i) | 0; n ^= o; n = (n << 12) | (n >>> 20);
+                          r = (r + n) | 0; i ^= r; i = (i << 8) | (i >>> 24); o = (o + i) | 0; n ^= o; n = (n << 7) | (n >>> 25);
+                        }
+                        for (c = 0; c < Ee; c++) {
+                          r = (r + n) | 0; i ^= r; i = (i << 16) | (i >>> 16); o = (o + i) | 0; n ^= o; n = (n << 12) | (n >>> 20);
+                          r = (r + n) | 0; i ^= r; i = (i << 8) | (i >>> 24); o = (o + i) | 0; n ^= o; n = (n << 7) | (n >>> 25);
+                          ne[c] = r ^ o;
+                        }
+                        for (c = 0; c < Yr; c++) {
+                          for (u = 0; u < Ee; u++) {
+                            h = (ne[u] + ne[ne[u] & Et]) | 0;
+                            h = (h << 13) | (h >>> 19);
+                            h ^= Math.imul(ne[(u + 1) & Et], Xr);
+                            ne[u] = h; r ^= h;
+                            r = (r + n) | 0; i ^= r; i = (i << 16) | (i >>> 16); o = (o + i) | 0; n ^= o; n = (n << 12) | (n >>> 20);
+                            r = (r + n) | 0; i ^= r; i = (i << 8) | (i >>> 24); o = (o + i) | 0; n ^= o; n = (n << 7) | (n >>> 25);
+                          }
+                        }
+                        var s = new Uint32Array(8), a = Ee / 8;
+                        for (c = 0; c < 8; c++) {
+                          r = (r + n) | 0; i ^= r; i = (i << 16) | (i >>> 16); o = (o + i) | 0; n ^= o; n = (n << 12) | (n >>> 20);
+                          r = (r + n) | 0; i ^= r; i = (i << 8) | (i >>> 24); o = (o + i) | 0; n ^= o; n = (n << 7) | (n >>> 25);
+                          u = r; h = c * a;
+                          for (l = 0; l < a; l++) { m = ne[h + l]; u = (u + m) | 0; u = (u << 5) | (u >>> 27); u ^= Math.imul(m, Wr); }
+                          s[c] = u ^ o;
+                        }
+                        return s;
+                      };
+                      var clz32Arr = function (arr) {
+                        var z = 0;
+                        for (var ri = 0; ri < arr.length; ri++) {
+                          var val = arr[ri];
+                          if (val === 0) { z += 32; continue; }
+                          if (Math.clz32) return z + Math.clz32(val);
+                          var b = 0, v2 = val >>> 0;
+                          while ((v2 & 0x80000000) === 0) { b++; v2 <<= 1; }
+                          return z + b;
+                        }
+                        return z;
+                      };
+                      var baseLen = nonceStr.length + 1;
+                      var buf = new Uint8Array(baseLen + 16);
+                      for (var bi2 = 0; bi2 < nonceStr.length; bi2++) buf[bi2] = nonceStr.charCodeAt(bi2) & 255;
+                      buf[baseLen - 1] = 58;
+                      var t0 = Date.now(), cur = 0;
+                      var tick = function () {
+                        if (cur > 250000 || (Date.now() - t0) > 9000) return powCb(new Error("pow_timeout"));
+                        for (var k = 0; k < 256; k++) {
+                          var cs = String(cur);
+                          for (var vi = 0; vi < cs.length; vi++) buf[baseLen + vi] = cs.charCodeAt(vi);
+                          if (clz32Arr(frHash(buf, baseLen + cs.length)) >= diff) {
+                            return powCb(null, { solution: cs, ms: Date.now() - t0 });
+                          }
+                          cur++;
+                        }
+                        setTimeout(tick, 0);
+                      };
+                      tick();
+                    };
+                    var doBysePlayback = function (captchaTok) {
+                      var pbHdrs = {
                         "X-Embed-Origin": bHost,
                         "X-Embed-Referer": "https://" + bHost + "/",
                         "X-Embed-Parent": embedUrl
-                      },
-                      body: {
-                        fingerprint: {
-                          token: att.token,
-                          viewer_id: att.viewer_id || "",
-                          device_id: att.device_id || "",
-                          confidence: att.confidence
+                      };
+                      if (captchaTok) pbHdrs["X-Captcha-Token"] = captchaTok;
+                      var pbPayload = { headers: pbHdrs, body: { fingerprint: fpObj } };
+                      cvDirectBrowserFetch(apiBase + "/api/videos/" + encodeURIComponent(bCode) + "/embed/playback?pass=native", {
+                        method: "POST",
+                        headers: { "Content-Type": "text/plain" },
+                        body: JSON.stringify(pbPayload),
+                        timeout: 12000
+                      }, function (e4, r4) {
+                        if (!captchaTok && !e4 && r4 && r4.status === 428) {
+                          // Resolver PoW invisible de Byse (sin captcha visual!)
+                          var capHdrs = {
+                            "Content-Type": "application/json",
+                            Origin: frameOrig,
+                            Referer: frameUrl,
+                            "Sec-Fetch-Dest": "empty",
+                            "Sec-Fetch-Mode": "cors",
+                            "Sec-Fetch-Site": "same-site"
+                          };
+                          return cvProxyPostFetch(frameOrig + "/api/videos/" + encodeURIComponent(bCode) + "/embed/captcha", {
+                            proxyOnly: true,
+                            method: "POST",
+                            accept: "application/json, */*",
+                            headers: capHdrs,
+                            body: JSON.stringify({ fingerprint: fpObj }),
+                            timeout: 10000
+                          }, function (ec, rc) {
+                            if (ec || !rc || rc.status !== 200 || !rc.body) {
+                              cvReportDiag("BYSE_FAIL", "cap_st=" + (rc ? rc.status : 0));
+                              return cb(new Error("Captcha Byse HTTP " + (rc ? rc.status : 0)));
+                            }
+                            var cap = null;
+                            try { cap = JSON.parse(rc.body); } catch (_) {}
+                            if (!cap || !cap.pow_nonce || !cap.pow_token || cap.picture) {
+                              cvReportDiag("BYSE_FAIL", "cap_pic=" + (cap && cap.picture ? 1 : 0));
+                              return cb(new Error("Byse requiere captcha visual"));
+                            }
+                            byseSolvePowAsync(cap.pow_nonce, parseInt(cap.pow_difficulty, 10) || 14, function (ep, sol) {
+                              if (ep || !sol) {
+                                cvReportDiag("BYSE_FAIL", "pow_err=" + (ep ? ep.message : "null"));
+                                return cb(new Error("Timeout PoW Byse"));
+                              }
+                              cvProxyPostFetch(frameOrig + "/api/videos/" + encodeURIComponent(bCode) + "/embed/captcha/verify", {
+                                proxyOnly: true,
+                                method: "POST",
+                                accept: "application/json, */*",
+                                headers: capHdrs,
+                                body: JSON.stringify({ pow_token: cap.pow_token, solution: sol.solution, fingerprint: fpObj }),
+                                timeout: 10000
+                              }, function (ev, rv) {
+                                var ver = null;
+                                try { ver = JSON.parse((rv && rv.body) || "{}"); } catch (_) {}
+                                if (ev || !rv || rv.status !== 200 || !ver || !ver.token) {
+                                  cvReportDiag("BYSE_FAIL", "ver_st=" + (rv ? rv.status : 0));
+                                  return cb(new Error("Verificación PoW Byse falló"));
+                                }
+                                doBysePlayback(ver.token);
+                              });
+                            });
+                          });
                         }
-                      }
-                    };
-                    cvDirectBrowserFetch(apiBase + "/api/videos/" + encodeURIComponent(bCode) + "/embed/playback?pass=native", {
-                      method: "POST",
-                      headers: { "Content-Type": "text/plain" },
-                      body: JSON.stringify(pbPayload),
-                      timeout: 12000
-                    }, function (e4, r4) {
-                      if (e4 || !r4 || r4.status !== 200 || !r4.body) {
-                        cvReportDiag("BYSE_FAIL", "pb_st=" + (r4 ? r4.status : 0) + " conf=" + (att.confidence || 0));
-                        return cb(new Error("Playback Byse HTTP " + (r4 ? r4.status : 0)));
-                      }
-                      var pbWrap = null;
-                      try { pbWrap = JSON.parse(r4.body); } catch (_) {}
-                      var pb = (pbWrap && pbWrap.playback) || pbWrap;
-                      if (!pb || !pb.payload) {
-                        cvReportDiag("BYSE_FAIL", "no_payload");
-                        return cb(new Error("Sin payload en Byse"));
-                      }
-                      byseDecrypt(pb, function (e5, dec) {
-                        if (e5 || !dec || !Array.isArray(dec.sources) || !dec.sources.length || !dec.sources[0].url) {
-                          cvReportDiag("BYSE_FAIL", "dec_err=" + (e5 ? e5.message : "no_src"));
-                          return cb(new Error("No se pudo descifrar Byse"));
+                        if (e4 || !r4 || r4.status !== 200 || !r4.body) {
+                          cvReportDiag("BYSE_FAIL", "pb_st=" + (r4 ? r4.status : 0) + " conf=" + (att.confidence || 0) + (captchaTok ? " pow=1" : ""));
+                          return cb(new Error("Playback Byse HTTP " + (r4 ? r4.status : 0)));
                         }
-                        var srcUrl = dec.sources[0].url;
-                        cvReportDiag("BYSE_OK", "conf=" + (att.confidence || 0) + " host=" + bHost);
-                        cb(null, buildOut(srcUrl, "https://" + bHost + "/", true));
+                        var pbWrap = null;
+                        try { pbWrap = JSON.parse(r4.body); } catch (_) {}
+                        var pb = (pbWrap && pbWrap.playback) || pbWrap;
+                        if (!pb || !pb.payload) {
+                          cvReportDiag("BYSE_FAIL", "no_payload");
+                          return cb(new Error("Sin payload en Byse"));
+                        }
+                        byseDecrypt(pb, function (e5, dec) {
+                          if (e5 || !dec || !Array.isArray(dec.sources) || !dec.sources.length || !dec.sources[0].url) {
+                            cvReportDiag("BYSE_FAIL", "dec_err=" + (e5 ? e5.message : "no_src"));
+                            return cb(new Error("No se pudo descifrar Byse"));
+                          }
+                          var srcUrl = dec.sources[0].url;
+                          cvReportDiag("BYSE_OK", "conf=" + (att.confidence || 0) + (captchaTok ? " pow=1" : "") + " host=" + bHost);
+                          cb(null, buildOut(srcUrl, "https://" + bHost + "/", true));
+                        });
                       });
-                    });
+                    };
+                    doBysePlayback("");
                   });
                 });
               });
