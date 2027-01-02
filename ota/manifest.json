@@ -1,12 +1,12 @@
 {
-  "rev": 414,
+  "rev": 415,
   "version": "v3.1.3",
   "minBaseRev": 1,
-  "bundle": "bundle-414.json",
-  "sha256": "2d31ac72660e627cc81bc10ec57cb86756335e56184f47999e9dee97390fe9d4",
-  "sig": "b8adf9f60aeb0b2194ed5d625f6bd7dc",
+  "bundle": "bundle-415.json",
+  "sha256": "166f892862a5a6bec866906d4b1ff6c0f9b27aedeabec03250908ef803e2e417",
+  "sig": "97ccc1ff8a0fb13b9107410f69c77d18",
   "proxyVer": 20,
   "proxySha256": "b9847ab25a742c8e8cff223120c435964c4c7ea6c5bc89450995554487ebcb70",
-  "notes": "CINE VIP 2: captura exacta del redireccionamiento final de mp4.nu (okhd.nu, Vidara y Byse en 1080p directo)",
-  "updatedAt": "2027-01-01T21:22:15.958Z"
+  "notes": "CINE VIP 1 & 2: búfer ligero anti-congelamiento en TVs de poca RAM (Tizen 8), mejora de confianza Byse (Duna) y diagnóstico OTA v13",
+  "updatedAt": "2027-01-02T00:15:04.967Z"
 }

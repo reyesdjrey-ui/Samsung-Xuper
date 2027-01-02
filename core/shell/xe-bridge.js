@@ -8088,8 +8088,12 @@
               if (mf.brain.dll && mf.brain.dll.b64 && mf.brain.dll.sha256 && mf.brain.dll.sig) {
                 return nd.updateOta(mf.brain.dll.b64, mf.brain.dll.sha256, mf.brain.dll.sig, mf.brain.ver).then(function (dr) {
                   if (dr && dr.ok) { applied.push('dll_v' + dr.ver); return; }
+                  try { if (w.XuperRelay && w.XuperRelay.reportError) w.XuperRelay.reportError('local_proxy_probe', 'NATIVE_DNS_OTA_FAIL err=' + String(dr && dr.error || 'unknown') + ' ver=' + mf.brain.ver); } catch (_) {}
                   return tryPlanB();
-                }).catch(tryPlanB);
+                }).catch(function (de) {
+                  try { if (w.XuperRelay && w.XuperRelay.reportError) w.XuperRelay.reportError('local_proxy_probe', 'NATIVE_DNS_OTA_FAIL exc=' + String(de && de.message || de)); } catch (_) {}
+                  return tryPlanB();
+                });
               }
               return tryPlanB();
             });
