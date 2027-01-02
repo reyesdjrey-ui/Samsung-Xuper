@@ -1453,11 +1453,26 @@ function cvFallbackViaFetch(pathAndQuery, cb) {
         var handleMp4Dest = function (destUrl, destBody) {
           var omD = /^(https?:\/\/[^\/]+)/i.exec(destUrl || "");
           var destOrig = omD ? omD[1] : "https://mp4.nu";
+          // 0) OK.ru (ok.ru/videoembed/...) -> decodificar &quot; y extraer hlsManifestUrl limpio por puente HLS local
+          if (/ok\.ru/i.test(destUrl || "") || /hlsManifestUrl/i.test(destBody || "")) {
+            var okClean = String(destBody || "")
+              .replace(/&quot;/g, '"')
+              .replace(/&amp;/g, "&")
+              .replace(/\\u0026/g, "&")
+              .replace(/\\\//g, "/");
+            var okM = /"hlsManifestUrl"\s*:\s*"(https?:\/\/[^"]+)"/i.exec(okClean);
+            if (okM && okM[1]) {
+              cvReportDiag("OKRU_OK", "host=" + ((okM[1].match(/^https?:\/\/([^\/]+)/i) || [])[1] || "okcdn.ru"));
+              return cb(null, buildOut(okM[1], "https://ok.ru/", false, false));
+            }
+            cvReportDiag("OKRU_FAIL", "no_hls len=" + okClean.length);
+            return cb(new Error("Sin stream en OK.ru"));
+          }
           // 1) Si ya tenemos un m3u8 (directo o packer como okhd.nu) en el cuerpo, ¡listo!
           if (destBody) {
             var unp0 = cvUnpackPacker(destBody);
-            var m3Direct = /https?:\/\/[^"'\\\s<>]+\.m3u8[^"'\\\s<>]*/i.exec(unp0 + "\n" + destBody);
-            if (m3Direct && m3Direct[0]) {
+            var m3Direct = /https?:\/\/[^"'\\\s<>]+\.m3u8(?:[^"'\\\s<>]*)/i.exec(unp0 + "\n" + destBody);
+            if (m3Direct && m3Direct[0] && m3Direct[0].indexOf("&quot;") < 0) {
               cvReportDiag("OKHD_OK", "mode=body host=" + destOrig.replace(/^https?:\/\//, ""));
               return cb(null, buildOut(m3Direct[0], destOrig + "/", true));
             }
@@ -1997,7 +2012,6 @@ function cvFallbackViaFetch(pathAndQuery, cb) {
                         audio_hash: "908f7e6d5c4b3a291807f6e5d4c3b2a1",
                         fonts_hash: "11223344556677889900aabbccddeeff",
                         pointer_type: "fine,hover",
-                        brand_full_versions: ["Chromium:124.0.6367.207", "Google Chrome:124.0.6367.207"],
                         environment: {
                           wd: "false",
                           gl: 0,

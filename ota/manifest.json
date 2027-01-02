@@ -1,12 +1,12 @@
 {
-  "rev": 415,
+  "rev": 416,
   "version": "v3.1.3",
   "minBaseRev": 1,
-  "bundle": "bundle-415.json",
-  "sha256": "166f892862a5a6bec866906d4b1ff6c0f9b27aedeabec03250908ef803e2e417",
-  "sig": "97ccc1ff8a0fb13b9107410f69c77d18",
+  "bundle": "bundle-416.json",
+  "sha256": "984e84be63e493889619caf49a2436b8b9a3dc38945ef67da0c46f42c139c819",
+  "sig": "877e4c81585f1eeaee3b0b049263ff50",
   "proxyVer": 20,
   "proxySha256": "b9847ab25a742c8e8cff223120c435964c4c7ea6c5bc89450995554487ebcb70",
-  "notes": "CINE VIP 1 & 2: búfer ligero anti-congelamiento en TVs de poca RAM (Tizen 8), mejora de confianza Byse (Duna) y diagnóstico OTA v13",
-  "updatedAt": "2027-01-02T00:15:04.967Z"
+  "notes": "CINE VIP Fase A: soporte limpio para OK.ru (Duna: Parte Dos y CINE VIP 2) + corrección HTTP 400 en Byse",
+  "updatedAt": "2027-01-02T00:39:08.757Z"
 }
