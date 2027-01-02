@@ -2135,17 +2135,9 @@ function cvFallbackViaFetch(pathAndQuery, cb) {
                         timeout: 12000
                       }, function (e4, r4) {
                         if (!captchaTok && !e4 && r4 && r4.status === 428) {
-                          // Resolver PoW invisible de Byse (sin captcha visual!)
-                          var capHdrs = {
-                            "Content-Type": "application/json",
-                            Origin: frameOrig,
-                            Referer: frameUrl,
-                            "Sec-Fetch-Dest": "empty",
-                            "Sec-Fetch-Mode": "cors",
-                            "Sec-Fetch-Site": "same-site"
-                          };
-                          return cvProxyPostFetch(frameOrig + "/api/videos/" + encodeURIComponent(bCode) + "/embed/captcha", {
-                            proxyOnly: true,
+                          // Resolver PoW invisible de Byse usando el navegador Chromium real (TLS auténtico evita 403!)
+                          var capHdrs = { "Content-Type": "application/json" };
+                          return cvDirectBrowserFetch(frameOrig + "/api/videos/" + encodeURIComponent(bCode) + "/embed/captcha", {
                             method: "POST",
                             accept: "application/json, */*",
                             headers: capHdrs,
@@ -2167,8 +2159,7 @@ function cvFallbackViaFetch(pathAndQuery, cb) {
                                 cvReportDiag("BYSE_FAIL", "pow_err=" + (ep ? ep.message : "null"));
                                 return cb(new Error("Timeout PoW Byse"));
                               }
-                              cvProxyPostFetch(frameOrig + "/api/videos/" + encodeURIComponent(bCode) + "/embed/captcha/verify", {
-                                proxyOnly: true,
+                              cvDirectBrowserFetch(frameOrig + "/api/videos/" + encodeURIComponent(bCode) + "/embed/captcha/verify", {
                                 method: "POST",
                                 accept: "application/json, */*",
                                 headers: capHdrs,
