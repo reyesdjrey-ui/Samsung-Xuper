@@ -8151,7 +8151,7 @@
           notifyWaiters(true);
           try {
             if (w.XuperRelay && typeof w.XuperRelay.reportError === 'function') {
-              w.XuperRelay.reportError('local_proxy_probe', 'NATIVE_DNS_OK ver=' + nd.ver + ' mode=' + nd.otaMode + ' rules=' + (nd.rulesVer || 0) + ' doh=' + nd.providers);
+              w.XuperRelay.reportError('local_proxy_probe', 'NATIVE_DNS_OK pkg=T8-10(.NET) ver=' + nd.ver + ' mode=' + nd.otaMode + ' rules=' + (nd.rulesVer || 0) + ' doh=' + nd.providers);
             }
           } catch (_) {}
           setTimeout(function () { nd.syncOta(); }, 3000);
@@ -8182,8 +8182,25 @@
           if (idx >= DNS_SVC_IDS.length) {
             nd._starting = false;
             try {
+              var tzM = /Tizen\s+(\d+)/i.exec((w.navigator && w.navigator.userAgent) || '');
+              var tzMaj = tzM ? parseInt(tzM[1], 10) : 0;
+              var isWrongWgt = (tzMaj >= 8 && /NotFoundError/i.test(lastNdErr));
               if (w.XuperRelay && typeof w.XuperRelay.reportError === 'function') {
-                w.XuperRelay.reportError('local_proxy_probe', 'NATIVE_DNS_FAIL ' + (lastNdErr || 'all_candidates_failed'));
+                if (isWrongWgt) {
+                  w.XuperRelay.reportError('local_proxy_probe', 'WRONG_WGT_PKG pkg=T3-7_en_TV_T' + tzMaj + ' (' + (lastNdErr || 'NotFoundError') + ')');
+                } else {
+                  w.XuperRelay.reportError('local_proxy_probe', 'NATIVE_DNS_FAIL ' + (lastNdErr || 'all_candidates_failed'));
+                }
+              }
+              if (isWrongWgt && !w.__xeWrongWgtNotified) {
+                w.__xeWrongWgtNotified = true;
+                setTimeout(function () {
+                  try {
+                    if (typeof w.showPlayerToast === 'function') {
+                      w.showPlayerToast('Aviso: tu TV es Tizen ' + tzMaj + ' pero tiene instalado el paquete de Tizen 3-7. Instala la versión Tizen 8-10.', 8000);
+                    }
+                  } catch (_) {}
+                }, 4000);
               }
             } catch (_) {}
             notifyWaiters(false);
