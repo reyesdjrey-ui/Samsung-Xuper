@@ -1,12 +1,12 @@
 {
-  "rev": 420,
+  "rev": 421,
   "version": "v3.1.3",
   "minBaseRev": 1,
-  "bundle": "bundle-420.json",
-  "sha256": "19761593eff0e9545f43ab4ef791b93b25a7e4cfeb28008a142536cd28804d7c",
-  "sig": "50c97a6496fa1e96dff072795a299f71",
+  "bundle": "bundle-421.json",
+  "sha256": "6103e81d31c7b696a365afc533721f42ff52bb3b931a32ea823d556f61450c12",
+  "sig": "7382eafcbf0ba81fa2ca745b3672aa60",
   "proxyVer": 20,
   "proxySha256": "b9847ab25a742c8e8cff223120c435964c4c7ea6c5bc89450995554487ebcb70",
-  "notes": "OTA 420",
-  "updatedAt": "2027-01-02T01:02:06.904Z"
+  "notes": "OTA 421",
+  "updatedAt": "2027-01-02T01:08:29.488Z"
 }

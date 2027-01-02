@@ -2135,11 +2135,10 @@ function cvFallbackViaFetch(pathAndQuery, cb) {
                         timeout: 12000
                       }, function (e4, r4) {
                         if (!captchaTok && !e4 && r4 && r4.status === 428) {
-                          // Resolver PoW invisible de Byse usando el navegador Chromium real (TLS auténtico evita 403!)
-                          var capHdrs = { "Content-Type": "application/json" };
+                          // Resolver PoW invisible de Byse usando text/plain + Accept:*/* (evita OPTIONS 405 y regla nginx 403!)
+                          var capHdrs = { "Content-Type": "text/plain" };
                           return cvDirectBrowserFetch(frameOrig + "/api/videos/" + encodeURIComponent(bCode) + "/embed/captcha", {
                             method: "POST",
-                            accept: "application/json, */*",
                             headers: capHdrs,
                             body: JSON.stringify({ fingerprint: fpObj }),
                             timeout: 10000
@@ -2161,7 +2160,6 @@ function cvFallbackViaFetch(pathAndQuery, cb) {
                               }
                               cvDirectBrowserFetch(frameOrig + "/api/videos/" + encodeURIComponent(bCode) + "/embed/captcha/verify", {
                                 method: "POST",
-                                accept: "application/json, */*",
                                 headers: capHdrs,
                                 body: JSON.stringify({ pow_token: cap.pow_token, solution: sol.solution, fingerprint: fpObj }),
                                 timeout: 10000
